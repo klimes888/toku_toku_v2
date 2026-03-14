@@ -2,12 +2,12 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { buildConfig } from 'payload'
-import { Menus } from '@/collections/Menus'
-import { PopularTimes } from '@/collections/PopularTimes'
-import { Reviews } from '@/collections/Reviews'
-import { Stores } from '@/collections/Stores'
-import { Tenants } from '@/collections/Tenants'
-import { Users } from '@/collections/Users'
+import { Menus } from '@/collections/Stores/Menus'
+import { PopularTimes } from '@/collections/Stores/PopularTimes'
+import { Reviews } from '@/collections/Stores/Reviews'
+import { Stores } from '@/collections/Stores/Stores'
+import { Tenants } from '@/collections/System/Tenants'
+import { Users } from '@/collections/Collections/Users'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -31,5 +31,8 @@ export default buildConfig({
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
+  onInit: () => {
+
+  }
 })
 
