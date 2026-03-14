@@ -18,8 +18,8 @@ export default buildConfig({
   },
   collections: [Tenants, Stores, Users, Reviews, PopularTimes, Menus],
   cors: [
-    process.env.NEXT_PUBLIC_SERVER_URL ?? 'http://localhost:3001',
-    process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
+    process.env.NEXT_PUBLIC_SERVER_URL ?? 'http://localhost:8000',
+    process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:4000',
   ],
   db: postgresAdapter({
     pool: {
@@ -27,7 +27,7 @@ export default buildConfig({
     },
   }),
   graphQL: {},
-  secret: process.env.PAYLOAD_SECRET ?? 'change-me',
+  secret: process.env.PAYLOAD_SECRET!,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },

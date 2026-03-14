@@ -1,18 +1,24 @@
-:root {
-  font-family: "IBM Plex Sans", sans-serif;
+@import "tailwindcss";
+@source "../../../../packages/ui/src";
+
+@theme {
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --color-server-950: #101828;
+  --color-server-900: #0f172a;
+  --color-server-700: #334155;
+  --color-server-200: #e2e8f0;
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-body {
-  margin: 0;
-  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
-  color: #0f172a;
-}
+  body {
+    @apply min-h-screen bg-[linear-gradient(180deg,#f8fafc_0%,#e2e8f0_100%)] text-server-900 antialiased;
+  }
 
-a {
-  color: inherit;
+  a {
+    @apply text-inherit;
+  }
 }
-

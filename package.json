@@ -13,6 +13,7 @@
     "postinstall": "turbo run build --filter=@repo/types --filter=@repo/ui --filter=@repo/database --filter=@repo/utils"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "latest",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
@@ -20,6 +21,8 @@
     "@typescript-eslint/parser": "latest",
     "eslint": "8.57.1",
     "eslint-config-next": "15.4.11",
+    "postcss": "latest",
+    "tailwindcss": "latest",
     "turbo": "latest",
     "typescript": "latest"
   }

@@ -31,6 +31,20 @@ docker/
 - `pnpm build`
 - `pnpm lint`
 
+## Tailwind CSS
+
+This repo uses Tailwind CSS v4 with the official PostCSS plugin.
+
+- Root dependencies: `tailwindcss`, `@tailwindcss/postcss`, `postcss`
+- App config files:
+  - [apps/app/postcss.config.mjs](/Users/taeheekim/Desktop/Project/toku_toku_v2/apps/app/postcss.config.mjs)
+  - [apps/server/postcss.config.mjs](/Users/taeheekim/Desktop/Project/toku_toku_v2/apps/server/postcss.config.mjs)
+- Global styles:
+  - [apps/app/src/app/globals.css](/Users/taeheekim/Desktop/Project/toku_toku_v2/apps/app/src/app/globals.css)
+  - [apps/server/src/app/globals.css](/Users/taeheekim/Desktop/Project/toku_toku_v2/apps/server/src/app/globals.css)
+
+`packages/ui` classes are explicitly included with `@source` so shared workspace components are scanned correctly.
+
 ## Environment
 
 Copy [.env.example](/Users/taeheekim/Desktop/Project/toku_toku_v2/.env.example) into app-specific `.env.local` files as needed.
