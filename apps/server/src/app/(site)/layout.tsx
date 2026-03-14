@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: 'Payload CMS admin and APIs',
 }
 
-export default function RootLayout({
+export default function SiteLayout({
   children,
 }: Readonly<{
   children: ReactNode
@@ -18,3 +18,4 @@ export default function RootLayout({
     </html>
   )
 }
+

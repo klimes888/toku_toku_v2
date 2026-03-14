@@ -1,0 +1,30 @@
+@import '~@payloadcms/ui/scss';
+
+// Tenant wrapper
+span:has([data-slot='admin-layout']),
+span:has([data-selected-tenant-id]) {
+  display: block;
+}
+.template-default {
+  // Sync with custom nav
+  --nav-width: 16rem;
+
+  @media (min-width: 1441px) {
+    grid-template-columns: max-content auto;
+  }
+}
+
+.template-default:not(.template-default--nav-hydrated) {
+  grid-template-columns: var(--nav-width) auto;
+}
+
+.template-default--nav-hydrated {
+  @media (max-width: 1440px) {
+    grid-template-columns: max-content auto;
+  }
+}
+
+.collection-list__tables {
+  overflow-x: auto;
+}
+
