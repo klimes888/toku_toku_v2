@@ -167,7 +167,6 @@ export interface User {
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
-  role: 'admin' | 'editor';
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -360,7 +359,6 @@ export interface StoresSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   tenant_id?: T;
-  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
