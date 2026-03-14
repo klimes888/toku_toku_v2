@@ -1,0 +1,26 @@
+{
+  "name": "@repo/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "lint": "eslint . --ext .ts,.tsx,.mjs,.js"
+  },
+  "dependencies": {
+    "@payloadcms/db-postgres": "latest",
+    "@payloadcms/next": "latest",
+    "@repo/database": "workspace:*",
+    "@repo/types": "workspace:*",
+    "@repo/utils": "workspace:*",
+    "graphql": "latest",
+    "next": "15.4.11",
+    "payload": "latest",
+    "pg": "latest",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  }
+}
+

@@ -1,0 +1,26 @@
+{
+  "name": "toku-toku-v2",
+  "private": true,
+  "packageManager": "pnpm@10.17.1",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev --parallel --filter=@repo/app --filter=@repo/server --filter=@repo/types --filter=@repo/ui --filter=@repo/utils --filter=@repo/database",
+    "dev:crawler": "pnpm --filter @repo/crawler dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "postinstall": "turbo run build --filter=@repo/types --filter=@repo/ui --filter=@repo/database --filter=@repo/utils"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@typescript-eslint/eslint-plugin": "latest",
+    "@typescript-eslint/parser": "latest",
+    "eslint": "8.57.1",
+    "eslint-config-next": "15.4.11",
+    "turbo": "latest",
+    "typescript": "latest"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@repo/app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "eslint . --ext .ts,.tsx,.mjs"
+  },
+  "dependencies": {
+    "@repo/types": "workspace:*",
+    "@repo/ui": "workspace:*",
+    "@repo/utils": "workspace:*",
+    "next": "15.4.11",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  }
+}
+
