@@ -26,6 +26,8 @@ docker/
 ## Commands
 
 - `pnpm install`
+- `pnpm db:up`
+- `pnpm db:down`
 - `pnpm dev`
 - `pnpm dev:crawler`
 - `pnpm build`
@@ -56,6 +58,30 @@ Copy [.env.example](/Users/taeheekim/Desktop/Project/toku_toku_v2/.env.example) 
   - `DATABASE_URL`
   - `PAYLOAD_SECRET`
   - `NEXT_PUBLIC_SERVER_URL`
+
+For local development with Docker Postgres, use:
+
+- `DATABASE_URL=postgres://postgres:postgres@localhost:5434/toku_toku`
+
+## PostgreSQL
+
+Local PostgreSQL is provided through [compose.yaml](/Users/taeheekim/Desktop/Project/toku_toku_v2/compose.yaml).
+
+- Container: `toku-toku-postgres`
+- Host port: `5434`
+- Container port: `5432`
+- Database: `toku_toku`
+- Username: `postgres`
+- Password: `postgres`
+
+Start and stop commands:
+
+- `pnpm db:up`
+- `pnpm db:ps`
+- `pnpm db:logs`
+- `pnpm db:down`
+
+`apps/server` connects to this database via `localhost:5434` when running on the host with `pnpm dev`.
 
 ## Notes
 

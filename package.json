@@ -8,6 +8,10 @@
   "scripts": {
     "dev": "turbo run dev --parallel --filter=@repo/app --filter=@repo/server --filter=@repo/types --filter=@repo/ui --filter=@repo/utils --filter=@repo/database",
     "dev:crawler": "pnpm --filter @repo/crawler dev",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "db:ps": "docker compose ps",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "postinstall": "turbo run build --filter=@repo/types --filter=@repo/ui --filter=@repo/database --filter=@repo/utils"

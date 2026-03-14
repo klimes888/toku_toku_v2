@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3001",
+    "dev": "next dev --port 8000",
     "build": "next build",
-    "start": "next start --port 3001",
+    "start": "next start --port 8000",
     "lint": "eslint . --ext .ts,.tsx,.mjs,.js"
   },
   "dependencies": {
@@ -23,4 +23,3 @@
     "react-dom": "19.2.3"
   }
 }
-
