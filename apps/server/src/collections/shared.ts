@@ -4,7 +4,9 @@ import {
   tenantReadAccess,
   syncTenantField,
 } from '@/access/tenant-access'
-import type { CollectionConfig, Field } from 'payload'
+import type { Access, CollectionConfig, Field } from 'payload'
+
+export type ExtendCollectType = CollectionConfig & { bootstrap?: boolean }
 
 export const tenantIdField: Field = {
   name: 'tenant_id',
@@ -20,22 +22,49 @@ export const tenantIdField: Field = {
   },
 }
 
+function hasFieldName(fields: Field[], name: string): boolean {
+  return fields.some((field) => 'name' in field && field.name === name)
+}
+
+function composeAccess(base?: Access, extra?: Access): Access {
+  return async (args) => {
+    const baseResult = base ? await base(args) : true
+    const extraResult = extra ? await extra(args) : true
+
+    if (baseResult === false || extraResult === false) {
+      return false
+    }
+
+    if (typeof baseResult === 'object' && typeof extraResult === 'object') {
+      return {
+        and: [baseResult, extraResult],
+      }
+    }
+
+    return baseResult && extraResult
+  }
+}
+
 export function createTenantCollection(
-  config: Omit<CollectionConfig, 'access'> & {
-    bootstrap?: boolean
-  },
+  config: ExtendCollectType,
 ): CollectionConfig {
-  const { bootstrap = false, fields, ...rest } = config
+  const { bootstrap = false, fields, access = {}, ...rest } = config
+
+  const collectionFields = hasFieldName(fields, 'tenant_id')
+    ? fields
+    : [tenantIdField, ...fields]
 
   return {
     ...rest,
     access: {
-      read: tenantReadAccess,
-      update: tenantReadAccess,
-      delete: tenantReadAccess,
-      create: bootstrap ? tenantBootstrapAccess : tenantCreateAccess,
+      read: composeAccess(tenantReadAccess, access.read),
+      update: composeAccess(tenantReadAccess, access.update),
+      delete: composeAccess(tenantReadAccess, access.delete),
+      create: composeAccess(
+        bootstrap ? tenantBootstrapAccess : tenantCreateAccess,
+        access.create,
+      ),
     },
-    fields: [tenantIdField, ...fields],
+    fields: collectionFields,
   }
 }
-

@@ -7,7 +7,11 @@
     "dev": "next dev --port 8000",
     "build": "next build",
     "start": "next start --port 8000",
-    "lint": "eslint . --ext .ts,.tsx,.mjs,.js"
+    "lint": "eslint . --ext .ts,.tsx,.mjs,.js",
+    "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
+    "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
+    "generate:schema": "cross-env NODE_OPTIONS=--no-deprecation payload generate:db-schema",
+    "generate": "cross-env NODE_OPTIONS=--no-deprecation payload generate:db-schema && cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap && cross-env NODE_OPTIONS=--no-deprecation payload generate:types"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "latest",
@@ -15,6 +19,7 @@
     "@repo/database": "workspace:*",
     "@repo/types": "workspace:*",
     "@repo/utils": "workspace:*",
+    "cross-env": "^10.1.0",
     "graphql": "latest",
     "next": "15.4.11",
     "payload": "latest",

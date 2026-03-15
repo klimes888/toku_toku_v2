@@ -72,6 +72,8 @@ export interface Config {
     users: User;
     reviews: Review;
     'popular-times': PopularTime;
+    'profile-thumbnails': ProfileThumbnail;
+    profiles: Profile;
     menus: Menu;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -85,6 +87,8 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     'popular-times': PopularTimesSelect<false> | PopularTimesSelect<true>;
+    'profile-thumbnails': ProfileThumbnailsSelect<false> | ProfileThumbnailsSelect<true>;
+    profiles: ProfilesSelect<false> | ProfilesSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -129,12 +133,18 @@ export interface UserAuthOperations {
  */
 export interface Tenant {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
   tenant_id: string;
-  name: string;
+  name?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   slug: string;
+  descript?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -148,7 +158,15 @@ export interface Store {
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
-  name: string;
+  name:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   address?: string | null;
   category?: string | null;
   google_place_id?: string | null;
@@ -222,6 +240,114 @@ export interface PopularTime {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profile-thumbnails".
+ */
+export interface ProfileThumbnail {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  profile: number | Profile;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    square?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    small?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    medium?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    large?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    xlarge?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    og?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profiles".
+ */
+export interface Profile {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  user: number | User;
+  nickname?: string | null;
+  /**
+   * Upload via Profile Thumbnails collection
+   */
+  profileThumbnail?: (number | null) | ProfileThumbnail;
+  occupation?: ('office' | 'student' | 'search') | null;
+  gender?: ('male' | 'female' | 'other') | null;
+  age?: number | null;
+  country?: ('kr' | 'jp' | 'ch' | 'etc') | null;
+  languagePreference?: ('ko' | 'ja' | 'en') | null;
+  relationshipStatus?: ('single' | 'in_relationship' | 'married' | 'unknown') | null;
+  visibility?: ('public' | 'private') | null;
+  lastActiveAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menus".
  */
 export interface Menu {
@@ -283,6 +409,14 @@ export interface PayloadLockedDocument {
         value: number | PopularTime;
       } | null)
     | ({
+        relationTo: 'profile-thumbnails';
+        value: number | ProfileThumbnail;
+      } | null)
+    | ({
+        relationTo: 'profiles';
+        value: number | Profile;
+      } | null)
+    | ({
         relationTo: 'menus';
         value: number | Menu;
       } | null);
@@ -336,6 +470,7 @@ export interface TenantsSelect<T extends boolean = true> {
   tenant_id?: T;
   name?: T;
   slug?: T;
+  descript?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -400,6 +535,119 @@ export interface PopularTimesSelect<T extends boolean = true> {
   day_of_week?: T;
   hour?: T;
   occupancy_percent?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profile-thumbnails_select".
+ */
+export interface ProfileThumbnailsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  profile?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        square?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        small?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        medium?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        large?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        xlarge?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        og?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profiles_select".
+ */
+export interface ProfilesSelect<T extends boolean = true> {
+  tenant_id?: T;
+  user?: T;
+  nickname?: T;
+  profileThumbnail?: T;
+  occupation?: T;
+  gender?: T;
+  age?: T;
+  country?: T;
+  languagePreference?: T;
+  relationshipStatus?: T;
+  visibility?: T;
+  lastActiveAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -1,0 +1,10 @@
+{
+  "singleQuote": true,
+  "trailingComma": "all",
+  "printWidth": 100,
+  "semi": false,
+  "tailwindStylesheet": "./src/styles/global.css",
+  "plugins": [
+    "prettier-plugin-tailwindcss"
+  ]
+}

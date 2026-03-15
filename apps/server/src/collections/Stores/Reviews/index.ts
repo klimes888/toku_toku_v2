@@ -1,6 +1,7 @@
-import { createTenantCollection } from '@/collections/shared'
+import { ExtendCollectType } from "@/collections/shared";
 
-export const Reviews = createTenantCollection({
+
+export const Reviews: ExtendCollectType = {
   slug: 'reviews',
   admin: {
     useAsTitle: 'author_name',
@@ -35,5 +36,5 @@ export const Reviews = createTenantCollection({
       type: 'date',
     },
   ],
-})
+}
 

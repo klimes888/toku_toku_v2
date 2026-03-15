@@ -6,10 +6,16 @@ export const Stores = createTenantCollection({
     useAsTitle: 'name',
   },
   fields: [
+
     {
       name: 'name',
-      type: 'text',
+      type: 'json',
       required: true,
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: ''
+      }
     },
     {
       name: 'address',
@@ -26,4 +32,3 @@ export const Stores = createTenantCollection({
     },
   ],
 })
-

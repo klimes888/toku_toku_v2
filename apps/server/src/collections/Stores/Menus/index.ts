@@ -1,6 +1,6 @@
-import { createTenantCollection } from '@/collections/shared'
+import { ExtendCollectType } from '@/collections/shared'
 
-export const Menus = createTenantCollection({
+export const Menus: ExtendCollectType = {
   slug: 'menus',
   admin: {
     useAsTitle: 'title',
@@ -34,5 +34,5 @@ export const Menus = createTenantCollection({
       defaultValue: 'JPY',
     },
   ],
-})
+}
 

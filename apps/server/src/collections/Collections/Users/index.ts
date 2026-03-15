@@ -1,6 +1,7 @@
-import { createTenantCollection } from '@/collections/shared'
+import { ExtendCollectType } from "@/collections/shared";
 
-export const Users = createTenantCollection({
+
+export const Users: ExtendCollectType = {
   slug: 'users',
   admin: {
     useAsTitle: 'email',
@@ -21,7 +22,6 @@ export const Users = createTenantCollection({
     },
     useAPIKey: false,
   },
-  // bootstrap: true,
+  bootstrap: true,
   fields: [],
-})
-
+}

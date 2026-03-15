@@ -1,6 +1,6 @@
-import { createTenantCollection } from '@/collections/shared'
+import { ExtendCollectType } from "@/collections/shared";
 
-export const PopularTimes = createTenantCollection({
+export const PopularTimes: ExtendCollectType = {
   slug: 'popular-times',
   admin: {
     useAsTitle: 'store',
@@ -34,5 +34,5 @@ export const PopularTimes = createTenantCollection({
       max: 100,
     },
   ],
-})
+}
 
