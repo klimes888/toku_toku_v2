@@ -29,7 +29,6 @@ export const StorePriceRange = createTenantCollection({
       relationTo: 'stores',
       required: true,
     }
-
   ]
 
 })
