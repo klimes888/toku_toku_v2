@@ -40,7 +40,6 @@ export const stores = pgTable('stores', {
   address: jsonb('address').notNull().default(sql`'{"en":"","ja":{"street_address":"","address_locality":"","address_region":"","postal_code":"","address_country":""},"ko":""}'::jsonb`),
   location: jsonb('location').notNull().default(sql`'{"lat":"","lng":""}'::jsonb`),
   price_range: jsonb('price_range').default(sql`'[{"price":"～ ￥999","votes":"0"}]'::jsonb`),
-  genre: varchar('genre'),
   avg_price: numeric('avg_price', {mode: 'number'}),
   google_place_id: varchar('google_place_id'),
   tabelog_store_id: varchar('tabelog_store_id'),
@@ -48,6 +47,26 @@ export const stores = pgTable('stores', {
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
     index('stores_tenant_id_idx').on(columns.tenant_id), uniqueIndex('stores_google_place_id_idx').on(columns.google_place_id), uniqueIndex('stores_tabelog_store_id_idx').on(columns.tabelog_store_id), index('stores_updated_at_idx').on(columns.updatedAt), index('stores_created_at_idx').on(columns.createdAt),
+]
+)
+
+
+export const stores_rels = pgTable('stores_rels', {
+  id: serial('id').primaryKey(),
+  order: integer('order'),
+  parent: integer('parent_id').notNull(),
+  path: varchar('path').notNull(),
+  genresID: integer('genres_id'),
+}, (columns) => [
+    index('stores_rels_order_idx').on(columns.order), index('stores_rels_parent_idx').on(columns.parent), index('stores_rels_path_idx').on(columns.path), index('stores_rels_genres_id_idx').on(columns.genresID), foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [stores.id],
+      name: 'stores_rels_parent_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['genresID']],
+      foreignColumns: [genres.id],
+      name: 'stores_rels_genres_fk'
+    }).onDelete('cascade'),
 ]
 )
 
@@ -247,6 +266,40 @@ export const store_price_range = pgTable('store_price_range', {
 )
 
 
+export const genres = pgTable('genres', {
+  id: serial('id').primaryKey(),
+  tenant_id: varchar('tenant_id').notNull(),
+  title: jsonb('title').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+  descript: jsonb('descript').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+  slug: varchar('slug').notNull(),
+  updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+  createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+}, (columns) => [
+    index('genres_tenant_id_idx').on(columns.tenant_id), uniqueIndex('genres_slug_idx').on(columns.slug), index('genres_updated_at_idx').on(columns.updatedAt), index('genres_created_at_idx').on(columns.createdAt),
+]
+)
+
+
+export const genres_rels = pgTable('genres_rels', {
+  id: serial('id').primaryKey(),
+  order: integer('order'),
+  parent: integer('parent_id').notNull(),
+  path: varchar('path').notNull(),
+  storesID: integer('stores_id'),
+}, (columns) => [
+    index('genres_rels_order_idx').on(columns.order), index('genres_rels_parent_idx').on(columns.parent), index('genres_rels_path_idx').on(columns.path), index('genres_rels_stores_id_idx').on(columns.storesID), foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [genres.id],
+      name: 'genres_rels_parent_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['storesID']],
+      foreignColumns: [stores.id],
+      name: 'genres_rels_stores_fk'
+    }).onDelete('cascade'),
+]
+)
+
+
 export const payload_kv = pgTable('payload_kv', {
   id: serial('id').primaryKey(),
   key: varchar('key').notNull(),
@@ -282,8 +335,9 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
   profilesID: integer('profiles_id'),
   menusID: integer('menus_id'),
   store_price_rangeID: integer('store_price_range_id'),
+  genresID: integer('genres_id'),
 }, (columns) => [
-    index('payload_locked_documents_rels_order_idx').on(columns.order), index('payload_locked_documents_rels_parent_idx').on(columns.parent), index('payload_locked_documents_rels_path_idx').on(columns.path), index('payload_locked_documents_rels_tenants_id_idx').on(columns.tenantsID), index('payload_locked_documents_rels_stores_id_idx').on(columns.storesID), index('payload_locked_documents_rels_users_id_idx').on(columns.usersID), index('payload_locked_documents_rels_reviews_id_idx').on(columns.reviewsID), index('payload_locked_documents_rels_popular_times_id_idx').on(columns['popular-timesID']), index('payload_locked_documents_rels_profile_thumbnails_id_idx').on(columns['profile-thumbnailsID']), index('payload_locked_documents_rels_profiles_id_idx').on(columns.profilesID), index('payload_locked_documents_rels_menus_id_idx').on(columns.menusID), index('payload_locked_documents_rels_store_price_range_id_idx').on(columns.store_price_rangeID), foreignKey({
+    index('payload_locked_documents_rels_order_idx').on(columns.order), index('payload_locked_documents_rels_parent_idx').on(columns.parent), index('payload_locked_documents_rels_path_idx').on(columns.path), index('payload_locked_documents_rels_tenants_id_idx').on(columns.tenantsID), index('payload_locked_documents_rels_stores_id_idx').on(columns.storesID), index('payload_locked_documents_rels_users_id_idx').on(columns.usersID), index('payload_locked_documents_rels_reviews_id_idx').on(columns.reviewsID), index('payload_locked_documents_rels_popular_times_id_idx').on(columns['popular-timesID']), index('payload_locked_documents_rels_profile_thumbnails_id_idx').on(columns['profile-thumbnailsID']), index('payload_locked_documents_rels_profiles_id_idx').on(columns.profilesID), index('payload_locked_documents_rels_menus_id_idx').on(columns.menusID), index('payload_locked_documents_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('payload_locked_documents_rels_genres_id_idx').on(columns.genresID), foreignKey({
       columns: [columns['parent']],
       foreignColumns: [payload_locked_documents.id],
       name: 'payload_locked_documents_rels_parent_fk'
@@ -323,6 +377,10 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
       columns: [columns['store_price_rangeID']],
       foreignColumns: [store_price_range.id],
       name: 'payload_locked_documents_rels_store_price_range_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['genresID']],
+      foreignColumns: [genres.id],
+      name: 'payload_locked_documents_rels_genres_fk'
     }).onDelete('cascade'),
 ]
 )
@@ -374,8 +432,24 @@ export const payload_migrations = pgTable('payload_migrations', {
 export const relations_tenants = relations(tenants, () => ({
   
       }))
-export const relations_stores = relations(stores, () => ({
-  
+export const relations_stores_rels = relations(stores_rels, ({ one }) => ({
+  parent: one(stores, {
+    
+    fields: [stores_rels.parent],
+    references: [stores.id],
+    relationName: '_rels',
+    }),
+    genresID: one(genres, {
+    
+    fields: [stores_rels.genresID],
+    references: [genres.id],
+    relationName: 'genres',
+    }),
+      }))
+export const relations_stores = relations(stores, ({ many }) => ({
+  _rels: many(stores_rels, {
+            relationName: '_rels',
+    }),
       }))
 export const relations_users_sessions = relations(users_sessions, ({ one }) => ({
   _parentID: one(users, {
@@ -444,6 +518,25 @@ export const relations_store_price_range = relations(store_price_range, ({ one }
     relationName: 'store',
     }),
       }))
+export const relations_genres_rels = relations(genres_rels, ({ one }) => ({
+  parent: one(genres, {
+    
+    fields: [genres_rels.parent],
+    references: [genres.id],
+    relationName: '_rels',
+    }),
+    storesID: one(stores, {
+    
+    fields: [genres_rels.storesID],
+    references: [stores.id],
+    relationName: 'stores',
+    }),
+      }))
+export const relations_genres = relations(genres, ({ many }) => ({
+  _rels: many(genres_rels, {
+            relationName: '_rels',
+    }),
+      }))
 export const relations_payload_kv = relations(payload_kv, () => ({
   
       }))
@@ -508,6 +601,12 @@ export const relations_payload_locked_documents_rels = relations(payload_locked_
     references: [store_price_range.id],
     relationName: 'store_price_range',
     }),
+    genresID: one(genres, {
+    
+    fields: [payload_locked_documents_rels.genresID],
+    references: [genres.id],
+    relationName: 'genres',
+    }),
       }))
 export const relations_payload_locked_documents = relations(payload_locked_documents, ({ many }) => ({
   _rels: many(payload_locked_documents_rels, {
@@ -546,6 +645,7 @@ type DatabaseSchema = {
   enum_profiles_visibility: typeof enum_profiles_visibility
   tenants: typeof tenants
   stores: typeof stores
+  stores_rels: typeof stores_rels
   users_sessions: typeof users_sessions
   users: typeof users
   reviews: typeof reviews
@@ -554,6 +654,8 @@ type DatabaseSchema = {
   profiles: typeof profiles
   menus: typeof menus
   store_price_range: typeof store_price_range
+  genres: typeof genres
+  genres_rels: typeof genres_rels
   payload_kv: typeof payload_kv
   payload_locked_documents: typeof payload_locked_documents
   payload_locked_documents_rels: typeof payload_locked_documents_rels
@@ -561,6 +663,7 @@ type DatabaseSchema = {
   payload_preferences_rels: typeof payload_preferences_rels
   payload_migrations: typeof payload_migrations
   relations_tenants: typeof relations_tenants
+  relations_stores_rels: typeof relations_stores_rels
   relations_stores: typeof relations_stores
   relations_users_sessions: typeof relations_users_sessions
   relations_users: typeof relations_users
@@ -570,6 +673,8 @@ type DatabaseSchema = {
   relations_profiles: typeof relations_profiles
   relations_menus: typeof relations_menus
   relations_store_price_range: typeof relations_store_price_range
+  relations_genres_rels: typeof relations_genres_rels
+  relations_genres: typeof relations_genres
   relations_payload_kv: typeof relations_payload_kv
   relations_payload_locked_documents_rels: typeof relations_payload_locked_documents_rels
   relations_payload_locked_documents: typeof relations_payload_locked_documents

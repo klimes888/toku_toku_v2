@@ -76,6 +76,7 @@ export interface Config {
     profiles: Profile;
     menus: Menu;
     store_price_range: StorePriceRange;
+    genres: Genre;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -92,6 +93,7 @@ export interface Config {
     profiles: ProfilesSelect<false> | ProfilesSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
     store_price_range: StorePriceRangeSelect<false> | StorePriceRangeSelect<true>;
+    genres: GenresSelect<false> | GenresSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -214,10 +216,43 @@ export interface Store {
     | number
     | boolean
     | null;
-  genre?: string | null;
+  genres?: (number | Genre)[] | null;
   avg_price?: number | null;
   google_place_id?: string | null;
   tabelog_store_id?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "genres".
+ */
+export interface Genre {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  title:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  descript:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  slug: string;
+  stores?: (number | Store)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -487,6 +522,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'store_price_range';
         value: number | StorePriceRange;
+      } | null)
+    | ({
+        relationTo: 'genres';
+        value: number | Genre;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -554,7 +593,7 @@ export interface StoresSelect<T extends boolean = true> {
   address?: T;
   location?: T;
   price_range?: T;
-  genre?: T;
+  genres?: T;
   avg_price?: T;
   google_place_id?: T;
   tabelog_store_id?: T;
@@ -748,6 +787,19 @@ export interface StorePriceRangeSelect<T extends boolean = true> {
   price_level?: T;
   vote?: T;
   store?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "genres_select".
+ */
+export interface GenresSelect<T extends boolean = true> {
+  tenant_id?: T;
+  title?: T;
+  descript?: T;
+  slug?: T;
+  stores?: T;
   updatedAt?: T;
   createdAt?: T;
 }

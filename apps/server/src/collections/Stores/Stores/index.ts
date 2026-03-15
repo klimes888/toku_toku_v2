@@ -1,7 +1,7 @@
-import { createTenantCollection } from '@/collections/shared'
+import { ExtendCollectType } from '@/collections/shared'
 import { calculateAverageHook } from './hooks/calculateAverage'
 
-export const Stores = createTenantCollection({
+export const Stores: ExtendCollectType = {
   slug: 'stores',
   admin: {
     useAsTitle: 'name',
@@ -82,8 +82,14 @@ export const Stores = createTenantCollection({
       ]
     },
     {
-      name: 'genre',
-      type: 'text',
+      name: 'genres',
+      label: {
+        en: 'Genres',
+        ko: '장르',
+      },
+      type: 'relationship',
+      relationTo: 'genres',
+      hasMany: true,
     },
     {
       name: 'avg_price',
@@ -101,4 +107,4 @@ export const Stores = createTenantCollection({
     },
 
   ],
-})
+}
