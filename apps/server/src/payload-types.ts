@@ -75,6 +75,7 @@ export interface Config {
     'profile-thumbnails': ProfileThumbnail;
     profiles: Profile;
     menus: Menu;
+    store_price_range: StorePriceRange;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -90,6 +91,7 @@ export interface Config {
     'profile-thumbnails': ProfileThumbnailsSelect<false> | ProfileThumbnailsSelect<true>;
     profiles: ProfilesSelect<false> | ProfilesSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
+    store_price_range: StorePriceRangeSelect<false> | StorePriceRangeSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -167,9 +169,55 @@ export interface Store {
     | number
     | boolean
     | null;
-  address?: string | null;
-  category?: string | null;
+  descript:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  summary:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  address:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  location:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  price_range?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  genre?: string | null;
+  avg_price?: number | null;
   google_place_id?: string | null;
+  tabelog_store_id?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -366,6 +414,22 @@ export interface Menu {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_price_range".
+ */
+export interface StorePriceRange {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  price_level: number;
+  vote?: number | null;
+  store: number | Store;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -419,6 +483,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'menus';
         value: number | Menu;
+      } | null)
+    | ({
+        relationTo: 'store_price_range';
+        value: number | StorePriceRange;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -481,9 +549,15 @@ export interface TenantsSelect<T extends boolean = true> {
 export interface StoresSelect<T extends boolean = true> {
   tenant_id?: T;
   name?: T;
+  descript?: T;
+  summary?: T;
   address?: T;
-  category?: T;
+  location?: T;
+  price_range?: T;
+  genre?: T;
+  avg_price?: T;
   google_place_id?: T;
+  tabelog_store_id?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -662,6 +736,18 @@ export interface MenusSelect<T extends boolean = true> {
   description?: T;
   price?: T;
   currency?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_price_range_select".
+ */
+export interface StorePriceRangeSelect<T extends boolean = true> {
+  tenant_id?: T;
+  price_level?: T;
+  vote?: T;
+  store?: T;
   updatedAt?: T;
   createdAt?: T;
 }

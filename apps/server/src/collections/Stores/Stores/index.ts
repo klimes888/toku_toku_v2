@@ -1,12 +1,21 @@
 import { createTenantCollection } from '@/collections/shared'
+import { calculateAverageHook } from './hooks/calculateAverage'
 
 export const Stores = createTenantCollection({
   slug: 'stores',
   admin: {
     useAsTitle: 'name',
   },
+  access: {
+    read: () => true,
+    create: () => false,
+    update: ({ req }) => Boolean(req?.user),
+    delete: () => false,
+  },
+  hooks: {
+    afterChange: [calculateAverageHook]
+  },
   fields: [
-
     {
       name: 'name',
       type: 'json',
@@ -18,17 +27,78 @@ export const Stores = createTenantCollection({
       }
     },
     {
+      name: 'descript',
+      type: 'json',
+      required: true,
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: ''
+      }
+    },
+    {
+      name: 'summary',
+      type: 'json',
+      required: true,
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: ''
+      }
+    },
+    {
       name: 'address',
+      type: 'json',
+      required: true,
+      defaultValue: {
+        en: '',
+        ja: {
+          street_address: '',
+          address_locality: '',
+          address_region: '',
+          postal_code: '',
+          address_country: '',
+        },
+        ko: ''
+      }
+    },
+    {
+      name: 'location',
+      type: 'json',
+      required: true,
+      defaultValue: {
+        lat: '',
+        lng: ''
+      }
+    },
+    {
+      name: 'price_range',
+      type: 'json',
+      defaultValue: [
+        {
+          "price": "～ ￥999",
+          "votes": "0"
+        }
+      ]
+    },
+    {
+      name: 'genre',
       type: 'text',
     },
     {
-      name: 'category',
-      type: 'text',
+      name: 'avg_price',
+      type: 'number',
     },
     {
       name: 'google_place_id',
       type: 'text',
       unique: true,
     },
+    {
+      name: 'tabelog_store_id',
+      type: 'text',
+      unique: true,
+    },
+
   ],
 })

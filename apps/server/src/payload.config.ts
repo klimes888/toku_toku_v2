@@ -8,7 +8,8 @@ import {
   Menus,
   PopularTimes,
   Reviews,
-  Stores
+  Stores,
+  StorePriceRange
 } from '@/collections/Stores'
 import { Tenants } from '@/collections/System/Tenants'
 import onInit from './collections/utils/onInit'
@@ -17,7 +18,9 @@ import { createTenantCollection } from './collections/shared'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-const Collections = [Tenants, Stores, Users, Reviews, PopularTimes, ProfileThumbnails, Profiles, Menus]
+const Collections = [
+  Tenants, Stores, Users, Reviews, PopularTimes, ProfileThumbnails, Profiles, Menus, StorePriceRange
+]
 
 export default buildConfig({
   admin: {
