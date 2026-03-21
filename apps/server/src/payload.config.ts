@@ -14,7 +14,8 @@ import {
   Payments,
   StoreOpeningHours,
   StoreSpecialHours,
-  Seats
+  Seats,
+  Categories
 } from '@/collections/Stores'
 import { Tenants } from '@/collections/System/Tenants'
 import onInit from './collections/utils/onInit'
@@ -24,7 +25,21 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 const Collections = [
-  Tenants, Stores, Users, Reviews, PopularTimes, Images, Profiles, Menus, StorePriceRange, Genres, Payments, StoreOpeningHours, StoreSpecialHours, Seats
+  Tenants,
+  Stores,
+  Users,
+  Reviews,
+  PopularTimes,
+  Images,
+  Profiles,
+  Menus,
+  StorePriceRange,
+  Genres,
+  Payments,
+  StoreOpeningHours,
+  StoreSpecialHours,
+  Seats,
+  Categories
 ]
 
 export default buildConfig({

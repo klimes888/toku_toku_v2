@@ -47,6 +47,12 @@ export const Menus: ExtendCollectType = {
       name: 'thumbnail_url',
       type: 'text',
     },
+    {
+      name: 'categories',
+      type: 'relationship',
+      relationTo: 'categories',
+      hasMany: true,
+    }
   ],
 }
 

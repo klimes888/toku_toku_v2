@@ -8,9 +8,9 @@
  */
 
 import type {} from '@payloadcms/db-postgres'
-import { pgTable, index, uniqueIndex, foreignKey, serial, varchar, jsonb, timestamp, numeric, integer, boolean, pgEnum } from '@payloadcms/db-postgres/drizzle/pg-core'
+import { pgTable, index, uniqueIndex, foreignKey, serial, varchar, jsonb, timestamp, numeric, integer, boolean, type AnyPgColumn, pgEnum } from '@payloadcms/db-postgres/drizzle/pg-core'
 import { sql, relations } from '@payloadcms/db-postgres/drizzle'
-export const enum_images_type = pgEnum('enum_images_type', ['thumbnail', 'gallery', 'review', 'menu', 'profile'])
+export const enum_images_type = pgEnum('enum_images_type', ['thumbnail', 'gallery', 'review', 'menu', 'profile', 'seats'])
 export const enum_images_source_type = pgEnum('enum_images_source_type', ['crawler', 'user', 'admin'])
 export const enum_profiles_occupation = pgEnum('enum_profiles_occupation', ['office', 'student', 'search'])
 export const enum_profiles_gender = pgEnum('enum_profiles_gender', ['male', 'female', 'other'])
@@ -19,6 +19,7 @@ export const enum_profiles_language_preference = pgEnum('enum_profiles_language_
 export const enum_profiles_relationship_status = pgEnum('enum_profiles_relationship_status', ['single', 'in_relationship', 'married', 'unknown'])
 export const enum_profiles_visibility = pgEnum('enum_profiles_visibility', ['public', 'private'])
 export const enum_store_opening_hours_day_of_week = pgEnum('enum_store_opening_hours_day_of_week', ['0', '1', '2', '3', '4', '5', '6'])
+export const enum_seats_type = pgEnum('enum_seats_type', ['table', 'counter', 'room', 'booking', 'private_room', 'digging_kotatsu', 'stand_bar', 'semi_private_room', 'terrace', 'Separation'])
 
 export const tenants = pgTable('tenants', {
   id: serial('id').primaryKey(),
@@ -47,11 +48,15 @@ export const stores = pgTable('stores', {
   avg_price: numeric('avg_price', {mode: 'number'}),
   google_place_id: varchar('google_place_id'),
   tabelog_store_id: varchar('tabelog_store_id'),
+  thumbnail: integer('thumbnail_id').references(() => images.id, {
+      onDelete: 'set null'
+  }),
+  thumbnail_url: varchar('thumbnail_url'),
   opened_date: timestamp('opened_date', {mode: 'string',withTimezone: true,precision: 3}),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
-    index('stores_tenant_id_idx').on(columns.tenant_id), uniqueIndex('stores_google_place_id_idx').on(columns.google_place_id), uniqueIndex('stores_tabelog_store_id_idx').on(columns.tabelog_store_id), index('stores_updated_at_idx').on(columns.updatedAt), index('stores_created_at_idx').on(columns.createdAt),
+    index('stores_tenant_id_idx').on(columns.tenant_id), uniqueIndex('stores_google_place_id_idx').on(columns.google_place_id), uniqueIndex('stores_tabelog_store_id_idx').on(columns.tabelog_store_id), index('stores_thumbnail_idx').on(columns.thumbnail), index('stores_updated_at_idx').on(columns.updatedAt), index('stores_created_at_idx').on(columns.createdAt),
 ]
 )
 
@@ -62,8 +67,9 @@ export const stores_rels = pgTable('stores_rels', {
   parent: integer('parent_id').notNull(),
   path: varchar('path').notNull(),
   genresID: integer('genres_id'),
+  categoriesID: integer('categories_id'),
 }, (columns) => [
-    index('stores_rels_order_idx').on(columns.order), index('stores_rels_parent_idx').on(columns.parent), index('stores_rels_path_idx').on(columns.path), index('stores_rels_genres_id_idx').on(columns.genresID), foreignKey({
+    index('stores_rels_order_idx').on(columns.order), index('stores_rels_parent_idx').on(columns.parent), index('stores_rels_path_idx').on(columns.path), index('stores_rels_genres_id_idx').on(columns.genresID), index('stores_rels_categories_id_idx').on(columns.categoriesID), foreignKey({
       columns: [columns['parent']],
       foreignColumns: [stores.id],
       name: 'stores_rels_parent_fk'
@@ -71,6 +77,10 @@ export const stores_rels = pgTable('stores_rels', {
       columns: [columns['genresID']],
       foreignColumns: [genres.id],
       name: 'stores_rels_genres_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['categoriesID']],
+      foreignColumns: [categories.id],
+      name: 'stores_rels_categories_fk'
     }).onDelete('cascade'),
 ]
 )
@@ -121,10 +131,14 @@ export const reviews = pgTable('reviews', {
   rating: numeric('rating', {mode: 'number'}).notNull(),
   body: varchar('body').notNull(),
   reviewed_at: timestamp('reviewed_at', {mode: 'string',withTimezone: true,precision: 3}),
+  thumbnail: integer('thumbnail_id').references(() => images.id, {
+      onDelete: 'set null'
+  }),
+  thumbnail_url: varchar('thumbnail_url'),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
-    index('reviews_tenant_id_idx').on(columns.tenant_id), index('reviews_store_idx').on(columns.store), index('reviews_updated_at_idx').on(columns.updatedAt), index('reviews_created_at_idx').on(columns.createdAt),
+    index('reviews_tenant_id_idx').on(columns.tenant_id), index('reviews_store_idx').on(columns.store), index('reviews_thumbnail_idx').on(columns.thumbnail), index('reviews_updated_at_idx').on(columns.updatedAt), index('reviews_created_at_idx').on(columns.createdAt),
 ]
 )
 
@@ -205,8 +219,9 @@ export const images_rels = pgTable('images_rels', {
   reviewsID: integer('reviews_id'),
   profilesID: integer('profiles_id'),
   menusID: integer('menus_id'),
+  seatsID: integer('seats_id'),
 }, (columns) => [
-    index('images_rels_order_idx').on(columns.order), index('images_rels_parent_idx').on(columns.parent), index('images_rels_path_idx').on(columns.path), index('images_rels_stores_id_idx').on(columns.storesID), index('images_rels_reviews_id_idx').on(columns.reviewsID), index('images_rels_profiles_id_idx').on(columns.profilesID), index('images_rels_menus_id_idx').on(columns.menusID), foreignKey({
+    index('images_rels_order_idx').on(columns.order), index('images_rels_parent_idx').on(columns.parent), index('images_rels_path_idx').on(columns.path), index('images_rels_stores_id_idx').on(columns.storesID), index('images_rels_reviews_id_idx').on(columns.reviewsID), index('images_rels_profiles_id_idx').on(columns.profilesID), index('images_rels_menus_id_idx').on(columns.menusID), index('images_rels_seats_id_idx').on(columns.seatsID), foreignKey({
       columns: [columns['parent']],
       foreignColumns: [images.id],
       name: 'images_rels_parent_fk'
@@ -226,6 +241,10 @@ export const images_rels = pgTable('images_rels', {
       columns: [columns['menusID']],
       foreignColumns: [menus.id],
       name: 'images_rels_menus_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['seatsID']],
+      foreignColumns: [seats.id],
+      name: 'images_rels_seats_fk'
     }).onDelete('cascade'),
 ]
 )
@@ -233,14 +252,14 @@ export const images_rels = pgTable('images_rels', {
 
 export const profiles = pgTable('profiles', {
   id: serial('id').primaryKey(),
-  tenant_id: varchar('tenant_id').notNull(),
   user: integer('user_id').notNull().references(() => users.id, {
       onDelete: 'set null'
   }),
-  nickname: varchar('nickname'),
   thumbnail: integer('thumbnail_id').references(() => images.id, {
       onDelete: 'set null'
   }),
+  thumbnail_url: varchar('thumbnail_url'),
+  nickname: varchar('nickname'),
   occupation: enum_profiles_occupation('occupation'),
   gender: enum_profiles_gender('gender'),
   age: numeric('age', {mode: 'number'}),
@@ -252,7 +271,7 @@ export const profiles = pgTable('profiles', {
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
-    index('profiles_tenant_id_idx').on(columns.tenant_id), uniqueIndex('profiles_user_idx').on(columns.user), uniqueIndex('profiles_thumbnail_idx').on(columns.thumbnail), index('profiles_updated_at_idx').on(columns.updatedAt), index('profiles_created_at_idx').on(columns.createdAt),
+    uniqueIndex('profiles_user_idx').on(columns.user), index('profiles_thumbnail_idx').on(columns.thumbnail), index('profiles_updated_at_idx').on(columns.updatedAt), index('profiles_created_at_idx').on(columns.createdAt),
 ]
 )
 
@@ -270,10 +289,31 @@ export const menus = pgTable('menus', {
   thumbnail: integer('thumbnail_id').references(() => images.id, {
       onDelete: 'set null'
   }),
+  thumbnail_url: varchar('thumbnail_url'),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
     index('menus_tenant_id_idx').on(columns.tenant_id), index('menus_store_idx').on(columns.store), uniqueIndex('menus_thumbnail_idx').on(columns.thumbnail), index('menus_updated_at_idx').on(columns.updatedAt), index('menus_created_at_idx').on(columns.createdAt),
+]
+)
+
+
+export const menus_rels = pgTable('menus_rels', {
+  id: serial('id').primaryKey(),
+  order: integer('order'),
+  parent: integer('parent_id').notNull(),
+  path: varchar('path').notNull(),
+  categoriesID: integer('categories_id'),
+}, (columns) => [
+    index('menus_rels_order_idx').on(columns.order), index('menus_rels_parent_idx').on(columns.parent), index('menus_rels_path_idx').on(columns.path), index('menus_rels_categories_id_idx').on(columns.categoriesID), foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [menus.id],
+      name: 'menus_rels_parent_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['categoriesID']],
+      foreignColumns: [categories.id],
+      name: 'menus_rels_categories_fk'
+    }).onDelete('cascade'),
 ]
 )
 
@@ -296,34 +336,16 @@ export const store_price_range = pgTable('store_price_range', {
 
 export const genres = pgTable('genres', {
   id: serial('id').primaryKey(),
-  tenant_id: varchar('tenant_id').notNull(),
   title: jsonb('title').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   descript: jsonb('descript').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   slug: varchar('slug').notNull(),
+  categories: integer('categories_id').references(() => categories.id, {
+      onDelete: 'set null'
+  }),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
-    index('genres_tenant_id_idx').on(columns.tenant_id), uniqueIndex('genres_slug_idx').on(columns.slug), index('genres_updated_at_idx').on(columns.updatedAt), index('genres_created_at_idx').on(columns.createdAt),
-]
-)
-
-
-export const genres_rels = pgTable('genres_rels', {
-  id: serial('id').primaryKey(),
-  order: integer('order'),
-  parent: integer('parent_id').notNull(),
-  path: varchar('path').notNull(),
-  storesID: integer('stores_id'),
-}, (columns) => [
-    index('genres_rels_order_idx').on(columns.order), index('genres_rels_parent_idx').on(columns.parent), index('genres_rels_path_idx').on(columns.path), index('genres_rels_stores_id_idx').on(columns.storesID), foreignKey({
-      columns: [columns['parent']],
-      foreignColumns: [genres.id],
-      name: 'genres_rels_parent_fk'
-    }).onDelete('cascade'), foreignKey({
-      columns: [columns['storesID']],
-      foreignColumns: [stores.id],
-      name: 'genres_rels_stores_fk'
-    }).onDelete('cascade'),
+    uniqueIndex('genres_slug_idx').on(columns.slug), index('genres_categories_idx').on(columns.categories), index('genres_updated_at_idx').on(columns.updatedAt), index('genres_created_at_idx').on(columns.createdAt),
 ]
 )
 
@@ -383,6 +405,42 @@ export const store_special_hours = pgTable('store_special_hours', {
 )
 
 
+export const seats = pgTable('seats', {
+  id: serial('id').primaryKey(),
+  type: enum_seats_type('type').notNull(),
+  thumbnail: integer('thumbnail_id').references(() => images.id, {
+      onDelete: 'set null'
+  }),
+  thumbnail_url: varchar('thumbnail_url'),
+  updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+  createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+}, (columns) => [
+    index('seats_thumbnail_idx').on(columns.thumbnail), index('seats_updated_at_idx').on(columns.updatedAt), index('seats_created_at_idx').on(columns.createdAt),
+]
+)
+
+
+export const categories = pgTable('categories', {
+  id: serial('id').primaryKey(),
+  tenant_id: varchar('tenant_id').notNull(),
+  title: jsonb('title').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+  descript: jsonb('descript').default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+  slug: varchar('slug').notNull(),
+  depth: numeric('depth', {mode: 'number'}).default(0),
+  parent: integer('parent_id').references((): AnyPgColumn => categories.id, {
+      onDelete: 'set null'
+  }),
+  order: numeric('order', {mode: 'number'}).default(0),
+  is_active: boolean('is_active'),
+  icon: varchar('icon'),
+  updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+  createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+}, (columns) => [
+    index('categories_tenant_id_idx').on(columns.tenant_id), uniqueIndex('categories_slug_idx').on(columns.slug), index('categories_parent_idx').on(columns.parent), index('categories_updated_at_idx').on(columns.updatedAt), index('categories_created_at_idx').on(columns.createdAt),
+]
+)
+
+
 export const payload_kv = pgTable('payload_kv', {
   id: serial('id').primaryKey(),
   key: varchar('key').notNull(),
@@ -422,8 +480,10 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
   paymentsID: integer('payments_id'),
   store_opening_hoursID: integer('store_opening_hours_id'),
   store_special_hoursID: integer('store_special_hours_id'),
+  seatsID: integer('seats_id'),
+  categoriesID: integer('categories_id'),
 }, (columns) => [
-    index('payload_locked_documents_rels_order_idx').on(columns.order), index('payload_locked_documents_rels_parent_idx').on(columns.parent), index('payload_locked_documents_rels_path_idx').on(columns.path), index('payload_locked_documents_rels_tenants_id_idx').on(columns.tenantsID), index('payload_locked_documents_rels_stores_id_idx').on(columns.storesID), index('payload_locked_documents_rels_users_id_idx').on(columns.usersID), index('payload_locked_documents_rels_reviews_id_idx').on(columns.reviewsID), index('payload_locked_documents_rels_popular_times_id_idx').on(columns['popular-timesID']), index('payload_locked_documents_rels_images_id_idx').on(columns.imagesID), index('payload_locked_documents_rels_profiles_id_idx').on(columns.profilesID), index('payload_locked_documents_rels_menus_id_idx').on(columns.menusID), index('payload_locked_documents_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('payload_locked_documents_rels_genres_id_idx').on(columns.genresID), index('payload_locked_documents_rels_payments_id_idx').on(columns.paymentsID), index('payload_locked_documents_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('payload_locked_documents_rels_store_special_hours_id_idx').on(columns.store_special_hoursID), foreignKey({
+    index('payload_locked_documents_rels_order_idx').on(columns.order), index('payload_locked_documents_rels_parent_idx').on(columns.parent), index('payload_locked_documents_rels_path_idx').on(columns.path), index('payload_locked_documents_rels_tenants_id_idx').on(columns.tenantsID), index('payload_locked_documents_rels_stores_id_idx').on(columns.storesID), index('payload_locked_documents_rels_users_id_idx').on(columns.usersID), index('payload_locked_documents_rels_reviews_id_idx').on(columns.reviewsID), index('payload_locked_documents_rels_popular_times_id_idx').on(columns['popular-timesID']), index('payload_locked_documents_rels_images_id_idx').on(columns.imagesID), index('payload_locked_documents_rels_profiles_id_idx').on(columns.profilesID), index('payload_locked_documents_rels_menus_id_idx').on(columns.menusID), index('payload_locked_documents_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('payload_locked_documents_rels_genres_id_idx').on(columns.genresID), index('payload_locked_documents_rels_payments_id_idx').on(columns.paymentsID), index('payload_locked_documents_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('payload_locked_documents_rels_store_special_hours_id_idx').on(columns.store_special_hoursID), index('payload_locked_documents_rels_seats_id_idx').on(columns.seatsID), index('payload_locked_documents_rels_categories_id_idx').on(columns.categoriesID), foreignKey({
       columns: [columns['parent']],
       foreignColumns: [payload_locked_documents.id],
       name: 'payload_locked_documents_rels_parent_fk'
@@ -479,6 +539,14 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
       columns: [columns['store_special_hoursID']],
       foreignColumns: [store_special_hours.id],
       name: 'payload_locked_documents_rels_store_special_hours_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['seatsID']],
+      foreignColumns: [seats.id],
+      name: 'payload_locked_documents_rels_seats_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['categoriesID']],
+      foreignColumns: [categories.id],
+      name: 'payload_locked_documents_rels_categories_fk'
     }).onDelete('cascade'),
 ]
 )
@@ -543,9 +611,21 @@ export const relations_stores_rels = relations(stores_rels, ({ one }) => ({
     references: [genres.id],
     relationName: 'genres',
     }),
+    categoriesID: one(categories, {
+    
+    fields: [stores_rels.categoriesID],
+    references: [categories.id],
+    relationName: 'categories',
+    }),
       }))
-export const relations_stores = relations(stores, ({ many }) => ({
-  _rels: many(stores_rels, {
+export const relations_stores = relations(stores, ({ one, many }) => ({
+  thumbnail: one(images, {
+    
+    fields: [stores.thumbnail],
+    references: [images.id],
+    relationName: 'thumbnail',
+    }),
+    _rels: many(stores_rels, {
             relationName: '_rels',
     }),
       }))
@@ -568,6 +648,12 @@ export const relations_reviews = relations(reviews, ({ one }) => ({
     fields: [reviews.store],
     references: [stores.id],
     relationName: 'store',
+    }),
+    thumbnail: one(images, {
+    
+    fields: [reviews.thumbnail],
+    references: [images.id],
+    relationName: 'thumbnail',
     }),
       }))
 export const relations_popular_times = relations(popular_times, ({ one }) => ({
@@ -609,6 +695,12 @@ export const relations_images_rels = relations(images_rels, ({ one }) => ({
     references: [menus.id],
     relationName: 'menus',
     }),
+    seatsID: one(seats, {
+    
+    fields: [images_rels.seatsID],
+    references: [seats.id],
+    relationName: 'seats',
+    }),
       }))
 export const relations_images = relations(images, ({ many }) => ({
   _rels: many(images_rels, {
@@ -629,7 +721,21 @@ export const relations_profiles = relations(profiles, ({ one }) => ({
     relationName: 'thumbnail',
     }),
       }))
-export const relations_menus = relations(menus, ({ one }) => ({
+export const relations_menus_rels = relations(menus_rels, ({ one }) => ({
+  parent: one(menus, {
+    
+    fields: [menus_rels.parent],
+    references: [menus.id],
+    relationName: '_rels',
+    }),
+    categoriesID: one(categories, {
+    
+    fields: [menus_rels.categoriesID],
+    references: [categories.id],
+    relationName: 'categories',
+    }),
+      }))
+export const relations_menus = relations(menus, ({ one, many }) => ({
   store: one(stores, {
     
     fields: [menus.store],
@@ -642,6 +748,9 @@ export const relations_menus = relations(menus, ({ one }) => ({
     references: [images.id],
     relationName: 'thumbnail',
     }),
+    _rels: many(menus_rels, {
+            relationName: '_rels',
+    }),
       }))
 export const relations_store_price_range = relations(store_price_range, ({ one }) => ({
   store: one(stores, {
@@ -651,23 +760,12 @@ export const relations_store_price_range = relations(store_price_range, ({ one }
     relationName: 'store',
     }),
       }))
-export const relations_genres_rels = relations(genres_rels, ({ one }) => ({
-  parent: one(genres, {
+export const relations_genres = relations(genres, ({ one }) => ({
+  categories: one(categories, {
     
-    fields: [genres_rels.parent],
-    references: [genres.id],
-    relationName: '_rels',
-    }),
-    storesID: one(stores, {
-    
-    fields: [genres_rels.storesID],
-    references: [stores.id],
-    relationName: 'stores',
-    }),
-      }))
-export const relations_genres = relations(genres, ({ many }) => ({
-  _rels: many(genres_rels, {
-            relationName: '_rels',
+    fields: [genres.categories],
+    references: [categories.id],
+    relationName: 'categories',
     }),
       }))
 export const relations_payments = relations(payments, ({ one }) => ({
@@ -692,6 +790,22 @@ export const relations_store_special_hours = relations(store_special_hours, ({ o
     fields: [store_special_hours.store],
     references: [stores.id],
     relationName: 'store',
+    }),
+      }))
+export const relations_seats = relations(seats, ({ one }) => ({
+  thumbnail: one(images, {
+    
+    fields: [seats.thumbnail],
+    references: [images.id],
+    relationName: 'thumbnail',
+    }),
+      }))
+export const relations_categories = relations(categories, ({ one }) => ({
+  parent: one(categories, {
+    
+    fields: [categories.parent],
+    references: [categories.id],
+    relationName: 'parent',
     }),
       }))
 export const relations_payload_kv = relations(payload_kv, () => ({
@@ -782,6 +896,18 @@ export const relations_payload_locked_documents_rels = relations(payload_locked_
     references: [store_special_hours.id],
     relationName: 'store_special_hours',
     }),
+    seatsID: one(seats, {
+    
+    fields: [payload_locked_documents_rels.seatsID],
+    references: [seats.id],
+    relationName: 'seats',
+    }),
+    categoriesID: one(categories, {
+    
+    fields: [payload_locked_documents_rels.categoriesID],
+    references: [categories.id],
+    relationName: 'categories',
+    }),
       }))
 export const relations_payload_locked_documents = relations(payload_locked_documents, ({ many }) => ({
   _rels: many(payload_locked_documents_rels, {
@@ -821,6 +947,7 @@ type DatabaseSchema = {
   enum_profiles_relationship_status: typeof enum_profiles_relationship_status
   enum_profiles_visibility: typeof enum_profiles_visibility
   enum_store_opening_hours_day_of_week: typeof enum_store_opening_hours_day_of_week
+  enum_seats_type: typeof enum_seats_type
   tenants: typeof tenants
   stores: typeof stores
   stores_rels: typeof stores_rels
@@ -832,12 +959,14 @@ type DatabaseSchema = {
   images_rels: typeof images_rels
   profiles: typeof profiles
   menus: typeof menus
+  menus_rels: typeof menus_rels
   store_price_range: typeof store_price_range
   genres: typeof genres
-  genres_rels: typeof genres_rels
   payments: typeof payments
   store_opening_hours: typeof store_opening_hours
   store_special_hours: typeof store_special_hours
+  seats: typeof seats
+  categories: typeof categories
   payload_kv: typeof payload_kv
   payload_locked_documents: typeof payload_locked_documents
   payload_locked_documents_rels: typeof payload_locked_documents_rels
@@ -854,13 +983,15 @@ type DatabaseSchema = {
   relations_images_rels: typeof relations_images_rels
   relations_images: typeof relations_images
   relations_profiles: typeof relations_profiles
+  relations_menus_rels: typeof relations_menus_rels
   relations_menus: typeof relations_menus
   relations_store_price_range: typeof relations_store_price_range
-  relations_genres_rels: typeof relations_genres_rels
   relations_genres: typeof relations_genres
   relations_payments: typeof relations_payments
   relations_store_opening_hours: typeof relations_store_opening_hours
   relations_store_special_hours: typeof relations_store_special_hours
+  relations_seats: typeof relations_seats
+  relations_categories: typeof relations_categories
   relations_payload_kv: typeof relations_payload_kv
   relations_payload_locked_documents_rels: typeof relations_payload_locked_documents_rels
   relations_payload_locked_documents: typeof relations_payload_locked_documents

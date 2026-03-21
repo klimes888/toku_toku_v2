@@ -1,0 +1,59 @@
+import { ExtendCollectType } from '@/collections/shared'
+
+export const Categories: ExtendCollectType = {
+  slug: 'categories',
+  admin: {
+    useAsTitle: 'title',
+  },
+  access: {
+    read: () => true,
+    create: () => false,
+    update: () => false,
+    delete: () => false,
+  },
+  fields: [
+    {
+      name: 'title',
+      type: 'json',
+      required: true,
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: ''
+      }
+    },
+    {
+      name: 'descript',
+      type: 'json',
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: ''
+      }
+    },
+    {
+      name: 'slug',
+      type: 'text',
+      required: true,
+      unique: true
+    },
+    {
+      name: 'parent',
+      type: 'relationship',
+      relationTo: 'categories',
+    },
+    {
+      name: 'order',
+      type: 'number',
+      defaultValue: 0,
+    },
+    {
+      name: 'is_active',
+      type: 'checkbox'
+    },
+    {
+      name: 'icon',
+      type: 'text'
+    },
+  ],
+}

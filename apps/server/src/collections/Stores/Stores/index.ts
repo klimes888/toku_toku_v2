@@ -113,6 +113,12 @@ export const Stores: ExtendCollectType = {
       name: 'opened_date',
       type: 'date',
     },
+    {
+      name: 'categories',
+      type: 'relationship',
+      relationTo: 'categories',
+      hasMany: true,
+    }
   ],
 }
 

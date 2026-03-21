@@ -81,12 +81,17 @@ export interface Config {
     store_opening_hours: StoreOpeningHour;
     store_special_hours: StoreSpecialHour;
     seats: Seat;
+    categories: Category;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    genres: {
+      stores: 'stores';
+    };
+  };
   collectionsSelect: {
     tenants: TenantsSelect<false> | TenantsSelect<true>;
     stores: StoresSelect<false> | StoresSelect<true>;
@@ -102,6 +107,7 @@ export interface Config {
     store_opening_hours: StoreOpeningHoursSelect<false> | StoreOpeningHoursSelect<true>;
     store_special_hours: StoreSpecialHoursSelect<false> | StoreSpecialHoursSelect<true>;
     seats: SeatsSelect<false> | SeatsSelect<true>;
+    categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -213,7 +219,10 @@ export interface Store {
   avg_price?: number | null;
   google_place_id?: string | null;
   tabelog_store_id?: string | null;
+  thumbnail?: (number | null) | Image;
+  thumbnail_url?: string | null;
   opened_date?: string | null;
+  categories?: (number | Category)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -242,72 +251,48 @@ export interface Genre {
     | boolean
     | null;
   slug: string;
-  stores?: (number | Store)[] | null;
+  stores?: {
+    docs?: (number | Store)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  categories?: (number | null) | Category;
   updatedAt: string;
   createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
+ * via the `definition` "categories".
  */
-export interface User {
+export interface Category {
   id: number;
   /**
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
-  updatedAt: string;
-  createdAt: string;
-  email?: string | null;
-  username: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
+  title:
     | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
     | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reviews".
- */
-export interface Review {
-  id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
-  store: number | Store;
-  author_name: string;
-  rating: number;
-  body: string;
-  reviewed_at?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "popular-times".
- */
-export interface PopularTime {
-  id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
-  store: number | Store;
-  day_of_week: number;
-  hour: number;
-  occupancy_percent: number;
+  descript?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  slug: string;
+  parent?: (number | null) | Category;
+  order?: number | null;
+  is_active?: boolean | null;
+  icon?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -342,7 +327,7 @@ export interface Image {
         relationTo: 'seats';
         value: number | Seat;
       };
-  type: 'thumbnail' | 'gallery' | 'review' | 'menu' | 'profile';
+  type: 'thumbnail' | 'gallery' | 'review' | 'menu' | 'profile' | 'seats';
   order?: number | null;
   caption?:
     | {
@@ -404,11 +389,33 @@ export interface Image {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  store: number | Store;
+  author_name: string;
+  rating: number;
+  body: string;
+  reviewed_at?: string | null;
+  thumbnail?: (number | null) | Image;
+  thumbnail_url?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "profiles".
  */
 export interface Profile {
   id: number;
   user: number | User;
+  thumbnail?: (number | null) | Image;
+  thumbnail_url?: string | null;
   nickname?: string | null;
   occupation?: ('office' | 'student' | 'search') | null;
   gender?: ('male' | 'female' | 'other') | null;
@@ -420,6 +427,36 @@ export interface Profile {
   lastActiveAt?: string | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  updatedAt: string;
+  createdAt: string;
+  email?: string | null;
+  username: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -437,6 +474,8 @@ export interface Menu {
   price: number;
   currency: string;
   thumbnail?: (number | null) | Image;
+  thumbnail_url?: string | null;
+  categories?: (number | Category)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -446,7 +485,36 @@ export interface Menu {
  */
 export interface Seat {
   id: number;
-  type: 'table' | 'private';
+  type:
+    | 'table'
+    | 'counter'
+    | 'room'
+    | 'booking'
+    | 'private_room'
+    | 'digging_kotatsu'
+    | 'stand_bar'
+    | 'semi_private_room'
+    | 'terrace'
+    | 'Separation';
+  thumbnail?: (number | null) | Image;
+  thumbnail_url?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "popular-times".
+ */
+export interface PopularTime {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  store: number | Store;
+  day_of_week: number;
+  hour: number;
+  occupancy_percent: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -600,6 +668,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'seats';
         value: number | Seat;
+      } | null)
+    | ({
+        relationTo: 'categories';
+        value: number | Category;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -672,7 +744,10 @@ export interface StoresSelect<T extends boolean = true> {
   avg_price?: T;
   google_place_id?: T;
   tabelog_store_id?: T;
+  thumbnail?: T;
+  thumbnail_url?: T;
   opened_date?: T;
+  categories?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -711,6 +786,8 @@ export interface ReviewsSelect<T extends boolean = true> {
   rating?: T;
   body?: T;
   reviewed_at?: T;
+  thumbnail?: T;
+  thumbnail_url?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -802,6 +879,8 @@ export interface ImagesSelect<T extends boolean = true> {
  */
 export interface ProfilesSelect<T extends boolean = true> {
   user?: T;
+  thumbnail?: T;
+  thumbnail_url?: T;
   nickname?: T;
   occupation?: T;
   gender?: T;
@@ -826,6 +905,8 @@ export interface MenusSelect<T extends boolean = true> {
   price?: T;
   currency?: T;
   thumbnail?: T;
+  thumbnail_url?: T;
+  categories?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -850,6 +931,7 @@ export interface GenresSelect<T extends boolean = true> {
   descript?: T;
   slug?: T;
   stores?: T;
+  categories?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -902,6 +984,24 @@ export interface StoreSpecialHoursSelect<T extends boolean = true> {
  */
 export interface SeatsSelect<T extends boolean = true> {
   type?: T;
+  thumbnail?: T;
+  thumbnail_url?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories_select".
+ */
+export interface CategoriesSelect<T extends boolean = true> {
+  tenant_id?: T;
+  title?: T;
+  descript?: T;
+  slug?: T;
+  parent?: T;
+  order?: T;
+  is_active?: T;
+  icon?: T;
   updatedAt?: T;
   createdAt?: T;
 }

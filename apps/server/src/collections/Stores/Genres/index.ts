@@ -40,9 +40,14 @@ export const Genres: ExtendCollectType = {
     },
     {
       name: 'stores',
+      type: 'join',
+      collection: 'stores',
+      on: 'genres',
+    },
+    {
+      name: 'categories',
       type: 'relationship',
-      relationTo: 'stores',
-      hasMany: true
+      relationTo: 'categories',
     }
   ],
 }
