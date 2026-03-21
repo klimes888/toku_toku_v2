@@ -2,7 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { buildConfig } from 'payload'
-import { ProfileThumbnails } from '@/collections/Assets'
+import { Images } from '@/collections/Assets'
 import { Profiles, Users } from '@/collections/Collections'
 import {
   Menus,
@@ -11,7 +11,9 @@ import {
   Stores,
   StorePriceRange,
   Genres,
-  Payments
+  Payments,
+  StoreOpeningHours,
+  StoreSpecialHours
 } from '@/collections/Stores'
 import { Tenants } from '@/collections/System/Tenants'
 import onInit from './collections/utils/onInit'
@@ -21,7 +23,7 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 const Collections = [
-  Tenants, Stores, Users, Reviews, PopularTimes, ProfileThumbnails, Profiles, Menus, StorePriceRange, Genres, Payments
+  Tenants, Stores, Users, Reviews, PopularTimes, Images, Profiles, Menus, StorePriceRange, Genres, Payments, StoreOpeningHours, StoreSpecialHours
 ]
 
 export default buildConfig({

@@ -73,14 +73,8 @@ export const Stores: ExtendCollectType = {
       required: true,
     },
     {
-      name: 'price_range',
-      type: 'json',
-      defaultValue: [
-        {
-          "price": "～ ￥999",
-          "votes": "0"
-        }
-      ]
+      name: 'price_avg',
+      type: 'text',
     },
     {
       name: 'genres',

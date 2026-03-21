@@ -2,9 +2,6 @@ import { ExtendCollectType } from '@/collections/shared'
 
 export const StoreOpeningHours: ExtendCollectType = {
   slug: 'store_opening_hours',
-  admin: {
-    useAsTitle: 'title',
-  },
   access: {
     read: () => true,
     create: () => false,
@@ -14,7 +11,17 @@ export const StoreOpeningHours: ExtendCollectType = {
   fields: [
     {
       name: 'day_of_week',
-      type: 'number',
+      type: 'select',
+      required: true,
+      options: [
+        { label: 'sunday', value: '0' },
+        { label: 'monday', value: '1' },
+        { label: 'tuesday', value: '2' },
+        { label: 'wednesday', value: '3' },
+        { label: 'thursday', value: '4' },
+        { label: 'friday', value: '5' },
+        { label: 'saturday', value: '6' },
+      ]
     },
     {
       name: 'open_time',

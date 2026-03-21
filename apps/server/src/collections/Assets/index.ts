@@ -1,1 +1,1 @@
-export * from './ProfileThumbnails'
+export * from './Images'
