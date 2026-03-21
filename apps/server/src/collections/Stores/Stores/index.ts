@@ -101,9 +101,17 @@ export const Stores: ExtendCollectType = {
       unique: true,
     },
     {
+      name: 'thumbnail',
+      type: 'relationship',
+      relationTo: 'images',
+    },
+    {
+      name: 'thumbnail_url',
+      type: 'text',
+    },
+    {
       name: 'opened_date',
       type: 'date',
-
     },
   ],
 }

@@ -80,6 +80,7 @@ export interface Config {
     payments: Payment;
     store_opening_hours: StoreOpeningHour;
     store_special_hours: StoreSpecialHour;
+    seats: Seat;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -100,6 +101,7 @@ export interface Config {
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
     store_opening_hours: StoreOpeningHoursSelect<false> | StoreOpeningHoursSelect<true>;
     store_special_hours: StoreSpecialHoursSelect<false> | StoreSpecialHoursSelect<true>;
+    seats: SeatsSelect<false> | SeatsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -335,6 +337,10 @@ export interface Image {
     | {
         relationTo: 'menus';
         value: number | Menu;
+      }
+    | {
+        relationTo: 'seats';
+        value: number | Seat;
       };
   type: 'thumbnail' | 'gallery' | 'review' | 'menu' | 'profile';
   order?: number | null;
@@ -402,16 +408,8 @@ export interface Image {
  */
 export interface Profile {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   user: number | User;
   nickname?: string | null;
-  /**
-   * Upload via Profile Thumbnails collection
-   */
-  thumbnail?: (number | null) | Image;
   occupation?: ('office' | 'student' | 'search') | null;
   gender?: ('male' | 'female' | 'other') | null;
   age?: number | null;
@@ -439,6 +437,16 @@ export interface Menu {
   price: number;
   currency: string;
   thumbnail?: (number | null) | Image;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seats".
+ */
+export interface Seat {
+  id: number;
+  type: 'table' | 'private';
   updatedAt: string;
   createdAt: string;
 }
@@ -588,6 +596,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'store_special_hours';
         value: number | StoreSpecialHour;
+      } | null)
+    | ({
+        relationTo: 'seats';
+        value: number | Seat;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -789,10 +801,8 @@ export interface ImagesSelect<T extends boolean = true> {
  * via the `definition` "profiles_select".
  */
 export interface ProfilesSelect<T extends boolean = true> {
-  tenant_id?: T;
   user?: T;
   nickname?: T;
-  thumbnail?: T;
   occupation?: T;
   gender?: T;
   age?: T;
@@ -883,6 +893,15 @@ export interface StoreSpecialHoursSelect<T extends boolean = true> {
   closed?: T;
   last_order?: T;
   store?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seats_select".
+ */
+export interface SeatsSelect<T extends boolean = true> {
+  type?: T;
   updatedAt?: T;
   createdAt?: T;
 }

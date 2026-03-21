@@ -30,28 +30,21 @@ export const Profiles: ExtendCollectType = {
       },
     },
     {
+      name: 'thumbnail',
+      type: 'relationship',
+      relationTo: 'images',
+    },
+    {
+      name: 'thumbnail_url',
+      type: 'text',
+    },
+    {
       name: 'nickname',
       label: {
         en: 'Nickname',
         ko: '닉네임',
       },
       type: 'text',
-    },
-    {
-      name: 'thumbnail',
-      label: {
-        en: 'Profile Thumbnail',
-        ko: '프로필 썸네일',
-      },
-      type: 'relationship',
-      relationTo: 'images',
-      unique: true,
-      admin: {
-        description: {
-          en: 'Upload via Profile Thumbnails collection',
-          ko: '프로필 썸네일 컬렉션을 통해 업로드하세요',
-        },
-      },
     },
     {
       name: 'occupation',

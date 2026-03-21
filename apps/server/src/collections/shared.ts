@@ -8,7 +8,7 @@ import type { Access, CollectionConfig, Field } from 'payload'
 
 export type ExtendCollectType = CollectionConfig & { bootstrap?: boolean }
 
-const IgnoreCollections = ['genres']
+const IgnoreCollections = ['genres', 'profiles', 'seats']
 const ignoredCollectionSlugs = new Set(IgnoreCollections)
 
 export const tenantIdField: Field = {

@@ -12,7 +12,7 @@ export const Images: ExtendCollectType = {
             name: 'target',
             label: 'Target',
             type: 'relationship',
-            relationTo: ['stores', 'reviews', 'profiles', 'menus'],
+            relationTo: ['stores', 'reviews', 'profiles', 'menus', 'seats'],
             required: true,
         },
         {
@@ -25,6 +25,7 @@ export const Images: ExtendCollectType = {
                 { label: 'Review', value: 'review' },
                 { label: 'Menu', value: 'menu' },
                 { label: 'Profile', value: 'profile' },
+                { label: 'Seats', value: 'seats' },
             ],
         },
         {
