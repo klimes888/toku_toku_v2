@@ -71,6 +71,10 @@ export interface Config {
     stores: Store;
     users: User;
     reviews: Review;
+    ranking_segments: RankingSegment;
+    store_rankings: StoreRanking;
+    ranking_factors: RankingFactor;
+    store_ranking_factors: StoreRankingFactor;
     'popular-times': PopularTime;
     images: Image;
     profiles: Profile;
@@ -97,6 +101,10 @@ export interface Config {
     stores: StoresSelect<false> | StoresSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    ranking_segments: RankingSegmentsSelect<false> | RankingSegmentsSelect<true>;
+    store_rankings: StoreRankingsSelect<false> | StoreRankingsSelect<true>;
+    ranking_factors: RankingFactorsSelect<false> | RankingFactorsSelect<true>;
+    store_ranking_factors: StoreRankingFactorsSelect<false> | StoreRankingFactorsSelect<true>;
     'popular-times': PopularTimesSelect<false> | PopularTimesSelect<true>;
     images: ImagesSelect<false> | ImagesSelect<true>;
     profiles: ProfilesSelect<false> | ProfilesSelect<true>;
@@ -266,10 +274,6 @@ export interface Genre {
  */
 export interface Category {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   title:
     | {
         [k: string]: unknown;
@@ -503,6 +507,102 @@ export interface Seat {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ranking_segments".
+ */
+export interface RankingSegment {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  name: string;
+  label:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  type: 'gender' | 'taste' | 'global' | 'custom';
+  description?: string | null;
+  is_active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_rankings".
+ */
+export interface StoreRanking {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  segment: number | RankingSegment;
+  store: number | Store;
+  score: number;
+  rank: number;
+  calculated_at?: string | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ranking_factors".
+ */
+export interface RankingFactor {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  name: string;
+  label:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  description?: string | null;
+  is_active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_ranking_factors".
+ */
+export interface StoreRankingFactor {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  ranking: number | StoreRanking;
+  factor: number | RankingFactor;
+  score: number;
+  weight?: number | null;
+  raw_value?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "popular-times".
  */
 export interface PopularTime {
@@ -540,10 +640,6 @@ export interface StorePriceRange {
  */
 export interface Payment {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   type: string;
   descript?: string | null;
   value: string;
@@ -628,6 +724,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'reviews';
         value: number | Review;
+      } | null)
+    | ({
+        relationTo: 'ranking_segments';
+        value: number | RankingSegment;
+      } | null)
+    | ({
+        relationTo: 'store_rankings';
+        value: number | StoreRanking;
+      } | null)
+    | ({
+        relationTo: 'ranking_factors';
+        value: number | RankingFactor;
+      } | null)
+    | ({
+        relationTo: 'store_ranking_factors';
+        value: number | StoreRankingFactor;
       } | null)
     | ({
         relationTo: 'popular-times';
@@ -793,6 +905,62 @@ export interface ReviewsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ranking_segments_select".
+ */
+export interface RankingSegmentsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  name?: T;
+  label?: T;
+  type?: T;
+  description?: T;
+  is_active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_rankings_select".
+ */
+export interface StoreRankingsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  segment?: T;
+  store?: T;
+  score?: T;
+  rank?: T;
+  calculated_at?: T;
+  meta?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ranking_factors_select".
+ */
+export interface RankingFactorsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  name?: T;
+  label?: T;
+  description?: T;
+  is_active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_ranking_factors_select".
+ */
+export interface StoreRankingFactorsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  ranking?: T;
+  factor?: T;
+  score?: T;
+  weight?: T;
+  raw_value?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "popular-times_select".
  */
 export interface PopularTimesSelect<T extends boolean = true> {
@@ -940,7 +1108,6 @@ export interface GenresSelect<T extends boolean = true> {
  * via the `definition` "payments_select".
  */
 export interface PaymentsSelect<T extends boolean = true> {
-  tenant_id?: T;
   type?: T;
   descript?: T;
   value?: T;
@@ -994,7 +1161,6 @@ export interface SeatsSelect<T extends boolean = true> {
  * via the `definition` "categories_select".
  */
 export interface CategoriesSelect<T extends boolean = true> {
-  tenant_id?: T;
   title?: T;
   descript?: T;
   slug?: T;

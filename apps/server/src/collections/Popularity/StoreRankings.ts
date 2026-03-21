@@ -1,0 +1,63 @@
+import { ExtendCollectType } from '@/collections/shared'
+
+export const StoreRankings: ExtendCollectType = {
+  slug: 'store_rankings',
+  labels: {
+    singular: 'Store Ranking',
+    plural: 'Store Rankings',
+  },
+  admin: {
+    group: 'Popularity',
+    useAsTitle: 'store',
+    defaultColumns: [
+      'segment',
+      'store',
+      'rank',
+      'score',
+      'calculated_at',
+      'tenant_id',
+    ],
+  },
+  indexes: [
+    {
+      fields: ['segment', 'store'],
+      unique: true,
+    },
+    {
+      fields: ['segment', 'rank'],
+    },
+  ],
+  fields: [
+    {
+      name: 'segment',
+      type: 'relationship',
+      relationTo: 'ranking_segments',
+      required: true,
+    },
+    {
+      name: 'store',
+      type: 'relationship',
+      relationTo: 'stores',
+      required: true,
+    },
+    {
+      name: 'score',
+      type: 'number',
+      required: true,
+    },
+    {
+      name: 'rank',
+      type: 'number',
+      required: true,
+      min: 1,
+    },
+    {
+      name: 'calculated_at',
+      type: 'date',
+    },
+    {
+      name: 'meta',
+      type: 'json',
+    },
+  ],
+}

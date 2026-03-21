@@ -10,6 +10,7 @@
 import type {} from '@payloadcms/db-postgres'
 import { pgTable, index, uniqueIndex, foreignKey, serial, varchar, jsonb, timestamp, numeric, integer, boolean, type AnyPgColumn, pgEnum } from '@payloadcms/db-postgres/drizzle/pg-core'
 import { sql, relations } from '@payloadcms/db-postgres/drizzle'
+export const enum_ranking_segments_type = pgEnum('enum_ranking_segments_type', ['gender', 'taste', 'global', 'custom'])
 export const enum_images_type = pgEnum('enum_images_type', ['thumbnail', 'gallery', 'review', 'menu', 'profile', 'seats'])
 export const enum_images_source_type = pgEnum('enum_images_source_type', ['crawler', 'user', 'admin'])
 export const enum_profiles_occupation = pgEnum('enum_profiles_occupation', ['office', 'student', 'search'])
@@ -139,6 +140,78 @@ export const reviews = pgTable('reviews', {
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
     index('reviews_tenant_id_idx').on(columns.tenant_id), index('reviews_store_idx').on(columns.store), index('reviews_thumbnail_idx').on(columns.thumbnail), index('reviews_updated_at_idx').on(columns.updatedAt), index('reviews_created_at_idx').on(columns.createdAt),
+]
+)
+
+
+export const ranking_segments = pgTable('ranking_segments', {
+  id: serial('id').primaryKey(),
+  tenant_id: varchar('tenant_id').notNull(),
+  name: varchar('name').notNull(),
+  label: jsonb('label').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+  type: enum_ranking_segments_type('type').notNull(),
+  description: varchar('description'),
+  is_active: boolean('is_active').default(true),
+  updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+  createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+}, (columns) => [
+    index('ranking_segments_tenant_id_idx').on(columns.tenant_id), index('ranking_segments_type_idx').on(columns.type), index('ranking_segments_updated_at_idx').on(columns.updatedAt), index('ranking_segments_created_at_idx').on(columns.createdAt), uniqueIndex('tenant_id_name_idx').on(columns.tenant_id, columns.name),
+]
+)
+
+
+export const store_rankings = pgTable('store_rankings', {
+  id: serial('id').primaryKey(),
+  tenant_id: varchar('tenant_id').notNull(),
+  segment: integer('segment_id').notNull().references(() => ranking_segments.id, {
+      onDelete: 'set null'
+  }),
+  store: integer('store_id').notNull().references(() => stores.id, {
+      onDelete: 'set null'
+  }),
+  score: numeric('score', {mode: 'number'}).notNull(),
+  rank: numeric('rank', {mode: 'number'}).notNull(),
+  calculated_at: timestamp('calculated_at', {mode: 'string',withTimezone: true,precision: 3}),
+  meta: jsonb('meta'),
+  updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+  createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+}, (columns) => [
+    index('store_rankings_tenant_id_idx').on(columns.tenant_id), index('store_rankings_segment_idx').on(columns.segment), index('store_rankings_store_idx').on(columns.store), index('store_rankings_updated_at_idx').on(columns.updatedAt), index('store_rankings_created_at_idx').on(columns.createdAt), uniqueIndex('segment_store_idx').on(columns.segment, columns.store), index('segment_rank_idx').on(columns.segment, columns.rank),
+]
+)
+
+
+export const ranking_factors = pgTable('ranking_factors', {
+  id: serial('id').primaryKey(),
+  tenant_id: varchar('tenant_id').notNull(),
+  name: varchar('name').notNull(),
+  label: jsonb('label').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+  description: varchar('description'),
+  is_active: boolean('is_active').default(true),
+  updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+  createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+}, (columns) => [
+    index('ranking_factors_tenant_id_idx').on(columns.tenant_id), index('ranking_factors_updated_at_idx').on(columns.updatedAt), index('ranking_factors_created_at_idx').on(columns.createdAt), uniqueIndex('tenant_id_name_1_idx').on(columns.tenant_id, columns.name),
+]
+)
+
+
+export const store_ranking_factors = pgTable('store_ranking_factors', {
+  id: serial('id').primaryKey(),
+  tenant_id: varchar('tenant_id').notNull(),
+  ranking: integer('ranking_id').notNull().references(() => store_rankings.id, {
+      onDelete: 'set null'
+  }),
+  factor: integer('factor_id').notNull().references(() => ranking_factors.id, {
+      onDelete: 'set null'
+  }),
+  score: numeric('score', {mode: 'number'}).notNull(),
+  weight: numeric('weight', {mode: 'number'}),
+  raw_value: numeric('raw_value', {mode: 'number'}),
+  updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+  createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+}, (columns) => [
+    index('store_ranking_factors_tenant_id_idx').on(columns.tenant_id), index('store_ranking_factors_ranking_idx').on(columns.ranking), index('store_ranking_factors_factor_idx').on(columns.factor), index('store_ranking_factors_updated_at_idx').on(columns.updatedAt), index('store_ranking_factors_created_at_idx').on(columns.createdAt), uniqueIndex('ranking_factor_idx').on(columns.ranking, columns.factor),
 ]
 )
 
@@ -352,7 +425,6 @@ export const genres = pgTable('genres', {
 
 export const payments = pgTable('payments', {
   id: serial('id').primaryKey(),
-  tenant_id: varchar('tenant_id').notNull(),
   type: varchar('type').notNull(),
   descript: varchar('descript'),
   value: varchar('value').notNull(),
@@ -362,7 +434,7 @@ export const payments = pgTable('payments', {
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
-    index('payments_tenant_id_idx').on(columns.tenant_id), uniqueIndex('payments_type_idx').on(columns.type), uniqueIndex('payments_value_idx').on(columns.value), index('payments_stores_idx').on(columns.stores), index('payments_updated_at_idx').on(columns.updatedAt), index('payments_created_at_idx').on(columns.createdAt),
+    uniqueIndex('payments_type_idx').on(columns.type), uniqueIndex('payments_value_idx').on(columns.value), index('payments_stores_idx').on(columns.stores), index('payments_updated_at_idx').on(columns.updatedAt), index('payments_created_at_idx').on(columns.createdAt),
 ]
 )
 
@@ -422,11 +494,9 @@ export const seats = pgTable('seats', {
 
 export const categories = pgTable('categories', {
   id: serial('id').primaryKey(),
-  tenant_id: varchar('tenant_id').notNull(),
   title: jsonb('title').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   descript: jsonb('descript').default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   slug: varchar('slug').notNull(),
-  depth: numeric('depth', {mode: 'number'}).default(0),
   parent: integer('parent_id').references((): AnyPgColumn => categories.id, {
       onDelete: 'set null'
   }),
@@ -436,7 +506,7 @@ export const categories = pgTable('categories', {
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
-    index('categories_tenant_id_idx').on(columns.tenant_id), uniqueIndex('categories_slug_idx').on(columns.slug), index('categories_parent_idx').on(columns.parent), index('categories_updated_at_idx').on(columns.updatedAt), index('categories_created_at_idx').on(columns.createdAt),
+    uniqueIndex('categories_slug_idx').on(columns.slug), index('categories_parent_idx').on(columns.parent), index('categories_updated_at_idx').on(columns.updatedAt), index('categories_created_at_idx').on(columns.createdAt),
 ]
 )
 
@@ -471,6 +541,10 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
   storesID: integer('stores_id'),
   usersID: integer('users_id'),
   reviewsID: integer('reviews_id'),
+  ranking_segmentsID: integer('ranking_segments_id'),
+  store_rankingsID: integer('store_rankings_id'),
+  ranking_factorsID: integer('ranking_factors_id'),
+  store_ranking_factorsID: integer('store_ranking_factors_id'),
   'popular-timesID': integer('popular_times_id'),
   imagesID: integer('images_id'),
   profilesID: integer('profiles_id'),
@@ -483,7 +557,7 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
   seatsID: integer('seats_id'),
   categoriesID: integer('categories_id'),
 }, (columns) => [
-    index('payload_locked_documents_rels_order_idx').on(columns.order), index('payload_locked_documents_rels_parent_idx').on(columns.parent), index('payload_locked_documents_rels_path_idx').on(columns.path), index('payload_locked_documents_rels_tenants_id_idx').on(columns.tenantsID), index('payload_locked_documents_rels_stores_id_idx').on(columns.storesID), index('payload_locked_documents_rels_users_id_idx').on(columns.usersID), index('payload_locked_documents_rels_reviews_id_idx').on(columns.reviewsID), index('payload_locked_documents_rels_popular_times_id_idx').on(columns['popular-timesID']), index('payload_locked_documents_rels_images_id_idx').on(columns.imagesID), index('payload_locked_documents_rels_profiles_id_idx').on(columns.profilesID), index('payload_locked_documents_rels_menus_id_idx').on(columns.menusID), index('payload_locked_documents_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('payload_locked_documents_rels_genres_id_idx').on(columns.genresID), index('payload_locked_documents_rels_payments_id_idx').on(columns.paymentsID), index('payload_locked_documents_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('payload_locked_documents_rels_store_special_hours_id_idx').on(columns.store_special_hoursID), index('payload_locked_documents_rels_seats_id_idx').on(columns.seatsID), index('payload_locked_documents_rels_categories_id_idx').on(columns.categoriesID), foreignKey({
+    index('payload_locked_documents_rels_order_idx').on(columns.order), index('payload_locked_documents_rels_parent_idx').on(columns.parent), index('payload_locked_documents_rels_path_idx').on(columns.path), index('payload_locked_documents_rels_tenants_id_idx').on(columns.tenantsID), index('payload_locked_documents_rels_stores_id_idx').on(columns.storesID), index('payload_locked_documents_rels_users_id_idx').on(columns.usersID), index('payload_locked_documents_rels_reviews_id_idx').on(columns.reviewsID), index('payload_locked_documents_rels_ranking_segments_id_idx').on(columns.ranking_segmentsID), index('payload_locked_documents_rels_store_rankings_id_idx').on(columns.store_rankingsID), index('payload_locked_documents_rels_ranking_factors_id_idx').on(columns.ranking_factorsID), index('payload_locked_documents_rels_store_ranking_factors_id_idx').on(columns.store_ranking_factorsID), index('payload_locked_documents_rels_popular_times_id_idx').on(columns['popular-timesID']), index('payload_locked_documents_rels_images_id_idx').on(columns.imagesID), index('payload_locked_documents_rels_profiles_id_idx').on(columns.profilesID), index('payload_locked_documents_rels_menus_id_idx').on(columns.menusID), index('payload_locked_documents_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('payload_locked_documents_rels_genres_id_idx').on(columns.genresID), index('payload_locked_documents_rels_payments_id_idx').on(columns.paymentsID), index('payload_locked_documents_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('payload_locked_documents_rels_store_special_hours_id_idx').on(columns.store_special_hoursID), index('payload_locked_documents_rels_seats_id_idx').on(columns.seatsID), index('payload_locked_documents_rels_categories_id_idx').on(columns.categoriesID), foreignKey({
       columns: [columns['parent']],
       foreignColumns: [payload_locked_documents.id],
       name: 'payload_locked_documents_rels_parent_fk'
@@ -503,6 +577,22 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
       columns: [columns['reviewsID']],
       foreignColumns: [reviews.id],
       name: 'payload_locked_documents_rels_reviews_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['ranking_segmentsID']],
+      foreignColumns: [ranking_segments.id],
+      name: 'payload_locked_documents_rels_ranking_segments_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['store_rankingsID']],
+      foreignColumns: [store_rankings.id],
+      name: 'payload_locked_documents_rels_store_rankings_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['ranking_factorsID']],
+      foreignColumns: [ranking_factors.id],
+      name: 'payload_locked_documents_rels_ranking_factors_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['store_ranking_factorsID']],
+      foreignColumns: [store_ranking_factors.id],
+      name: 'payload_locked_documents_rels_store_ranking_factors_fk'
     }).onDelete('cascade'), foreignKey({
       columns: [columns['popular-timesID']],
       foreignColumns: [popular_times.id],
@@ -654,6 +744,40 @@ export const relations_reviews = relations(reviews, ({ one }) => ({
     fields: [reviews.thumbnail],
     references: [images.id],
     relationName: 'thumbnail',
+    }),
+      }))
+export const relations_ranking_segments = relations(ranking_segments, () => ({
+  
+      }))
+export const relations_store_rankings = relations(store_rankings, ({ one }) => ({
+  segment: one(ranking_segments, {
+    
+    fields: [store_rankings.segment],
+    references: [ranking_segments.id],
+    relationName: 'segment',
+    }),
+    store: one(stores, {
+    
+    fields: [store_rankings.store],
+    references: [stores.id],
+    relationName: 'store',
+    }),
+      }))
+export const relations_ranking_factors = relations(ranking_factors, () => ({
+  
+      }))
+export const relations_store_ranking_factors = relations(store_ranking_factors, ({ one }) => ({
+  ranking: one(store_rankings, {
+    
+    fields: [store_ranking_factors.ranking],
+    references: [store_rankings.id],
+    relationName: 'ranking',
+    }),
+    factor: one(ranking_factors, {
+    
+    fields: [store_ranking_factors.factor],
+    references: [ranking_factors.id],
+    relationName: 'factor',
     }),
       }))
 export const relations_popular_times = relations(popular_times, ({ one }) => ({
@@ -842,6 +966,30 @@ export const relations_payload_locked_documents_rels = relations(payload_locked_
     references: [reviews.id],
     relationName: 'reviews',
     }),
+    ranking_segmentsID: one(ranking_segments, {
+    
+    fields: [payload_locked_documents_rels.ranking_segmentsID],
+    references: [ranking_segments.id],
+    relationName: 'ranking_segments',
+    }),
+    store_rankingsID: one(store_rankings, {
+    
+    fields: [payload_locked_documents_rels.store_rankingsID],
+    references: [store_rankings.id],
+    relationName: 'store_rankings',
+    }),
+    ranking_factorsID: one(ranking_factors, {
+    
+    fields: [payload_locked_documents_rels.ranking_factorsID],
+    references: [ranking_factors.id],
+    relationName: 'ranking_factors',
+    }),
+    store_ranking_factorsID: one(store_ranking_factors, {
+    
+    fields: [payload_locked_documents_rels.store_ranking_factorsID],
+    references: [store_ranking_factors.id],
+    relationName: 'store_ranking_factors',
+    }),
     'popular-timesID': one(popular_times, {
     
     fields: [payload_locked_documents_rels['popular-timesID']],
@@ -938,6 +1086,7 @@ export const relations_payload_migrations = relations(payload_migrations, () => 
       }))
 
 type DatabaseSchema = {
+  enum_ranking_segments_type: typeof enum_ranking_segments_type
   enum_images_type: typeof enum_images_type
   enum_images_source_type: typeof enum_images_source_type
   enum_profiles_occupation: typeof enum_profiles_occupation
@@ -954,6 +1103,10 @@ type DatabaseSchema = {
   users_sessions: typeof users_sessions
   users: typeof users
   reviews: typeof reviews
+  ranking_segments: typeof ranking_segments
+  store_rankings: typeof store_rankings
+  ranking_factors: typeof ranking_factors
+  store_ranking_factors: typeof store_ranking_factors
   popular_times: typeof popular_times
   images: typeof images
   images_rels: typeof images_rels
@@ -979,6 +1132,10 @@ type DatabaseSchema = {
   relations_users_sessions: typeof relations_users_sessions
   relations_users: typeof relations_users
   relations_reviews: typeof relations_reviews
+  relations_ranking_segments: typeof relations_ranking_segments
+  relations_store_rankings: typeof relations_store_rankings
+  relations_ranking_factors: typeof relations_ranking_factors
+  relations_store_ranking_factors: typeof relations_store_ranking_factors
   relations_popular_times: typeof relations_popular_times
   relations_images_rels: typeof relations_images_rels
   relations_images: typeof relations_images

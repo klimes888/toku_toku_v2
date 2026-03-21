@@ -5,6 +5,12 @@ import { buildConfig } from 'payload'
 import { Images } from '@/collections/Assets'
 import { Profiles, Users } from '@/collections/Collections'
 import {
+  RankingFactors,
+  RankingSegments,
+  StoreRankingFactors,
+  StoreRankings,
+} from '@/collections/Popularity'
+import {
   Menus,
   PopularTimes,
   Reviews,
@@ -29,6 +35,10 @@ const Collections = [
   Stores,
   Users,
   Reviews,
+  RankingSegments,
+  StoreRankings,
+  RankingFactors,
+  StoreRankingFactors,
   PopularTimes,
   Images,
   Profiles,
