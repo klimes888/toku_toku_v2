@@ -38,13 +38,13 @@ export const Profiles: ExtendCollectType = {
       type: 'text',
     },
     {
-      name: 'profileThumbnail',
+      name: 'thumbnail',
       label: {
         en: 'Profile Thumbnail',
         ko: '프로필 썸네일',
       },
       type: 'relationship',
-      relationTo: 'profile-thumbnails',
+      relationTo: 'images',
       unique: true,
       admin: {
         description: {

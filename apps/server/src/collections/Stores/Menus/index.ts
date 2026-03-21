@@ -33,6 +33,16 @@ export const Menus: ExtendCollectType = {
       required: true,
       defaultValue: 'JPY',
     },
+    {
+      name: 'thumbnail',
+      label: {
+        en: 'Menu Thumbnail',
+        ko: '메뉴 썸네일',
+      },
+      type: 'relationship',
+      relationTo: 'images',
+      unique: true,
+    },
   ],
 }
 

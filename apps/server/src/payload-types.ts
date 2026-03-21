@@ -72,12 +72,14 @@ export interface Config {
     users: User;
     reviews: Review;
     'popular-times': PopularTime;
-    'profile-thumbnails': ProfileThumbnail;
+    images: Image;
     profiles: Profile;
     menus: Menu;
     store_price_range: StorePriceRange;
     genres: Genre;
     payments: Payment;
+    store_opening_hours: StoreOpeningHour;
+    store_special_hours: StoreSpecialHour;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -90,12 +92,14 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     'popular-times': PopularTimesSelect<false> | PopularTimesSelect<true>;
-    'profile-thumbnails': ProfileThumbnailsSelect<false> | ProfileThumbnailsSelect<true>;
+    images: ImagesSelect<false> | ImagesSelect<true>;
     profiles: ProfilesSelect<false> | ProfilesSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
     store_price_range: StorePriceRangeSelect<false> | StorePriceRangeSelect<true>;
     genres: GenresSelect<false> | GenresSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    store_opening_hours: StoreOpeningHoursSelect<false> | StoreOpeningHoursSelect<true>;
+    store_special_hours: StoreSpecialHoursSelect<false> | StoreSpecialHoursSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -202,15 +206,7 @@ export interface Store {
     | null;
   lat: string;
   lng: string;
-  price_range?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
+  price_avg?: string | null;
   genres?: (number | Genre)[] | null;
   avg_price?: number | null;
   google_place_id?: string | null;
@@ -319,15 +315,45 @@ export interface PopularTime {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "profile-thumbnails".
+ * via the `definition` "images".
  */
-export interface ProfileThumbnail {
+export interface Image {
   id: number;
   /**
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
-  profile: number | Profile;
+  target:
+    | {
+        relationTo: 'stores';
+        value: number | Store;
+      }
+    | {
+        relationTo: 'reviews';
+        value: number | Review;
+      }
+    | {
+        relationTo: 'profiles';
+        value: number | Profile;
+      }
+    | {
+        relationTo: 'menus';
+        value: number | Menu;
+      };
+  type: 'thumbnail' | 'gallery' | 'review' | 'menu' | 'profile';
+  order?: number | null;
+  caption?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  source?: string | null;
+  source_type?: ('crawler' | 'user' | 'admin') | null;
+  is_tumbnail?: boolean | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -348,23 +374,7 @@ export interface ProfileThumbnail {
       filesize?: number | null;
       filename?: string | null;
     };
-    square?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
     small?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    medium?: {
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -381,14 +391,6 @@ export interface ProfileThumbnail {
       filename?: string | null;
     };
     xlarge?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    og?: {
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -413,7 +415,7 @@ export interface Profile {
   /**
    * Upload via Profile Thumbnails collection
    */
-  profileThumbnail?: (number | null) | ProfileThumbnail;
+  thumbnail?: (number | null) | Image;
   occupation?: ('office' | 'student' | 'search') | null;
   gender?: ('male' | 'female' | 'other') | null;
   age?: number | null;
@@ -440,6 +442,7 @@ export interface Menu {
   description?: string | null;
   price: number;
   currency: string;
+  thumbnail?: (number | null) | Image;
   updatedAt: string;
   createdAt: string;
 }
@@ -473,6 +476,44 @@ export interface Payment {
   descript?: string | null;
   value: string;
   stores?: (number | null) | Store;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_opening_hours".
+ */
+export interface StoreOpeningHour {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  day_of_week: '0' | '1' | '2' | '3' | '4' | '5' | '6';
+  open_time?: string | null;
+  close_time?: string | null;
+  closed?: boolean | null;
+  last_order?: string | null;
+  store: number | Store;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_special_hours".
+ */
+export interface StoreSpecialHour {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  day_of_week?: number | null;
+  open_time?: string | null;
+  close_time?: string | null;
+  closed?: boolean | null;
+  last_order?: string | null;
+  store: number | Store;
   updatedAt: string;
   createdAt: string;
 }
@@ -521,8 +562,8 @@ export interface PayloadLockedDocument {
         value: number | PopularTime;
       } | null)
     | ({
-        relationTo: 'profile-thumbnails';
-        value: number | ProfileThumbnail;
+        relationTo: 'images';
+        value: number | Image;
       } | null)
     | ({
         relationTo: 'profiles';
@@ -543,6 +584,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'payments';
         value: number | Payment;
+      } | null)
+    | ({
+        relationTo: 'store_opening_hours';
+        value: number | StoreOpeningHour;
+      } | null)
+    | ({
+        relationTo: 'store_special_hours';
+        value: number | StoreSpecialHour;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -610,7 +659,7 @@ export interface StoresSelect<T extends boolean = true> {
   address?: T;
   lat?: T;
   lng?: T;
-  price_range?: T;
+  price_avg?: T;
   genres?: T;
   avg_price?: T;
   google_place_id?: T;
@@ -672,11 +721,17 @@ export interface PopularTimesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "profile-thumbnails_select".
+ * via the `definition` "images_select".
  */
-export interface ProfileThumbnailsSelect<T extends boolean = true> {
+export interface ImagesSelect<T extends boolean = true> {
   tenant_id?: T;
-  profile?: T;
+  target?: T;
+  type?: T;
+  order?: T;
+  caption?: T;
+  source?: T;
+  source_type?: T;
+  is_tumbnail?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -701,27 +756,7 @@ export interface ProfileThumbnailsSelect<T extends boolean = true> {
               filesize?: T;
               filename?: T;
             };
-        square?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
         small?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        medium?:
           | T
           | {
               url?: T;
@@ -751,16 +786,6 @@ export interface ProfileThumbnailsSelect<T extends boolean = true> {
               filesize?: T;
               filename?: T;
             };
-        og?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
       };
 }
 /**
@@ -771,7 +796,7 @@ export interface ProfilesSelect<T extends boolean = true> {
   tenant_id?: T;
   user?: T;
   nickname?: T;
-  profileThumbnail?: T;
+  thumbnail?: T;
   occupation?: T;
   gender?: T;
   age?: T;
@@ -794,6 +819,7 @@ export interface MenusSelect<T extends boolean = true> {
   description?: T;
   price?: T;
   currency?: T;
+  thumbnail?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -832,6 +858,36 @@ export interface PaymentsSelect<T extends boolean = true> {
   descript?: T;
   value?: T;
   stores?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_opening_hours_select".
+ */
+export interface StoreOpeningHoursSelect<T extends boolean = true> {
+  tenant_id?: T;
+  day_of_week?: T;
+  open_time?: T;
+  close_time?: T;
+  closed?: T;
+  last_order?: T;
+  store?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_special_hours_select".
+ */
+export interface StoreSpecialHoursSelect<T extends boolean = true> {
+  tenant_id?: T;
+  day_of_week?: T;
+  open_time?: T;
+  close_time?: T;
+  closed?: T;
+  last_order?: T;
+  store?: T;
   updatedAt?: T;
   createdAt?: T;
 }
