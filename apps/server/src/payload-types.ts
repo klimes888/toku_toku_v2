@@ -77,6 +77,7 @@ export interface Config {
     menus: Menu;
     store_price_range: StorePriceRange;
     genres: Genre;
+    payments: Payment;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -94,6 +95,7 @@ export interface Config {
     menus: MenusSelect<false> | MenusSelect<true>;
     store_price_range: StorePriceRangeSelect<false> | StorePriceRangeSelect<true>;
     genres: GenresSelect<false> | GenresSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -198,15 +200,8 @@ export interface Store {
     | number
     | boolean
     | null;
-  location:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
+  lat: string;
+  lng: string;
   price_range?:
     | {
         [k: string]: unknown;
@@ -220,6 +215,7 @@ export interface Store {
   avg_price?: number | null;
   google_place_id?: string | null;
   tabelog_store_id?: string | null;
+  opened_date?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -465,6 +461,23 @@ export interface StorePriceRange {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  type: string;
+  descript?: string | null;
+  value: string;
+  stores?: (number | null) | Store;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -526,6 +539,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'genres';
         value: number | Genre;
+      } | null)
+    | ({
+        relationTo: 'payments';
+        value: number | Payment;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -591,12 +608,14 @@ export interface StoresSelect<T extends boolean = true> {
   descript?: T;
   summary?: T;
   address?: T;
-  location?: T;
+  lat?: T;
+  lng?: T;
   price_range?: T;
   genres?: T;
   avg_price?: T;
   google_place_id?: T;
   tabelog_store_id?: T;
+  opened_date?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -799,6 +818,19 @@ export interface GenresSelect<T extends boolean = true> {
   title?: T;
   descript?: T;
   slug?: T;
+  stores?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments_select".
+ */
+export interface PaymentsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  type?: T;
+  descript?: T;
+  value?: T;
   stores?: T;
   updatedAt?: T;
   createdAt?: T;

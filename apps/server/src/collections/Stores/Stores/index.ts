@@ -63,13 +63,14 @@ export const Stores: ExtendCollectType = {
       }
     },
     {
-      name: 'location',
-      type: 'json',
+      name: 'lat',
+      type: 'text',
       required: true,
-      defaultValue: {
-        lat: '',
-        lng: ''
-      }
+    },
+    {
+      name: 'lng',
+      type: 'text',
+      required: true,
     },
     {
       name: 'price_range',
@@ -110,6 +111,23 @@ export const Stores: ExtendCollectType = {
       type: 'date',
 
     },
-
   ],
 }
+
+// id
+// name_json
+// description_json
+// summary_json
+
+// address_json
+// lat
+// lng
+
+// google_place_id
+// tabelog_store_id
+
+// phone
+// website_json
+
+// avg_price
+// created_at

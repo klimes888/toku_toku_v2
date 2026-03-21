@@ -1,11 +1,19 @@
-collections: Collections.map((collection) => {
-  const shouldIgnore = IgonreTenantCollections.some(
-    (c) => c.slug === collection.slug,
-  )
+import type { TenantScoped } from '@repo/types'
 
-  if (shouldIgnore) {
-    return collection
+export function tenantWhere(tenantId: string) {
+  return {
+    tenant_id: {
+      equals: tenantId,
+    },
   }
+}
 
-  return createTenantCollection(collection)
-}),
+export function withTenant<T extends Record<string, unknown>>(
+  tenantId: string,
+  data: T,
+): T & TenantScoped {
+  return {
+    ...data,
+    tenant_id: tenantId,
+  }
+}
