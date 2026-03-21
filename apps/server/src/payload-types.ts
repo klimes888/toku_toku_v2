@@ -221,10 +221,6 @@ export interface Store {
  */
 export interface Genre {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   title:
     | {
         [k: string]: unknown;
@@ -840,7 +836,6 @@ export interface StorePriceRangeSelect<T extends boolean = true> {
  * via the `definition` "genres_select".
  */
 export interface GenresSelect<T extends boolean = true> {
-  tenant_id?: T;
   title?: T;
   descript?: T;
   slug?: T;

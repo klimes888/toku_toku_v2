@@ -1,6 +1,7 @@
-import { createTenantCollection } from '@/collections/shared'
+import { ExtendCollectType } from "@/collections/shared";
 
-export const StorePriceRange = createTenantCollection({
+
+export const StorePriceRange: ExtendCollectType = {
   slug: 'store_price_range',
   access: {
     read: () => true,
@@ -31,4 +32,4 @@ export const StorePriceRange = createTenantCollection({
     }
   ]
 
-})
+}

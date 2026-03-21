@@ -8,6 +8,9 @@ import type { Access, CollectionConfig, Field } from 'payload'
 
 export type ExtendCollectType = CollectionConfig & { bootstrap?: boolean }
 
+const IgnoreCollections = ['genres']
+const ignoredCollectionSlugs = new Set(IgnoreCollections)
+
 export const tenantIdField: Field = {
   name: 'tenant_id',
   type: 'text',
@@ -49,6 +52,14 @@ export function createTenantCollection(
   config: ExtendCollectType,
 ): CollectionConfig {
   const { bootstrap = false, fields, access = {}, ...rest } = config
+
+  if (ignoredCollectionSlugs.has(config.slug)) {
+    return {
+      ...rest,
+      access,
+      fields,
+    }
+  }
 
   const collectionFields = hasFieldName(fields, 'tenant_id')
     ? fields

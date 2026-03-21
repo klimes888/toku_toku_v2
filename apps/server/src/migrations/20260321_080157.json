@@ -129,21 +129,66 @@
           "notNull": true,
           "default": "'{\"en\":\"\",\"ja\":\"\",\"ko\":\"\"}'::jsonb"
         },
+        "descript": {
+          "name": "descript",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"en\":\"\",\"ja\":\"\",\"ko\":\"\"}'::jsonb"
+        },
+        "summary": {
+          "name": "summary",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"en\":\"\",\"ja\":\"\",\"ko\":\"\"}'::jsonb"
+        },
         "address": {
           "name": "address",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"en\":\"\",\"ja\":{\"street_address\":\"\",\"address_locality\":\"\",\"address_region\":\"\",\"postal_code\":\"\",\"address_country\":\"\"},\"ko\":\"\"}'::jsonb"
+        },
+        "lat": {
+          "name": "lat",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lng": {
+          "name": "lng",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "price_avg": {
+          "name": "price_avg",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
-        "category": {
-          "name": "category",
-          "type": "varchar",
+        "avg_price": {
+          "name": "avg_price",
+          "type": "numeric",
           "primaryKey": false,
           "notNull": false
         },
         "google_place_id": {
           "name": "google_place_id",
           "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tabelog_store_id": {
+          "name": "tabelog_store_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opened_date": {
+          "name": "opened_date",
+          "type": "timestamp(3) with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -193,6 +238,21 @@
           "method": "btree",
           "with": {}
         },
+        "stores_tabelog_store_id_idx": {
+          "name": "stores_tabelog_store_id_idx",
+          "columns": [
+            {
+              "expression": "tabelog_store_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "stores_updated_at_idx": {
           "name": "stores_updated_at_idx",
           "columns": [
@@ -225,6 +285,137 @@
         }
       },
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.stores_rels": {
+      "name": "stores_rels",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "path": {
+          "name": "path",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "genres_id": {
+          "name": "genres_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "stores_rels_order_idx": {
+          "name": "stores_rels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "stores_rels_parent_idx": {
+          "name": "stores_rels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "stores_rels_path_idx": {
+          "name": "stores_rels_path_idx",
+          "columns": [
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "stores_rels_genres_id_idx": {
+          "name": "stores_rels_genres_id_idx",
+          "columns": [
+            {
+              "expression": "genres_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "stores_rels_parent_fk": {
+          "name": "stores_rels_parent_fk",
+          "tableFrom": "stores_rels",
+          "tableTo": "stores",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "stores_rels_genres_fk": {
+          "name": "stores_rels_genres_fk",
+          "tableFrom": "stores_rels",
+          "tableTo": "genres",
+          "columnsFrom": [
+            "genres_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -750,8 +941,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.profile_thumbnails": {
-      "name": "profile_thumbnails",
+    "public.images": {
+      "name": "images",
       "schema": "",
       "columns": {
         "id": {
@@ -766,11 +957,45 @@
           "primaryKey": false,
           "notNull": true
         },
-        "profile_id": {
-          "name": "profile_id",
-          "type": "integer",
+        "type": {
+          "name": "type",
+          "type": "enum_images_type",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
+        },
+        "order": {
+          "name": "order",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "caption": {
+          "name": "caption",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'{\"en\":\"\",\"ja\":\"\",\"ko\":\"\"}'::jsonb"
+        },
+        "source": {
+          "name": "source",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_type": {
+          "name": "source_type",
+          "type": "enum_images_source_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_tumbnail": {
+          "name": "is_tumbnail",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -876,42 +1101,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "sizes_square_url": {
-          "name": "sizes_square_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_square_width": {
-          "name": "sizes_square_width",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_square_height": {
-          "name": "sizes_square_height",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_square_mime_type": {
-          "name": "sizes_square_mime_type",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_square_filesize": {
-          "name": "sizes_square_filesize",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_square_filename": {
-          "name": "sizes_square_filename",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
         "sizes_small_url": {
           "name": "sizes_small_url",
           "type": "varchar",
@@ -944,42 +1133,6 @@
         },
         "sizes_small_filename": {
           "name": "sizes_small_filename",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_medium_url": {
-          "name": "sizes_medium_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_medium_width": {
-          "name": "sizes_medium_width",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_medium_height": {
-          "name": "sizes_medium_height",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_medium_mime_type": {
-          "name": "sizes_medium_mime_type",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_medium_filesize": {
-          "name": "sizes_medium_filesize",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_medium_filename": {
-          "name": "sizes_medium_filename",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -1055,47 +1208,11 @@
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
-        },
-        "sizes_og_url": {
-          "name": "sizes_og_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_og_width": {
-          "name": "sizes_og_width",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_og_height": {
-          "name": "sizes_og_height",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_og_mime_type": {
-          "name": "sizes_og_mime_type",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_og_filesize": {
-          "name": "sizes_og_filesize",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sizes_og_filename": {
-          "name": "sizes_og_filename",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
-        "profile_thumbnails_tenant_id_idx": {
-          "name": "profile_thumbnails_tenant_id_idx",
+        "images_tenant_id_idx": {
+          "name": "images_tenant_id_idx",
           "columns": [
             {
               "expression": "tenant_id",
@@ -1109,23 +1226,8 @@
           "method": "btree",
           "with": {}
         },
-        "profile_thumbnails_profile_idx": {
-          "name": "profile_thumbnails_profile_idx",
-          "columns": [
-            {
-              "expression": "profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "profile_thumbnails_updated_at_idx": {
-          "name": "profile_thumbnails_updated_at_idx",
+        "images_updated_at_idx": {
+          "name": "images_updated_at_idx",
           "columns": [
             {
               "expression": "updated_at",
@@ -1139,8 +1241,8 @@
           "method": "btree",
           "with": {}
         },
-        "profile_thumbnails_created_at_idx": {
-          "name": "profile_thumbnails_created_at_idx",
+        "images_created_at_idx": {
+          "name": "images_created_at_idx",
           "columns": [
             {
               "expression": "created_at",
@@ -1154,8 +1256,8 @@
           "method": "btree",
           "with": {}
         },
-        "profile_thumbnails_filename_idx": {
-          "name": "profile_thumbnails_filename_idx",
+        "images_filename_idx": {
+          "name": "images_filename_idx",
           "columns": [
             {
               "expression": "filename",
@@ -1169,8 +1271,8 @@
           "method": "btree",
           "with": {}
         },
-        "profile_thumbnails_sizes_thumbnail_sizes_thumbnail_filen_idx": {
-          "name": "profile_thumbnails_sizes_thumbnail_sizes_thumbnail_filen_idx",
+        "images_sizes_thumbnail_sizes_thumbnail_filename_idx": {
+          "name": "images_sizes_thumbnail_sizes_thumbnail_filename_idx",
           "columns": [
             {
               "expression": "sizes_thumbnail_filename",
@@ -1184,23 +1286,8 @@
           "method": "btree",
           "with": {}
         },
-        "profile_thumbnails_sizes_square_sizes_square_filename_idx": {
-          "name": "profile_thumbnails_sizes_square_sizes_square_filename_idx",
-          "columns": [
-            {
-              "expression": "sizes_square_filename",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "profile_thumbnails_sizes_small_sizes_small_filename_idx": {
-          "name": "profile_thumbnails_sizes_small_sizes_small_filename_idx",
+        "images_sizes_small_sizes_small_filename_idx": {
+          "name": "images_sizes_small_sizes_small_filename_idx",
           "columns": [
             {
               "expression": "sizes_small_filename",
@@ -1214,23 +1301,8 @@
           "method": "btree",
           "with": {}
         },
-        "profile_thumbnails_sizes_medium_sizes_medium_filename_idx": {
-          "name": "profile_thumbnails_sizes_medium_sizes_medium_filename_idx",
-          "columns": [
-            {
-              "expression": "sizes_medium_filename",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "profile_thumbnails_sizes_large_sizes_large_filename_idx": {
-          "name": "profile_thumbnails_sizes_large_sizes_large_filename_idx",
+        "images_sizes_large_sizes_large_filename_idx": {
+          "name": "images_sizes_large_sizes_large_filename_idx",
           "columns": [
             {
               "expression": "sizes_large_filename",
@@ -1244,8 +1316,8 @@
           "method": "btree",
           "with": {}
         },
-        "profile_thumbnails_sizes_xlarge_sizes_xlarge_filename_idx": {
-          "name": "profile_thumbnails_sizes_xlarge_sizes_xlarge_filename_idx",
+        "images_sizes_xlarge_sizes_xlarge_filename_idx": {
+          "name": "images_sizes_xlarge_sizes_xlarge_filename_idx",
           "columns": [
             {
               "expression": "sizes_xlarge_filename",
@@ -1258,12 +1330,164 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.images_rels": {
+      "name": "images_rels",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
         },
-        "profile_thumbnails_sizes_og_sizes_og_filename_idx": {
-          "name": "profile_thumbnails_sizes_og_sizes_og_filename_idx",
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "path": {
+          "name": "path",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stores_id": {
+          "name": "stores_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviews_id": {
+          "name": "reviews_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "profiles_id": {
+          "name": "profiles_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "menus_id": {
+          "name": "menus_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "images_rels_order_idx": {
+          "name": "images_rels_order_idx",
           "columns": [
             {
-              "expression": "sizes_og_filename",
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "images_rels_parent_idx": {
+          "name": "images_rels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "images_rels_path_idx": {
+          "name": "images_rels_path_idx",
+          "columns": [
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "images_rels_stores_id_idx": {
+          "name": "images_rels_stores_id_idx",
+          "columns": [
+            {
+              "expression": "stores_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "images_rels_reviews_id_idx": {
+          "name": "images_rels_reviews_id_idx",
+          "columns": [
+            {
+              "expression": "reviews_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "images_rels_profiles_id_idx": {
+          "name": "images_rels_profiles_id_idx",
+          "columns": [
+            {
+              "expression": "profiles_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "images_rels_menus_id_idx": {
+          "name": "images_rels_menus_id_idx",
+          "columns": [
+            {
+              "expression": "menus_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1276,17 +1500,69 @@
         }
       },
       "foreignKeys": {
-        "profile_thumbnails_profile_id_profiles_id_fk": {
-          "name": "profile_thumbnails_profile_id_profiles_id_fk",
-          "tableFrom": "profile_thumbnails",
-          "tableTo": "profiles",
+        "images_rels_parent_fk": {
+          "name": "images_rels_parent_fk",
+          "tableFrom": "images_rels",
+          "tableTo": "images",
           "columnsFrom": [
-            "profile_id"
+            "parent_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "images_rels_stores_fk": {
+          "name": "images_rels_stores_fk",
+          "tableFrom": "images_rels",
+          "tableTo": "stores",
+          "columnsFrom": [
+            "stores_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "images_rels_reviews_fk": {
+          "name": "images_rels_reviews_fk",
+          "tableFrom": "images_rels",
+          "tableTo": "reviews",
+          "columnsFrom": [
+            "reviews_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "images_rels_profiles_fk": {
+          "name": "images_rels_profiles_fk",
+          "tableFrom": "images_rels",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "profiles_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "images_rels_menus_fk": {
+          "name": "images_rels_menus_fk",
+          "tableFrom": "images_rels",
+          "tableTo": "menus",
+          "columnsFrom": [
+            "menus_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1324,8 +1600,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "profile_thumbnail_id": {
-          "name": "profile_thumbnail_id",
+        "thumbnail_id": {
+          "name": "thumbnail_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -1434,11 +1710,11 @@
           "method": "btree",
           "with": {}
         },
-        "profiles_profile_thumbnail_idx": {
-          "name": "profiles_profile_thumbnail_idx",
+        "profiles_thumbnail_idx": {
+          "name": "profiles_thumbnail_idx",
           "columns": [
             {
-              "expression": "profile_thumbnail_id",
+              "expression": "thumbnail_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1494,12 +1770,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "profiles_profile_thumbnail_id_profile_thumbnails_id_fk": {
-          "name": "profiles_profile_thumbnail_id_profile_thumbnails_id_fk",
+        "profiles_thumbnail_id_images_id_fk": {
+          "name": "profiles_thumbnail_id_images_id_fk",
           "tableFrom": "profiles",
-          "tableTo": "profile_thumbnails",
+          "tableTo": "images",
           "columnsFrom": [
-            "profile_thumbnail_id"
+            "thumbnail_id"
           ],
           "columnsTo": [
             "id"
@@ -1561,6 +1837,12 @@
           "notNull": true,
           "default": "'JPY'"
         },
+        "thumbnail_id": {
+          "name": "thumbnail_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -1607,6 +1889,21 @@
           "method": "btree",
           "with": {}
         },
+        "menus_thumbnail_idx": {
+          "name": "menus_thumbnail_idx",
+          "columns": [
+            {
+              "expression": "thumbnail_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "menus_updated_at_idx": {
           "name": "menus_updated_at_idx",
           "columns": [
@@ -1642,6 +1939,851 @@
         "menus_store_id_stores_id_fk": {
           "name": "menus_store_id_stores_id_fk",
           "tableFrom": "menus",
+          "tableTo": "stores",
+          "columnsFrom": [
+            "store_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "menus_thumbnail_id_images_id_fk": {
+          "name": "menus_thumbnail_id_images_id_fk",
+          "tableFrom": "menus",
+          "tableTo": "images",
+          "columnsFrom": [
+            "thumbnail_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.store_price_range": {
+      "name": "store_price_range",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "price_level": {
+          "name": "price_level",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vote": {
+          "name": "vote",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "store_id": {
+          "name": "store_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "store_price_range_tenant_id_idx": {
+          "name": "store_price_range_tenant_id_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "store_price_range_store_idx": {
+          "name": "store_price_range_store_idx",
+          "columns": [
+            {
+              "expression": "store_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "store_price_range_updated_at_idx": {
+          "name": "store_price_range_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "store_price_range_created_at_idx": {
+          "name": "store_price_range_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "store_price_range_store_id_stores_id_fk": {
+          "name": "store_price_range_store_id_stores_id_fk",
+          "tableFrom": "store_price_range",
+          "tableTo": "stores",
+          "columnsFrom": [
+            "store_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.genres": {
+      "name": "genres",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"en\":\"\",\"ja\":\"\",\"ko\":\"\"}'::jsonb"
+        },
+        "descript": {
+          "name": "descript",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"en\":\"\",\"ja\":\"\",\"ko\":\"\"}'::jsonb"
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "genres_slug_idx": {
+          "name": "genres_slug_idx",
+          "columns": [
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "genres_updated_at_idx": {
+          "name": "genres_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "genres_created_at_idx": {
+          "name": "genres_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.genres_rels": {
+      "name": "genres_rels",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "path": {
+          "name": "path",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stores_id": {
+          "name": "stores_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "genres_rels_order_idx": {
+          "name": "genres_rels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "genres_rels_parent_idx": {
+          "name": "genres_rels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "genres_rels_path_idx": {
+          "name": "genres_rels_path_idx",
+          "columns": [
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "genres_rels_stores_id_idx": {
+          "name": "genres_rels_stores_id_idx",
+          "columns": [
+            {
+              "expression": "stores_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "genres_rels_parent_fk": {
+          "name": "genres_rels_parent_fk",
+          "tableFrom": "genres_rels",
+          "tableTo": "genres",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "genres_rels_stores_fk": {
+          "name": "genres_rels_stores_fk",
+          "tableFrom": "genres_rels",
+          "tableTo": "stores",
+          "columnsFrom": [
+            "stores_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.payments": {
+      "name": "payments",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descript": {
+          "name": "descript",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "value": {
+          "name": "value",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stores_id": {
+          "name": "stores_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "payments_tenant_id_idx": {
+          "name": "payments_tenant_id_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payments_type_idx": {
+          "name": "payments_type_idx",
+          "columns": [
+            {
+              "expression": "type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payments_value_idx": {
+          "name": "payments_value_idx",
+          "columns": [
+            {
+              "expression": "value",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payments_stores_idx": {
+          "name": "payments_stores_idx",
+          "columns": [
+            {
+              "expression": "stores_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payments_updated_at_idx": {
+          "name": "payments_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payments_created_at_idx": {
+          "name": "payments_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "payments_stores_id_stores_id_fk": {
+          "name": "payments_stores_id_stores_id_fk",
+          "tableFrom": "payments",
+          "tableTo": "stores",
+          "columnsFrom": [
+            "stores_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.store_opening_hours": {
+      "name": "store_opening_hours",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day_of_week": {
+          "name": "day_of_week",
+          "type": "enum_store_opening_hours_day_of_week",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "open_time": {
+          "name": "open_time",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "close_time": {
+          "name": "close_time",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed": {
+          "name": "closed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_order": {
+          "name": "last_order",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "store_id": {
+          "name": "store_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "store_opening_hours_tenant_id_idx": {
+          "name": "store_opening_hours_tenant_id_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "store_opening_hours_store_idx": {
+          "name": "store_opening_hours_store_idx",
+          "columns": [
+            {
+              "expression": "store_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "store_opening_hours_updated_at_idx": {
+          "name": "store_opening_hours_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "store_opening_hours_created_at_idx": {
+          "name": "store_opening_hours_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "store_opening_hours_store_id_stores_id_fk": {
+          "name": "store_opening_hours_store_id_stores_id_fk",
+          "tableFrom": "store_opening_hours",
+          "tableTo": "stores",
+          "columnsFrom": [
+            "store_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.store_special_hours": {
+      "name": "store_special_hours",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day_of_week": {
+          "name": "day_of_week",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "open_time": {
+          "name": "open_time",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "close_time": {
+          "name": "close_time",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed": {
+          "name": "closed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_order": {
+          "name": "last_order",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "store_id": {
+          "name": "store_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "store_special_hours_tenant_id_idx": {
+          "name": "store_special_hours_tenant_id_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "store_special_hours_store_idx": {
+          "name": "store_special_hours_store_idx",
+          "columns": [
+            {
+              "expression": "store_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "store_special_hours_updated_at_idx": {
+          "name": "store_special_hours_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "store_special_hours_created_at_idx": {
+          "name": "store_special_hours_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "store_special_hours_store_id_stores_id_fk": {
+          "name": "store_special_hours_store_id_stores_id_fk",
+          "tableFrom": "store_special_hours",
           "tableTo": "stores",
           "columnsFrom": [
             "store_id"
@@ -1849,8 +2991,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "profile_thumbnails_id": {
-          "name": "profile_thumbnails_id",
+        "images_id": {
+          "name": "images_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -1863,6 +3005,36 @@
         },
         "menus_id": {
           "name": "menus_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "store_price_range_id": {
+          "name": "store_price_range_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "genres_id": {
+          "name": "genres_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "payments_id": {
+          "name": "payments_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "store_opening_hours_id": {
+          "name": "store_opening_hours_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "store_special_hours_id": {
+          "name": "store_special_hours_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -1989,11 +3161,11 @@
           "method": "btree",
           "with": {}
         },
-        "payload_locked_documents_rels_profile_thumbnails_id_idx": {
-          "name": "payload_locked_documents_rels_profile_thumbnails_id_idx",
+        "payload_locked_documents_rels_images_id_idx": {
+          "name": "payload_locked_documents_rels_images_id_idx",
           "columns": [
             {
-              "expression": "profile_thumbnails_id",
+              "expression": "images_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2024,6 +3196,81 @@
           "columns": [
             {
               "expression": "menus_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_store_price_range_id_idx": {
+          "name": "payload_locked_documents_rels_store_price_range_id_idx",
+          "columns": [
+            {
+              "expression": "store_price_range_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_genres_id_idx": {
+          "name": "payload_locked_documents_rels_genres_id_idx",
+          "columns": [
+            {
+              "expression": "genres_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_payments_id_idx": {
+          "name": "payload_locked_documents_rels_payments_id_idx",
+          "columns": [
+            {
+              "expression": "payments_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_store_opening_hours_id_idx": {
+          "name": "payload_locked_documents_rels_store_opening_hours_id_idx",
+          "columns": [
+            {
+              "expression": "store_opening_hours_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_store_special_hours_id_idx": {
+          "name": "payload_locked_documents_rels_store_special_hours_id_idx",
+          "columns": [
+            {
+              "expression": "store_special_hours_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2114,12 +3361,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "payload_locked_documents_rels_profile_thumbnails_fk": {
-          "name": "payload_locked_documents_rels_profile_thumbnails_fk",
+        "payload_locked_documents_rels_images_fk": {
+          "name": "payload_locked_documents_rels_images_fk",
           "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "profile_thumbnails",
+          "tableTo": "images",
           "columnsFrom": [
-            "profile_thumbnails_id"
+            "images_id"
           ],
           "columnsTo": [
             "id"
@@ -2146,6 +3393,71 @@
           "tableTo": "menus",
           "columnsFrom": [
             "menus_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_store_price_range_fk": {
+          "name": "payload_locked_documents_rels_store_price_range_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "store_price_range",
+          "columnsFrom": [
+            "store_price_range_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_genres_fk": {
+          "name": "payload_locked_documents_rels_genres_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "genres",
+          "columnsFrom": [
+            "genres_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_payments_fk": {
+          "name": "payload_locked_documents_rels_payments_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "payments",
+          "columnsFrom": [
+            "payments_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_store_opening_hours_fk": {
+          "name": "payload_locked_documents_rels_store_opening_hours_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "store_opening_hours",
+          "columnsFrom": [
+            "store_opening_hours_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_store_special_hours_fk": {
+          "name": "payload_locked_documents_rels_store_special_hours_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "store_special_hours",
+          "columnsFrom": [
+            "store_special_hours_id"
           ],
           "columnsTo": [
             "id"
@@ -2460,6 +3772,26 @@
     }
   },
   "enums": {
+    "public.enum_images_type": {
+      "name": "enum_images_type",
+      "schema": "public",
+      "values": [
+        "thumbnail",
+        "gallery",
+        "review",
+        "menu",
+        "profile"
+      ]
+    },
+    "public.enum_images_source_type": {
+      "name": "enum_images_source_type",
+      "schema": "public",
+      "values": [
+        "crawler",
+        "user",
+        "admin"
+      ]
+    },
     "public.enum_profiles_occupation": {
       "name": "enum_profiles_occupation",
       "schema": "public",
@@ -2514,6 +3846,19 @@
         "public",
         "private"
       ]
+    },
+    "public.enum_store_opening_hours_day_of_week": {
+      "name": "enum_store_opening_hours_day_of_week",
+      "schema": "public",
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
     }
   },
   "schemas": {},
@@ -2526,6 +3871,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "37654d35-a7ca-42a4-bc55-2701b63416e0",
+  "id": "b85b079b-a6e9-4911-aaf1-47b4d23d9df7",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
