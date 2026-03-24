@@ -1,3 +1,12 @@
+{
+            parent: 'feature_drink_strength',
+            name: { en: 'Cocktails are strong', ko: '칵테일 강점', ja: 'カクテルが得意' },
+            slug: 'feature_drink_cocktail_strong,
+            order: 24,
+            is_active: true,
+        },
+
+
 1. japanese
     1.1. grilled
 
