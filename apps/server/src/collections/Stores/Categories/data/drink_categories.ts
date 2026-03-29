@@ -1,842 +1,211 @@
+import { buildDrinkCategories } from "."
 
-// drink
+export const DRINK_CATEGORY_SOURCE = `
+  1. alcoholic
+    1.1. fermented
+      1.1.1. beer
+        1.1.1.1. lager
+        1.1.1.2. pilsner
+        1.1.1.3. ale
+        1.1.1.4. pale_ale
+        1.1.1.5. ipa
+        1.1.1.6. stout
+        1.1.1.7. porter
+        1.1.1.8. wheat_beer
+        1.1.1.9. belgian_ale
+        1.1.1.10. sour_beer
+
+      1.1.2. wine
+        1.1.2.1. red_wine
+        1.1.2.2. white_wine
+        1.1.2.3. rose
+        1.1.2.4. sparkling_wine
+        1.1.2.5. champagne
+        1.1.2.6. dessert_wine
+        1.1.2.7. fortified_wine
+
+      1.1.3. rice_wine
+        1.1.3.1. sake (nihonshu)
+        1.1.3.2. makgeolli
+        1.1.3.3. huangjiu
+        1.1.3.4. doburoku
+
+      1.1.4. fruit_fermented
+        1.1.4.1. cider
+        1.1.4.2. perry
+        1.1.4.3. fruit_wine
+
+    1.2. distilled
+      1.2.1. whiskey
+        1.2.1.1. scotch
+        1.2.1.2. bourbon
+        1.2.1.3. rye
+        1.2.1.4. irish_whiskey
+        1.2.1.5. japanese_whisky
+
+      1.2.2. vodka
+        1.2.2.1. neutral_vodka
+        1.2.2.2. flavored_vodka
+
+      1.2.3. gin
+        1.2.3.1. london_dry
+        1.2.3.2. old_tom
+        1.2.3.3. navy_strength
+
+      1.2.4. rum
+        1.2.4.1. white_rum
+        1.2.4.2. dark_rum
+        1.2.4.3. spiced_rum
+        1.2.4.4. overproof_rum
+
+      1.2.5. tequila
+        1.2.5.1. blanco
+        1.2.5.2. reposado
+        1.2.5.3. anejo
+
+      1.2.6. mezcal
+        1.2.6.1. joven
+        1.2.6.2. reposado
+        1.2.6.3. anejo
+
+      1.2.7. brandy
+        1.2.7.1. cognac
+        1.2.7.2. armagnac
+        1.2.7.3. fruit_brandy
+
+      1.2.8. asian_spirits
+        1.2.8.1. soju
+        1.2.8.2. shochu
+        1.2.8.3. baijiu
+
+    1.3. liqueur
+      1.3.1. fruit_liqueur
+        1.3.1.1. umeshu
+        1.3.1.2. limoncello
+        1.3.1.3. cassis
+
+      1.3.2. herbal_liqueur
+        1.3.2.1. chartreuse
+        1.3.2.2. jagermeister
+        1.3.2.3. amaro
+
+      1.3.3. cream_liqueur
+        1.3.3.1. baileys
+        1.3.3.2. irish_cream
+
+      1.3.4. nut_liqueur
+        1.3.4.1. amaretto
+        1.3.4.2. frangelico
+
+      1.3.5. coffee_liqueur
+        1.3.5.1. kahlua
+        1.3.5.2. tia_maria
+
+    1.4. cocktails
+      1.4.1. highball
+        1.4.1.1. whiskey_highball
+        1.4.1.2. gin_highball
+
+      1.4.2. sour
+        1.4.2.1. whiskey_sour
+        1.4.2.2. amaretto_sour
+
+      1.4.3. classic
+        1.4.3.1. martini
+        1.4.3.2. manhattan
+        1.4.3.3. negroni
+
+      1.4.4. tropical
+        1.4.4.1. mojito
+        1.4.4.2. daiquiri
+        1.4.4.3. pina_colada
+
+      1.4.5. agave_based
+        1.4.5.1. margarita
+        1.4.5.2. paloma
+    
+    1.9. etc
+
+
+2. non_alcoholic
+    2.1. water
+      2.1.1. still_water
+      2.1.2. sparkling_water
+      2.1.3. mineral_water
+      2.1.4. flavored_water
+
+    2.2. coffee
+      2.2.1. espresso
+      2.2.2. americano
+      2.2.3. latte
+      2.2.4. cappuccino
+      2.2.5. flat_white
+      2.2.6. mocha
+      2.2.7. macchiato
+      2.2.8. iced_coffee
+      2.2.9. cold_brew
+
+    2.3. tea
+      2.3.1. green_tea
+      2.3.2. black_tea
+      2.3.3. oolong_tea
+      2.3.4. white_tea
+      2.3.5. pu_erh
+      2.3.6. matcha
+      2.3.7. herbal_tea
+      2.3.8. fruit_tea
+
+    2.4. juice
+      2.4.1. orange_juice
+      2.4.2. apple_juice
+      2.4.3. grape_juice
+      2.4.4. tomato_juice
+      2.4.5. pineapple_juice
+      2.4.6. mango_juice
+      2.4.7. mixed_juice
+      2.4.8. fresh_juice
+
+    2.5. soda
+      2.5.1. cola
+      2.5.2. lemon_soda
+      2.5.3. orange_soda
+      2.5.4. tonic_water
+      2.5.5. ginger_ale
+      2.5.6. root_beer
+      2.5.7. cream_soda
+
+    2.6. milk_based
+      2.6.1. milk
+      2.6.2. chocolate_milk
+      2.6.3. strawberry_milk
+      2.6.4. banana_milk
+      2.6.5. milkshake
+      2.6.6. smoothie
+
+    2.7. plant_based_milk
+      2.7.1. soy_milk
+      2.7.2. almond_milk
+      2.7.3. oat_milk
+      2.7.4. coconut_milk
+
+    2.8. traditional
+      2.8.1. amazake
+      2.8.2. sikhye
+      2.8.3. barley_tea
+      2.8.4. corn_tea
+      2.8.5. roasted_rice_tea
+
+    2.9. energy_and_sports
+      2.9.1. energy_drink
+      2.9.2. sports_drink
+      2.9.3. electrolyte_drink
+
+    2.10. non_alcoholic_cocktails
+      2.10.1. virgin_mojito
+      2.10.2. virgin_colada
+      2.10.3. fruit_mocktail
+`
+
 export const drink_category = {
-    drink: [
-        {
-            parent: null,
-            depth: 0,
-            path: 'drink',
-            name: { en: 'Drink', ko: '주류', ja: 'ドリンク' },
-            slug: 'drink',
-            order: 10,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Beer
-        // =========================
-        {
-            parent: 'drink',
-            depth: 1,
-            path: 'drink/beer',
-            name: { en: 'Beer', ko: '맥주', ja: 'ビール' },
-            slug: 'drink_beer',
-            order: 20,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_beer',
-            depth: 2,
-            path: 'drink/beer/draft',
-            name: { en: 'Draft beer', ko: '생맥주', ja: '生ビール' },
-            slug: 'drink_beer_draft',
-            order: 21,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_beer',
-            depth: 2,
-            path: 'drink/beer/bottle_can',
-            name: { en: 'Bottle / Can', ko: '병/캔', ja: '瓶・缶' },
-            slug: 'drink_beer_bottle_can',
-            order: 22,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_beer',
-            depth: 2,
-            path: 'drink/beer/craft',
-            name: { en: 'Craft beer', ko: '크래프트', ja: 'クラフト' },
-            slug: 'drink_beer_craft',
-            order: 23,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_beer',
-            depth: 2,
-            path: 'drink/beer/style_lager',
-            name: { en: 'Lager / Pilsner', ko: '라거/필스너', ja: 'ラガー／ピルスナー' },
-            slug: 'drink_beer_style_lager',
-            order: 24,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_beer',
-            depth: 2,
-            path: 'drink/beer/style_ipa',
-            name: { en: 'IPA', ko: 'IPA', ja: 'IPA' },
-            slug: 'drink_beer_style_ipa',
-            order: 25,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_beer',
-            depth: 2,
-            path: 'drink/beer/style_wheat',
-            name: { en: 'Wheat', ko: '밀맥주', ja: '白ビール' },
-            slug: 'drink_beer_style_wheat',
-            order: 26,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_beer',
-            depth: 2,
-            path: 'drink/beer/style_stout',
-            name: { en: 'Stout / Porter', ko: '스타우트/포터', ja: 'スタウト／ポーター' },
-            slug: 'drink_beer_style_stout',
-            order: 27,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Highball
-        // =========================
-        {
-            parent: 'drink',
-            depth: 1,
-            path: 'drink/highball',
-            name: { en: 'Highball', ko: '하이볼', ja: 'ハイボール' },
-            slug: 'drink_highball',
-            order: 30,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_highball',
-            depth: 2,
-            path: 'drink/highball/whisky',
-            name: { en: 'Whisky highball', ko: '위스키 하이볼', ja: 'ウイスキーハイボール' },
-            slug: 'drink_highball_whisky',
-            order: 31,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_highball',
-            depth: 2,
-            path: 'drink/highball/ginger',
-            name: { en: 'Ginger highball', ko: '진저 하이볼', ja: 'ジンジャーハイ' },
-            slug: 'drink_highball_ginger',
-            order: 32,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_highball',
-            depth: 2,
-            path: 'drink/highball/coke',
-            name: { en: 'Coke highball', ko: '코크 하이볼', ja: 'コークハイ' },
-            slug: 'drink_highball_coke',
-            order: 33,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_highball',
-            depth: 2,
-            path: 'drink/highball/yuzu',
-            name: { en: 'Yuzu highball', ko: '유자 하이볼', ja: 'ゆずハイ' },
-            slug: 'drink_highball_yuzu',
-            order: 34,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_highball',
-            depth: 2,
-            path: 'drink/highball/premium',
-            name: { en: 'Premium highball', ko: '프리미엄 하이볼', ja: 'プレミアムハイボール' },
-            slug: 'drink_highball_premium',
-            order: 35,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Sour / Chuhai
-        // =========================
-        {
-            parent: 'drink',
-            depth: 1,
-            path: 'drink/sour_chuhai',
-            name: { en: 'Sour / Chuhai', ko: '사와/츄하이', ja: 'サワー／酎ハイ' },
-            slug: 'drink_sour_chuhai',
-            order: 40,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sour_chuhai',
-            depth: 2,
-            path: 'drink/sour_chuhai/lemon',
-            name: { en: 'Lemon sour', ko: '레몬사와', ja: 'レモンサワー' },
-            slug: 'drink_sour_chuhai_lemon',
-            order: 41,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sour_chuhai',
-            depth: 2,
-            path: 'drink/sour_chuhai/grapefruit',
-            name: { en: 'Grapefruit', ko: '자몽사와', ja: 'グレフルサワー' },
-            slug: 'drink_sour_chuhai_grapefruit',
-            order: 42,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sour_chuhai',
-            depth: 2,
-            path: 'drink/sour_chuhai/lime',
-            name: { en: 'Lime', ko: '라임사와', ja: 'ライムサワー' },
-            slug: 'drink_sour_chuhai_lime',
-            order: 43,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sour_chuhai',
-            depth: 2,
-            path: 'drink/sour_chuhai/ume',
-            name: { en: 'Ume', ko: '우메(매실)사와', ja: '梅サワー' },
-            slug: 'drink_sour_chuhai_ume',
-            order: 44,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sour_chuhai',
-            depth: 2,
-            path: 'drink/sour_chuhai/oolong_hai',
-            name: { en: 'Oolong-hai', ko: '우롱하이', ja: 'ウーロンハイ' },
-            slug: 'drink_sour_chuhai_oolong_hai',
-            order: 45,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sour_chuhai',
-            depth: 2,
-            path: 'drink/sour_chuhai/green_tea_hai',
-            name: { en: 'Green tea-hai', ko: '녹차하이', ja: '緑茶ハイ' },
-            slug: 'drink_sour_chuhai_green_tea_hai',
-            order: 46,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Sake (Nihonshu)
-        // =========================
-        {
-            parent: 'drink',
-            depth: 1,
-            path: 'drink/sake',
-            name: { en: 'Sake (Nihonshu)', ko: '사케(니혼슈)', ja: '日本酒' },
-            slug: 'drink_sake',
-            order: 50,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sake',
-            depth: 2,
-            path: 'drink/sake/junmai',
-            name: { en: 'Junmai', ko: '준마이', ja: '純米' },
-            slug: 'drink_sake_junmai',
-            order: 51,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sake',
-            depth: 2,
-            path: 'drink/sake/ginjo',
-            name: { en: 'Ginjo / Daiginjo', ko: '긴죠/다이긴죠', ja: '吟醸／大吟醸' },
-            slug: 'drink_sake_ginjo',
-            order: 52,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sake',
-            depth: 2,
-            path: 'drink/sake/nigori',
-            name: { en: 'Nigori', ko: '니고리(탁주)', ja: 'にごり酒' },
-            slug: 'drink_sake_nigori',
-            order: 53,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sake',
-            depth: 2,
-            path: 'drink/sake/sparkling',
-            name: { en: 'Sparkling sake', ko: '스파클링 사케', ja: '発泡日本酒' },
-            slug: 'drink_sake_sparkling',
-            order: 54,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sake',
-            depth: 2,
-            path: 'drink/sake/warm',
-            name: { en: 'Warm sake', ko: '아츠캉(따뜻한 사케)', ja: '熱燗' },
-            slug: 'drink_sake_warm',
-            order: 55,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_sake',
-            depth: 2,
-            path: 'drink/sake/cold',
-            name: { en: 'Cold sake', ko: '레이슈(차가운 사케)', ja: '冷酒' },
-            slug: 'drink_sake_cold',
-            order: 56,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Shochu
-        // =========================
-        {
-            parent: 'drink',
-            depth: 1,
-            path: 'drink/shochu',
-            name: { en: 'Shochu', ko: '쇼츄', ja: '焼酎' },
-            slug: 'drink_shochu',
-            order: 60,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_shochu',
-            depth: 2,
-            path: 'drink/shochu/imo',
-            name: { en: 'Imo (sweet potato)', ko: '고구마(이모)', ja: '芋' },
-            slug: 'drink_shochu_imo',
-            order: 61,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_shochu',
-            depth: 2,
-            path: 'drink/shochu/mugi',
-            name: { en: 'Mugi (barley)', ko: '보리(무기)', ja: '麦' },
-            slug: 'drink_shochu_mugi',
-            order: 62,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_shochu',
-            depth: 2,
-            path: 'drink/shochu/kome',
-            name: { en: 'Kome (rice)', ko: '쌀(코메)', ja: '米' },
-            slug: 'drink_shochu_kome',
-            order: 63,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_shochu',
-            depth: 2,
-            path: 'drink/shochu/soba',
-            name: { en: 'Soba', ko: '메밀(소바)', ja: 'そば' },
-            slug: 'drink_shochu_soba',
-            order: 64,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_shochu',
-            depth: 2,
-            path: 'drink/shochu/rocks',
-            name: { en: 'On the rocks', ko: '온더락', ja: 'ロック' },
-            slug: 'drink_shochu_rocks',
-            order: 65,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_shochu',
-            depth: 2,
-            path: 'drink/shochu/with_soda',
-            name: { en: 'With soda', ko: '소다', ja: 'ソーダ割り' },
-            slug: 'drink_shochu_with_soda',
-            order: 66,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_shochu',
-            depth: 2,
-            path: 'drink/shochu/with_hot_water',
-            name: { en: 'With hot water', ko: '오유와리', ja: 'お湯割り' },
-            slug: 'drink_shochu_with_hot_water',
-            order: 67,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Fruit liqueur
-        // =========================
-        {
-            parent: 'drink',
-            depth: 1,
-            path: 'drink/fruit_liqueur',
-            name: { en: 'Fruit liqueur', ko: '과실주', ja: '果実酒' },
-            slug: 'drink_fruit_liqueur',
-            order: 70,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_fruit_liqueur',
-            depth: 2,
-            path: 'drink/fruit_liqueur/umeshu',
-            name: { en: 'Umeshu', ko: '매실주', ja: '梅酒' },
-            slug: 'drink_fruit_liqueur_umeshu',
-            order: 71,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_fruit_liqueur',
-            depth: 2,
-            path: 'drink/fruit_liqueur/yuzu',
-            name: { en: 'Yuzu', ko: '유자주', ja: 'ゆず酒' },
-            slug: 'drink_fruit_liqueur_yuzu',
-            order: 72,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_fruit_liqueur',
-            depth: 2,
-            path: 'drink/fruit_liqueur/peach',
-            name: { en: 'Peach', ko: '복숭아주', ja: '桃酒' },
-            slug: 'drink_fruit_liqueur_peach',
-            order: 73,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Wine
-        // =========================
-        {
-            parent: 'drink',
-            depth: 1,
-            path: 'drink/wine',
-            name: { en: 'Wine', ko: '와인', ja: 'ワイン' },
-            slug: 'drink_wine',
-            order: 80,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_wine',
-            depth: 2,
-            path: 'drink/wine/red',
-            name: { en: 'Red', ko: '레드', ja: '赤' },
-            slug: 'drink_wine_red',
-            order: 81,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_wine',
-            depth: 2,
-            path: 'drink/wine/white',
-            name: { en: 'White', ko: '화이트', ja: '白' },
-            slug: 'drink_wine_white',
-            order: 82,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_wine',
-            depth: 2,
-            path: 'drink/wine/rose',
-            name: { en: 'Rosé', ko: '로제', ja: 'ロゼ' },
-            slug: 'drink_wine_rose',
-            order: 83,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_wine',
-            depth: 2,
-            path: 'drink/wine/sparkling',
-            name: { en: 'Sparkling', ko: '스파클링', ja: 'スパークリング' },
-            slug: 'drink_wine_sparkling',
-            order: 84,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_wine',
-            depth: 2,
-            path: 'drink/wine/natural',
-            name: { en: 'Natural / Orange', ko: '내추럴/오렌지', ja: 'ナチュラル' },
-            slug: 'drink_wine_natural',
-            order: 85,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Spirits (base)
-        // =========================
-        {
-            parent: 'drink',
-            depth: 1,
-            path: 'drink/spirits',
-            name: { en: 'Spirits', ko: '증류주(베이스)', ja: 'スピリッツ' },
-            slug: 'drink_spirits',
-            order: 90,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_spirits',
-            depth: 2,
-            path: 'drink/spirits/whisky',
-            name: { en: 'Whisky', ko: '위스키', ja: 'ウイスキー' },
-            slug: 'drink_spirits_whisky',
-            order: 91,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_spirits',
-            depth: 2,
-            path: 'drink/spirits/gin',
-            name: { en: 'Gin', ko: '진', ja: 'ジン' },
-            slug: 'drink_spirits_gin',
-            order: 92,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_spirits',
-            depth: 2,
-            path: 'drink/spirits/vodka',
-            name: { en: 'Vodka', ko: '보드카', ja: 'ウォッカ' },
-            slug: 'drink_spirits_vodka',
-            order: 93,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_spirits',
-            depth: 2,
-            path: 'drink/spirits/rum',
-            name: { en: 'Rum', ko: '럼', ja: 'ラム' },
-            slug: 'drink_spirits_rum',
-            order: 94,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_spirits',
-            depth: 2,
-            path: 'drink/spirits/tequila',
-            name: { en: 'Tequila', ko: '테킬라', ja: 'テキーラ' },
-            slug: 'drink_spirits_tequila',
-            order: 95,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_spirits',
-            depth: 2,
-            path: 'drink/spirits/brandy',
-            name: { en: 'Brandy', ko: '브랜디', ja: 'ブランデー' },
-            slug: 'drink_spirits_brandy',
-            order: 96,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Cocktails (finished)
-        // =========================
-        {
-            parent: 'drink',
-            depth: 1,
-            path: 'drink/cocktail',
-            name: { en: 'Cocktail', ko: '칵테일', ja: 'カクテル' },
-            slug: 'drink_cocktail',
-            order: 100,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_cocktail',
-            depth: 2,
-            path: 'drink/cocktail/gin_tonic',
-            name: { en: 'Gin & Tonic', ko: '진토닉', ja: 'ジントニック' },
-            slug: 'drink_cocktail_gin_tonic',
-            order: 101,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_cocktail',
-            depth: 2,
-            path: 'drink/cocktail/mojito',
-            name: { en: 'Mojito', ko: '모히또', ja: 'モヒート' },
-            slug: 'drink_cocktail_mojito',
-            order: 102,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_cocktail',
-            depth: 2,
-            path: 'drink/cocktail/margarita',
-            name: { en: 'Margarita', ko: '마가리타', ja: 'マルガリータ' },
-            slug: 'drink_cocktail_margarita',
-            order: 103,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_cocktail',
-            depth: 2,
-            path: 'drink/cocktail/whisky_sour',
-            name: { en: 'Whisky sour', ko: '위스키 사워', ja: 'ウイスキーサワー' },
-            slug: 'drink_cocktail_whisky_sour',
-            order: 104,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Non-alcohol
-        // =========================
-        {
-            parent: 'drink',
-            depth: 1,
-            path: 'drink/non_alcohol',
-            name: { en: 'Non-alcohol', ko: '논알/음료', ja: 'ノンアル' },
-            slug: 'drink_non_alcohol',
-            order: 110,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_non_alcohol',
-            depth: 2,
-            path: 'drink/non_alcohol/mocktail',
-            name: { en: 'Mocktail', ko: '목테일', ja: 'モクテル' },
-            slug: 'drink_non_alcohol_mocktail',
-            order: 111,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_non_alcohol',
-            depth: 2,
-            path: 'drink/non_alcohol/non_alcohol_beer',
-            name: { en: 'Non-alcohol beer', ko: '논알 맥주', ja: 'ノンアルビール' },
-            slug: 'drink_non_alcohol_beer',
-            order: 112,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_non_alcohol',
-            depth: 2,
-            path: 'drink/non_alcohol/soft_drink',
-            name: { en: 'Soft drink', ko: '탄산/주스', ja: 'ソフトドリンク' },
-            slug: 'drink_non_alcohol_soft_drink',
-            order: 113,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_non_alcohol',
-            depth: 2,
-            path: 'drink/non_alcohol/tea',
-            name: { en: 'Tea', ko: '차', ja: 'お茶' },
-            slug: 'drink_non_alcohol_tea',
-            order: 114,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_non_alcohol',
-            depth: 2,
-            path: 'drink/non_alcohol/water',
-            name: { en: 'Water', ko: '물', ja: '水' },
-            slug: 'drink_non_alcohol_water',
-            order: 115,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Korean Alcohol (add-on)
-        // =========================
-        {
-            parent: 'drink',
-            depth: 1,
-            path: 'drink/korean_alcohol',
-            name: { en: 'Korean alcohol', ko: '한국 술', ja: '韓国のお酒' },
-            slug: 'drink_korean_alcohol',
-            order: 120,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_korean_alcohol',
-            depth: 2,
-            path: 'drink/korean_alcohol/soju',
-            name: { en: 'Soju', ko: '소주', ja: '焼酎（ソジュ）' },
-            slug: 'drink_korean_alcohol_soju',
-            order: 121,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_korean_alcohol',
-            depth: 2,
-            path: 'drink/korean_alcohol/fruit_soju',
-            name: { en: 'Flavored soju', ko: '과일소주', ja: 'フレーバーソジュ' },
-            slug: 'drink_korean_alcohol_fruit_soju',
-            order: 122,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_korean_alcohol',
-            depth: 2,
-            path: 'drink/korean_alcohol/makgeolli',
-            name: { en: 'Makgeolli', ko: '막걸리', ja: 'マッコリ' },
-            slug: 'drink_korean_alcohol_makgeolli',
-            order: 123,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_korean_alcohol',
-            depth: 2,
-            path: 'drink/korean_alcohol/cheongju',
-            name: { en: 'Cheongju', ko: '청주', ja: '清酒（チョンジュ）' },
-            slug: 'drink_korean_alcohol_cheongju',
-            order: 124,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_korean_alcohol',
-            depth: 2,
-            path: 'drink/korean_alcohol/bokbunja',
-            name: { en: 'Bokbunja', ko: '복분자주', ja: 'ボクブンジャ' },
-            slug: 'drink_korean_alcohol_bokbunja',
-            order: 125,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'drink_korean_alcohol',
-            depth: 2,
-            path: 'drink/korean_alcohol/baekseju',
-            name: { en: 'Baekseju', ko: '백세주', ja: '百歳酒' },
-            slug: 'drink_korean_alcohol_baekseju',
-            order: 126,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-    ],
+  drink: buildDrinkCategories(DRINK_CATEGORY_SOURCE),
 }

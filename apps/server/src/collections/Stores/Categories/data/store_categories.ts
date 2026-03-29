@@ -1,315 +1,99 @@
+import { buildStoreCategories } from "."
 
-// store
+export const STORE_CATEGORY_SOURCE = `
+1. restaurant
+  1.1. casual_restaurant
+  1.2. family_restaurant
+  1.3. fine_dining
+  1.4. specialty_restaurant
+
+2. izakaya
+  2.1. izakaya_general
+  2.2. tachinomi (立ち飲み)
+  2.3. kakuuchi (角打ち)
+  2.4. yatai (屋台)
+  2.5. yakitori_izakaya
+  2.6. oden_izakaya
+  2.7. seafood_izakaya
+  2.8. sake_izakaya
+  2.9. dining_izakaya
+  2.10. izakaya_chain
+
+3. bar_pub
+  3.1. bar
+  3.2. pub
+  3.3. cocktail_bar
+  3.4. wine_bar
+  3.5. whiskey_bar
+  3.6. snack_bar
+  3.7. girls_bar
+  3.8. lounge
+  3.9. hostess_bar
+  3.10. standing_bar
+
+4. dining_bar
+  4.1. casual_dining_bar
+  4.2. luxury_dining_bar
+  4.3. fusion_dining_bar
+
+5. cafe
+  5.1. cafe_general
+  5.2. coffee_specialty
+  5.3. tea_cafe
+  5.4. dessert_cafe
+  5.5. themed_cafe
+  5.6. book_cafe
+  5.7. internet_cafe
+
+6. bakery
+  6.1. bakery
+  6.2. bakery_cafe
+  6.3. pastry_shop
+
+7. dessert
+  7.1. dessert_shop
+  7.2. ice_cream_shop
+  7.3. sweets_shop
+  7.4. crepe_shop
+  7.5. waffle_shop
+
+8. fast_food
+  8.1. fast_food_chain
+  8.2. takeout_specialty
+  8.3. quick_service
+
+9. buffet
+  9.1. buffet_restaurant
+  9.2. hotel_buffet
+  9.3. all_you_can_eat
+
+10. street_food
+  10.1. street_vendor
+  10.2. food_stall
+  10.3. night_market
+
+11. food_truck
+  11.1. mobile_food_truck
+  11.2. pop_up_food
+
+12. specialty
+  12.1. ramen_shop
+  12.2. sushi_shop
+  12.3. bbq_restaurant
+  12.4. hotpot_restaurant
+  12.5. noodle_shop
+
+13. theme_restaurant
+  13.1. concept_restaurant
+  13.2. character_cafe
+  13.3. entertainment_dining
+
+14. entertainment
+  14.1. karaoke_dining
+  14.2. live_music_bar
+  14.3. club
+`
+
 export const store_category = {
-    store: [
-        {
-            parent: null,
-            depth: 0,
-            path: 'store',
-            name: { en: 'Store', ko: '매장', ja: '店舗' },
-            slug: 'store',
-            order: 10,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Store Type (업종/형태)
-        // =========================
-        {
-            parent: 'store',
-            depth: 1,
-            path: 'store/type',
-            name: { en: 'Store type', ko: '매장 유형', ja: '業態' },
-            slug: 'store_type',
-            order: 20,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        /* 기본 주점 계열 */
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/izakaya',
-            name: { en: 'Izakaya', ko: '이자카야', ja: '居酒屋' },
-            slug: 'store_type_izakaya',
-            order: 21,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/tavern',
-            name: { en: 'Tavern', ko: '선술집', ja: '酒場' },
-            slug: 'store_type_tavern',
-            order: 22,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        /* 바 계열 */
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/bar',
-            name: { en: 'Bar', ko: '바', ja: 'バー' },
-            slug: 'store_type_bar',
-            order: 23,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/wine_bar',
-            name: { en: 'Wine bar', ko: '와인바', ja: 'ワインバー' },
-            slug: 'store_type_wine_bar',
-            order: 24,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/beer_pub',
-            name: { en: 'Beer pub', ko: '비어펍', ja: 'ビアパブ' },
-            slug: 'store_type_beer_pub',
-            order: 25,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/cocktail_bar',
-            name: { en: 'Cocktail bar', ko: '칵테일바', ja: 'カクテルバー' },
-            slug: 'store_type_cocktail_bar',
-            order: 26,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        /* 일본 특화 업종 */
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/kakuuchi',
-            name: { en: 'Kakuuchi', ko: '카쿠우치', ja: '角打ち' },
-            slug: 'store_type_kakuuchi',
-            order: 27,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/standing_bar',
-            name: { en: 'Standing bar', ko: '스탠딩바', ja: '立ち飲み' },
-            slug: 'store_type_standing_bar',
-            order: 28,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/snack_bar',
-            name: { en: 'Snack bar', ko: '스낵바', ja: 'スナック' },
-            slug: 'store_type_snack_bar',
-            order: 29,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        /* 음식 결합 업종 */
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/yakitori_shop',
-            name: { en: 'Yakitori shop', ko: '야키토리 전문점', ja: '焼き鳥屋' },
-            slug: 'store_type_yakitori_shop',
-            order: 30,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/oden_shop',
-            name: { en: 'Oden shop', ko: '오뎅 전문점', ja: 'おでん屋' },
-            slug: 'store_type_oden_shop',
-            order: 31,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/sushi_izakaya',
-            name: { en: 'Sushi izakaya', ko: '스시 이자카야', ja: '寿司居酒屋' },
-            slug: 'store_type_sushi_izakaya',
-            order: 32,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/seafood_izakaya',
-            name: { en: 'Seafood izakaya', ko: '해산물 이자카야', ja: '海鮮居酒屋' },
-            slug: 'store_type_seafood_izakaya',
-            order: 33,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        /* 이용 맥락 중심 */
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/local_pub',
-            name: { en: 'Local pub', ko: '동네 술집', ja: '地元酒場' },
-            slug: 'store_type_local_pub',
-            order: 34,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_type',
-            depth: 2,
-            path: 'store/type/tourist_pub',
-            name: { en: 'Tourist pub', ko: '관광객 대상', ja: '観光向け' },
-            slug: 'store_type_tourist_pub',
-            order: 35,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Usage Style (이용 목적)
-        // =========================
-        {
-            parent: 'store',
-            depth: 1,
-            path: 'store/usage',
-            name: { en: 'Usage style', ko: '이용 스타일', ja: '利用スタイル' },
-            slug: 'store_usage',
-            order: 50,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_usage',
-            depth: 2,
-            path: 'store/usage/casual',
-            name: { en: 'Casual', ko: '가볍게', ja: '気軽' },
-            slug: 'store_usage_casual',
-            order: 51,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_usage',
-            depth: 2,
-            path: 'store/usage/drinking_focus',
-            name: { en: 'Drinking-focused', ko: '술 중심', ja: '飲み中心' },
-            slug: 'store_usage_drinking_focus',
-            order: 52,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_usage',
-            depth: 2,
-            path: 'store/usage/dining_focus',
-            name: { en: 'Dining-focused', ko: '식사 중심', ja: '食事中心' },
-            slug: 'store_usage_dining_focus',
-            order: 53,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_usage',
-            depth: 2,
-            path: 'store/usage/after_party',
-            name: { en: 'After party', ko: '2차/3차', ja: '二次会' },
-            slug: 'store_usage_after_party',
-            order: 54,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-
-        // =========================
-        // Context (입지/맥락)
-        // =========================
-        {
-            parent: 'store',
-            depth: 1,
-            path: 'store/context',
-            name: { en: 'Context', ko: '입지/맥락', ja: '立地・文脈' },
-            slug: 'store_context',
-            order: 60,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_context',
-            depth: 2,
-            path: 'store/context/station_near',
-            name: { en: 'Near station', ko: '역 근처', ja: '駅近' },
-            slug: 'store_context_station_near',
-            order: 61,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_context',
-            depth: 2,
-            path: 'store/context/local_favorite',
-            name: { en: 'Local favorite', ko: '동네 단골', ja: '常連向け' },
-            slug: 'store_context_local_favorite',
-            order: 62,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-        {
-            parent: 'store_context',
-            depth: 2,
-            path: 'store/context/tourist_friendly',
-            name: { en: 'Tourist-friendly', ko: '관광객 친화', ja: '観光客向け' },
-            slug: 'store_context_tourist_friendly',
-            order: 63,
-            is_active: true,
-            icon: null,
-            color: '',
-        },
-    ],
+  store: buildStoreCategories(STORE_CATEGORY_SOURCE),
 }
-

@@ -1,6 +1,5 @@
-drink
-  1. alcoholic
 
+  1. alcoholic
     1.1. fermented
       1.1.1. beer
         1.1.1.1. lager
