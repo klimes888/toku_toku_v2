@@ -55,6 +55,9 @@ const Collections = [
 export default buildConfig({
   admin: {
     user: Users.slug,
+    components: {
+      beforeDashboard: []
+    }
   },
 
   collections: Collections.map((collection) => {
