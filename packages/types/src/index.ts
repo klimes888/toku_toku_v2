@@ -3,6 +3,10 @@ export interface TenantScoped {
   tenant_id: string
 }
 
+export type SupportedLocale = 'en' | 'ja' | 'ko'
+
+export type LocalizedText = Partial<Record<SupportedLocale, string>>
+
 export interface TenantDTO extends TenantScoped {
   name: string
   slug: string
@@ -46,3 +50,32 @@ export interface AppUserDTO extends TenantScoped {
   role: 'admin' | 'editor'
 }
 
+export interface UserPreferenceProfile extends TenantScoped {
+  id: string
+  favoriteStoreIds?: string[]
+  favoriteCategories?: string[]
+  favoriteKeywords?: string[]
+  recentReviewTexts?: string[]
+  locale?: SupportedLocale
+}
+
+export interface StoreCategoryClassification {
+  categories: string[]
+  confidence: number
+  reason: string
+}
+
+export interface StoreLocationClassification {
+  labels: string[]
+  confidence: number
+  neighborhood?: string
+  reason: string
+}
+
+export interface StoreAttributeAnalysis {
+  attributes: string[]
+  ambienceTags: string[]
+  visitOccasions: string[]
+  confidence: number
+  summary: string
+}

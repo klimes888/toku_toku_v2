@@ -9,9 +9,11 @@ Minimal SaaS monorepo scaffold built with `pnpm`, `turbo`, `Next.js`, `Payload C
 ```text
 apps/
   app/        Next.js frontend
+  ai-worker/  LocalAI embedding worker
   crawler/    Node.js worker service
   server/     Payload CMS + admin + API
 packages/
+  ai/         LocalAI client + embedding pipeline
   config/     shared tsconfig and ESLint presets
   database/   database helpers
   types/      shared DTOs
@@ -28,6 +30,9 @@ docker/
 - `pnpm install`
 - `pnpm db:up`
 - `pnpm db:down`
+- `pnpm ai:up`
+- `pnpm ai:logs`
+- `pnpm dev:ai`
 - `pnpm dev`
 - `pnpm dev:crawler`
 - `pnpm build`
@@ -58,6 +63,9 @@ Copy [.env.example](/Users/taeheekim/Desktop/Project/toku_toku_v2/.env.example) 
   - `DATABASE_URL`
   - `PAYLOAD_SECRET`
   - `NEXT_PUBLIC_SERVER_URL`
+- `apps/ai-worker/.env.local` or shell env
+  - `LOCALAI_BASE_URL`
+  - `LOCALAI_EMBEDDING_MODEL`
 
 For local development with Docker Postgres, use:
 
@@ -65,7 +73,7 @@ For local development with Docker Postgres, use:
 
 ## PostgreSQL
 
-Local PostgreSQL is provided through [compose.yaml](/Users/taeheekim/Desktop/Project/toku_toku_v2/compose.yaml).
+Local PostgreSQL and LocalAI are provided through [compose.yaml](/Users/day.kim/Desktop/勉強/toku_toku_v2/compose.yaml).
 
 - Container: `toku-toku-postgres`
 - Host port: `5434`
@@ -73,6 +81,14 @@ Local PostgreSQL is provided through [compose.yaml](/Users/taeheekim/Desktop/Pro
 - Database: `toku_toku`
 - Username: `postgres`
 - Password: `postgres`
+- `pgvector` extension is enabled on boot from `docker/postgres/init/01-pgvector.sql`
+
+LocalAI settings:
+
+- Container: `toku-toku-localai`
+- Host port: `8080`
+- Default embedding model: `bge-small-en-v1.5`
+- Model config: `docker/localai/models/bge-small-en-v1.5.yaml`
 
 Start and stop commands:
 
@@ -80,8 +96,31 @@ Start and stop commands:
 - `pnpm db:ps`
 - `pnpm db:logs`
 - `pnpm db:down`
+- `pnpm ai:up`
+- `pnpm ai:ps`
+- `pnpm ai:logs`
 
 `apps/server` connects to this database via `localhost:5434` when running on the host with `pnpm dev`.
+
+`apps/ai-worker` connects to LocalAI via `http://localhost:8080` by default and sends OpenAI-compatible `/v1/embeddings` requests.
+
+## AI Pipeline
+
+The current recommendation pipeline is split into three responsibilities:
+
+- `apps/crawler`: collect and normalize raw place and review data
+- `apps/ai-worker`: build embedding documents and generate vectors through LocalAI
+- `apps/server`: read vectors from PostgreSQL and expose similarity or recommendation APIs
+
+Current worker flow:
+
+1. Load crawler-owned store and review payloads
+2. Build a compact embedding document per store
+3. Hash document text to skip unchanged records
+4. Request embeddings from LocalAI
+5. Persist vectors into a repository layer
+
+The repository in `apps/ai-worker/src/index.ts` is currently an in-memory example so the pipeline can run end-to-end. Replace it with a PostgreSQL or Payload-backed implementation when the embedding table is introduced.
 
 ## Notes
 

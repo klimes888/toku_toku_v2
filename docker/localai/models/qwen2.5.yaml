@@ -1,0 +1,5 @@
+# 번역 / 설명 생성 모델
+name: qwen2.5
+backend: llama
+parameters:
+  model: Qwen/Qwen2.5-3B-Instruct

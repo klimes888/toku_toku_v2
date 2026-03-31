@@ -1,0 +1,6 @@
+# 임베딩 모델
+name: bge-m3
+backend: sentencetransformers
+embeddings: true
+parameters:
+  model: BAAI/bge-m3

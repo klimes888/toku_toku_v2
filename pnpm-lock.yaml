@@ -45,6 +45,25 @@ importers:
         specifier: latest
         version: 5.9.3
 
+  apps/ai-worker:
+    dependencies:
+      '@repo/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
+      '@repo/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@repo/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      '@repo/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
+    devDependencies:
+      tsx:
+        specifier: latest
+        version: 4.21.0
+
   apps/app:
     dependencies:
       '@repo/types':
@@ -123,6 +142,12 @@ importers:
       react-dom:
         specifier: 19.2.3
         version: 19.2.3(react@19.2.3)
+
+  packages/ai:
+    dependencies:
+      '@repo/types':
+        specifier: workspace:*
+        version: link:../types
 
   packages/config: {}
 
