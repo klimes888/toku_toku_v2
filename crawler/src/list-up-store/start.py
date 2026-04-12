@@ -15,7 +15,7 @@ if __package__ is None or __package__ == "":
     sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from common.http import build_session, utc_now_iso
-from tabelog.parser import extract_store_urls, normalize_tabelog_url
+from crawler.parser import extract_store_urls, normalize_tabelog_url
 
 try:
     from bs4 import BeautifulSoup

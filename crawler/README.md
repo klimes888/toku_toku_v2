@@ -37,3 +37,31 @@ Outputs are written under:
 ```text
 crawler/outputs/list-up-store/tabelog/
 ```
+
+## S3 Upload
+
+After `pnpm crawler:list-up-store` finishes, the script uploads `crawler/outputs`
+as a zip archive when `CRAWLER_S3_BUCKET` is set.
+
+The S3 object name is:
+
+```text
+YYYYMMDD_HHMMSS_store_list_up.zip
+```
+
+Optional environment variables:
+
+```sh
+CRAWLER_S3_BUCKET=your-bucket
+CRAWLER_S3_PREFIX=optional/path
+AWS_REGION=ap-northeast-1
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+```
+
+S3 upload uses `boto3` when available, then falls back to the AWS CLI. To install
+the optional Python S3 dependency:
+
+```sh
+./venv/bin/python -m pip install -r crawler/requirements-s3.txt
+```

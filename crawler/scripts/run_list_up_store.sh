@@ -52,3 +52,13 @@ raw_dir = base_path / "raw"
 if raw_dir.exists():
     shutil.rmtree(raw_dir)
 PY
+
+upload_args=(--outputs-dir "$CRAWLER_ROOT/outputs")
+if [[ -n "${CRAWLER_S3_BUCKET:-}" ]]; then
+  upload_args+=(--bucket "$CRAWLER_S3_BUCKET")
+fi
+if [[ -n "${CRAWLER_S3_PREFIX:-}" ]]; then
+  upload_args+=(--prefix "$CRAWLER_S3_PREFIX")
+fi
+
+PYTHONPATH="$CRAWLER_ROOT/src" "$PYTHON_BIN" -m common.s3_upload "${upload_args[@]}"
