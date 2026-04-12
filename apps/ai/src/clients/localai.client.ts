@@ -45,9 +45,22 @@ Output format:
     }),
   });
 
-  const dataResult = await response.json();
+  const responseText = await response.text();
 
-  const content = dataResult.choices[0].message.content;
+  if (!response.ok) {
+    throw new Error(
+      `LocalAI translate request failed: ${response.status} ${responseText}`,
+    );
+  }
+
+  const dataResult = JSON.parse(responseText);
+  const content = dataResult.choices?.[0]?.message?.content;
+
+  if (!content) {
+    throw new Error(
+      `LocalAI translate response returned no content for model ${ENV.TRANSLATE_MODEL}: ${responseText}`,
+    );
+  }
 
   return JSON.parse(content);
 };

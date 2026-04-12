@@ -6,6 +6,7 @@
     "start:categories": "tsx src/index.ts"
   },
   "dependencies": {
-    "p-limit": "^4.0.0"
+    "p-limit": "^4.0.0",
+    "tsx": "latest"
   }
 }
