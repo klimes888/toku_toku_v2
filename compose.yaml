@@ -29,7 +29,7 @@ services:
       MODELS_PATH: /build/models
       THREADS: 4
     volumes:
-      - ./docker/localai/models:/build/models:ro
+      - ./docker/localai/models:/build/models
       - localai_data:/tmp/localai
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/readyz || exit 1"]

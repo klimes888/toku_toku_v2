@@ -7,3 +7,14 @@ coverage
 .env
 .env.local
 .env.*.local
+
+# LocalAI downloaded model artifacts
+docker/localai/models/*.yaml
+!docker/localai/models/bge-m3.yaml
+!docker/localai/models/qwen2.5.yaml
+!docker/localai/models/tiny-llm.yaml
+docker/localai/models/*.partial
+docker/localai/models/*.bin
+docker/localai/models/*.gguf
+docker/localai/models/*.onnx
+docker/localai/models/*.tar.gz

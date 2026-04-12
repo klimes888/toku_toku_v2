@@ -1,0 +1,8 @@
+# 카테고리 분류 모델
+name: tiny-llm
+backend: llama-cpp
+context_size: 2048
+f16: true
+mmap: true
+parameters:
+  model: qwen2.5-0.5b-instruct-q5_k_m.gguf

@@ -1,5 +1,0 @@
-# 카테고리 분류 모델
-name: tiny-llm
-backend: llama
-parameters:
-  model: TinyLlama/TinyLlama-1.1B-Chat-v1.0
