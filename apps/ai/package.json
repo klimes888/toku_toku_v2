@@ -1,9 +1,9 @@
 {
   "name": "@toku/ai",
   "scripts": {
-    "start:trans": "tsx src/index.ts",
-    "start:embed": "tsx src/index.ts",
-    "start:categories": "tsx src/index.ts"
+    "start:trans": "tsx src/index.ts trans",
+    "start:embed": "tsx src/index.ts embed",
+    "start:categories": "tsx src/index.ts categories"
   },
   "dependencies": {
     "p-limit": "^4.0.0",
