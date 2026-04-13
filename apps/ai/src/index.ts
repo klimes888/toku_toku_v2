@@ -1,64 +1,60 @@
-type RunMode = "trans" | "embed" | "categories";
+import { runCategoriesWorker } from "./workers/categories.worker";
+import { runEmbeddingWorker } from "./workers/embedding.worker";
+import { runTranslateWorker } from "./workers/translate.worker";
 
-const mode = process.argv[2] as RunMode | undefined;
+type WorkerName = "categories" | "embed" | "trans";
 
-function assertMode(value: string | undefined): asserts value is RunMode {
-  if (value === "trans" || value === "embed" || value === "categories") {
-    return;
+const workerNames: WorkerName[] = ["trans", "embed", "categories"];
+
+function parseWorkerName(value?: string): WorkerName {
+  if (workerNames.includes(value as WorkerName)) {
+    return value as WorkerName;
   }
 
-  throw new Error("Unknown AI mode. Use one of: trans, embed, categories.");
-}
-
-async function runTranslate() {
-  const { runTranslateWorker } = await import("./workers/translate.worker");
-
-  const data = [
-    {
-      id: 1,
-      title: "こんにちは",
-      content: "これはテストです",
-    },
-  ];
-
-  const result = await runTranslateWorker(data);
-
-  console.log("[ai] mode=trans");
-  console.log(JSON.stringify(result, null, 2));
-}
-
-async function runEmbedding() {
-  console.log("[ai] mode=embed");
-  console.log(
-    "Embedding flow is not implemented yet. Add logic in src/workers/embedding.worker.ts.",
-  );
-}
-
-async function runCategories() {
-  console.log("[ai] mode=categories");
-  console.log(
-    "Categories flow is not implemented yet. Add logic in src/workers/preprocess.worker.ts or a dedicated categories worker.",
+  throw new Error(
+    `Unknown AI worker "${value ?? ""}". Use one of: ${workerNames.join(", ")}`,
   );
 }
 
 async function main() {
-  assertMode(mode);
+  const workerName = parseWorkerName(process.argv[2] || process.env.AI_WORKER);
 
-  switch (mode) {
+  const result = await runWorker(workerName);
+
+  console.log(result);
+}
+
+async function runWorker(workerName: WorkerName) {
+  switch (workerName) {
     case "trans":
-      await runTranslate();
-      return;
+      return runTranslateWorker([
+        {
+          id: 1,
+          title: "こんにちは",
+          content: "これはテストです",
+        },
+      ]);
+
     case "embed":
-      await runEmbedding();
-      return;
+      return runEmbeddingWorker([
+        {
+          id: 1,
+          text: "Small izakaya with good sake and casual atmosphere.",
+        },
+      ]);
+
     case "categories":
-      await runCategories();
-      return;
+      return runCategoriesWorker([
+        {
+          id: 1,
+          name: "テスト居酒屋",
+          description: "日本酒と焼き鳥が人気のカジュアルな居酒屋",
+        },
+      ]);
   }
 }
 
 main().catch((error) => {
-  console.error("[ai] failed to start");
   console.error(error);
   process.exitCode = 1;
 });

@@ -7,8 +7,9 @@
   },
   "scripts": {
     "dev": "turbo run dev --parallel --filter=@repo/app --filter=@repo/server --filter=@repo/types --filter=@repo/ui --filter=@repo/utils --filter=@repo/database",
-    "dev:crawler": "pnpm --filter @repo/crawler dev",
     "dev:ai": "turbo run dev --parallel --filter=@repo/ai --filter=@repo/ai-worker",
+    "crawler:list-up-store": "crawler/scripts/run_list_up_store.sh",
+    "crawler:setup": "python3 -m venv venv && ./venv/bin/python -m pip install -r crawler/requirements.txt",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",

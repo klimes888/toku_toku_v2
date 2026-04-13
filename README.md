@@ -87,8 +87,9 @@ LocalAI settings:
 
 - Container: `toku-toku-localai`
 - Host port: `8080`
-- Default embedding model: `bge-small-en-v1.5`
-- Model config: `docker/localai/models/bge-small-en-v1.5.yaml`
+- Default embedding model: `bge-m3`
+- Default translation model: `qwen2.5`
+- Model configs: `docker/localai/models/*.yaml`
 
 Start and stop commands:
 
