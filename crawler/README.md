@@ -61,6 +61,20 @@ CLI overrides are also supported:
 pnpm crawler:tabelog-detail -- --start 5 --end 10
 ```
 
+## Cleanup
+
+Cleanup now targets the Tabelog detail crawl output directly, with no config file required.
+
+```sh
+pnpm crawler:cleanup
+```
+
+Defaults:
+
+- input: `crawler/outputs/tabelog-detail`
+- output: `crawler/outputs/cleanup/tabelog`
+- logs: `crawler/outputs/cleanup/logs`
+
 ## S3 Upload
 
 After `pnpm crawler:list-up-store` finishes, the script uploads `crawler/outputs`
