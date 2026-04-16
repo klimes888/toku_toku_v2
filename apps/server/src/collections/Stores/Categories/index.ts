@@ -38,6 +38,11 @@ export const Categories: ExtendCollectType = {
       unique: true
     },
     {
+      name: 'full_path',
+      type: 'text',
+      unique: true
+    },
+    {
       name: 'parent',
       type: 'relationship',
       relationTo: 'categories',
