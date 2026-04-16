@@ -10,18 +10,31 @@ if [[ -x "$REPO_ROOT/venv/bin/python" ]]; then
   PYTHON_BIN="$REPO_ROOT/venv/bin/python"
 fi
 
-args=("$@")
-if [[ ${#args[@]} -gt 0 && "${args[0]}" == "--" ]]; then
-  args=("${args[@]:1}")
+if ! "$PYTHON_BIN" -c "import requests, bs4" >/dev/null 2>&1; then
+  echo "Crawler Python dependencies are missing for: $PYTHON_BIN" >&2
+  echo "Run \`pnpm crawler:setup\` first, then retry." >&2
+  exit 1
 fi
 
-"$PYTHON_BIN" "$CRAWLER_ROOT/src/list-up-store/start.py" "${args[@]}"
+args=("$@")
+arg_count=${#args[@]}
+
+if (( arg_count > 0 )) && [[ "${args[0]}" == "--" ]]; then
+  args=("${args[@]:1}")
+  arg_count=${#args[@]}
+fi
+
+if (( arg_count > 0 )); then
+  "$PYTHON_BIN" "$CRAWLER_ROOT/src/list-up-store/start.py" "${args[@]}"
+else
+  "$PYTHON_BIN" "$CRAWLER_ROOT/src/list-up-store/start.py"
+fi
 
 CONFIG_PATH="$CRAWLER_ROOT/src/list-up-store/config.json"
-for ((i=0; i<${#args[@]}; i++)); do
+for ((i=0; i<arg_count; i++)); do
   if [[ "${args[$i]}" == "--config" ]]; then
     next_index=$((i + 1))
-    if [[ $next_index -lt ${#args[@]} ]]; then
+    if (( next_index < arg_count )); then
       CONFIG_PATH="${args[$next_index]}"
     fi
   fi
