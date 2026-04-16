@@ -17,12 +17,13 @@ try:
 except ImportError:  # pragma: no cover
     BeautifulSoup = None
 
-from v2.crawler.google.helpers import build_session, ensure_dir, slugify
-from v2.crawler.tabelog.image_crawler import (
+from common.fs import ensure_dir, slugify
+from common.http import build_session
+from crawler.image_crawler import (
     extract_official_photo_urls,
     load_image_config,
 )
-from v2.crawler.tabelog.menu_extractor import extract_menu_image_items
+from crawler.menu_extractor import extract_menu_image_items
 
 RE_WHITESPACE = re.compile(r"\s+")
 
@@ -288,8 +289,8 @@ def _build_seat_download_items(
 
 
 def _resolve_images_root() -> Path:
-    v2_root = Path(__file__).resolve().parents[1]
-    return ensure_dir(v2_root / "images")
+    crawler_root = Path(__file__).resolve().parents[2]
+    return ensure_dir(crawler_root / "outputs" / "cleanup-images")
 
 
 def _resolve_project_root() -> Path:

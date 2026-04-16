@@ -1,21 +1,23 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
-from v2.cleanup.google_info import extract_google_info
-from v2.cleanup.google_reviews import extract_google_reviews
-from v2.cleanup.tabelog_reviews import extract_tabelog_reviews
-from v2.cleanup.tabelog_store import extract_tabelog_store
-from v2.cleanup.tabelog_table import extract_tabelog_table
-from v2.cleanup.tabelog_menu import extract_tabelog_menu
-from v2.cleanup.tabelog_ratings import extract_tabelog_ratings
-from v2.cleanup.tabelog_images import download_tabelog_images
-from v2.cleanup.utils import (
+if __package__ is None or __package__ == "":
+    sys.path.append(str(Path(__file__).resolve().parents[1]))
+    sys.path.append(str(Path(__file__).resolve().parent))
+
+from tabelog_images import download_tabelog_images
+from tabelog_menu import extract_tabelog_menu
+from tabelog_ratings import extract_tabelog_ratings
+from tabelog_reviews import extract_tabelog_reviews
+from tabelog_store import extract_tabelog_store
+from tabelog_table import extract_tabelog_table
+from utils import (
     build_cleanup_logger,
-    discover_google_store_files,
     discover_tabelog_store_files,
     resolve_cleanup_paths,
     slug_to_display_name,
@@ -23,29 +25,27 @@ from v2.cleanup.utils import (
 )
 
 
+def _crawler_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Cleanup pipeline: raw HTML -> AI-ready structured JSON"
-    )
-    parser.add_argument(
-        "--source",
-        choices=["all", "google", "tabelog"],
-        default="all",
-        help="Select input source to cleanup",
+        description="Cleanup Tabelog crawler outputs into structured JSON"
     )
     parser.add_argument(
         "--crawler-output-root",
-        default="v2/crawler/outputs",
-        help="Raw crawler output root",
+        default=str(_crawler_root() / "outputs" / "tabelog-detail"),
+        help="Raw Tabelog crawler output root",
     )
     parser.add_argument(
         "--cleanup-output-root",
-        default="v2/cleanup/outputs",
+        default=str(_crawler_root() / "outputs" / "cleanup"),
         help="Cleanup output root",
     )
     parser.add_argument(
         "--logs-dir",
-        default="v2/cleanup/logs",
+        default=str(_crawler_root() / "outputs" / "cleanup" / "logs"),
         help="Cleanup logs directory",
     )
     parser.add_argument(
@@ -56,7 +56,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def build_tabelog_output(store_key: str, files: List[Path]) -> Dict:
+def build_tabelog_output(store_key: str, files: List[Path]) -> Dict[str, Any]:
     reviews_payload = extract_tabelog_reviews(files)
     review_items = reviews_payload["items"]
     store_payload = extract_tabelog_store(files)
@@ -120,49 +120,12 @@ def build_tabelog_output(store_key: str, files: List[Path]) -> Dict:
     }
 
 
-def build_google_output(store_key: str, files: List[Path]) -> Dict:
-    reviews_payload = extract_google_reviews(files)
-    review_items = reviews_payload["items"]
-    info_payload = extract_google_info(files)
-    info_data = info_payload["info"]
-
-    return {
-        "schema_version": "0.1",
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "source": "google",
-        "store": {
-            "store_id": store_key,
-            "store_name": slug_to_display_name(store_key),
-        },
-        "inputs": {
-            **reviews_payload["inputs"],
-            **info_payload["inputs"],
-        },
-        "extracted": {
-            "reviews": {
-                "items": review_items,
-                "stats": reviews_payload["stats"],
-            },
-            "info": {
-                "data": info_data,
-                "stats": info_payload["stats"],
-            },
-        },
-        "stats": {
-            "input_pages": reviews_payload["stats"]["input_pages"]
-            + info_payload["stats"]["input_pages"],
-            "review_count": len(review_items),
-            "info_available": bool(info_data),
-        },
-    }
-
-
 def write_tabelog_store_outputs(
     output_dir: Path,
-    payload: Dict,
-    menu_image_downloads: Optional[Dict] = None,
-    table_seats: Optional[List[Dict]] = None,
-    store_images: Optional[List[Dict]] = None,
+    payload: Dict[str, Any],
+    menu_image_downloads: Optional[Dict[str, Any]] = None,
+    table_seats: Optional[List[Dict[str, Any]]] = None,
+    store_images: Optional[List[Dict[str, Any]]] = None,
 ) -> Tuple[Path, int]:
     store = payload["store"]
     store_key = store["store_id"]
@@ -172,7 +135,6 @@ def write_tabelog_store_outputs(
     _purge_tabelog_review_files(reviews_dir)
 
     crawled_at = _resolve_crawl_time(payload.get("inputs", {}))
-
     store_data = payload["extracted"]["store_page"]["data"]
     opened_date = store_data.get("opened_date") if isinstance(store_data, dict) else None
 
@@ -184,21 +146,11 @@ def write_tabelog_store_outputs(
         "inputs": payload["inputs"],
         "stats": payload["stats"],
         "extracted": {
-            "reviews": {
-                "stats": payload["extracted"]["reviews"]["stats"],
-            },
-            "store_page": {
-                "stats": payload["extracted"]["store_page"]["stats"],
-            },
-            "table_page": {
-                "stats": payload["extracted"]["table_page"]["stats"],
-            },
-            "menu_pages": {
-                "stats": payload["extracted"]["menu_pages"]["stats"],
-            },
-            "ratings_page": {
-                "stats": payload["extracted"]["ratings_page"]["stats"],
-            },
+            "reviews": {"stats": payload["extracted"]["reviews"]["stats"]},
+            "store_page": {"stats": payload["extracted"]["store_page"]["stats"]},
+            "table_page": {"stats": payload["extracted"]["table_page"]["stats"]},
+            "menu_pages": {"stats": payload["extracted"]["menu_pages"]["stats"]},
+            "ratings_page": {"stats": payload["extracted"]["ratings_page"]["stats"]},
         },
     }
     if opened_date:
@@ -339,7 +291,7 @@ def _resolve_crawl_time(inputs: Dict[str, Any]) -> Optional[str]:
     return None
 
 
-def _attach_party_menu_images(menu_data: Dict, menu_image_downloads: Dict) -> None:
+def _attach_party_menu_images(menu_data: Dict[str, Any], menu_image_downloads: Dict[str, Any]) -> None:
     party_menu = menu_data.get("party_menu")
     if not party_menu:
         return
@@ -350,7 +302,7 @@ def _attach_party_menu_images(menu_data: Dict, menu_image_downloads: Dict) -> No
     def _norm(value: Optional[str]) -> str:
         return " ".join((value or "").split()).strip().lower()
 
-    by_name: Dict[str, Dict] = {}
+    by_name: Dict[str, Dict[str, Any]] = {}
     for item in items:
         name = _norm(item.get("menu_name"))
         if not name or name in by_name:
@@ -371,137 +323,12 @@ def _attach_party_menu_images(menu_data: Dict, menu_image_downloads: Dict) -> No
         }
 
 
-def write_google_store_outputs(output_dir: Path, payload: Dict) -> Tuple[Path, int]:
-    store = payload["store"]
-    store_key = store["store_id"]
-    store_dir = output_dir / store_key
-    reviews_dir = store_dir / "reviews"
-    reviews_dir.mkdir(parents=True, exist_ok=True)
-
-    store_meta = {
-        "schema_version": payload["schema_version"],
-        "generated_at": payload["generated_at"],
-        "source": payload["source"],
-        "store": store,
-        "inputs": payload["inputs"],
-        "stats": payload["stats"],
-        "extracted": {
-            "reviews": {
-                "stats": payload["extracted"]["reviews"]["stats"],
-            },
-            "info": {
-                "stats": payload["extracted"]["info"]["stats"],
-            },
-        },
-    }
-    write_json(store_dir / "store.json", store_meta)
-
-    review_items = payload["extracted"]["reviews"]["items"]
-    index_items = []
-    used_names = set()
-    for idx, review in enumerate(review_items, start=1):
-        filename = _build_review_filename(review, idx, used_names)
-        used_names.add(filename)
-        review_payload = {
-            "schema_version": payload["schema_version"],
-            "generated_at": payload["generated_at"],
-            "source": payload["source"],
-            "store": store,
-            "review": review,
-        }
-        write_json(reviews_dir / filename, review_payload)
-        index_items.append(
-            {
-                "review_id": review.get("review_id"),
-                "file": f"reviews/{filename}",
-                "rating_value": review.get("rating_value"),
-            }
-        )
-
-    write_json(
-        reviews_dir / "index.json",
-        {
-            "schema_version": payload["schema_version"],
-            "generated_at": payload["generated_at"],
-            "source": payload["source"],
-            "store": store,
-            "review_count": len(review_items),
-            "items": index_items,
-        },
-    )
-
-    info_data = payload["extracted"]["info"]["data"]
-    if info_data:
-        info_payload = {
-            "schema_version": payload["schema_version"],
-            "generated_at": payload["generated_at"],
-            "source": payload["source"],
-            "store": store,
-            "inputs": {
-                "info_html_files": payload["inputs"].get("info_html_files", []),
-                "used_info_html": payload["inputs"].get("used_info_html"),
-            },
-            "info": info_data,
-        }
-        write_json(store_dir / "google.info.json", info_payload)
-
-    return store_dir, len(review_items)
-
-
-def _build_review_filename(
-    review: Dict,
-    idx: int,
-    used: set,
-    prefer_id: bool = True,
-) -> str:
-    if prefer_id:
-        review_id = review.get("review_id")
-        if review_id:
-            candidate = f"{review_id}.json"
-            if candidate not in used:
-                return candidate
-
-    counter = idx
-    while True:
-        candidate = f"review_{counter:04d}.json"
-        if candidate not in used:
-            return candidate
-        counter += 1
-
-
 def _purge_tabelog_review_files(reviews_dir: Path) -> None:
     for file_path in reviews_dir.glob("*.json"):
         try:
             file_path.unlink()
         except FileNotFoundError:
             pass
-
-
-def process_google_source(
-    grouped_files: Dict[str, List[Path]],
-    output_dir: Path,
-    logger,
-) -> Dict[str, int]:
-    written = 0
-    failed = 0
-
-    for store_key, files in grouped_files.items():
-        try:
-            output_payload = build_google_output(store_key, files)
-            store_dir, review_count = write_google_store_outputs(output_dir, output_payload)
-            written += 1
-            logger.info(
-                "[google] cleaned store=%s pages=%s reviews=%s -> %s",
-                store_key,
-                output_payload["stats"]["input_pages"],
-                review_count,
-                store_dir,
-            )
-        except Exception as exc:  # pylint: disable=broad-except
-            failed += 1
-            logger.warning("[google] failed store=%s error=%s", store_key, exc)
-
-    return {"written": written, "failed": failed}
 
 
 def process_tabelog_source(
@@ -521,9 +348,8 @@ def process_tabelog_source(
                 image_downloads = download_tabelog_images(files, store_key)
             except Exception as exc:  # pylint: disable=broad-except
                 image_failed += 1
-                logger.warning(
-                    "[tabelog] image download failed store=%s error=%s", store_key, exc
-                )
+                logger.warning("[tabelog] image download failed store=%s error=%s", store_key, exc)
+
             store_dir, review_count = write_tabelog_store_outputs(
                 output_dir,
                 output_payload,
@@ -569,32 +395,19 @@ def main() -> None:
     )
     logger = build_cleanup_logger(paths.logs_dir, level=args.log_level)
 
-    summary = {"google": {"written": 0, "failed": 0}, "tabelog": {"written": 0, "failed": 0}}
-
-    if args.source in {"all", "google"}:
-        google_grouped = discover_google_store_files(paths.google_input_dir)
-        logger.info("[google] discovered stores=%s", len(google_grouped))
-        summary["google"] = process_google_source(
-            grouped_files=google_grouped,
-            output_dir=paths.google_output_dir,
-            logger=logger,
-        )
-
-    if args.source in {"all", "tabelog"}:
-        tabelog_grouped = discover_tabelog_store_files(paths.tabelog_input_dir)
-        logger.info("[tabelog] discovered stores=%s", len(tabelog_grouped))
-        summary["tabelog"] = process_tabelog_source(
-            grouped_files=tabelog_grouped,
-            output_dir=paths.tabelog_output_dir,
-            logger=logger,
-        )
+    tabelog_grouped = discover_tabelog_store_files(paths.tabelog_input_dir)
+    logger.info("[tabelog] discovered stores=%s", len(tabelog_grouped))
+    summary = process_tabelog_source(
+        grouped_files=tabelog_grouped,
+        output_dir=paths.tabelog_output_dir,
+        logger=logger,
+    )
 
     logger.info(
-        "cleanup completed | google written=%s failed=%s | tabelog written=%s failed=%s",
-        summary["google"]["written"],
-        summary["google"]["failed"],
-        summary["tabelog"]["written"],
-        summary["tabelog"]["failed"],
+        "cleanup completed | tabelog written=%s failed=%s image_failed=%s",
+        summary["written"],
+        summary["failed"],
+        summary["image_failed"],
     )
 
 

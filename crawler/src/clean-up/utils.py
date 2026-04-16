@@ -12,9 +12,7 @@ class CleanupPaths:
     crawler_output_root: Path
     cleanup_output_root: Path
     logs_dir: Path
-    google_input_dir: Path
     tabelog_input_dir: Path
-    google_output_dir: Path
     tabelog_output_dir: Path
 
 
@@ -27,12 +25,9 @@ def resolve_cleanup_paths(
     cleanup_root = Path(cleanup_output_root).resolve()
     logs_path = Path(logs_dir).resolve()
 
-    google_input_dir = crawler_root / "google"
-    tabelog_input_dir = crawler_root / "tabelog"
-    google_output_dir = cleanup_root / "google"
+    tabelog_input_dir = crawler_root
     tabelog_output_dir = cleanup_root / "tabelog"
 
-    google_output_dir.mkdir(parents=True, exist_ok=True)
     tabelog_output_dir.mkdir(parents=True, exist_ok=True)
     logs_path.mkdir(parents=True, exist_ok=True)
 
@@ -40,9 +35,7 @@ def resolve_cleanup_paths(
         crawler_output_root=crawler_root,
         cleanup_output_root=cleanup_root,
         logs_dir=logs_path,
-        google_input_dir=google_input_dir,
         tabelog_input_dir=tabelog_input_dir,
-        google_output_dir=google_output_dir,
         tabelog_output_dir=tabelog_output_dir,
     )
 
@@ -69,32 +62,10 @@ def build_cleanup_logger(logs_dir: Path, level: str = "INFO") -> logging.Logger:
     return logger
 
 
-def discover_google_store_files(root_dir: Path) -> Dict[str, List[Path]]:
-    if not root_dir.exists():
-        return {}
-    grouped: Dict[str, List[Path]] = {}
-    store_dirs = [path for path in root_dir.iterdir() if path.is_dir()]
-    if store_dirs:
-        for store_dir in sorted(store_dirs):
-            files = sorted(store_dir.glob("*.html"))
-            if files:
-                grouped[store_dir.name] = files
-        return grouped
-
-    for file_path in sorted(path for path in root_dir.iterdir() if path.is_file()):
-        name = file_path.name
-        if name.startswith("search_page_") or name == "Untitled":
-            continue
-        if ".google." not in name:
-            continue
-        store_key = name.split(".google.", 1)[0]
-        grouped.setdefault(store_key, []).append(file_path)
-    return grouped
-
-
 def discover_tabelog_store_files(root_dir: Path) -> Dict[str, List[Path]]:
     if not root_dir.exists():
         return {}
+
     grouped: Dict[str, List[Path]] = {}
     for store_dir in sorted(path for path in root_dir.iterdir() if path.is_dir()):
         files = sorted(store_dir.glob("*.html"))
@@ -104,7 +75,12 @@ def discover_tabelog_store_files(root_dir: Path) -> Dict[str, List[Path]]:
 
 
 def slug_to_display_name(slug: str) -> str:
-    return slug.replace("_", " ").strip()
+    cleaned = slug
+    if "_" in cleaned:
+        parts = cleaned.split("_", 1)
+        if parts[0].isdigit() and len(parts) > 1:
+            cleaned = parts[1]
+    return cleaned.replace("_", " ").strip()
 
 
 def write_json(path: Path, payload: Dict) -> None:
