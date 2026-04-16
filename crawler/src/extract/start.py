@@ -16,17 +16,17 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Extract merged store payloads.")
     parser.add_argument(
         "--cleanup-root",
-        default="v2/cleanup/outputs/tabelog",
+        default=str(Path(__file__).resolve().parents[2] / "outputs" / "cleanup" / "tabelog"),
         help="Cleanup output root (tabelog stores)",
     )
     parser.add_argument(
         "--output-root",
-        default="v2/extract/outputs",
+        default=str(Path(__file__).resolve().parents[2] / "outputs" / "extract"),
         help="Extraction output root",
     )
     parser.add_argument(
         "--template",
-        default="v2/store_standard.ts",
+        default=str(Path(__file__).resolve().with_name("store_standard.ts")),
         help="Template file with path mappings",
     )
     return parser.parse_args()
@@ -34,12 +34,14 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    cleanup_root = Path(args.cleanup_root)
-    output_root = Path(args.output_root)
-    template = _load_template(Path(args.template))
+    cleanup_root = Path(args.cleanup_root).resolve()
+    output_root = Path(args.output_root).resolve()
+    template = _load_template(Path(args.template).resolve())
 
     if not cleanup_root.exists():
         return
+
+    output_root.mkdir(parents=True, exist_ok=True)
 
     for store_dir in sorted(path for path in cleanup_root.iterdir() if path.is_dir()):
         data_by_file = _load_store_jsons(store_dir)

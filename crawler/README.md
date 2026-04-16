@@ -75,6 +75,20 @@ Defaults:
 - output: `crawler/outputs/cleanup/tabelog`
 - logs: `crawler/outputs/cleanup/logs`
 
+## Extract
+
+Extract reads the cleanup output and writes a compact semantic payload per store.
+
+```sh
+pnpm crawler:extract
+```
+
+Defaults:
+
+- input: `crawler/outputs/cleanup/tabelog`
+- output: `crawler/outputs/extract`
+- template: `crawler/src/extract/store_standard.ts`
+
 ## S3 Upload
 
 After `pnpm crawler:list-up-store` finishes, the script uploads `crawler/outputs`

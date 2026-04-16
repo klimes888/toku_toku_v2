@@ -11,6 +11,7 @@
     "crawler:list-up-store": "crawler/scripts/run_list_up_store.sh",
     "crawler:tabelog-detail": "crawler/scripts/run_listup_tabelog_crawl.sh",
     "crawler:cleanup": "crawler/scripts/run_cleanup.sh",
+    "crawler:extract": "crawler/scripts/run_extract.sh",
     "crawler:setup": "python3 -m venv venv && ./venv/bin/python -m pip install -r crawler/requirements.txt",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
