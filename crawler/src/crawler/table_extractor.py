@@ -4,7 +4,7 @@ import html as html_lib
 import re
 from typing import Iterable, Optional
 
-from v2.crawler.tabelog.parser import normalize_tabelog_url
+from crawler.parser import normalize_tabelog_url
 
 try:
     from bs4 import BeautifulSoup

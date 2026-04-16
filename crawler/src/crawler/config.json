@@ -1,0 +1,61 @@
+{
+  "input": {
+    "list_up_json": "../../outputs/list-up-store/tabelog/tabelog_fukuoka_izakaya.json"
+  },
+  "crawl": {
+    "start": 0,
+    "end": null,
+    "max_stores": null,
+    "allow_duplicates": false,
+    "detail_delay_sec": 1.0,
+    "start_page": 1,
+    "max_pages": "max",
+    "concurrent_workers": 1,
+    "fast_mode": false
+  },
+  "output": {
+    "base_dir": "outputs/tabelog-detail",
+    "save_store_html": true,
+    "save_table_html": true,
+    "save_menu_html": true,
+    "save_menu_detail_html": true,
+    "save_ratings_html": true,
+    "save_photo_list_html": true,
+    "save_review_html": true,
+    "save_review_detail_html": true
+  },
+  "ratings_options": {
+    "include_ratings": true,
+    "ratings_delay_sec": 0.0
+  },
+  "table_options": {
+    "include_table": true,
+    "table_delay_sec": 0.0
+  },
+  "menu_options": {
+    "include_menu": true,
+    "include_menu_details": true,
+    "use_store_url_fallback": true,
+    "max_menu_details": 10,
+    "menu_delay_sec": 0.0,
+    "menu_detail_delay_sec": 0.0
+  },
+  "review_options": {
+    "include_reviews": true,
+    "include_review_details": false,
+    "max_review_pages": 5,
+    "max_review_details": 0,
+    "review_delay_sec": 0.0,
+    "review_detail_delay_sec": 0.0
+  },
+  "image_options": {
+    "include_store_images": false,
+    "include_menu_images": false,
+    "image_delay_sec": 0.0,
+    "use_playwright": false,
+    "playwright_timeout_ms": 20000
+  },
+  "logging": {
+    "level": "INFO"
+  }
+}

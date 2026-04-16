@@ -24,13 +24,13 @@ try:
 except ImportError:  # pragma: no cover
     sync_playwright = None
 
-from v2.crawler.google.helpers import ensure_dir, slugify
-from v2.crawler.tabelog.parser import normalize_tabelog_url
+from common.fs import ensure_dir, slugify
+from crawler.parser import normalize_tabelog_url
 
 
 def resolve_images_root() -> Path:
-    project_root = Path(__file__).resolve().parents[3]
-    return ensure_dir(project_root / "v2" / "images")
+    crawler_root = Path(__file__).resolve().parents[2]
+    return ensure_dir(crawler_root / "outputs" / "images")
 
 
 def resolve_store_image_dir(store_name: str, category: str) -> Path:

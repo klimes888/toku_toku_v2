@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from v2.crawler.tabelog.parser import normalize_tabelog_url
+from crawler.parser import normalize_tabelog_url
 
 
 def build_ratings_url(store_url: str) -> Optional[str]:

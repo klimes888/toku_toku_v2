@@ -4,7 +4,7 @@ import re
 from typing import Any, Dict, List, Optional
 from urllib.parse import urljoin
 
-from v2.crawler.tabelog.parser import normalize_tabelog_url
+from crawler.parser import normalize_tabelog_url
 
 try:
     from bs4 import BeautifulSoup

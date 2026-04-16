@@ -38,6 +38,29 @@ Outputs are written under:
 crawler/outputs/list-up-store/tabelog/
 ```
 
+## Tabelog Detail Crawl From List-Up
+
+Run the detail crawler in `stores` registration order from:
+
+```text
+crawler/outputs/list-up-store/tabelog/tabelog_fukuoka_izakaya.json
+```
+
+```sh
+pnpm crawler:tabelog-detail
+```
+
+Range selection is controlled by [crawler/src/crawler/config.json](/Users/day.kim/Desktop/勉強/toku_toku_v2/crawler/src/crawler/config.json):
+
+- `crawl.start`: `0` means from the first store, `5` means from the 5th store
+- `crawl.end`: inclusive end ordinal from `1` to max
+
+CLI overrides are also supported:
+
+```sh
+pnpm crawler:tabelog-detail -- --start 5 --end 10
+```
+
 ## S3 Upload
 
 After `pnpm crawler:list-up-store` finishes, the script uploads `crawler/outputs`

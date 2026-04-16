@@ -9,52 +9,48 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-import glob
 
 if __package__ is None or __package__ == "":
-    sys.path.append(str(Path(__file__).resolve().parents[3]))
+    sys.path.append(str(Path(__file__).resolve().parents[1]))
 
-from v2.crawler.google.helpers import build_session, ensure_dir, slugify, utc_now_iso
-from v2.crawler.tabelog.review_extractor import (
-    extract_review_detail_urls,
-    extract_review_pages,
-    extract_review_root,
-)
-from v2.crawler.tabelog.tabelog_crawler import fetch_html, fetch_html_or_none
-from v2.crawler.tabelog.menu_extractor import (
-    extract_menu_urls,
-    extract_party_detail_urls,
-    extract_menu_image_items,
-)
-from v2.crawler.tabelog.image_crawler import (
+from common.fs import ensure_dir, slugify
+from common.http import build_session, utc_now_iso
+from crawler.image_crawler import (
     build_store_photo_list_url,
     crawl_store_images,
     download_menu_images,
     load_image_config,
 )
-from v2.crawler.tabelog.ratings_extractor import build_ratings_url
-from v2.crawler.tabelog.table_extractor import build_table_url, extract_seat_info
-from v2.crawler.tabelog.parser import normalize_tabelog_url
+from crawler.menu_extractor import (
+    extract_menu_image_items,
+    extract_menu_urls,
+    extract_party_detail_urls,
+)
+from crawler.parser import normalize_tabelog_url
+from crawler.ratings_extractor import build_ratings_url
+from crawler.review_extractor import (
+    extract_review_detail_urls,
+    extract_review_pages,
+    extract_review_root,
+)
+from crawler.table_extractor import build_table_url, extract_seat_info
 
 
-def config_path(relative_path: str) -> Path:
-    return Path(__file__).resolve().parents[2] / relative_path
+def _crawler_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
+def _config_path() -> Path:
+    return Path(__file__).resolve().with_name("config.json")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Crawl Tabelog store pages from list-up results"
+        description="Crawl Tabelog store detail pages from list-up JSON order"
     )
-    parser.add_argument(
-        "--tabelog-config",
-        default=str(config_path("configs/tabelog/config.json")),
-        help="Tabelog config path",
-    )
-    parser.add_argument(
-        "--list-up-json",
-        default="v2/list-up-store/outputs/tabelog",
-        help="List-up JSON path, glob, or directory",
-    )
+    parser.add_argument("--config", default=str(_config_path()))
+    parser.add_argument("--start", type=int, default=None)
+    parser.add_argument("--end", type=int, default=None)
     parser.add_argument("--max-stores", type=int, default=None)
     return parser.parse_args()
 
@@ -80,30 +76,41 @@ def build_logger(log_dir: Path, level: str = "INFO") -> logging.Logger:
     ensure_dir(log_dir)
     logger.setLevel(level.upper())
     formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
+
     stream_handler = logging.StreamHandler()
     stream_handler.setFormatter(formatter)
     logger.addHandler(stream_handler)
+
     file_handler = logging.FileHandler(log_dir / "tabelog_listup.log", encoding="utf-8")
     file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)
     return logger
 
 
+def resolve_path(path_value: str, *, base_dir: Optional[Path] = None) -> Path:
+    path = Path(path_value)
+    if path.is_absolute():
+        return path
+    return (base_dir or _crawler_root()) / path
+
+
 def resolve_output_dir(base_dir: str) -> Path:
-    root = Path(base_dir)
-    if root.is_absolute():
-        return ensure_dir(root)
-    project_root = Path(__file__).resolve().parents[3]
-    return ensure_dir(project_root / "v2" / "crawler" / root)
+    return ensure_dir(resolve_path(base_dir, base_dir=_crawler_root()))
 
 
-def _resolve_max_pages(value: Any) -> int:
-    if isinstance(value, str) and value.strip().lower() == "max":
-        return 1000000
+def fetch_html(session: Any, url: str, timeout_sec: int = 25) -> str:
+    response = session.get(url, timeout=timeout_sec)
+    response.raise_for_status()
+    return response.text
+
+
+def fetch_html_or_none(session: Any, url: str, timeout_sec: int = 25) -> Optional[str]:
     try:
-        return int(value)
-    except (TypeError, ValueError):
-        return 20
+        response = session.get(url, timeout=timeout_sec)
+        response.raise_for_status()
+        return response.text
+    except Exception:  # pylint: disable=broad-except
+        return None
 
 
 def _resolve_store_key(
@@ -142,7 +149,7 @@ def _dedupe_store_urls(
     stores: List[Dict[str, Any]], allow_duplicates: bool
 ) -> List[Dict[str, Any]]:
     if allow_duplicates:
-        return stores
+        return list(stores)
     seen = set()
     deduped: List[Dict[str, Any]] = []
     for item in stores:
@@ -157,6 +164,41 @@ def _dedupe_store_urls(
         new_item["store_url"] = norm
         deduped.append(new_item)
     return deduped
+
+
+def _resolve_max_pages(value: Any) -> int:
+    if isinstance(value, str) and value.strip().lower() == "max":
+        return 1000000
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 20
+
+
+def _select_store_range(
+    stores: List[Dict[str, Any]],
+    start_value: int,
+    end_value: Optional[int],
+) -> List[Tuple[int, Dict[str, Any]]]:
+    if not stores:
+        return []
+
+    start_ordinal = 1 if start_value <= 0 else start_value
+    if start_ordinal > len(stores):
+        return []
+
+    if end_value is None:
+        end_ordinal = len(stores)
+    else:
+        end_ordinal = min(end_value, len(stores))
+
+    if end_ordinal < start_ordinal:
+        return []
+
+    selected: List[Tuple[int, Dict[str, Any]]] = []
+    for ordinal in range(start_ordinal, end_ordinal + 1):
+        selected.append((ordinal, stores[ordinal - 1]))
+    return selected
 
 
 def _crawl_reviews(
@@ -225,40 +267,49 @@ def _crawl_reviews(
 
 
 def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
-    config = load_json(Path(args.tabelog_config))
-    listup_paths = _resolve_listup_paths(Path(args.list_up_json))
-    listup_payloads: List[Tuple[Path, Dict[str, Any]]] = []
-    for path in listup_paths:
-        try:
-            listup_payloads.append((path, load_json(path)))
-        except Exception:  # pylint: disable=broad-except
-            continue
+    config = load_json(Path(args.config))
 
-    output_conf = config.get("output", {})
-    output_dir = resolve_output_dir(output_conf.get("base_dir", "outputs/tabelog"))
-    logs_dir = ensure_dir(output_dir.parent / "logs")
-    logger = build_logger(logs_dir, level=config.get("logging", {}).get("level", "INFO"))
-
-    crawl_conf = config.get("crawl", {})
-    allow_duplicates = bool(crawl_conf.get("allow_duplicates", False))
-    store_delay_sec = float(crawl_conf.get("detail_delay_sec", 1.0) or 0.0)
-    start_store_id_raw = crawl_conf.get("start_store_id")
-    start_store_id = str(start_store_id_raw).strip() if start_store_id_raw else ""
-    raw_max_pages = crawl_conf.get("max_pages", "max")
-    max_pages = _resolve_max_pages(raw_max_pages)
-    start_page = int(crawl_conf.get("start_page", 1) or 1)
-    if start_page < 1:
-        start_page = 1
-    concurrent_workers = int(crawl_conf.get("concurrent_workers", 1) or 1)
-    if concurrent_workers < 1:
-        concurrent_workers = 1
-    fast_mode = bool(crawl_conf.get("fast_mode", False))
-
+    input_conf = config.get("input", {}) or {}
+    output_conf = config.get("output", {}) or {}
+    crawl_conf = config.get("crawl", {}) or {}
     review_options = config.get("review_options", {}) or {}
     table_options = config.get("table_options", {}) or {}
     menu_options = config.get("menu_options", {}) or {}
     ratings_options = config.get("ratings_options", {}) or {}
     image_options = config.get("image_options", {}) or {}
+
+    config_dir = Path(args.config).resolve().parent
+    listup_path = resolve_path(
+        input_conf.get(
+            "list_up_json",
+            "outputs/list-up-store/tabelog/tabelog_fukuoka_izakaya.json",
+        ),
+        base_dir=config_dir,
+    )
+    listup = load_json(listup_path)
+
+    output_dir = resolve_output_dir(output_conf.get("base_dir", "outputs/tabelog-detail"))
+    logs_dir = ensure_dir(output_dir / "logs")
+    logger = build_logger(logs_dir, level=config.get("logging", {}).get("level", "INFO"))
+
+    stores = listup.get("stores", [])
+    if not isinstance(stores, list):
+        raise ValueError(f"List-up JSON does not contain a stores list: {listup_path}")
+
+    allow_duplicates = bool(crawl_conf.get("allow_duplicates", False))
+    store_delay_sec = float(crawl_conf.get("detail_delay_sec", 1.0) or 0.0)
+    raw_max_pages = crawl_conf.get("max_pages", "max")
+    max_pages = _resolve_max_pages(raw_max_pages)
+    start_page = int(crawl_conf.get("start_page", 1) or 1)
+    concurrent_workers = max(1, int(crawl_conf.get("concurrent_workers", 1) or 1))
+    fast_mode = bool(crawl_conf.get("fast_mode", False))
+
+    start_value = args.start if args.start is not None else int(crawl_conf.get("start", 0) or 0)
+    end_value = args.end if args.end is not None else crawl_conf.get("end")
+    end_value = int(end_value) if end_value not in (None, "", False) else None
+    max_stores = args.max_stores if args.max_stores is not None else crawl_conf.get("max_stores")
+    max_stores = int(max_stores) if max_stores not in (None, "", False) else None
+
     save_store_html = bool(output_conf.get("save_store_html", True))
     save_table_html = bool(output_conf.get("save_table_html", True))
     save_menu_html = bool(output_conf.get("save_menu_html", True))
@@ -267,43 +318,11 @@ def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
     )
     save_ratings_html = bool(output_conf.get("save_ratings_html", True))
     save_photo_list_html = bool(output_conf.get("save_photo_list_html", True))
-    save_review_html = bool(
-        output_conf.get("save_review_html", output_conf.get("save_list_html", True))
-    )
+    save_review_html = bool(output_conf.get("save_review_html", True))
     save_review_detail_html = bool(
-        output_conf.get(
-            "save_review_detail_html",
-            output_conf.get("save_menu_html", True),
-        )
+        output_conf.get("save_review_detail_html", save_menu_html)
     )
 
-    if fast_mode:
-        logger.info(
-            "[Tabelog] fast_mode enabled: disabling images/menu details/review details and zeroing delays"
-        )
-        store_delay_sec = 0.0
-        image_options = {**image_options, "include_store_images": False, "include_menu_images": False}
-        menu_options = {**menu_options, "include_menu_details": False, "max_menu_details": 0}
-        ratings_options = {**ratings_options, "ratings_delay_sec": 0.0}
-        table_options = {**table_options, "table_delay_sec": 0.0}
-        if not bool(review_options.get("include_review_details", False)):
-            review_options = {
-                **review_options,
-                "include_review_details": False,
-                "max_review_pages": min(int(review_options.get("max_review_pages", 1) or 1), 1),
-                "max_review_details": 0,
-                "review_delay_sec": 0.0,
-                "review_detail_delay_sec": 0.0,
-            }
-        else:
-            review_options = {
-                **review_options,
-                "review_delay_sec": 0.0,
-                "review_detail_delay_sec": 0.0,
-            }
-
-    records: List[Dict[str, Any]] = []
-    used_keys: set[str] = set()
     include_table = bool(table_options.get("include_table", True))
     table_delay_sec = float(table_options.get("table_delay_sec", 0.0) or 0.0)
     include_menu = bool(menu_options.get("include_menu", True))
@@ -325,90 +344,91 @@ def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
     include_store_images = bool(image_options.get("include_store_images", True))
     include_menu_images = bool(image_options.get("include_menu_images", True))
     image_delay_sec = float(image_options.get("image_delay_sec", 0.0) or 0.0)
+
+    if fast_mode:
+        logger.info(
+            "[Tabelog] fast_mode enabled: disabling images/menu details/review details and zeroing delays"
+        )
+        store_delay_sec = 0.0
+        include_store_images = False
+        include_menu_images = False
+        include_menu_details = False
+        max_menu_details = 0
+        ratings_delay_sec = 0.0
+        table_delay_sec = 0.0
+        review_options = {
+            **review_options,
+            "include_review_details": False,
+            "max_review_details": 0,
+            "review_delay_sec": 0.0,
+            "review_detail_delay_sec": 0.0,
+        }
+
     image_conf = load_image_config()
     max_store_images = int(image_conf.get("max_store_images", 0) or 0)
     max_menu_images = int(image_conf.get("max_menu_images", 0) or 0)
     menu_per_images = int(image_conf.get("menu_per_images", 0) or 0)
 
-    def _filter_stores(stores: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        stores = _dedupe_store_urls(stores, allow_duplicates)
-        raw_max_pages_norm = (
-            raw_max_pages.strip().lower() if isinstance(raw_max_pages, str) else raw_max_pages
-        )
-        if max_pages > 0 and raw_max_pages_norm != "max":
-            filtered: List[Dict[str, Any]] = []
-            for store in stores:
-                sources = store.get("sources", [])
-                if not isinstance(sources, list) or not sources:
-                    filtered.append(store)
-                    continue
-                matched = False
-                for source in sources:
-                    page = source.get("page")
-                    if page is None:
-                        continue
-                    try:
-                        if int(page) <= max_pages:
-                            matched = True
-                            break
-                    except (TypeError, ValueError):
-                        continue
-                if matched:
-                    filtered.append(store)
-            stores = filtered
-        if start_page > 1:
-            filtered: List[Dict[str, Any]] = []
-            for store in stores:
-                sources = store.get("sources", [])
-                if not isinstance(sources, list) or not sources:
-                    filtered.append(store)
-                    continue
-                matched = False
-                for source in sources:
-                    page = source.get("page")
-                    if page is None:
-                        continue
-                    try:
-                        if int(page) >= start_page:
-                            matched = True
-                            break
-                    except (TypeError, ValueError):
-                        continue
-                if matched:
-                    filtered.append(store)
-            stores = filtered
-        return stores
-
-    global_index = 0
-    start_store_pending = start_store_id or ""
-
-    def _build_store_entries(stores: List[Dict[str, Any]]) -> List[Tuple[int, Dict[str, Any], str]]:
-        nonlocal global_index
-        entries: List[Tuple[int, Dict[str, Any], str]] = []
-        for item in stores:
-            store_url = item.get("store_url")
-            if not store_url:
+    filtered_stores = _dedupe_store_urls(stores, allow_duplicates)
+    if max_pages > 0 and raw_max_pages != "max":
+        filtered_by_page: List[Dict[str, Any]] = []
+        for store in filtered_stores:
+            sources = store.get("sources", [])
+            if not isinstance(sources, list) or not sources:
+                filtered_by_page.append(store)
                 continue
-            global_index += 1
-            store_key = _resolve_store_key(item, used_keys, global_index)
-            entries.append((global_index, item, store_key))
-        return entries
+            matched = False
+            for source in sources:
+                try:
+                    page = int(source.get("page"))
+                except (TypeError, ValueError):
+                    continue
+                if start_page <= page <= max_pages:
+                    matched = True
+                    break
+            if matched:
+                filtered_by_page.append(store)
+        filtered_stores = filtered_by_page
+
+    selected_stores = _select_store_range(filtered_stores, start_value, end_value)
+    if max_stores is not None and max_stores > 0:
+        selected_stores = selected_stores[:max_stores]
+
+    logger.info(
+        "[Tabelog] source=%s stores_total=%s selected=%s start=%s end=%s",
+        listup_path,
+        len(filtered_stores),
+        len(selected_stores),
+        start_value,
+        end_value if end_value is not None else "max",
+    )
+
+    used_keys: set[str] = set()
+    records: List[Dict[str, Any]] = []
+
+    entries: List[Tuple[int, Dict[str, Any], str]] = []
+    for ordinal, item in selected_stores:
+        if not item.get("store_url"):
+            continue
+        store_key = _resolve_store_key(item, used_keys, ordinal)
+        entries.append((ordinal, item, store_key))
 
     def _crawl_store(entry: Tuple[int, Dict[str, Any], str]) -> Dict[str, Any]:
-        idx, item, store_key = entry
+        ordinal, item, store_key = entry
         store_url = item.get("store_url")
-        store_dir = ensure_dir(output_dir / store_key)
+        store_dir = ensure_dir(output_dir / f"{ordinal:04d}_{store_key}")
         session = build_session()
 
-        logger.info("[Tabelog] store fetch idx=%s url=%s", idx, store_url)
+        logger.info("[Tabelog] store fetch ordinal=%s url=%s", ordinal, store_url)
         try:
             store_html = fetch_html(session, store_url)
         except Exception as exc:  # pylint: disable=broad-except
-            logger.warning("[Tabelog] store fetch failed idx=%s error=%s", idx, exc)
+            logger.warning("[Tabelog] store fetch failed ordinal=%s error=%s", ordinal, exc)
             return {
-                "index": idx,
+                "ordinal": ordinal,
                 "store_url": store_url,
                 "store_key": store_key,
+                "store_name": item.get("name"),
                 "status": "failed",
                 "error": str(exc),
             }
@@ -418,7 +438,6 @@ def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
 
         photo_list_url = None
         photo_list_html = None
-
         image_result = {
             "page_url": None,
             "image_urls": [],
@@ -515,20 +534,13 @@ def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
                 for detail_idx, detail_url in enumerate(menu_party_detail_urls, start=1):
                     if menu_detail_delay_sec > 0:
                         time.sleep(menu_detail_delay_sec)
-                    logger.info(
-                        "[Tabelog] menu party detail=%s url=%s",
-                        detail_idx,
-                        detail_url,
-                    )
+                    logger.info("[Tabelog] menu party detail=%s url=%s", detail_idx, detail_url)
                     detail_html = fetch_html_or_none(session, detail_url)
                     if not detail_html:
                         continue
                     menu_party_detail_htmls.append(detail_html)
                     if save_menu_detail_html:
-                        write_text(
-                            store_dir / f"menu_party_detail_{detail_idx}.html",
-                            detail_html,
-                        )
+                        write_text(store_dir / f"menu_party_detail_{detail_idx}.html", detail_html)
 
             if include_menu_images and max_menu_images != 0:
                 menu_image_items: List[Dict[str, Any]] = []
@@ -572,12 +584,11 @@ def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
                     seat_info = extract_seat_info(table_html)
 
         review_url, review_htmls, review_detail_htmls = _crawl_reviews(
-            session,
-            store_html,
-            review_options,
-            logger,
+            session=session,
+            store_html=store_html,
+            review_options=review_options,
+            logger=logger,
         )
-
         if save_review_html and review_htmls:
             for page_idx, review_html in enumerate(review_htmls, start=1):
                 write_text(store_dir / f"reviews_{page_idx}.html", review_html)
@@ -586,10 +597,16 @@ def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
             for detail_idx, detail_html in enumerate(review_detail_htmls, start=1):
                 write_text(store_dir / f"review_details_{detail_idx}.html", detail_html)
 
-        record = {
-            "index": idx,
-            "store_url": store_url,
+        if store_delay_sec > 0:
+            time.sleep(store_delay_sec)
+
+        return {
+            "ordinal": ordinal,
             "store_key": store_key,
+            "store_id": item.get("store_id"),
+            "store_name": item.get("name"),
+            "store_url": store_url,
+            "source_pages": [source.get("page") for source in item.get("sources", []) if isinstance(source, dict)],
             "ratings_url": ratings_url,
             "menu_url": menu_url,
             "menu_party_url": menu_party_url,
@@ -620,61 +637,35 @@ def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
             "saved_review_detail_html": bool(save_review_detail_html and review_detail_htmls),
             "review_pages": len(review_htmls),
             "review_details": len(review_detail_htmls),
+            "output_dir": str(store_dir),
             "status": "ok",
         }
 
-        if store_delay_sec > 0:
-            time.sleep(store_delay_sec)
-        return record
+    if concurrent_workers == 1:
+        for entry in entries:
+            records.append(_crawl_store(entry))
+    else:
+        logger.info("[Tabelog] concurrent_workers=%s", concurrent_workers)
+        with ThreadPoolExecutor(max_workers=concurrent_workers) as executor:
+            futures = {executor.submit(_crawl_store, entry): entry[0] for entry in entries}
+            for future in as_completed(futures):
+                records.append(future.result())
 
-    total_input = 0
-    for listup_path, listup in listup_payloads:
-        stores = listup.get("stores", [])
-        if not isinstance(stores, list):
-            logger.warning("[Tabelog] list-up JSON missing stores list: %s", listup_path)
-            continue
-        total_input += len(stores)
-
-        stores = _filter_stores(stores)
-
-        if start_store_pending:
-            start_index = None
-            for idx, item in enumerate(stores):
-                item_id = item.get("store_id")
-                if item_id is not None and str(item_id) == start_store_pending:
-                    start_index = idx
-                    break
-            if start_index is None:
-                logger.info(
-                    "[Tabelog] start_store_id not found in %s; skipping",
-                    listup_path,
-                )
-                continue
-            stores = stores[start_index:]
-            start_store_pending = ""
-
-        if args.max_stores and args.max_stores > 0:
-            stores = stores[: args.max_stores]
-
-        store_entries = _build_store_entries(stores)
-        if concurrent_workers == 1:
-            for entry in store_entries:
-                records.append(_crawl_store(entry))
-        else:
-            logger.info("[Tabelog] concurrent_workers=%s listup=%s", concurrent_workers, listup_path)
-            with ThreadPoolExecutor(max_workers=concurrent_workers) as executor:
-                futures = {executor.submit(_crawl_store, entry): entry[0] for entry in store_entries}
-                for future in as_completed(futures):
-                    records.append(future.result())
-
-    records.sort(key=lambda item: item.get("index", 0))
+    records.sort(key=lambda item: item.get("ordinal", 0))
 
     summary = {
         "schema_version": "0.1",
         "generated_at": utc_now_iso(),
-        "list_up_source": [str(path) for path in listup_paths],
+        "list_up_source": str(listup_path),
+        "selection": {
+            "start": start_value,
+            "end": end_value if end_value is not None else "max",
+            "selected_ordinals": [item[0] for item in selected_stores],
+        },
         "counts": {
-            "stores_input": total_input,
+            "stores_input": len(stores),
+            "stores_after_filters": len(filtered_stores),
+            "stores_selected": len(entries),
             "stores_crawled": len(records),
             "failed": sum(1 for item in records if item.get("status") == "failed"),
         },
@@ -682,25 +673,6 @@ def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
     }
     write_json(output_dir / "listup_crawl_manifest.json", summary)
     return summary
-
-
-def _resolve_listup_paths(input_path: Path) -> List[Path]:
-    path_str = str(input_path)
-    paths: List[Path] = []
-    if any(ch in path_str for ch in ("*", "?", "[")):
-        paths = [Path(p) for p in glob.glob(path_str)]
-    elif input_path.is_dir():
-        paths = sorted(input_path.glob("*.json"))
-    else:
-        paths = [input_path]
-
-    if not paths:
-        return []
-
-    area_files = [p for p in paths if re.search(r"_A\\d{6}\\.json$", p.name)]
-    if area_files:
-        return sorted(area_files)
-    return sorted(paths)
 
 
 def main() -> None:
