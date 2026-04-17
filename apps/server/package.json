@@ -16,16 +16,16 @@
   "dependencies": {
     "@payloadcms/db-postgres": "latest",
     "@payloadcms/next": "latest",
-    "@payloadcms/ui": "3.79.0",
+    "@payloadcms/ui": "3.83.0",
     "@repo/database": "workspace:*",
     "@repo/types": "workspace:*",
     "@repo/utils": "workspace:*",
     "cross-env": "^10.1.0",
     "graphql": "latest",
-    "next": "15.4.11",
+    "next": "16.2.4",
     "payload": "latest",
     "pg": "latest",
-    "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react": "19.2.5",
+    "react-dom": "19.2.5"
   }
 }
