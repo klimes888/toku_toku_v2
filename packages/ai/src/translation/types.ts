@@ -72,6 +72,7 @@ export interface TranslationJobConfig<TSource, TUpdate> {
     context: TranslationJobContext,
   ) => Promise<TSource[]>
   getDocumentId: (item: TSource) => string
+  getLogLabel?: (item: TSource) => string
   jobName: TranslationJobName
   mergeResults: (
     item: TSource,

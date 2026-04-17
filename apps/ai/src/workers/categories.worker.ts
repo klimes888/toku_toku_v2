@@ -6,6 +6,15 @@ import ENV from '../config/env'
 import { createCategoriesTranslationJob } from '../jobs/categories.job'
 
 export const runCategoriesWorker = async (options: TranslationRunOptions = {}) => {
+  console.log('[categories] worker started', {
+    batchSize: options.batchSize ?? 100,
+    concurrency: options.concurrency ?? 10,
+    dryRun: options.dryRun === true,
+    end: options.end,
+    force: options.force === true,
+    start: options.start ?? 0,
+  })
+
   const aiClient = new LocalAIClient({
     baseUrl: ENV.LOCALAI_URL,
   })
@@ -28,6 +37,8 @@ export const runCategoriesWorker = async (options: TranslationRunOptions = {}) =
       start: options.start,
     },
   })
+
+  console.log('[categories] worker finished', summary)
 
   return {
     job: config.jobName,

@@ -64,6 +64,15 @@ export class TranslationRunner {
     this.service = options.service
   }
 
+  private log(message: string, meta?: Record<string, unknown>) {
+    if (meta) {
+      console.log(`[translation] ${message}`, meta)
+      return
+    }
+
+    console.log(`[translation] ${message}`)
+  }
+
   async run<TSource, TUpdate>(args: {
     config: TranslationJobConfig<TSource, TUpdate>
     options?: TranslationRunOptions
@@ -80,6 +89,16 @@ export class TranslationRunner {
       succeeded: 0,
     }
 
+    this.log('job started', {
+      batchSize,
+      concurrency,
+      dryRun: options.dryRun === true,
+      end: options.end,
+      force: options.force === true,
+      job: args.config.jobName,
+      start: options.start ?? 0,
+    })
+
     let offset = 0
     let done = false
 
@@ -88,11 +107,26 @@ export class TranslationRunner {
         limit: batchSize,
         offset,
       }
+      this.log('fetching batch', {
+        job: args.config.jobName,
+        limit: fetchArgs.limit,
+        offset: fetchArgs.offset,
+      })
       const sourceItems = await args.config.fetchBatch(fetchArgs, context)
 
       if (sourceItems.length === 0) {
+        this.log('no more source items', {
+          job: args.config.jobName,
+          offset,
+        })
         break
       }
+
+      this.log('fetched batch', {
+        fetched: sourceItems.length,
+        job: args.config.jobName,
+        offset,
+      })
 
       const indexedItems = sourceItems
         .map((item, index) => ({
@@ -123,6 +157,11 @@ export class TranslationRunner {
       }
     }
 
+    this.log('job completed', {
+      ...summary,
+      job: args.config.jobName,
+    })
+
     return summary
   }
 
@@ -132,7 +171,15 @@ export class TranslationRunner {
     context: TranslationJobContext,
     options: TranslationRunOptions,
   ): Promise<Pick<TranslationJobSummary, 'failed' | 'skipped' | 'succeeded'>> {
+    const documentId = config.getDocumentId(item)
+    const label = config.getLogLabel?.(item) ?? documentId
+
     if (config.shouldSkip?.(item, context)) {
+      this.log('item skipped', {
+        documentId,
+        item: label,
+        job: config.jobName,
+      })
       return {
         failed: 0,
         skipped: 1,
@@ -144,6 +191,11 @@ export class TranslationRunner {
       const tasks = config.buildTasks(item, context)
 
       if (tasks.length === 0) {
+        this.log('item has no translation tasks', {
+          documentId,
+          item: label,
+          job: config.jobName,
+        })
         return {
           failed: 0,
           skipped: 1,
@@ -151,15 +203,41 @@ export class TranslationRunner {
         }
       }
 
+      this.log('item started', {
+        documentId,
+        item: label,
+        job: config.jobName,
+        tasks: tasks.map((task) => task.field),
+      })
+
       const results: TranslationTaskResult[] = []
 
       for (const task of tasks) {
+        this.log('task started', {
+          documentId,
+          field: task.field,
+          item: label,
+          job: config.jobName,
+          taskId: task.taskId,
+        })
         results.push(await this.service.translateTask(task))
+        this.log('task completed', {
+          documentId,
+          field: task.field,
+          item: label,
+          job: config.jobName,
+          taskId: task.taskId,
+        })
       }
 
       const update = config.mergeResults(item, results, context)
 
       if (!update) {
+        this.log('item merge returned no update', {
+          documentId,
+          item: label,
+          job: config.jobName,
+        })
         return {
           failed: 0,
           skipped: 1,
@@ -171,12 +249,25 @@ export class TranslationRunner {
         await config.persist(update, item, context)
       }
 
+      this.log('item completed', {
+        documentId,
+        dryRun: options.dryRun === true,
+        item: label,
+        job: config.jobName,
+      })
+
       return {
         failed: 0,
         skipped: 0,
         succeeded: 1,
       }
-    } catch {
+    } catch (error) {
+      this.log('item failed', {
+        documentId,
+        error: error instanceof Error ? error.message : String(error),
+        item: label,
+        job: config.jobName,
+      })
       return {
         failed: 1,
         skipped: 0,

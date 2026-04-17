@@ -27,6 +27,9 @@ export function createCategoriesTranslationJob(
     getDocumentId(item) {
       return item.id;
     },
+    getLogLabel(item) {
+      return item.slug;
+    },
     jobName: "categories",
     buildTasks(item, context) {
       const force = context.options.force === true;
