@@ -8,15 +8,49 @@ import type {
   TranslationTaskResult,
 } from './types'
 
-function sliceItems<T>(items: T[], options: TranslationRunOptions): T[] {
+async function mapWithConcurrency<TInput, TOutput>(
+  items: TInput[],
+  concurrency: number,
+  worker: (item: TInput) => Promise<TOutput>,
+): Promise<TOutput[]> {
+  if (items.length === 0) {
+    return []
+  }
+
+  const results = new Array<TOutput>(items.length)
+  let nextIndex = 0
+
+  async function runOne() {
+    while (nextIndex < items.length) {
+      const currentIndex = nextIndex
+      nextIndex += 1
+      results[currentIndex] = await worker(items[currentIndex] as TInput)
+    }
+  }
+
+  const size = Math.max(1, Math.min(concurrency, items.length))
+  await Promise.all(Array.from({ length: size }, () => runOne()))
+
+  return results
+}
+
+function isInRequestedRange(index: number, options: TranslationRunOptions): boolean {
   const start = Math.max(0, options.start ?? 0)
   const end = options.end
 
-  if (end === undefined) {
-    return items.slice(start)
+  if (index < start) {
+    return false
   }
 
-  return items.slice(start, Math.max(start, end))
+  if (end !== undefined && index >= end) {
+    return false
+  }
+
+  return true
+}
+
+function hasReachedEnd(index: number, options: TranslationRunOptions): boolean {
+  return options.end !== undefined && index >= options.end
 }
 
 export interface TranslationRunnerOptions {
@@ -36,13 +70,8 @@ export class TranslationRunner {
   }): Promise<TranslationJobSummary> {
     const options = args.options ?? {}
     const context: TranslationJobContext = { options }
-    const fetchArgs: TranslationFetchArgs = {
-      limit: options.batchSize,
-      offset: 0,
-    }
-
-    const sourceItems = await args.config.fetchBatch(fetchArgs, context)
-    const items = sliceItems(sourceItems, options)
+    const batchSize = Math.max(1, options.batchSize ?? 100)
+    const concurrency = Math.max(1, options.concurrency ?? 1)
 
     const summary: TranslationJobSummary = {
       failed: 0,
@@ -51,45 +80,108 @@ export class TranslationRunner {
       succeeded: 0,
     }
 
-    for (const item of items) {
-      summary.processed += 1
+    let offset = 0
+    let done = false
 
-      if (args.config.shouldSkip?.(item, context)) {
-        summary.skipped += 1
-        continue
+    while (!done) {
+      const fetchArgs: TranslationFetchArgs = {
+        limit: batchSize,
+        offset,
+      }
+      const sourceItems = await args.config.fetchBatch(fetchArgs, context)
+
+      if (sourceItems.length === 0) {
+        break
       }
 
-      try {
-        const tasks = args.config.buildTasks(item, context)
+      const indexedItems = sourceItems
+        .map((item, index) => ({
+          absoluteIndex: offset + index,
+          item,
+        }))
+        .filter(({ absoluteIndex }) => isInRequestedRange(absoluteIndex, options))
 
-        if (tasks.length === 0) {
-          summary.skipped += 1
-          continue
-        }
+      const outcomes = await mapWithConcurrency(indexedItems, concurrency, async ({ item }) => {
+        return this.processItem(args.config, item, context, options)
+      })
 
-        const results: TranslationTaskResult[] = []
+      for (const outcome of outcomes) {
+        summary.processed += 1
+        summary.failed += outcome.failed
+        summary.skipped += outcome.skipped
+        summary.succeeded += outcome.succeeded
+      }
 
-        for (const task of tasks) {
-          results.push(await this.service.translateTask(task))
-        }
+      offset += sourceItems.length
 
-        const update = args.config.mergeResults(item, results, context)
+      if (sourceItems.length < batchSize) {
+        done = true
+      }
 
-        if (!update) {
-          summary.skipped += 1
-          continue
-        }
-
-        if (!options.dryRun) {
-          await args.config.persist(update, item, context)
-        }
-
-        summary.succeeded += 1
-      } catch {
-        summary.failed += 1
+      if (hasReachedEnd(offset, options)) {
+        done = true
       }
     }
 
     return summary
+  }
+
+  private async processItem<TSource, TUpdate>(
+    config: TranslationJobConfig<TSource, TUpdate>,
+    item: TSource,
+    context: TranslationJobContext,
+    options: TranslationRunOptions,
+  ): Promise<Pick<TranslationJobSummary, 'failed' | 'skipped' | 'succeeded'>> {
+    if (config.shouldSkip?.(item, context)) {
+      return {
+        failed: 0,
+        skipped: 1,
+        succeeded: 0,
+      }
+    }
+
+    try {
+      const tasks = config.buildTasks(item, context)
+
+      if (tasks.length === 0) {
+        return {
+          failed: 0,
+          skipped: 1,
+          succeeded: 0,
+        }
+      }
+
+      const results: TranslationTaskResult[] = []
+
+      for (const task of tasks) {
+        results.push(await this.service.translateTask(task))
+      }
+
+      const update = config.mergeResults(item, results, context)
+
+      if (!update) {
+        return {
+          failed: 0,
+          skipped: 1,
+          succeeded: 0,
+        }
+      }
+
+      if (!options.dryRun) {
+        await config.persist(update, item, context)
+      }
+
+      return {
+        failed: 0,
+        skipped: 0,
+        succeeded: 1,
+      }
+    } catch {
+      return {
+        failed: 1,
+        skipped: 0,
+        succeeded: 0,
+      }
+    }
   }
 }

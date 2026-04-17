@@ -76,6 +76,12 @@ function parseRunOptions(args: string[]): TranslationRunOptions {
       continue;
     }
 
+    if (arg === "--concurrency") {
+      options.concurrency = parseInteger(next, arg);
+      index += 1;
+      continue;
+    }
+
     throw new Error(`Unknown option: ${arg}`);
   }
 

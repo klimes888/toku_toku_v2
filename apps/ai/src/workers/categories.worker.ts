@@ -20,7 +20,8 @@ export const runCategoriesWorker = async (options: TranslationRunOptions = {}) =
   const summary = await runner.run({
     config,
     options: {
-      batchSize: options.batchSize ?? ENV.BATCH_SIZE,
+      batchSize: options.batchSize ?? 100,
+      concurrency: options.concurrency ?? 10,
       dryRun: options.dryRun,
       end: options.end,
       force: options.force,
