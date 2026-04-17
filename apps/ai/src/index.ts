@@ -1,6 +1,7 @@
 import { runCategoriesWorker } from "./workers/categories.worker";
 import { runEmbeddingWorker } from "./workers/embedding.worker";
 import { runTranslateWorker } from "./workers/translate.worker";
+import type { TranslationRunOptions } from "@repo/ai";
 
 type WorkerName = "categories" | "embed" | "trans";
 
@@ -18,13 +19,70 @@ function parseWorkerName(value?: string): WorkerName {
 
 async function main() {
   const workerName = parseWorkerName(process.argv[2] || process.env.AI_WORKER);
+  const options = parseRunOptions(process.argv.slice(3));
 
-  const result = await runWorker(workerName);
+  const result = await runWorker(workerName, options);
 
   console.log(result);
 }
 
-async function runWorker(workerName: WorkerName) {
+function parseInteger(value: string, flag: string): number {
+  const parsed = Number(value);
+
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    throw new Error(`Invalid value for ${flag}: ${value}`);
+  }
+
+  return parsed;
+}
+
+function parseRunOptions(args: string[]): TranslationRunOptions {
+  const options: TranslationRunOptions = {};
+
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+
+    if (arg === "--dry-run") {
+      options.dryRun = true;
+      continue;
+    }
+
+    if (arg === "--force") {
+      options.force = true;
+      continue;
+    }
+
+    const next = args[index + 1];
+
+    if (!next) {
+      throw new Error(`Missing value for ${arg}`);
+    }
+
+    if (arg === "--start") {
+      options.start = parseInteger(next, arg);
+      index += 1;
+      continue;
+    }
+
+    if (arg === "--end") {
+      options.end = parseInteger(next, arg);
+      index += 1;
+      continue;
+    }
+
+    if (arg === "--batch-size") {
+      options.batchSize = parseInteger(next, arg);
+      index += 1;
+      continue;
+    }
+
+    throw new Error(`Unknown option: ${arg}`);
+  }
+
+  return options;
+}
+
+async function runWorker(workerName: WorkerName, options: TranslationRunOptions) {
   switch (workerName) {
     case "trans":
       return runTranslateWorker([
@@ -44,7 +102,7 @@ async function runWorker(workerName: WorkerName) {
       ]);
 
     case "categories":
-      return runCategoriesWorker();
+      return runCategoriesWorker(options);
   }
 }
 

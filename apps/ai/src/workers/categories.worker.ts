@@ -1,10 +1,11 @@
 import { LocalAIClient, TranslationRunner, TranslationService } from '@repo/ai'
+import type { TranslationRunOptions } from '@repo/ai'
 
 import { PayloadDataClient } from '../clients/db.client'
 import ENV from '../config/env'
 import { createCategoriesTranslationJob } from '../jobs/categories.job'
 
-export const runCategoriesWorker = async () => {
+export const runCategoriesWorker = async (options: TranslationRunOptions = {}) => {
   const aiClient = new LocalAIClient({
     baseUrl: ENV.LOCALAI_URL,
   })
@@ -19,7 +20,11 @@ export const runCategoriesWorker = async () => {
   const summary = await runner.run({
     config,
     options: {
-      batchSize: ENV.BATCH_SIZE,
+      batchSize: options.batchSize ?? ENV.BATCH_SIZE,
+      dryRun: options.dryRun,
+      end: options.end,
+      force: options.force,
+      start: options.start,
     },
   })
 
