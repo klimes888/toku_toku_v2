@@ -44,13 +44,7 @@ async function runWorker(workerName: WorkerName) {
       ]);
 
     case "categories":
-      return runCategoriesWorker([
-        {
-          id: 1,
-          name: "テスト居酒屋",
-          description: "日本酒と焼き鳥が人気のカジュアルな居酒屋",
-        },
-      ]);
+      return runCategoriesWorker();
   }
 }
 

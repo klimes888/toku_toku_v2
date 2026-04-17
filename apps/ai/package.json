@@ -6,6 +6,8 @@
     "start:categories": "tsx src/index.ts categories"
   },
   "dependencies": {
+    "@repo/ai": "workspace:*",
+    "@repo/types": "workspace:*",
     "p-limit": "^4.0.0",
     "tsx": "latest"
   }
