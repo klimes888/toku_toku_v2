@@ -6,7 +6,7 @@
 
 - `TRANSLATE_MODEL=qwen2.5`
 
-`compose.yaml`
+`compose.ai.yaml`
 
 - runs LocalAI on `http://localhost:8080`
 - mounts model definitions from `./docker/localai/models`

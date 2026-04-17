@@ -8,7 +8,7 @@ export const Categories: ExtendCollectType = {
   access: {
     read: () => true,
     create: () => false,
-    update: () => false,
+    update: () => true,
     delete: () => false,
   },
   fields: [

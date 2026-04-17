@@ -1,24 +1,4 @@
 services:
-  postgres:
-    image: pgvector/pgvector:pg17
-    container_name: toku-toku-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: toku_toku
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    ports:
-      - "5434:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d toku_toku"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 5s
-
   localai:
     image: localai/localai:latest-aio-cpu
     container_name: toku-toku-localai
@@ -42,5 +22,4 @@ services:
       start_period: 20s
 
 volumes:
-  postgres_data:
   localai_data:
