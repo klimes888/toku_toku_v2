@@ -14,16 +14,16 @@
     "generate": "cross-env NODE_OPTIONS=--no-deprecation payload generate:db-schema && cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap && cross-env NODE_OPTIONS=--no-deprecation payload generate:types"
   },
   "dependencies": {
-    "@payloadcms/db-postgres": "latest",
-    "@payloadcms/next": "latest",
-    "@payloadcms/ui": "3.83.0",
+    "@payloadcms/db-postgres": "3.79.0",
+    "@payloadcms/next": "3.79.0",
+    "@payloadcms/ui": "3.79.0",
     "@repo/database": "workspace:*",
     "@repo/types": "workspace:*",
     "@repo/utils": "workspace:*",
     "cross-env": "^10.1.0",
     "graphql": "latest",
     "next": "16.2.4",
-    "payload": "latest",
+    "payload": "3.79.0",
     "pg": "latest",
     "react": "19.2.5",
     "react-dom": "19.2.5"

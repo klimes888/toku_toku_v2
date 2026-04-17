@@ -58,7 +58,7 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     components: {
-      beforeDashboard: ['@/components/MainAdmin/Seed/index.tsx#default']
+      beforeDashboard: ['@/components/MainAdmin/Seed#default']
     }
   },
 
