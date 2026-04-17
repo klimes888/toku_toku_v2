@@ -3,7 +3,12 @@ import type { LocalizedText, SupportedLocale } from "@repo/types";
 import { parseJsonObject } from "../json";
 import { LocalAIClient } from "../localai-client";
 import { buildTranslationPromptMessages } from "./prompt-profiles";
-import type { TranslationPromptProfile, TranslationTaskKind } from "./types";
+import type {
+  TranslationPromptProfile,
+  TranslationTask,
+  TranslationTaskKind,
+  TranslationTaskResult,
+} from "./types";
 
 export interface TranslationServiceOptions {
   client: LocalAIClient;
@@ -110,5 +115,27 @@ export class TranslationService {
       sourceLocale,
       text: body,
     });
+  }
+
+  async translateTask(task: TranslationTask): Promise<TranslationTaskResult> {
+    const translations = await this.translateText({
+      context: task.context,
+      kind: task.kind,
+      promptProfile: task.promptProfile,
+      sourceLocale: task.sourceLocale,
+      targetLocales: task.targetLocales,
+      text: task.sourceText,
+    });
+
+    return {
+      documentId: task.documentId,
+      field: task.field,
+      promptProfile: task.promptProfile,
+      sourceLocale: task.sourceLocale,
+      sourceText: task.sourceText,
+      targetLocales: task.targetLocales,
+      taskId: task.taskId,
+      translations,
+    };
   }
 }
