@@ -86,6 +86,7 @@ export interface Config {
     store_special_hours: StoreSpecialHour;
     seats: Seat;
     categories: Category;
+    'location-categories': LocationCategory;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -116,6 +117,7 @@ export interface Config {
     store_special_hours: StoreSpecialHoursSelect<false> | StoreSpecialHoursSelect<true>;
     seats: SeatsSelect<false> | SeatsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    'location-categories': LocationCategoriesSelect<false> | LocationCategoriesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -293,6 +295,7 @@ export interface Category {
     | boolean
     | null;
   slug: string;
+  full_path?: string | null;
   parent?: (number | null) | Category;
   order?: number | null;
   is_active?: boolean | null;
@@ -687,6 +690,43 @@ export interface StoreSpecialHour {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "location-categories".
+ */
+export interface LocationCategory {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  title:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  descript?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  slug: string;
+  full_path?: string | null;
+  parent?: (number | null) | LocationCategory;
+  order?: number | null;
+  is_active?: boolean | null;
+  icon?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -784,6 +824,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'categories';
         value: number | Category;
+      } | null)
+    | ({
+        relationTo: 'location-categories';
+        value: number | LocationCategory;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1164,6 +1208,24 @@ export interface CategoriesSelect<T extends boolean = true> {
   title?: T;
   descript?: T;
   slug?: T;
+  full_path?: T;
+  parent?: T;
+  order?: T;
+  is_active?: T;
+  icon?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "location-categories_select".
+ */
+export interface LocationCategoriesSelect<T extends boolean = true> {
+  tenant_id?: T;
+  title?: T;
+  descript?: T;
+  slug?: T;
+  full_path?: T;
   parent?: T;
   order?: T;
   is_active?: T;

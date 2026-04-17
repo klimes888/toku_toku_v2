@@ -75,22 +75,6 @@ importers:
         specifier: 19.2.3
         version: 19.2.3(react@19.2.3)
 
-  apps/crawler:
-    dependencies:
-      '@repo/database':
-        specifier: workspace:*
-        version: link:../../packages/database
-      '@repo/types':
-        specifier: workspace:*
-        version: link:../../packages/types
-      '@repo/utils':
-        specifier: workspace:*
-        version: link:../../packages/utils
-    devDependencies:
-      tsx:
-        specifier: latest
-        version: 4.21.0
-
   apps/server:
     dependencies:
       '@payloadcms/db-postgres':

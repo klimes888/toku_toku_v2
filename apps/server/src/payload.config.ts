@@ -21,7 +21,8 @@ import {
   StoreOpeningHours,
   StoreSpecialHours,
   Seats,
-  Categories
+  Categories,
+  LocationCategories
 } from '@/collections/Stores'
 import { Tenants } from '@/collections/System/Tenants'
 import onInit from './collections/utils/onInit'
@@ -49,7 +50,8 @@ const Collections = [
   StoreOpeningHours,
   StoreSpecialHours,
   Seats,
-  Categories
+  Categories,
+  LocationCategories
 ]
 
 export default buildConfig({
