@@ -1,87 +1,114 @@
-import type { LocalizedText, SupportedLocale } from '@repo/types'
+import type { LocalizedText, SupportedLocale } from "@repo/types";
 
-import { parseJsonObject } from '../json'
-import { LocalAIClient } from '../localai-client'
+import { parseJsonObject } from "../json";
+import { LocalAIClient } from "../localai-client";
+import { buildTranslationPromptMessages } from "./prompt-profiles";
+import type { TranslationPromptProfile, TranslationTaskKind } from "./types";
 
 export interface TranslationServiceOptions {
-  client: LocalAIClient
-  model: string
+  client: LocalAIClient;
+  model: string;
 }
 
 interface TranslationResponse {
-  translations: Partial<Record<SupportedLocale, string>>
+  translations: Partial<Record<SupportedLocale, string>>;
 }
 
-const translationLocales: SupportedLocale[] = ['en', 'ja', 'ko']
+const translationLocales: SupportedLocale[] = ["en", "ja", "ko"];
 
 export class TranslationService {
-  private readonly client: LocalAIClient
-  private readonly model: string
+  private readonly client: LocalAIClient;
+  private readonly model: string;
 
   constructor(options: TranslationServiceOptions) {
-    this.client = options.client
-    this.model = options.model
+    this.client = options.client;
+    this.model = options.model;
   }
 
   async translateText(options: {
-    sourceLocale?: SupportedLocale
-    targetLocales?: SupportedLocale[]
-    text: string
+    context?: string[];
+    kind?: TranslationTaskKind;
+    promptProfile?: TranslationPromptProfile;
+    sourceLocale?: SupportedLocale;
+    targetLocales?: SupportedLocale[];
+    text: string;
   }): Promise<LocalizedText> {
-    const targets = options.targetLocales ?? translationLocales
+    const targets = options.targetLocales ?? translationLocales;
+    const prompt = buildTranslationPromptMessages({
+      context: options.context,
+      kind: options.kind,
+      promptProfile: options.promptProfile,
+      sourceLocale: options.sourceLocale,
+      targetLocales: targets,
+      text: options.text,
+    });
     const response = await this.client.createChatCompletion({
       model: this.model,
       messages: [
         {
-          role: 'system',
-          content:
-            'You are a multilingual restaurant data translator. Return valid JSON only. Keep brand names natural and preserve food names when needed.',
+          role: "system",
+          content: prompt.system,
         },
         {
-          role: 'user',
-          content: [
-            `Translate the input into these locales: ${targets.join(', ')}.`,
-            options.sourceLocale ? `The source locale is ${options.sourceLocale}.` : 'Infer the source locale.',
-            'Return JSON in the form {"translations":{"en":"...","ja":"...","ko":"..."}}.',
-            `Input:\n${options.text}`,
-          ].join('\n'),
+          role: "user",
+          content: prompt.user,
         },
       ],
-    })
+    });
 
-    const payload = parseJsonObject<TranslationResponse>(response)
-    return payload.translations ?? {}
+    const payload = parseJsonObject<TranslationResponse>(response);
+    return payload.translations ?? {};
   }
 
-  async translateStoreName(name: string, sourceLocale?: SupportedLocale): Promise<LocalizedText> {
-    return this.translateText({ text: name, sourceLocale })
+  async translateStoreName(
+    name: string,
+    sourceLocale?: SupportedLocale,
+  ): Promise<LocalizedText> {
+    return this.translateText({
+      kind: "label",
+      promptProfile: "default",
+      sourceLocale,
+      text: name,
+    });
   }
 
   async translateMenu(options: {
-    description?: string
-    sourceLocale?: SupportedLocale
-    title: string
+    description?: string;
+    sourceLocale?: SupportedLocale;
+    title: string;
   }): Promise<{
-    description: LocalizedText
-    title: LocalizedText
+    description: LocalizedText;
+    title: LocalizedText;
   }> {
     const [title, description] = await Promise.all([
       this.translateText({
+        kind: "label",
+        promptProfile: "classic-humorous-menu",
         text: options.title,
         sourceLocale: options.sourceLocale,
       }),
       options.description
         ? this.translateText({
+            kind: "description",
+            promptProfile: "classic-humorous-menu",
             text: options.description,
             sourceLocale: options.sourceLocale,
           })
         : Promise.resolve({}),
-    ])
+    ]);
 
-    return { title, description }
+    return { title, description };
   }
 
-  async translateReview(body: string, sourceLocale?: SupportedLocale): Promise<LocalizedText> {
-    return this.translateText({ text: body, sourceLocale })
+  async translateReview(
+    body: string,
+    sourceLocale?: SupportedLocale,
+  ): Promise<LocalizedText> {
+    return this.translateText({
+      kind: "description",
+      promptProfile: "plain-description",
+      sourceLocale,
+      text: body,
+    });
   }
 }
