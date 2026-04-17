@@ -28,6 +28,9 @@ services:
     environment:
       MODELS_PATH: /build/models
       THREADS: 4
+      # qwen2.5.yaml uses a GGUF model with `backend: llama-cpp`.
+      # If the running image does not include llama-cpp, model loading fails with:
+      # "backend not found: llama-cpp"
     volumes:
       - ./docker/localai/models:/build/models
       - localai_data:/tmp/localai

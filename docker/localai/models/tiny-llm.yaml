@@ -1,4 +1,5 @@
 # 카테고리 분류 모델
+# This model also requires the `llama-cpp` backend.
 name: tiny-llm
 backend: llama-cpp
 context_size: 2048

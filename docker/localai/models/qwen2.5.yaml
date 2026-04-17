@@ -1,4 +1,7 @@
 # 번역 / 설명 생성 모델
+# This model definition requires the LocalAI runtime to provide `llama-cpp`.
+# If LocalAI logs `backend not found: llama-cpp`, the running container image
+# does not include that backend even though the model config itself is correct.
 name: qwen2.5
 backend: llama-cpp
 context_size: 4096
