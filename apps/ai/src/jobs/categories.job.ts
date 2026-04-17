@@ -17,6 +17,24 @@ function buildTaskId(categoryId: string, field: string): string {
   return `categories:${categoryId}:${field}`;
 }
 
+function buildCategoryContext(item: CategoryRecord): string[] {
+  const segments = item.full_path
+    ?.split("/")
+    .map((segment) => segment.trim())
+    .filter((segment) => segment.length > 0) ?? [];
+
+  const parentSegments = segments.slice(0, -1);
+  const currentSegment = segments.at(-1);
+
+  return [
+    `slug: ${item.slug}`,
+    item.full_path ? `full_path: ${item.full_path}` : null,
+    segments.length > 0 ? `path_segments: ${segments.join(" > ")}` : null,
+    parentSegments.length > 0 ? `parent_path: ${parentSegments.join(" > ")}` : null,
+    currentSegment ? `current_segment: ${currentSegment}` : null,
+  ].filter((value): value is string => Boolean(value));
+}
+
 export function createCategoriesTranslationJob(
   client: PayloadDataClient,
 ): TranslationJobConfig<CategoryRecord, CategoryUpdateInput> {
@@ -45,9 +63,7 @@ export function createCategoriesTranslationJob(
           sourceText: titleEn,
           targetLocales,
           taskId: buildTaskId(item.id, "title"),
-          context: [item.slug, item.full_path].filter(
-            (value): value is string => Boolean(value),
-          ),
+          context: buildCategoryContext(item),
         });
       }
 
@@ -62,9 +78,7 @@ export function createCategoriesTranslationJob(
           sourceText: descriptEn,
           targetLocales,
           taskId: buildTaskId(item.id, "descript"),
-          context: [item.slug, item.full_path].filter(
-            (value): value is string => Boolean(value),
-          ),
+          context: buildCategoryContext(item),
         });
       }
 
