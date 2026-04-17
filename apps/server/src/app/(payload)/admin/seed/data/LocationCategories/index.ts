@@ -2,33 +2,11 @@ import {
   buildCategoryTree,
   type CategoryItem,
   type CategoryName,
-  type CategoryRootDefinition,
 } from '../categories'
 
 export type LocationCategoryItem = CategoryItem & {
   full_path: string
 }
-
-export const LOCATION_CATEGORY_ROOTS: CategoryRootDefinition[] = [
-  {
-    title: { en: 'Japan', ja: '日本', ko: '일본' },
-    descript: { en: 'Japan', ja: '日本', ko: '일본' },
-    slug: 'japan',
-    parent: null,
-    order: 1,
-    is_active: true,
-    icon: '',
-  },
-  {
-    title: { en: 'Korea', ja: '韓国', ko: '한국' },
-    descript: { en: 'Korea', ja: '韓国', ko: '한국' },
-    slug: 'korea',
-    parent: null,
-    order: 2,
-    is_active: true,
-    icon: '',
-  },
-]
 
 export type BuildLocationCategoryTreeOptions = {
   root: {

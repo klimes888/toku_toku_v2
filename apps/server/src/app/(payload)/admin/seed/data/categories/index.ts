@@ -26,63 +26,6 @@ export type CategoryRootDefinition = {
   icon: string
 }
 
-export const CATEGORY_ROOTS: CategoryRootDefinition[] = [
-  {
-    title: { en: 'Food', ja: '料理', ko: '음식' },
-    descript: { en: 'Food categories', ja: '料理カテゴリー', ko: '음식 카테고리' },
-    slug: 'food',
-    parent: null,
-    order: 1,
-    is_active: true,
-    icon: 'food',
-  },
-  {
-    title: { en: 'Drink', ja: 'ドリンク', ko: '음료' },
-    descript: { en: 'Drink categories', ja: 'ドリンクカテゴリー', ko: '음료 카테고리' },
-    slug: 'drink',
-    parent: null,
-    order: 2,
-    is_active: true,
-    icon: 'drink',
-  },
-  {
-    title: { en: 'Store Type', ja: '店舗タイプ', ko: '매장 유형' },
-    descript: { en: 'Store type categories', ja: '店舗タイプカテゴリー', ko: '매장 유형 카테고리' },
-    slug: 'store',
-    parent: null,
-    order: 3,
-    is_active: true,
-    icon: 'store',
-  },
-  {
-    title: { en: 'Seat', ja: '座席', ko: '좌석' },
-    descript: { en: 'Seat categories', ja: '座席カテゴリー', ko: '좌석 카테고리' },
-    slug: 'seat',
-    parent: null,
-    order: 4,
-    is_active: true,
-    icon: 'seat',
-  },
-  {
-    title: { en: 'Vibe', ja: '雰囲気', ko: '분위기' },
-    descript: { en: 'Atmosphere categories', ja: '雰囲気カテゴリー', ko: '분위기 카테고리' },
-    slug: 'vibe',
-    parent: null,
-    order: 5,
-    is_active: true,
-    icon: 'vibe',
-  },
-  {
-    title: { en: 'Experience', ja: '特徴', ko: '특징' },
-    descript: { en: 'Experience categories', ja: '特徴カテゴリー', ko: '매장 특징' },
-    slug: 'experience',
-    parent: null,
-    order: 6,
-    is_active: true,
-    icon: 'experience',
-  },
-]
-
 export type BuildCategoryTreeOptions = {
   root: {
     slug: string

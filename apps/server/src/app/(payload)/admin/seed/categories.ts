@@ -1,14 +1,10 @@
 import type { Payload, PayloadRequest } from 'payload'
 
 import type { CategoryItem, CategoryName } from './data/categories'
-import { bestFor_category } from './data/categories/bestfor_categories'
 import { drink_category } from './data/categories/drink_categories'
-import { feature_category } from './data/categories/feature_categories'
 import { food_category } from './data/categories/food_categories'
 import { seat_category } from './data/categories/seat_categories'
-import { service_category } from './data/categories/service_categories'
 import { store_category } from './data/categories/store_categories'
-import { vive_category } from './data/categories/vive_categories'
 
 const CATEGORY_COLLECTION = 'categories'
 
@@ -23,10 +19,6 @@ const CATEGORY_SEED_ITEMS: CategoryItem[] = [
   ...drink_category.drink,
   ...store_category.store,
   ...seat_category.seat,
-  ...vive_category.vibe,
-  ...feature_category.feature,
-  ...bestFor_category.bestfor,
-  ...service_category.service,
 ]
 
 type ExistingCategoryDoc = {
@@ -42,7 +34,8 @@ function toCategoryData(
     title: item.name,
     descript: EMPTY_CATEGORY_DESCRIPTION,
     slug: item.slug,
-    parent: parentId ? Number(parentId): null,
+    full_path: item.path,
+    parent: parentId ? Number(parentId) : null,
     order: item.order,
     is_active: item.is_active,
     icon: item.icon ?? '',
