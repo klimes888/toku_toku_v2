@@ -45,7 +45,7 @@ export const LocationCategories: ExtendCollectType = {
     {
       name: 'parent',
       type: 'relationship',
-      relationTo: 'categories',
+      relationTo: 'location-categories',
     },
     {
       name: 'order',
