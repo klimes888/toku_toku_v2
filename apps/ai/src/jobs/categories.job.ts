@@ -7,7 +7,7 @@ import type {
   CategoryUpdateInput,
 } from "../types/category.types";
 
-const targetLocales: SupportedLocale[] = ["en", "ko"];
+const targetLocales: SupportedLocale[] = ["ja", "ko"];
 
 function isBlank(value: string | undefined): boolean {
   return !value || value.trim().length === 0;
@@ -32,21 +32,17 @@ export function createCategoriesTranslationJob(
     },
     jobName: "categories",
     buildTasks(item, context) {
-      const force = context.options.force === true;
       const tasks = [];
 
-      const titleJa = item.title?.ja?.trim();
-      if (
-        titleJa &&
-        (force || targetLocales.some((locale) => isBlank(item.title?.[locale])))
-      ) {
+      const titleEn = item.title?.en?.trim();
+      if (titleEn) {
         tasks.push({
           documentId: item.id,
           field: "title",
           kind: "label" as const,
           promptProfile: "taxonomy-label" as const,
-          sourceLocale: "ja" as const,
-          sourceText: titleJa,
+          sourceLocale: "en" as const,
+          sourceText: titleEn,
           targetLocales,
           taskId: buildTaskId(item.id, "title"),
           context: [item.slug, item.full_path].filter(
@@ -55,19 +51,15 @@ export function createCategoriesTranslationJob(
         });
       }
 
-      const descriptJa = item.descript?.ja?.trim();
-      if (
-        descriptJa &&
-        (force ||
-          targetLocales.some((locale) => isBlank(item.descript?.[locale])))
-      ) {
+      const descriptEn = item.descript?.en?.trim();
+      if (descriptEn) {
         tasks.push({
           documentId: item.id,
           field: "descript",
           kind: "description" as const,
           promptProfile: "plain-description" as const,
-          sourceLocale: "ja" as const,
-          sourceText: descriptJa,
+          sourceLocale: "en" as const,
+          sourceText: descriptEn,
           targetLocales,
           taskId: buildTaskId(item.id, "descript"),
           context: [item.slug, item.full_path].filter(
@@ -113,15 +105,7 @@ export function createCategoriesTranslationJob(
         return false;
       }
 
-      const titleReady = targetLocales.every(
-        (locale) => !isBlank(item.title?.[locale]),
-      );
-      const descriptJa = item.descript?.ja?.trim();
-      const descriptReady =
-        !descriptJa ||
-        targetLocales.every((locale) => !isBlank(item.descript?.[locale]));
-
-      return titleReady && descriptReady;
+      return isBlank(item.title?.en) && isBlank(item.descript?.en);
     },
   };
 }

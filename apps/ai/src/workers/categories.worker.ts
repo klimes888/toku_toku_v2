@@ -12,6 +12,8 @@ export const runCategoriesWorker = async (options: TranslationRunOptions = {}) =
     dryRun: options.dryRun === true,
     end: options.end,
     force: options.force === true,
+    localAiUrl: ENV.LOCALAI_URL,
+    model: ENV.TRANSLATE_MODEL,
     start: options.start ?? 0,
   })
 
