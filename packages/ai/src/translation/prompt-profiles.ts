@@ -16,6 +16,10 @@ export interface TranslationPromptMessages {
   user: string;
 }
 
+function buildTranslationsJsonShape(locales: SupportedLocale[]): string {
+  return locales.map((locale) => `"${locale}":"..."`).join(",");
+}
+
 function buildSharedUserPrompt(
   input: BuildTranslationPromptInput,
   extraRules: string[],
@@ -28,7 +32,7 @@ function buildSharedUserPrompt(
     input.kind ? `Content kind: ${input.kind}.` : null,
     input.context?.length ? `Context:\n- ${input.context.join("\n- ")}` : null,
     ...extraRules,
-    'Return JSON in the form {"translations":{"en":"...","ja":"...","ko":"..."}}.',
+    `Return JSON in the form {"translations":{${buildTranslationsJsonShape(input.targetLocales)}}}.`,
     `Input:\n${input.text}`,
   ]
     .filter((value): value is string => Boolean(value))

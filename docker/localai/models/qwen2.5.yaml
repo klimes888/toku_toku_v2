@@ -8,8 +8,8 @@ context_size: 4096
 f16: true
 mmap: true
 parameters:
-  model: qwen2.5-0.5b-instruct-q5_k_m.gguf
-template:
+  model: Qwen2.5-7B-q4_k_m.gguf
+templateㅓ:
   chat: |
     <|im_start|>system
     You are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>
@@ -23,5 +23,5 @@ stopwords:
   - <|im_end|>
   - <|endoftext|>
 download_files:
-  - filename: qwen2.5-0.5b-instruct-q5_k_m.gguf
-    uri: huggingface://Qwen/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q5_k_m.gguf
+  - filename: Qwen2.5-7B-q4_k_m.gguf
+    uri: huggingface://Smoffyy/Qwen2.5-7B-Instruct-Pure-GGUF/Qwen2.5-7B-q4_k_m.gguf

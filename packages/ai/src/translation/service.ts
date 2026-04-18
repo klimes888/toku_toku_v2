@@ -118,7 +118,7 @@ export class TranslationService {
   }
 
   async translateTask(task: TranslationTask): Promise<TranslationTaskResult> {
-    const translations = await this.translateText({
+    const rawTranslations = await this.translateText({
       context: task.context,
       kind: task.kind,
       promptProfile: task.promptProfile,
@@ -126,6 +126,11 @@ export class TranslationService {
       targetLocales: task.targetLocales,
       text: task.sourceText,
     });
+    const translations = Object.fromEntries(
+      task.targetLocales
+        .map((locale) => [locale, rawTranslations[locale]])
+        .filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+    );
 
     return {
       documentId: task.documentId,
