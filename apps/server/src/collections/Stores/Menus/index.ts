@@ -30,12 +30,22 @@ export const Menus: ExtendCollectType = {
     },
     {
       name: 'title',
-      type: 'text',
+      type: 'json',
       required: true,
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: ''
+      }
     },
     {
       name: 'description',
-      type: 'textarea',
+      type: 'json',
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: ''
+      }
     },
     {
       name: 'price_amount',

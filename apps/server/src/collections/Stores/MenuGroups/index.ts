@@ -14,13 +14,28 @@ export const MenuGroups: ExtendCollectType = {
       required: true,
     },
     {
-      name: 'name',
+      name: 'slug',
       type: 'text',
       required: true,
     },
     {
+      name: 'name',
+      type: 'json',
+      required: true,
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: ''
+      }
+    },
+    {
       name: 'description',
       type: 'json',
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: ''
+      }
     },
     {
       name: 'order',

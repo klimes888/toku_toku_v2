@@ -480,8 +480,24 @@ export interface Menu {
   store: number | Store;
   group?: (number | null) | MenuGroup;
   type: 'menu' | 'party';
-  title: string;
-  description?: string | null;
+  title:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  description?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   price_amount?: number | null;
   price_text?: string | null;
   currency: string;
@@ -505,7 +521,16 @@ export interface MenuGroup {
    */
   tenant_id: string;
   store: number | Store;
-  name: string;
+  slug: string;
+  name:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   description?:
     | {
         [k: string]: unknown;
@@ -1149,6 +1174,7 @@ export interface ProfilesSelect<T extends boolean = true> {
 export interface MenuGroupsSelect<T extends boolean = true> {
   tenant_id?: T;
   store?: T;
+  slug?: T;
   name?: T;
   description?: T;
   order?: T;

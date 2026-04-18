@@ -356,8 +356,9 @@ export const menu_groups = pgTable('menu_groups', {
   store: integer('store_id').notNull().references(() => stores.id, {
       onDelete: 'set null'
   }),
-  name: varchar('name').notNull(),
-  description: jsonb('description'),
+  slug: varchar('slug').notNull(),
+  name: jsonb('name').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+  description: jsonb('description').default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   order: numeric('order', {mode: 'number'}).default(0),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
@@ -377,8 +378,8 @@ export const menus = pgTable('menus', {
       onDelete: 'set null'
   }),
   type: enum_menus_type('type').notNull().default("menu"),
-  title: varchar('title').notNull(),
-  description: varchar('description'),
+  title: jsonb('title').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+  description: jsonb('description').default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   price_amount: numeric('price_amount', {mode: 'number'}),
   price_text: varchar('price_text'),
   currency: varchar('currency').notNull().default("JPY"),
