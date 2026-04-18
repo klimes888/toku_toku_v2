@@ -4,6 +4,7 @@ export const Menus: ExtendCollectType = {
   slug: 'menus',
   admin: {
     useAsTitle: 'title',
+    defaultColumns: ['title', 'store', 'group', 'type', 'price_amount'],
   },
   fields: [
     {
@@ -11,6 +12,21 @@ export const Menus: ExtendCollectType = {
       type: 'relationship',
       relationTo: 'stores',
       required: true,
+    },
+    {
+      name: 'group',
+      type: 'relationship',
+      relationTo: 'menu-groups',
+    },
+    {
+      name: 'type',
+      type: 'select',
+      required: true,
+      options: [
+        { label: 'Menu', value: 'menu' },
+        { label: 'Party', value: 'party' },
+      ],
+      defaultValue: 'menu',
     },
     {
       name: 'title',
@@ -22,16 +38,33 @@ export const Menus: ExtendCollectType = {
       type: 'textarea',
     },
     {
-      name: 'price',
+      name: 'price_amount',
       type: 'number',
-      required: true,
       min: 0,
+    },
+    {
+      name: 'price_text',
+      type: 'text',
     },
     {
       name: 'currency',
       type: 'text',
       required: true,
       defaultValue: 'JPY',
+    },
+    {
+      name: 'price_note',
+      type: 'text',
+    },
+    {
+      name: 'is_signature',
+      type: 'checkbox',
+      defaultValue: false,
+    },
+    {
+      name: 'order',
+      type: 'number',
+      defaultValue: 0,
     },
     {
       name: 'thumbnail',
@@ -52,7 +85,6 @@ export const Menus: ExtendCollectType = {
       type: 'relationship',
       relationTo: 'categories',
       hasMany: true,
-    }
+    },
   ],
 }
-

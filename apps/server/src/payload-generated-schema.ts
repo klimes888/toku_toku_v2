@@ -19,6 +19,7 @@ export const enum_profiles_country = pgEnum('enum_profiles_country', ['kr', 'jp'
 export const enum_profiles_language_preference = pgEnum('enum_profiles_language_preference', ['ko', 'ja', 'en'])
 export const enum_profiles_relationship_status = pgEnum('enum_profiles_relationship_status', ['single', 'in_relationship', 'married', 'unknown'])
 export const enum_profiles_visibility = pgEnum('enum_profiles_visibility', ['public', 'private'])
+export const enum_menus_type = pgEnum('enum_menus_type', ['menu', 'party'])
 export const enum_store_opening_hours_day_of_week = pgEnum('enum_store_opening_hours_day_of_week', ['0', '1', '2', '3', '4', '5', '6'])
 export const enum_seats_type = pgEnum('enum_seats_type', ['table', 'counter', 'room', 'booking', 'private_room', 'digging_kotatsu', 'stand_bar', 'semi_private_room', 'terrace', 'Separation'])
 
@@ -349,16 +350,41 @@ export const profiles = pgTable('profiles', {
 )
 
 
+export const menu_groups = pgTable('menu_groups', {
+  id: serial('id').primaryKey(),
+  tenant_id: varchar('tenant_id').notNull(),
+  store: integer('store_id').notNull().references(() => stores.id, {
+      onDelete: 'set null'
+  }),
+  name: varchar('name').notNull(),
+  description: jsonb('description'),
+  order: numeric('order', {mode: 'number'}).default(0),
+  updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+  createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+}, (columns) => [
+    index('menu_groups_tenant_id_idx').on(columns.tenant_id), index('menu_groups_store_idx').on(columns.store), index('menu_groups_updated_at_idx').on(columns.updatedAt), index('menu_groups_created_at_idx').on(columns.createdAt),
+]
+)
+
+
 export const menus = pgTable('menus', {
   id: serial('id').primaryKey(),
   tenant_id: varchar('tenant_id').notNull(),
   store: integer('store_id').notNull().references(() => stores.id, {
       onDelete: 'set null'
   }),
+  group: integer('group_id').references(() => menu_groups.id, {
+      onDelete: 'set null'
+  }),
+  type: enum_menus_type('type').notNull().default("menu"),
   title: varchar('title').notNull(),
   description: varchar('description'),
-  price: numeric('price', {mode: 'number'}).notNull(),
+  price_amount: numeric('price_amount', {mode: 'number'}),
+  price_text: varchar('price_text'),
   currency: varchar('currency').notNull().default("JPY"),
+  price_note: varchar('price_note'),
+  is_signature: boolean('is_signature').default(false),
+  order: numeric('order', {mode: 'number'}).default(0),
   thumbnail: integer('thumbnail_id').references(() => images.id, {
       onDelete: 'set null'
   }),
@@ -366,7 +392,7 @@ export const menus = pgTable('menus', {
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
-    index('menus_tenant_id_idx').on(columns.tenant_id), index('menus_store_idx').on(columns.store), uniqueIndex('menus_thumbnail_idx').on(columns.thumbnail), index('menus_updated_at_idx').on(columns.updatedAt), index('menus_created_at_idx').on(columns.createdAt),
+    index('menus_tenant_id_idx').on(columns.tenant_id), index('menus_store_idx').on(columns.store), index('menus_group_idx').on(columns.group), uniqueIndex('menus_thumbnail_idx').on(columns.thumbnail), index('menus_updated_at_idx').on(columns.updatedAt), index('menus_created_at_idx').on(columns.createdAt),
 ]
 )
 
@@ -570,6 +596,7 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
   'popular-timesID': integer('popular_times_id'),
   imagesID: integer('images_id'),
   profilesID: integer('profiles_id'),
+  'menu-groupsID': integer('menu_groups_id'),
   menusID: integer('menus_id'),
   store_price_rangeID: integer('store_price_range_id'),
   genresID: integer('genres_id'),
@@ -580,7 +607,7 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
   categoriesID: integer('categories_id'),
   'location-categoriesID': integer('location_categories_id'),
 }, (columns) => [
-    index('payload_locked_documents_rels_order_idx').on(columns.order), index('payload_locked_documents_rels_parent_idx').on(columns.parent), index('payload_locked_documents_rels_path_idx').on(columns.path), index('payload_locked_documents_rels_tenants_id_idx').on(columns.tenantsID), index('payload_locked_documents_rels_stores_id_idx').on(columns.storesID), index('payload_locked_documents_rels_users_id_idx').on(columns.usersID), index('payload_locked_documents_rels_reviews_id_idx').on(columns.reviewsID), index('payload_locked_documents_rels_ranking_segments_id_idx').on(columns.ranking_segmentsID), index('payload_locked_documents_rels_store_rankings_id_idx').on(columns.store_rankingsID), index('payload_locked_documents_rels_ranking_factors_id_idx').on(columns.ranking_factorsID), index('payload_locked_documents_rels_store_ranking_factors_id_idx').on(columns.store_ranking_factorsID), index('payload_locked_documents_rels_popular_times_id_idx').on(columns['popular-timesID']), index('payload_locked_documents_rels_images_id_idx').on(columns.imagesID), index('payload_locked_documents_rels_profiles_id_idx').on(columns.profilesID), index('payload_locked_documents_rels_menus_id_idx').on(columns.menusID), index('payload_locked_documents_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('payload_locked_documents_rels_genres_id_idx').on(columns.genresID), index('payload_locked_documents_rels_payments_id_idx').on(columns.paymentsID), index('payload_locked_documents_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('payload_locked_documents_rels_store_special_hours_id_idx').on(columns.store_special_hoursID), index('payload_locked_documents_rels_seats_id_idx').on(columns.seatsID), index('payload_locked_documents_rels_categories_id_idx').on(columns.categoriesID), index('payload_locked_documents_rels_location_categories_id_idx').on(columns['location-categoriesID']), foreignKey({
+    index('payload_locked_documents_rels_order_idx').on(columns.order), index('payload_locked_documents_rels_parent_idx').on(columns.parent), index('payload_locked_documents_rels_path_idx').on(columns.path), index('payload_locked_documents_rels_tenants_id_idx').on(columns.tenantsID), index('payload_locked_documents_rels_stores_id_idx').on(columns.storesID), index('payload_locked_documents_rels_users_id_idx').on(columns.usersID), index('payload_locked_documents_rels_reviews_id_idx').on(columns.reviewsID), index('payload_locked_documents_rels_ranking_segments_id_idx').on(columns.ranking_segmentsID), index('payload_locked_documents_rels_store_rankings_id_idx').on(columns.store_rankingsID), index('payload_locked_documents_rels_ranking_factors_id_idx').on(columns.ranking_factorsID), index('payload_locked_documents_rels_store_ranking_factors_id_idx').on(columns.store_ranking_factorsID), index('payload_locked_documents_rels_popular_times_id_idx').on(columns['popular-timesID']), index('payload_locked_documents_rels_images_id_idx').on(columns.imagesID), index('payload_locked_documents_rels_profiles_id_idx').on(columns.profilesID), index('payload_locked_documents_rels_menu_groups_id_idx').on(columns['menu-groupsID']), index('payload_locked_documents_rels_menus_id_idx').on(columns.menusID), index('payload_locked_documents_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('payload_locked_documents_rels_genres_id_idx').on(columns.genresID), index('payload_locked_documents_rels_payments_id_idx').on(columns.paymentsID), index('payload_locked_documents_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('payload_locked_documents_rels_store_special_hours_id_idx').on(columns.store_special_hoursID), index('payload_locked_documents_rels_seats_id_idx').on(columns.seatsID), index('payload_locked_documents_rels_categories_id_idx').on(columns.categoriesID), index('payload_locked_documents_rels_location_categories_id_idx').on(columns['location-categoriesID']), foreignKey({
       columns: [columns['parent']],
       foreignColumns: [payload_locked_documents.id],
       name: 'payload_locked_documents_rels_parent_fk'
@@ -628,6 +655,10 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
       columns: [columns['profilesID']],
       foreignColumns: [profiles.id],
       name: 'payload_locked_documents_rels_profiles_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['menu-groupsID']],
+      foreignColumns: [menu_groups.id],
+      name: 'payload_locked_documents_rels_menu_groups_fk'
     }).onDelete('cascade'), foreignKey({
       columns: [columns['menusID']],
       foreignColumns: [menus.id],
@@ -872,6 +903,14 @@ export const relations_profiles = relations(profiles, ({ one }) => ({
     relationName: 'thumbnail',
     }),
       }))
+export const relations_menu_groups = relations(menu_groups, ({ one }) => ({
+  store: one(stores, {
+    
+    fields: [menu_groups.store],
+    references: [stores.id],
+    relationName: 'store',
+    }),
+      }))
 export const relations_menus_rels = relations(menus_rels, ({ one }) => ({
   parent: one(menus, {
     
@@ -892,6 +931,12 @@ export const relations_menus = relations(menus, ({ one, many }) => ({
     fields: [menus.store],
     references: [stores.id],
     relationName: 'store',
+    }),
+    group: one(menu_groups, {
+    
+    fields: [menus.group],
+    references: [menu_groups.id],
+    relationName: 'group',
     }),
     thumbnail: one(images, {
     
@@ -1043,6 +1088,12 @@ export const relations_payload_locked_documents_rels = relations(payload_locked_
     references: [profiles.id],
     relationName: 'profiles',
     }),
+    'menu-groupsID': one(menu_groups, {
+    
+    fields: [payload_locked_documents_rels['menu-groupsID']],
+    references: [menu_groups.id],
+    relationName: 'menu-groups',
+    }),
     menusID: one(menus, {
     
     fields: [payload_locked_documents_rels.menusID],
@@ -1136,6 +1187,7 @@ type DatabaseSchema = {
   enum_profiles_language_preference: typeof enum_profiles_language_preference
   enum_profiles_relationship_status: typeof enum_profiles_relationship_status
   enum_profiles_visibility: typeof enum_profiles_visibility
+  enum_menus_type: typeof enum_menus_type
   enum_store_opening_hours_day_of_week: typeof enum_store_opening_hours_day_of_week
   enum_seats_type: typeof enum_seats_type
   tenants: typeof tenants
@@ -1152,6 +1204,7 @@ type DatabaseSchema = {
   images: typeof images
   images_rels: typeof images_rels
   profiles: typeof profiles
+  menu_groups: typeof menu_groups
   menus: typeof menus
   menus_rels: typeof menus_rels
   store_price_range: typeof store_price_range
@@ -1182,6 +1235,7 @@ type DatabaseSchema = {
   relations_images_rels: typeof relations_images_rels
   relations_images: typeof relations_images
   relations_profiles: typeof relations_profiles
+  relations_menu_groups: typeof relations_menu_groups
   relations_menus_rels: typeof relations_menus_rels
   relations_menus: typeof relations_menus
   relations_store_price_range: typeof relations_store_price_range

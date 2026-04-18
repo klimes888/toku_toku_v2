@@ -11,6 +11,7 @@ import {
   StoreRankings,
 } from '@/collections/Popularity'
 import {
+  MenuGroups,
   Menus,
   PopularTimes,
   Reviews,
@@ -22,7 +23,7 @@ import {
   StoreSpecialHours,
   Seats,
   Categories,
-  LocationCategories
+  LocationCategories,
 } from '@/collections/Stores'
 import { Tenants } from '@/collections/System/Tenants'
 import onInit from './collections/utils/onInit'
@@ -43,6 +44,7 @@ const Collections = [
   PopularTimes,
   Images,
   Profiles,
+  MenuGroups,
   Menus,
   StorePriceRange,
   Genres,

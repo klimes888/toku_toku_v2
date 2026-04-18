@@ -78,6 +78,7 @@ export interface Config {
     'popular-times': PopularTime;
     images: Image;
     profiles: Profile;
+    'menu-groups': MenuGroup;
     menus: Menu;
     store_price_range: StorePriceRange;
     genres: Genre;
@@ -109,6 +110,7 @@ export interface Config {
     'popular-times': PopularTimesSelect<false> | PopularTimesSelect<true>;
     images: ImagesSelect<false> | ImagesSelect<true>;
     profiles: ProfilesSelect<false> | ProfilesSelect<true>;
+    'menu-groups': MenuGroupsSelect<false> | MenuGroupsSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
     store_price_range: StorePriceRangeSelect<false> | StorePriceRangeSelect<true>;
     genres: GenresSelect<false> | GenresSelect<true>;
@@ -476,13 +478,44 @@ export interface Menu {
    */
   tenant_id: string;
   store: number | Store;
+  group?: (number | null) | MenuGroup;
+  type: 'menu' | 'party';
   title: string;
   description?: string | null;
-  price: number;
+  price_amount?: number | null;
+  price_text?: string | null;
   currency: string;
+  price_note?: string | null;
+  is_signature?: boolean | null;
+  order?: number | null;
   thumbnail?: (number | null) | Image;
   thumbnail_url?: string | null;
   categories?: (number | Category)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "menu-groups".
+ */
+export interface MenuGroup {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  store: number | Store;
+  name: string;
+  description?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  order?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -792,6 +825,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'profiles';
         value: number | Profile;
+      } | null)
+    | ({
+        relationTo: 'menu-groups';
+        value: number | MenuGroup;
       } | null)
     | ({
         relationTo: 'menus';
@@ -1107,15 +1144,34 @@ export interface ProfilesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "menu-groups_select".
+ */
+export interface MenuGroupsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  store?: T;
+  name?: T;
+  description?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menus_select".
  */
 export interface MenusSelect<T extends boolean = true> {
   tenant_id?: T;
   store?: T;
+  group?: T;
+  type?: T;
   title?: T;
   description?: T;
-  price?: T;
+  price_amount?: T;
+  price_text?: T;
   currency?: T;
+  price_note?: T;
+  is_signature?: T;
+  order?: T;
   thumbnail?: T;
   thumbnail_url?: T;
   categories?: T;
