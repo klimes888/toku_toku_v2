@@ -3,7 +3,7 @@ import type {
   StoreEmbeddingDocument,
   UserEmbeddingDocument,
 } from './documents'
-import { LocalAIClient } from '../localai-client'
+import type { LLMClient } from '../llm-client'
 
 export type EmbeddingDocument = StoreEmbeddingDocument | MenuEmbeddingDocument | UserEmbeddingDocument
 
@@ -19,13 +19,13 @@ export interface EmbeddingRepository {
 }
 
 export interface EmbeddingPipelineOptions {
-  client: LocalAIClient
+  client: LLMClient
   model: string
   repository: EmbeddingRepository
 }
 
 export class EmbeddingPipeline {
-  private readonly client: LocalAIClient
+  private readonly client: LLMClient
   private readonly model: string
   private readonly repository: EmbeddingRepository
 

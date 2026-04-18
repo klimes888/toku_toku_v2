@@ -1,14 +1,11 @@
+import type { ChatCompletionMessage, LLMClient } from './llm-client'
+
 export interface LocalAIEmbeddingResponse {
   data: Array<{
     embedding: number[]
     index: number
   }>
   model: string
-}
-
-export interface ChatCompletionMessage {
-  content: string
-  role: 'assistant' | 'system' | 'user'
 }
 
 export interface LocalAIChatCompletionResponse {
@@ -24,7 +21,7 @@ export interface LocalAIClientOptions {
   baseUrl: string
 }
 
-export class LocalAIClient {
+export class LocalAIClient implements LLMClient {
   private readonly apiKey?: string
   private readonly baseUrl: string
 

@@ -1,11 +1,15 @@
-import { LocalAIClient, TranslationRunner, TranslationService } from '@repo/ai'
-import type { TranslationRunOptions } from '@repo/ai'
+import { TranslationRunner, TranslationService } from '@repo/ai'
+import type { LLMProvider, TranslationRunOptions } from '@repo/ai'
 
+import { createLLMClient } from '../clients/create-llm-client'
 import { PayloadDataClient } from '../clients/db.client'
 import ENV from '../config/env'
 import { createCategoriesTranslationJob } from '../jobs/categories.job'
 
 export const runCategoriesWorker = async (options: TranslationRunOptions = {}) => {
+  const provider = options.provider ?? ENV.AI_PROVIDER
+  const model = provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL
+
   console.log('[categories] worker started', {
     batchSize: options.batchSize ?? 100,
     concurrency: options.concurrency ?? 10,
@@ -13,17 +17,17 @@ export const runCategoriesWorker = async (options: TranslationRunOptions = {}) =
     end: options.end,
     force: options.force === true,
     localAiUrl: ENV.LOCALAI_URL,
-    model: ENV.TRANSLATE_MODEL,
+    model,
+    openAiBaseUrl: provider === 'openai' ? ENV.OPENAI_BASE_URL : undefined,
+    provider,
     start: options.start ?? 0,
   })
 
-  const aiClient = new LocalAIClient({
-    baseUrl: ENV.LOCALAI_URL,
-  })
+  const aiClient = createLLMClient(provider as LLMProvider)
   const dataClient = new PayloadDataClient()
   const service = new TranslationService({
     client: aiClient,
-    model: ENV.TRANSLATE_MODEL,
+    model,
   })
   const runner = new TranslationRunner({ service })
   const config = createCategoriesTranslationJob(dataClient)

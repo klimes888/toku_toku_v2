@@ -1,6 +1,7 @@
 import type { LocalizedText, SupportedLocale } from '@repo/types'
 
 export type TranslationJobName = string
+export type LLMProvider = 'localai' | 'openai'
 
 export type TranslationPromptProfile =
   | 'default'
@@ -46,6 +47,7 @@ export interface TranslationRunOptions {
   dryRun?: boolean
   end?: number
   force?: boolean
+  provider?: LLMProvider
   start?: number
 }
 

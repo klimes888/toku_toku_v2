@@ -1,7 +1,7 @@
 import { runCategoriesWorker } from "./workers/categories.worker";
 import { runEmbeddingWorker } from "./workers/embedding.worker";
 import { runTranslateWorker } from "./workers/translate.worker";
-import type { TranslationRunOptions } from "@repo/ai";
+import type { LLMProvider, TranslationRunOptions } from "@repo/ai";
 
 type WorkerName = "categories" | "embed" | "trans";
 
@@ -78,6 +78,16 @@ function parseRunOptions(args: string[]): TranslationRunOptions {
 
     if (arg === "--concurrency") {
       options.concurrency = parseInteger(next, arg);
+      index += 1;
+      continue;
+    }
+
+    if (arg === "--provider") {
+      if (next !== "localai" && next !== "openai") {
+        throw new Error(`Invalid value for ${arg}: ${next}`);
+      }
+
+      options.provider = next as LLMProvider;
       index += 1;
       continue;
     }

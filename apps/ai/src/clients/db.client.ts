@@ -4,6 +4,12 @@ import ENV from '../config/env'
 
 type PayloadFindResponse<T> = {
   docs: T[]
+  hasNextPage?: boolean
+  limit?: number
+  nextPage?: number | null
+  page?: number
+  totalDocs?: number
+  totalPages?: number
 }
 
 function buildHeaders() {
@@ -36,10 +42,13 @@ export class PayloadDataClient {
   }
 
   async fetchCategories(args: { limit?: number; offset?: number }): Promise<CategoryRecord[]> {
+    const limit = Math.max(1, args.limit ?? 100)
+    const offset = Math.max(0, args.offset ?? 0)
+    const page = Math.floor(offset / limit) + 1
     const query = new URLSearchParams({
       depth: '0',
-      limit: String(args.limit ?? 100),
-      page: '1',
+      limit: String(limit),
+      page: String(page),
       sort: 'order',
     })
 
@@ -63,8 +72,7 @@ export class PayloadDataClient {
       title: (doc.title as CategoryRecord['title']) ?? {},
     }))
 
-    const offset = Math.max(0, args.offset ?? 0)
-    return items.slice(offset)
+    return items
   }
 
   async updateCategory(input: CategoryUpdateInput): Promise<void> {

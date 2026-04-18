@@ -1,7 +1,19 @@
+import path from "node:path";
+
+import dotenv from "dotenv";
+
+dotenv.config({
+  path: path.resolve(process.cwd(), ".env"),
+});
+
 const ENV = {
+  AI_PROVIDER: (process.env.AI_PROVIDER || "localai") as "localai" | "openai",
   PAYLOAD_API_TOKEN: process.env.PAYLOAD_API_TOKEN || "",
   PAYLOAD_API_URL: process.env.PAYLOAD_API_URL || "http://localhost:8000/api",
   LOCALAI_URL: process.env.LOCALAI_URL || "http://localhost:8080",
+  OPENAI_API_KEY: process.env.OPENAI_API_KEY || "",
+  OPENAI_BASE_URL: process.env.OPENAI_BASE_URL || "https://api.openai.com/v1",
+  OPENAI_MODEL: process.env.OPENAI_MODEL || "gpt-4.1-mini",
   TRANSLATE_MODEL: process.env.TRANSLATE_MODEL || "qwen2.5",
   BATCH_SIZE: Number(process.env.BATCH_SIZE || 5),
   TRANSLATE_LANGS: [

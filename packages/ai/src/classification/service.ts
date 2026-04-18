@@ -6,10 +6,10 @@ import type {
 } from '@repo/types'
 
 import { parseJsonObject } from '../json'
-import { LocalAIClient } from '../localai-client'
+import type { LLMClient } from '../llm-client'
 
 export interface ClassificationServiceOptions {
-  client: LocalAIClient
+  client: LLMClient
   model: string
 }
 
@@ -46,7 +46,7 @@ function buildStorePrompt(store: StoreDTO, context?: string[]): string {
 }
 
 export class ClassificationService {
-  private readonly client: LocalAIClient
+  private readonly client: LLMClient
   private readonly model: string
 
   constructor(options: ClassificationServiceOptions) {

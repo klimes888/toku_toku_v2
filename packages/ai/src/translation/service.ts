@@ -1,7 +1,7 @@
 import type { LocalizedText, SupportedLocale } from "@repo/types";
 
 import { parseJsonObject } from "../json";
-import { LocalAIClient } from "../localai-client";
+import type { LLMClient } from "../llm-client";
 import { buildTranslationPromptMessages } from "./prompt-profiles";
 import type {
   TranslationPromptProfile,
@@ -11,7 +11,7 @@ import type {
 } from "./types";
 
 export interface TranslationServiceOptions {
-  client: LocalAIClient;
+  client: LLMClient;
   model: string;
 }
 
@@ -22,7 +22,7 @@ interface TranslationResponse {
 const translationLocales: SupportedLocale[] = ["en", "ja", "ko"];
 
 export class TranslationService {
-  private readonly client: LocalAIClient;
+  private readonly client: LLMClient;
   private readonly model: string;
 
   constructor(options: TranslationServiceOptions) {

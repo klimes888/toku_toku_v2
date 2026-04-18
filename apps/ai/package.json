@@ -9,6 +9,7 @@
   "dependencies": {
     "@repo/ai": "workspace:*",
     "@repo/types": "workspace:*",
+    "dotenv": "^16.6.1",
     "p-limit": "^4.0.0",
     "tsx": "latest"
   }
