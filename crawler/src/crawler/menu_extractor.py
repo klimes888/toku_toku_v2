@@ -12,6 +12,7 @@ except ImportError:  # pragma: no cover
     BeautifulSoup = None
 
 BASE_URL = "https://tabelog.com"
+RE_TABELOG_THUMB_SIZE = re.compile(r"/(?:\d+x\d+_(?:square|rect)_)([^/?#]+)")
 
 
 def _to_abs_url(raw: str, base_url: str) -> str:
@@ -146,8 +147,16 @@ def extract_menu_image_items(
         for key in ("src", "data-src", "data-original", "data-lazy-src"):
             value = node.get(key)
             if value:
-                return value
+                return _normalize_menu_image_url(value)
         return None
+
+    def _link_url(node) -> Optional[str]:
+        if not node:
+            return None
+        href = node.get("href")
+        if not href:
+            return None
+        return _normalize_menu_image_url(href)
 
     def _add_item(menu_name: Optional[str], image_url: Optional[str]) -> None:
         if not image_url:
@@ -165,20 +174,29 @@ def extract_menu_image_items(
         title_node = course.select_one(
             ".rstdtl-course-list__course-title-text, .rstdtl-course-list__course-title"
         )
+        link_node = course.select_one(".rstdtl-course-list__img a[href]")
         img_node = course.select_one(".rstdtl-course-list__img img")
-        _add_item(_text(title_node), _image_url(img_node))
+        _add_item(_text(title_node), _link_url(link_node) or _image_url(img_node))
 
     # Course detail page
     course_detail = soup.select_one(".course-dtl")
     if course_detail:
         title_node = course_detail.select_one(".course-dtl__course-title")
+        link_node = course_detail.select_one(".course-dtl__img a[href]")
         img_node = course_detail.select_one(".course-dtl__img img")
-        _add_item(_text(title_node), _image_url(img_node))
+        _add_item(_text(title_node), _link_url(link_node) or _image_url(img_node))
 
     # Menu list page (food/drink)
     for entry in soup.select(".rstdtl-menu-lst__contents"):
         title_node = entry.select_one(".rstdtl-menu-lst__menu-title")
+        link_node = entry.select_one(".rstdtl-menu-lst__img a[href]")
         img_node = entry.find("img")
-        _add_item(_text(title_node), _image_url(img_node))
+        _add_item(_text(title_node), _link_url(link_node) or _image_url(img_node))
 
     return items
+
+
+def _normalize_menu_image_url(url: Optional[str]) -> Optional[str]:
+    if not url:
+        return None
+    return RE_TABELOG_THUMB_SIZE.sub(r"/640x640_rect_\1", url, count=1)

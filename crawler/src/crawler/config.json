@@ -11,7 +11,7 @@
     "start_page": 1,
     "max_pages": "max",
     "concurrent_workers": 1,
-    "fast_mode": false
+    "fast_mode": true
   },
   "output": {
     "base_dir": "outputs/tabelog-detail",
@@ -49,8 +49,8 @@
     "review_detail_delay_sec": 0.0
   },
   "image_options": {
-    "include_store_images": false,
-    "include_menu_images": false,
+    "include_store_images": true,
+    "include_menu_images": true,
     "image_delay_sec": 0.0,
     "use_playwright": false,
     "playwright_timeout_ms": 20000

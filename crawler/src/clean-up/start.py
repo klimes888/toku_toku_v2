@@ -209,7 +209,7 @@ def write_tabelog_store_outputs(
 
     menu_data = payload["extracted"]["menu_pages"]["data"]
     if menu_data and menu_image_downloads:
-        _attach_party_menu_images(menu_data, menu_image_downloads)
+        _attach_menu_images(menu_data, menu_image_downloads)
     if menu_data:
         menu_payload = {
             "schema_version": payload["schema_version"],
@@ -291,10 +291,7 @@ def _resolve_crawl_time(inputs: Dict[str, Any]) -> Optional[str]:
     return None
 
 
-def _attach_party_menu_images(menu_data: Dict[str, Any], menu_image_downloads: Dict[str, Any]) -> None:
-    party_menu = menu_data.get("party_menu")
-    if not party_menu:
-        return
+def _attach_menu_images(menu_data: Dict[str, Any], menu_image_downloads: Dict[str, Any]) -> None:
     items = menu_image_downloads.get("items") if isinstance(menu_image_downloads, dict) else None
     if not items:
         return
@@ -309,18 +306,38 @@ def _attach_party_menu_images(menu_data: Dict[str, Any], menu_image_downloads: D
             continue
         by_name[name] = item
 
-    for entry in party_menu:
-        title = _norm(entry.get("title"))
-        if not title:
-            continue
-        image_item = by_name.get(title)
-        if not image_item:
-            continue
-        entry["image"] = {
-            "image_url": image_item.get("image_url"),
-            "downloaded_file": image_item.get("downloaded_file"),
-            "filename": image_item.get("filename"),
-        }
+    def _attach(entries: Any) -> None:
+        if not isinstance(entries, list):
+            return
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            title = _norm(entry.get("title"))
+            if not title:
+                continue
+            image_item = by_name.get(title)
+            if not image_item:
+                continue
+
+            downloaded_file = image_item.get("downloaded_file")
+            filename = image_item.get("filename")
+            file_stem = Path(filename).stem if filename else None
+            source_image_url = image_item.get("image_url")
+
+            entry["image"] = {
+                "source_image_url": source_image_url,
+                "downloaded_file": downloaded_file,
+                "filename": filename,
+                "file_stem": file_stem,
+            }
+            entry["source_image_url"] = source_image_url
+            entry["downloaded_file"] = downloaded_file
+            entry["image_file"] = filename
+            if file_stem:
+                entry["image_url"] = file_stem
+
+    _attach(menu_data.get("menu"))
+    _attach(menu_data.get("party_menu"))
 
 
 def _purge_tabelog_review_files(reviews_dir: Path) -> None:
