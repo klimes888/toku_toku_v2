@@ -72,6 +72,71 @@ def build_store_photo_list_url(store_url: str) -> Optional[str]:
     return f"{normalize_tabelog_url(store_url)}/dtlphotolst/smp2"
 
 
+def extract_store_main_photo_urls(html: str) -> List[str]:
+    if not html:
+        return []
+
+    if BeautifulSoup is None:
+        return _extract_store_main_photo_urls_regex(html)
+
+    soup = BeautifulSoup(html, "html.parser")
+    urls: List[str] = []
+    seen = set()
+
+    def _add_url(value: Optional[str]) -> None:
+        if not value:
+            return
+        cleaned = value.strip()
+        if not cleaned or cleaned in seen:
+            return
+        seen.add(cleaned)
+        urls.append(cleaned)
+
+    selectors = (
+        ".rstdtl-top-postphoto__item a.js-imagebox-trigger[href]",
+        ".rstdtl-top-postphoto a.js-imagebox-trigger[href]",
+        ".rstdtl-top-postphoto__item a[href]",
+    )
+    for selector in selectors:
+        for node in soup.select(selector):
+            _add_url(node.get("href"))
+        if urls:
+            return urls
+
+    return _extract_store_main_photo_urls_regex(html)
+
+
+def _extract_store_main_photo_urls_regex(html: str) -> List[str]:
+    urls: List[str] = []
+    seen = set()
+
+    def _add_url(value: Optional[str]) -> None:
+        if not value:
+            return
+        cleaned = value.strip()
+        if not cleaned or cleaned in seen:
+            return
+        seen.add(cleaned)
+        urls.append(cleaned)
+
+    patterns = (
+        r'(?is)<div[^>]+class=["\'][^"\']*rstdtl-top-postphoto[^"\']*["\'][^>]*>.*?</div>',
+        r'(?is)<ul[^>]+class=["\'][^"\']*rstdtl-top-postphoto__list[^"\']*["\'][^>]*>.*?</ul>',
+    )
+
+    for pattern in patterns:
+        for block in re.findall(pattern, html):
+            for href in re.findall(
+                r'(?is)<a[^>]+class=["\'][^"\']*js-imagebox-trigger[^"\']*["\'][^>]+href=["\']([^"\']+)["\']',
+                block,
+            ):
+                _add_url(href)
+            if urls:
+                return urls
+
+    return urls
+
+
 def extract_official_photo_urls(html: str) -> List[str]:
     if not html:
         return []

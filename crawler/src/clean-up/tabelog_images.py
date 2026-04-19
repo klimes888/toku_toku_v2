@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import json
 import re
 from hashlib import sha256
 from pathlib import Path
@@ -20,8 +21,8 @@ except ImportError:  # pragma: no cover
 from common.fs import ensure_dir, slugify
 from common.http import build_session
 from crawler.image_crawler import (
+    extract_store_main_photo_urls,
     extract_official_photo_urls,
-    load_image_config,
 )
 from crawler.menu_extractor import extract_menu_image_items
 
@@ -54,15 +55,18 @@ def download_tabelog_images(
 ) -> Dict[str, Any]:
     image_logger = logger or build_image_logger()
     session = build_session()
-    config = load_image_config()
+    config = _load_detail_image_options()
     max_store_images = int(config.get("max_store_images", 0) or 0)
     max_menu_images = int(config.get("max_menu_images", 0) or 0)
     menu_per_images = int(config.get("menu_per_images", 0) or 0)
     max_seat_images = int(config.get("max_seat_images", 0) or 0)
     seat_per_images = int(config.get("seat_per_images", 0) or 0)
 
+    store_html = _read_first_html(files, "store.html")
     store_photo_html = _read_first_html(files, "photos.html")
-    store_urls = extract_official_photo_urls(store_photo_html) if store_photo_html else []
+    store_urls = extract_store_main_photo_urls(store_html) if store_html else []
+    if not store_urls and store_photo_html:
+        store_urls = extract_official_photo_urls(store_photo_html)
     if max_store_images > 0:
         store_urls = store_urls[:max_store_images]
     store_output_dir = _resolve_store_image_dir(store_name, "main")
@@ -313,6 +317,18 @@ def _resolve_store_image_dir(store_name: str, category: str) -> Path:
     store_dir_name = slugify(store_name or "store", max_length=120)
     output_dir = _resolve_images_root() / store_dir_name / category
     return ensure_dir(output_dir)
+
+
+def _load_detail_image_options() -> Dict[str, Any]:
+    config_path = Path(__file__).resolve().parents[1] / "crawler" / "config.json"
+    if not config_path.exists():
+        return {}
+    try:
+        payload = json.loads(config_path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    image_options = payload.get("image_options")
+    return image_options if isinstance(image_options, dict) else {}
 
 
 def _read_first_html(files: List[Path], filename: str) -> Optional[str]:
