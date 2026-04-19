@@ -43,7 +43,6 @@ from v2.crawler.tabelog.image_crawler import (
     build_store_photo_list_url,
     crawl_store_images,
     download_menu_images,
-    load_image_config,
 )  # noqa: E402
 
 
@@ -232,10 +231,9 @@ def crawl_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
     include_store_images = bool(image_options.get("include_store_images", True))
     include_menu_images = bool(image_options.get("include_menu_images", True))
     image_delay_sec = float(image_options.get("image_delay_sec", 0.0) or 0.0)
-    image_conf = load_image_config()
-    max_store_images = int(image_conf.get("max_store_images", 0) or 0)
-    max_menu_images = int(image_conf.get("max_menu_images", 0) or 0)
-    menu_per_images = int(image_conf.get("menu_per_images", 0) or 0)
+    max_store_images = int(image_options.get("max_store_images", 0) or 0)
+    max_menu_images = int(image_options.get("max_menu_images", 0) or 0)
+    menu_per_images = int(image_options.get("menu_per_images", 0) or 0)
 
     google_urls = collect_google_place_urls(
         session=session,

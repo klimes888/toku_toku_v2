@@ -51,6 +51,9 @@
   "image_options": {
     "include_store_images": true,
     "include_menu_images": true,
+    "max_store_images": 20,
+    "max_menu_images": 20,
+    "menu_per_images": 0,
     "image_delay_sec": 0.0,
     "use_playwright": false,
     "playwright_timeout_ms": 20000

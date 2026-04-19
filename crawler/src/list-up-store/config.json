@@ -27,6 +27,16 @@
     "base_dir": "outputs/list-up-store/tabelog",
     "output_file": "tabelog_fukuoka_izakaya.json"
   },
+  "image_options": {
+    "include_store_images": false,
+    "include_menu_images": false,
+    "max_store_images": 0,
+    "max_menu_images": 0,
+    "menu_per_images": 0,
+    "image_delay_sec": 0.0,
+    "use_playwright": false,
+    "playwright_timeout_ms": 20000
+  },
   "logging": {
     "level": "INFO"
   }

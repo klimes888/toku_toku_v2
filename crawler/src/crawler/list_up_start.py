@@ -19,7 +19,6 @@ from crawler.image_crawler import (
     build_store_photo_list_url,
     crawl_store_images,
     download_menu_images,
-    load_image_config,
 )
 from crawler.menu_extractor import (
     extract_menu_image_items,
@@ -364,10 +363,9 @@ def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
             "review_detail_delay_sec": 0.0,
         }
 
-    image_conf = load_image_config()
-    max_store_images = int(image_conf.get("max_store_images", 0) or 0)
-    max_menu_images = int(image_conf.get("max_menu_images", 0) or 0)
-    menu_per_images = int(image_conf.get("menu_per_images", 0) or 0)
+    max_store_images = int(image_options.get("max_store_images", 0) or 0)
+    max_menu_images = int(image_options.get("max_menu_images", 0) or 0)
+    menu_per_images = int(image_options.get("menu_per_images", 0) or 0)
 
     filtered_stores = _dedupe_store_urls(stores, allow_duplicates)
     if max_pages > 0 and raw_max_pages != "max":
