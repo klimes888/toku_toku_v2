@@ -30,6 +30,9 @@ docker/
 - `pnpm install`
 - `pnpm db:up`
 - `pnpm db:down`
+- `pnpm minio:up`
+- `pnpm minio:down`
+- `pnpm minio:logs`
 - `pnpm ai:up`
 - `pnpm ai:logs`
 - `pnpm dev:ai`
@@ -63,6 +66,13 @@ Copy [.env.example](/Users/taeheekim/Desktop/Project/toku_toku_v2/.env.example) 
   - `DATABASE_URL`
   - `PAYLOAD_SECRET`
   - `NEXT_PUBLIC_SERVER_URL`
+  - `S3_BUCKET`
+  - `S3_REGION`
+  - `S3_ACCESS_KEY`
+  - `S3_SECRET_KEY`
+  - `S3_ENDPOINT`
+  - `S3_FORCE_PATH_STYLE`
+  - `S3_PUBLIC_BASE_URL`
 - `apps/ai-worker/.env.local` or shell env
   - `LOCALAI_BASE_URL`
   - `LOCALAI_EMBEDDING_MODEL`
@@ -100,6 +110,31 @@ Start and stop commands:
 - `pnpm ai:up`
 - `pnpm ai:ps`
 - `pnpm ai:logs`
+
+MinIO settings:
+
+- Container: `toku-toku-minio`
+- API endpoint: `http://localhost:9000`
+- Console: `http://localhost:9001`
+- Access key: `minio`
+- Secret key: `minio123`
+
+Start and stop commands:
+
+- `pnpm minio:up`
+- `pnpm minio:ps`
+- `pnpm minio:logs`
+- `pnpm minio:down`
+
+Suggested local S3-compatible env values:
+
+- `S3_ENDPOINT=http://localhost:9000`
+- `S3_REGION=ap-northeast-1`
+- `S3_BUCKET=toku-toku-local`
+- `S3_ACCESS_KEY=minio`
+- `S3_SECRET_KEY=minio123`
+- `S3_FORCE_PATH_STYLE=true`
+- `S3_PUBLIC_BASE_URL=http://localhost:9000/toku-toku-local`
 
 `apps/server` connects to this database via `localhost:5434` when running on the host with `pnpm dev`.
 

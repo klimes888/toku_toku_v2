@@ -17,6 +17,12 @@ export const Stores: ExtendCollectType = {
   },
   fields: [
     {
+      name: 'slug',
+      type: 'text',
+      required: true,
+      unique: true,
+    },
+    {
       name: 'name',
       type: 'json',
       required: true,
