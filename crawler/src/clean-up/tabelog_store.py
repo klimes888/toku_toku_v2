@@ -85,6 +85,8 @@ def extract_tabelog_store_from_html(html: str) -> Dict[str, Any]:
     tags = _extract_tags(soup)
     opening_hours_raw = _extract_opening_hours_raw(soup)
     opened_date = _extract_opened_date(soup)
+    header_title = _extract_header_title(soup)
+    store_name = _extract_store_name(soup)
     full_text = _normalize_text(soup.get_text(" ", strip=True))
 
     base_payload.update(
@@ -114,11 +116,30 @@ def extract_tabelog_store_from_html(html: str) -> Dict[str, Any]:
             "tags": tags,
             "opening_hours_raw": opening_hours_raw,
             "opened_date": opened_date,
+            "header_title": header_title,
+            "store_name": store_name,
             "full_text": full_text,
         }
     )
 
     return base_payload
+
+
+def _extract_header_title(soup: BeautifulSoup) -> Optional[str]:
+    node = soup.select_one(".p-header__title h1") or soup.select_one(".p-header__title")
+    if not node:
+        return None
+
+    return _normalize_text(node.get_text(" ", strip=True))
+
+
+def _extract_store_name(soup: BeautifulSoup) -> Optional[str]:
+    header_title = _extract_header_title(soup)
+    if not header_title:
+        return None
+
+    name = re.split(r"\s+-\s+", header_title, maxsplit=1)[0]
+    return _normalize_text(name)
 
 
 def _read_text(path: Path) -> str:
@@ -529,6 +550,19 @@ def _extract_with_regex(html: str) -> Dict[str, Any]:
     title_match = re.search(r"<title>(.*?)</title>", html, re.IGNORECASE | re.DOTALL)
     if title_match:
         payload["page"] = {"title": _normalize_text(title_match.group(1))}
+
+    header_title_match = re.search(
+        r'<div[^>]+class="[^"]*p-header__title[^"]*"[^>]*>.*?<h1[^>]*>(.*?)</h1>',
+        html,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if header_title_match:
+        header_title = _normalize_text(re.sub(r"<[^>]+>", " ", header_title_match.group(1)))
+        payload["header_title"] = header_title
+        if header_title:
+            payload["store_name"] = _normalize_text(
+                re.split(r"\s+-\s+", header_title, maxsplit=1)[0]
+            )
 
     opened_match = re.search(
         r'class="rstinfo-opened-date"[^>]*>(.*?)</',

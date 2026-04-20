@@ -67,6 +67,11 @@ def build_tabelog_output(store_key: str, files: List[Path]) -> Dict[str, Any]:
     menu_data = menu_payload["menu"]
     ratings_payload = extract_tabelog_ratings(files)
     ratings_data = ratings_payload["ratings"]
+    store_name = (
+        store_data.get("store_name")
+        if isinstance(store_data, dict) and store_data.get("store_name")
+        else slug_to_display_name(store_key)
+    )
 
     return {
         "schema_version": "0.6",
@@ -74,7 +79,7 @@ def build_tabelog_output(store_key: str, files: List[Path]) -> Dict[str, Any]:
         "source": "tabelog",
         "store": {
             "store_id": store_key,
-            "store_name": slug_to_display_name(store_key),
+            "store_name": store_name,
         },
         "inputs": {
             **reviews_payload["inputs"],

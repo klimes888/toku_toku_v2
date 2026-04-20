@@ -264,6 +264,7 @@ export interface Store {
   thumbnail?: (number | null) | Image;
   thumbnail_url?: string | null;
   opened_date?: string | null;
+  total_rating?: number | null;
   sns?:
     | {
         [k: string]: unknown;
@@ -277,7 +278,8 @@ export interface Store {
   payments?: (number | Payment)[] | null;
   store_opening_hours?: (number | StoreOpeningHour)[] | null;
   store_price_range?: (number | StorePriceRange)[] | null;
-  rating?: (number | Rating)[] | null;
+  ratings?: (number | Rating)[] | null;
+  'menu-groups'?: (number | MenuGroup)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -652,8 +654,10 @@ export interface StorePriceRange {
    */
   tenant_id: string;
   price_level: number;
+  min_price?: number | null;
+  max_price?: number | null;
   vote?: number | null;
-  store: number | Store;
+  order?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1032,12 +1036,14 @@ export interface StoresSelect<T extends boolean = true> {
   thumbnail?: T;
   thumbnail_url?: T;
   opened_date?: T;
+  total_rating?: T;
   sns?: T;
   categories?: T;
   payments?: T;
   store_opening_hours?: T;
   store_price_range?: T;
-  rating?: T;
+  ratings?: T;
+  'menu-groups'?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1283,8 +1289,10 @@ export interface MenusSelect<T extends boolean = true> {
 export interface StorePriceRangeSelect<T extends boolean = true> {
   tenant_id?: T;
   price_level?: T;
+  min_price?: T;
+  max_price?: T;
   vote?: T;
-  store?: T;
+  order?: T;
   updatedAt?: T;
   createdAt?: T;
 }
