@@ -136,6 +136,10 @@ Suggested local S3-compatible env values:
 - `S3_FORCE_PATH_STYLE=true`
 - `S3_PUBLIC_BASE_URL=http://localhost:9000/toku-toku-local`
 
+`apps/server` uses the Payload S3 storage plugin for the `images` upload collection.
+If `S3_PUBLIC_BASE_URL` is omitted, Payload keeps serving files through its own file URLs and access control path.
+If `S3_PUBLIC_BASE_URL` is set, uploaded image URLs point directly to the S3-compatible host.
+
 `apps/server` connects to this database via `localhost:5434` when running on the host with `pnpm dev`.
 
 `apps/ai-worker` connects to LocalAI via `http://localhost:8080` by default and sends OpenAI-compatible `/v1/embeddings` requests.

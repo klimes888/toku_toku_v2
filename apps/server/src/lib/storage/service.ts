@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { getS3Client } from './client'
-import { getS3StorageConfig } from './config'
+import { buildS3ObjectUrl, getS3StorageConfig } from './config'
 import type {
   SignedUrlInput,
   StorageObjectMetadata,
@@ -140,21 +140,7 @@ export class S3StorageService implements StorageService {
   }
 
   buildObjectUrl(key: string): string | undefined {
-    if (this.config.publicBaseUrl) {
-      return `${this.config.publicBaseUrl.replace(/\/$/, '')}/${key}`
-    }
-
-    if (!this.config.endpoint) {
-      return undefined
-    }
-
-    const endpoint = this.config.endpoint.replace(/\/$/, '')
-    if (this.config.forcePathStyle) {
-      return `${endpoint}/${this.config.bucket}/${key}`
-    }
-
-    const url = new URL(endpoint)
-    return `${url.protocol}//${this.config.bucket}.${url.host}/${key}`
+    return buildS3ObjectUrl(this.config, key)
   }
 }
 

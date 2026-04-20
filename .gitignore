@@ -6,8 +6,7 @@ venv/
 dist
 coverage
 .env
-.env.local
-.env.*.local
+.env.*
 
 # LocalAI downloaded model artifacts
 docker/localai/models/*.yaml

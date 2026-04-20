@@ -28,7 +28,25 @@ export function getS3StorageConfig(): S3StorageConfig {
     endpoint,
     forcePathStyle: parseBoolean(process.env.S3_FORCE_PATH_STYLE, Boolean(endpoint)),
     publicBaseUrl,
-    region: process.env.S3_REGION?.trim() || 'ap-northeast-2',
+    region: process.env.S3_REGION?.trim() || 'ap-northeast-1',
     secretAccessKey: getEnv('S3_SECRET_KEY'),
   }
+}
+
+export function buildS3ObjectUrl(config: Pick<S3StorageConfig, 'bucket' | 'endpoint' | 'forcePathStyle' | 'publicBaseUrl'>, key: string): string | undefined {
+  if (config.publicBaseUrl) {
+    return `${config.publicBaseUrl.replace(/\/$/, '')}/${key}`
+  }
+
+  if (!config.endpoint) {
+    return undefined
+  }
+
+  const endpoint = config.endpoint.replace(/\/$/, '')
+  if (config.forcePathStyle) {
+    return `${endpoint}/${config.bucket}/${key}`
+  }
+
+  const url = new URL(endpoint)
+  return `${url.protocol}//${config.bucket}.${url.host}/${key}`
 }

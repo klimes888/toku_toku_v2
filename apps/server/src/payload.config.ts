@@ -26,8 +26,10 @@ import {
   LocationCategories,
 } from '@/collections/Stores'
 import { Tenants } from '@/collections/System/Tenants'
+
 import onInit from './collections/utils/onInit'
 import { createTenantCollection } from './collections/shared'
+import { s3Plugin } from './plugins/s3'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -80,6 +82,7 @@ export default buildConfig({
   }),
   graphQL: {},
   secret: process.env.PAYLOAD_SECRET!,
+  plugins: [...s3Plugin],
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
