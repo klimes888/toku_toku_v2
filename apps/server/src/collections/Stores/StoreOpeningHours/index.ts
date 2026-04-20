@@ -39,15 +39,15 @@ export const StoreOpeningHours: ExtendCollectType = {
       name: 'last_order',
       type: 'date',
     },
-    {
-      name: 'store',
-      label: {
-        en: 'Store',
-        ko: '매장',
-      },
-      type: 'relationship',
-      relationTo: 'stores',
-      required: true,
-    }
+    // {
+    //   name: 'store',
+    //   label: {
+    //     en: 'Store',
+    //     ko: '매장',
+    //   },
+    //   type: 'relationship',
+    //   relationTo: 'stores',
+    //   required: true,
+    // }
   ],
 }

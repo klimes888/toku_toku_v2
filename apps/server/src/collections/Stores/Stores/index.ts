@@ -1,7 +1,7 @@
 import { ExtendCollectType } from '@/collections/shared'
-import { calculateAverageHook } from './hooks/calculateAverage'
+// import { calculateAverageHook } from './hooks/calculateAverage'
 
-import { calculateAvgPriceFromRangesHook } from './hooks/calculatePrice'
+// import { calculateAvgPriceFromRangesHook } from './hooks/calculatePrice'
 import { buildSearchIndexHook } from './hooks/buildSearchIndex'
 
 export const Stores: ExtendCollectType = {
@@ -16,8 +16,8 @@ export const Stores: ExtendCollectType = {
     delete: () => false,
   },
   hooks: {
-    beforeChange: [buildSearchIndexHook, calculateAvgPriceFromRangesHook],
-    afterChange: [calculateAverageHook]
+    beforeChange: [buildSearchIndexHook],
+    // afterChange: [calculateAverageHook]
   },
   fields: [
     {
@@ -77,7 +77,7 @@ export const Stores: ExtendCollectType = {
       }
     },
     {
-      name: 'summary',
+      name: 'summary', // ai 용
       type: 'json',
       required: true,
       defaultValue: {
@@ -198,6 +198,12 @@ export const Stores: ExtendCollectType = {
       name: 'menu-groups',
       type: 'relationship',
       relationTo: 'menu-groups',
+      hasMany: true,
+    },
+    {
+      name: 'seats',
+      type: 'relationship',
+      relationTo: 'seats',
       hasMany: true,
     },
   ],

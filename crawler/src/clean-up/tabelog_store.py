@@ -87,6 +87,7 @@ def extract_tabelog_store_from_html(html: str) -> Dict[str, Any]:
     opened_date = _extract_opened_date(soup)
     header_title = _extract_header_title(soup)
     store_name = _extract_store_name(soup)
+    restaurant_jsonld = _extract_restaurant_jsonld(jsonld)
     full_text = _normalize_text(soup.get_text(" ", strip=True))
 
     base_payload.update(
@@ -118,6 +119,13 @@ def extract_tabelog_store_from_html(html: str) -> Dict[str, Any]:
             "opened_date": opened_date,
             "header_title": header_title,
             "store_name": store_name,
+            "address": restaurant_jsonld.get("address"),
+            "latitude": restaurant_jsonld.get("latitude"),
+            "longitude": restaurant_jsonld.get("longitude"),
+            "price_range": restaurant_jsonld.get("price_range"),
+            "telephone": restaurant_jsonld.get("telephone"),
+            "aggregate_rating": restaurant_jsonld.get("aggregate_rating"),
+            "tabelog_store_id": page.get("store_id"),
             "full_text": full_text,
         }
     )
@@ -140,6 +148,70 @@ def _extract_store_name(soup: BeautifulSoup) -> Optional[str]:
 
     name = re.split(r"\s+-\s+", header_title, maxsplit=1)[0]
     return _normalize_text(name)
+
+
+def _extract_restaurant_jsonld(jsonld_items: List[Dict[str, Any]]) -> Dict[str, Any]:
+    for item in jsonld_items:
+        parsed = item.get("parsed")
+        restaurant = _find_restaurant_jsonld_node(parsed)
+        if not restaurant:
+            continue
+
+        address = restaurant.get("address")
+        geo = restaurant.get("geo") if isinstance(restaurant.get("geo"), dict) else {}
+        aggregate_rating = (
+            restaurant.get("aggregateRating")
+            if isinstance(restaurant.get("aggregateRating"), dict)
+            else None
+        )
+
+        return {
+            "address": address if isinstance(address, dict) else None,
+            "latitude": geo.get("latitude"),
+            "longitude": geo.get("longitude"),
+            "price_range": _normalize_text(restaurant.get("priceRange"))
+            if isinstance(restaurant.get("priceRange"), str)
+            else restaurant.get("priceRange"),
+            "telephone": _normalize_text(restaurant.get("telephone"))
+            if isinstance(restaurant.get("telephone"), str)
+            else restaurant.get("telephone"),
+            "aggregate_rating": aggregate_rating,
+        }
+
+    return {
+        "address": None,
+        "latitude": None,
+        "longitude": None,
+        "price_range": None,
+        "telephone": None,
+        "aggregate_rating": None,
+    }
+
+
+def _find_restaurant_jsonld_node(parsed: Any) -> Optional[Dict[str, Any]]:
+    if isinstance(parsed, dict):
+        if _is_restaurant_jsonld(parsed):
+            return parsed
+        for value in parsed.values():
+            found = _find_restaurant_jsonld_node(value)
+            if found:
+                return found
+        return None
+
+    if isinstance(parsed, list):
+        for item in parsed:
+            found = _find_restaurant_jsonld_node(item)
+            if found:
+                return found
+
+    return None
+
+
+def _is_restaurant_jsonld(node: Dict[str, Any]) -> bool:
+    node_type = node.get("@type")
+    if isinstance(node_type, list):
+        return "Restaurant" in node_type
+    return node_type == "Restaurant"
 
 
 def _read_text(path: Path) -> str:
@@ -551,6 +623,28 @@ def _extract_with_regex(html: str) -> Dict[str, Any]:
     if title_match:
         payload["page"] = {"title": _normalize_text(title_match.group(1))}
 
+    canonical_match = re.search(
+        r'<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)["\']',
+        html,
+        re.IGNORECASE,
+    )
+    og_url_match = re.search(
+        r'<meta[^>]+property=["\']og:url["\'][^>]+content=["\']([^"\']+)["\']',
+        html,
+        re.IGNORECASE,
+    )
+    if "page" not in payload:
+        payload["page"] = {}
+    if canonical_match:
+        payload["page"]["canonical_url"] = _normalize_text(canonical_match.group(1))
+    if og_url_match:
+        payload["page"]["og_url"] = _normalize_text(og_url_match.group(1))
+    store_id = _extract_store_id(
+        payload["page"].get("canonical_url") or payload["page"].get("og_url")
+    )
+    if store_id:
+        payload["page"]["store_id"] = store_id
+
     header_title_match = re.search(
         r'<div[^>]+class="[^"]*p-header__title[^"]*"[^>]*>.*?<h1[^>]*>(.*?)</h1>',
         html,
@@ -573,7 +667,7 @@ def _extract_with_regex(html: str) -> Dict[str, Any]:
         payload["opened_date"] = _normalize_text(opened_match.group(1))
 
     jsonld_blocks = re.findall(
-        r'<script[^>]+type="application/ld\\+json"[^>]*>(.*?)</script>',
+        r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',
         html,
         flags=re.DOTALL,
     )
@@ -587,6 +681,15 @@ def _extract_with_regex(html: str) -> Dict[str, Any]:
             {"raw": raw, "parsed": parsed, "parsed_ok": parsed is not None}
         )
     payload["jsonld"] = jsonld_items
+    restaurant_jsonld = _extract_restaurant_jsonld(jsonld_items)
+    payload["address"] = restaurant_jsonld.get("address")
+    payload["latitude"] = restaurant_jsonld.get("latitude")
+    payload["longitude"] = restaurant_jsonld.get("longitude")
+    payload["price_range"] = restaurant_jsonld.get("price_range")
+    payload["telephone"] = restaurant_jsonld.get("telephone")
+    payload["aggregate_rating"] = restaurant_jsonld.get("aggregate_rating")
+    if "page" in payload and isinstance(payload["page"], dict):
+        payload["tabelog_store_id"] = payload["page"].get("store_id")
     return payload
 
 

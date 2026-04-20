@@ -2,6 +2,13 @@ const storeStandard = {
   store: {
     store_id: "store.json/store.store_id",
     store_name: "store.json/store.store_name",
+    address: "tabelog.store.json/store_page.address",
+    latitude: "tabelog.store.json/store_page.latitude",
+    longitude: "tabelog.store.json/store_page.longitude",
+    price_range: "tabelog.store.json/store_page.price_range",
+    telephone: "tabelog.store.json/store_page.telephone",
+    aggregate_rating: "tabelog.store.json/store_page.aggregate_rating",
+    tabelog_store_id: "tabelog.store.json/store_page.tabelog_store_id",
     opened_date: "tabelog.store.json/store_page.opened_date",
     description: "tabelog.store.json/store_page.descript",
     sub_description: "tabelog.store.json/store_page.sub_descript",
