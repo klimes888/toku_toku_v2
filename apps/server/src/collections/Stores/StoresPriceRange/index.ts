@@ -16,20 +16,32 @@ export const StorePriceRange: ExtendCollectType = {
       required: true,
     },
     {
+      name: 'min_price',
+      type: 'number',
+    },
+    {
+      name: 'max_price',
+      type: 'number',
+    },
+    {
       name: 'vote',
       type: 'number',
       defaultValue: 0
     },
     {
-      name: 'store',
-      label: {
-        en: 'Store',
-        ko: '매장',
-      },
-      type: 'relationship',
-      relationTo: 'stores',
-      required: true,
-    }
+      name: 'order',
+      type: 'number',
+    },
+    // {
+    //   name: 'store',
+    //   label: {
+    //     en: 'Store',
+    //     ko: '매장',
+    //   },
+    //   type: 'relationship',
+    //   relationTo: 'stores',
+    //   required: true,
+    // }
   ]
 
 }

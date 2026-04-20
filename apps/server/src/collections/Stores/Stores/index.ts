@@ -194,6 +194,12 @@ export const Stores: ExtendCollectType = {
       relationTo: 'ratings',
       hasMany: true,
     },
+    {
+      name: 'menu-groups',
+      type: 'relationship',
+      relationTo: 'menu-groups',
+      hasMany: true,
+    },
   ],
 }
 
