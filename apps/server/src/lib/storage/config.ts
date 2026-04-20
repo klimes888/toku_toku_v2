@@ -28,7 +28,7 @@ export function getS3StorageConfig(): S3StorageConfig {
     endpoint,
     forcePathStyle: parseBoolean(process.env.S3_FORCE_PATH_STYLE, Boolean(endpoint)),
     publicBaseUrl,
-    region: process.env.S3_REGION?.trim() || 'ap-northeast-1',
+    region: process.env.S3_REGION?.trim() || 'ap-northeast-2',
     secretAccessKey: getEnv('S3_SECRET_KEY'),
   }
 }
