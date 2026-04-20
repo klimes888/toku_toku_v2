@@ -24,6 +24,7 @@ import {
   Seats,
   Categories,
   LocationCategories,
+  Rating
 } from '@/collections/Stores'
 import { Tenants } from '@/collections/System/Tenants'
 
@@ -55,7 +56,8 @@ const Collections = [
   StoreSpecialHours,
   Seats,
   Categories,
-  LocationCategories
+  LocationCategories,
+  Rating
 ]
 
 export default buildConfig({

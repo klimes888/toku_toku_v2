@@ -1,6 +1,9 @@
 import { ExtendCollectType } from '@/collections/shared'
 import { calculateAverageHook } from './hooks/calculateAverage'
 
+import { calculateAvgPriceFromRangesHook } from './hooks/calculatePrice'
+import { buildSearchIndexHook } from './hooks/buildSearchIndex'
+
 export const Stores: ExtendCollectType = {
   slug: 'stores',
   admin: {
@@ -13,6 +16,7 @@ export const Stores: ExtendCollectType = {
     delete: () => false,
   },
   hooks: {
+    beforeChange: [buildSearchIndexHook, calculateAvgPriceFromRangesHook],
     afterChange: [calculateAverageHook]
   },
   fields: [
@@ -34,6 +38,36 @@ export const Stores: ExtendCollectType = {
     },
     {
       name: 'descript',
+      type: 'json',
+      required: true,
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: ''
+      }
+    },
+    {
+      name: 'sub_descript',
+      type: 'json',
+      required: true,
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: ''
+      }
+    },
+    {
+      name: 'search_token',
+      type: 'json',
+      required: true,
+      defaultValue: {
+        en: [],
+        ja: [],
+        ko: []
+      },
+    },
+    {
+      name: 'search_text',
       type: 'json',
       required: true,
       defaultValue: {
@@ -120,11 +154,46 @@ export const Stores: ExtendCollectType = {
       type: 'date',
     },
     {
+      name: 'total_rating',
+      type: 'number',
+    },
+    {
+      name: 'sns',
+      type: 'json',
+      defaultValue: {
+        instagram: '',
+      }
+    },
+    {
       name: 'categories',
       type: 'relationship',
       relationTo: 'categories',
       hasMany: true,
-    }
+    },
+    {
+      name: 'payments',
+      type: 'relationship',
+      relationTo: 'payments',
+      hasMany: true,
+    },
+    {
+      name: 'store_opening_hours',
+      type: 'relationship',
+      relationTo: 'store_opening_hours',
+      hasMany: true,
+    },
+    {
+      name: 'store_price_range',
+      type: 'relationship',
+      relationTo: 'store_price_range',
+      hasMany: true,
+    },
+    {
+      name: 'ratings',
+      type: 'relationship',
+      relationTo: 'ratings',
+      hasMany: true,
+    },
   ],
 }
 
@@ -142,6 +211,3 @@ export const Stores: ExtendCollectType = {
 
 // phone
 // website_json
-
-// avg_price
-// created_at
