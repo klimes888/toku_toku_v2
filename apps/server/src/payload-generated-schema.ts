@@ -40,6 +40,7 @@ export const tenants = pgTable('tenants', {
 export const stores = pgTable('stores', {
   id: serial('id').primaryKey(),
   tenant_id: varchar('tenant_id').notNull(),
+  slug: varchar('slug').notNull(),
   name: jsonb('name').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   descript: jsonb('descript').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   summary: jsonb('summary').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
@@ -58,7 +59,7 @@ export const stores = pgTable('stores', {
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
-    index('stores_tenant_id_idx').on(columns.tenant_id), uniqueIndex('stores_google_place_id_idx').on(columns.google_place_id), uniqueIndex('stores_tabelog_store_id_idx').on(columns.tabelog_store_id), index('stores_thumbnail_idx').on(columns.thumbnail), index('stores_updated_at_idx').on(columns.updatedAt), index('stores_created_at_idx').on(columns.createdAt),
+    index('stores_tenant_id_idx').on(columns.tenant_id), uniqueIndex('stores_slug_idx').on(columns.slug), uniqueIndex('stores_google_place_id_idx').on(columns.google_place_id), uniqueIndex('stores_tabelog_store_id_idx').on(columns.tabelog_store_id), index('stores_thumbnail_idx').on(columns.thumbnail), index('stores_updated_at_idx').on(columns.updatedAt), index('stores_created_at_idx').on(columns.createdAt),
 ]
 )
 

@@ -2,7 +2,8 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-   CREATE TYPE "public"."enum_images_type" AS ENUM('thumbnail', 'gallery', 'review', 'menu', 'profile');
+   CREATE TYPE "public"."enum_ranking_segments_type" AS ENUM('gender', 'taste', 'global', 'custom');
+  CREATE TYPE "public"."enum_images_type" AS ENUM('thumbnail', 'gallery', 'review', 'menu', 'profile', 'seats');
   CREATE TYPE "public"."enum_images_source_type" AS ENUM('crawler', 'user', 'admin');
   CREATE TYPE "public"."enum_profiles_occupation" AS ENUM('office', 'student', 'search');
   CREATE TYPE "public"."enum_profiles_gender" AS ENUM('male', 'female', 'other');
@@ -10,7 +11,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE TYPE "public"."enum_profiles_language_preference" AS ENUM('ko', 'ja', 'en');
   CREATE TYPE "public"."enum_profiles_relationship_status" AS ENUM('single', 'in_relationship', 'married', 'unknown');
   CREATE TYPE "public"."enum_profiles_visibility" AS ENUM('public', 'private');
+  CREATE TYPE "public"."enum_menus_type" AS ENUM('menu', 'party');
   CREATE TYPE "public"."enum_store_opening_hours_day_of_week" AS ENUM('0', '1', '2', '3', '4', '5', '6');
+  CREATE TYPE "public"."enum_seats_type" AS ENUM('table', 'counter', 'room', 'booking', 'private_room', 'digging_kotatsu', 'stand_bar', 'semi_private_room', 'terrace', 'Separation');
   CREATE TABLE "tenants" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"tenant_id" varchar NOT NULL,
@@ -24,6 +27,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE TABLE "stores" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"tenant_id" varchar NOT NULL,
+  	"slug" varchar NOT NULL,
   	"name" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb NOT NULL,
   	"descript" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb NOT NULL,
   	"summary" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb NOT NULL,
@@ -34,6 +38,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"avg_price" numeric,
   	"google_place_id" varchar,
   	"tabelog_store_id" varchar,
+  	"thumbnail_id" integer,
+  	"thumbnail_url" varchar,
   	"opened_date" timestamp(3) with time zone,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
@@ -44,7 +50,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"order" integer,
   	"parent_id" integer NOT NULL,
   	"path" varchar NOT NULL,
-  	"genres_id" integer
+  	"genres_id" integer,
+  	"categories_id" integer
   );
   
   CREATE TABLE "users_sessions" (
@@ -78,6 +85,56 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"rating" numeric NOT NULL,
   	"body" varchar NOT NULL,
   	"reviewed_at" timestamp(3) with time zone,
+  	"thumbnail_id" integer,
+  	"thumbnail_url" varchar,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
+  CREATE TABLE "ranking_segments" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"tenant_id" varchar NOT NULL,
+  	"name" varchar NOT NULL,
+  	"label" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb NOT NULL,
+  	"type" "enum_ranking_segments_type" NOT NULL,
+  	"description" varchar,
+  	"is_active" boolean DEFAULT true,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
+  CREATE TABLE "store_rankings" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"tenant_id" varchar NOT NULL,
+  	"segment_id" integer NOT NULL,
+  	"store_id" integer NOT NULL,
+  	"score" numeric NOT NULL,
+  	"rank" numeric NOT NULL,
+  	"calculated_at" timestamp(3) with time zone,
+  	"meta" jsonb,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
+  CREATE TABLE "ranking_factors" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"tenant_id" varchar NOT NULL,
+  	"name" varchar NOT NULL,
+  	"label" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb NOT NULL,
+  	"description" varchar,
+  	"is_active" boolean DEFAULT true,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
+  CREATE TABLE "store_ranking_factors" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"tenant_id" varchar NOT NULL,
+  	"ranking_id" integer NOT NULL,
+  	"factor_id" integer NOT NULL,
+  	"score" numeric NOT NULL,
+  	"weight" numeric,
+  	"raw_value" numeric,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
@@ -147,15 +204,16 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"stores_id" integer,
   	"reviews_id" integer,
   	"profiles_id" integer,
-  	"menus_id" integer
+  	"menus_id" integer,
+  	"seats_id" integer
   );
   
   CREATE TABLE "profiles" (
   	"id" serial PRIMARY KEY NOT NULL,
-  	"tenant_id" varchar NOT NULL,
   	"user_id" integer NOT NULL,
-  	"nickname" varchar,
   	"thumbnail_id" integer,
+  	"thumbnail_url" varchar,
+  	"nickname" varchar,
   	"occupation" "enum_profiles_occupation",
   	"gender" "enum_profiles_gender",
   	"age" numeric,
@@ -168,17 +226,44 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
   
+  CREATE TABLE "menu_groups" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"tenant_id" varchar NOT NULL,
+  	"store_id" integer NOT NULL,
+  	"slug" varchar NOT NULL,
+  	"name" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb NOT NULL,
+  	"description" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb,
+  	"order" numeric DEFAULT 0,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
   CREATE TABLE "menus" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"tenant_id" varchar NOT NULL,
   	"store_id" integer NOT NULL,
-  	"title" varchar NOT NULL,
-  	"description" varchar,
-  	"price" numeric NOT NULL,
+  	"group_id" integer,
+  	"type" "enum_menus_type" DEFAULT 'menu' NOT NULL,
+  	"title" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb NOT NULL,
+  	"description" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb,
+  	"price_amount" numeric,
+  	"price_text" varchar,
   	"currency" varchar DEFAULT 'JPY' NOT NULL,
+  	"price_note" varchar,
+  	"is_signature" boolean DEFAULT false,
+  	"order" numeric DEFAULT 0,
   	"thumbnail_id" integer,
+  	"thumbnail_url" varchar,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
+  CREATE TABLE "menus_rels" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"order" integer,
+  	"parent_id" integer NOT NULL,
+  	"path" varchar NOT NULL,
+  	"categories_id" integer
   );
   
   CREATE TABLE "store_price_range" (
@@ -196,21 +281,13 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"title" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb NOT NULL,
   	"descript" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb NOT NULL,
   	"slug" varchar NOT NULL,
+  	"categories_id" integer,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
   
-  CREATE TABLE "genres_rels" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"order" integer,
-  	"parent_id" integer NOT NULL,
-  	"path" varchar NOT NULL,
-  	"stores_id" integer
-  );
-  
   CREATE TABLE "payments" (
   	"id" serial PRIMARY KEY NOT NULL,
-  	"tenant_id" varchar NOT NULL,
   	"type" varchar NOT NULL,
   	"descript" varchar,
   	"value" varchar NOT NULL,
@@ -245,6 +322,44 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
   
+  CREATE TABLE "seats" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"type" "enum_seats_type" NOT NULL,
+  	"thumbnail_id" integer,
+  	"thumbnail_url" varchar,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
+  CREATE TABLE "categories" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"title" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb NOT NULL,
+  	"descript" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb,
+  	"slug" varchar NOT NULL,
+  	"full_path" varchar,
+  	"parent_id" integer,
+  	"order" numeric DEFAULT 0,
+  	"is_active" boolean,
+  	"icon" varchar,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
+  CREATE TABLE "location_categories" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"tenant_id" varchar NOT NULL,
+  	"title" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb NOT NULL,
+  	"descript" jsonb DEFAULT '{"en":"","ja":"","ko":""}'::jsonb,
+  	"slug" varchar NOT NULL,
+  	"full_path" varchar,
+  	"parent_id" integer,
+  	"order" numeric DEFAULT 0,
+  	"is_active" boolean,
+  	"icon" varchar,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
   CREATE TABLE "payload_kv" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"key" varchar NOT NULL,
@@ -267,15 +382,23 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"stores_id" integer,
   	"users_id" integer,
   	"reviews_id" integer,
+  	"ranking_segments_id" integer,
+  	"store_rankings_id" integer,
+  	"ranking_factors_id" integer,
+  	"store_ranking_factors_id" integer,
   	"popular_times_id" integer,
   	"images_id" integer,
   	"profiles_id" integer,
+  	"menu_groups_id" integer,
   	"menus_id" integer,
   	"store_price_range_id" integer,
   	"genres_id" integer,
   	"payments_id" integer,
   	"store_opening_hours_id" integer,
-  	"store_special_hours_id" integer
+  	"store_special_hours_id" integer,
+  	"seats_id" integer,
+  	"categories_id" integer,
+  	"location_categories_id" integer
   );
   
   CREATE TABLE "payload_preferences" (
@@ -302,54 +425,79 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
   
+  ALTER TABLE "stores" ADD CONSTRAINT "stores_thumbnail_id_images_id_fk" FOREIGN KEY ("thumbnail_id") REFERENCES "public"."images"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "stores_rels" ADD CONSTRAINT "stores_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."stores"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "stores_rels" ADD CONSTRAINT "stores_rels_genres_fk" FOREIGN KEY ("genres_id") REFERENCES "public"."genres"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "stores_rels" ADD CONSTRAINT "stores_rels_categories_fk" FOREIGN KEY ("categories_id") REFERENCES "public"."categories"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "users_sessions" ADD CONSTRAINT "users_sessions_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "reviews" ADD CONSTRAINT "reviews_store_id_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."stores"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "reviews" ADD CONSTRAINT "reviews_thumbnail_id_images_id_fk" FOREIGN KEY ("thumbnail_id") REFERENCES "public"."images"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "store_rankings" ADD CONSTRAINT "store_rankings_segment_id_ranking_segments_id_fk" FOREIGN KEY ("segment_id") REFERENCES "public"."ranking_segments"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "store_rankings" ADD CONSTRAINT "store_rankings_store_id_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."stores"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "store_ranking_factors" ADD CONSTRAINT "store_ranking_factors_ranking_id_store_rankings_id_fk" FOREIGN KEY ("ranking_id") REFERENCES "public"."store_rankings"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "store_ranking_factors" ADD CONSTRAINT "store_ranking_factors_factor_id_ranking_factors_id_fk" FOREIGN KEY ("factor_id") REFERENCES "public"."ranking_factors"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "popular_times" ADD CONSTRAINT "popular_times_store_id_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."stores"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "images_rels" ADD CONSTRAINT "images_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."images"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "images_rels" ADD CONSTRAINT "images_rels_stores_fk" FOREIGN KEY ("stores_id") REFERENCES "public"."stores"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "images_rels" ADD CONSTRAINT "images_rels_reviews_fk" FOREIGN KEY ("reviews_id") REFERENCES "public"."reviews"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "images_rels" ADD CONSTRAINT "images_rels_profiles_fk" FOREIGN KEY ("profiles_id") REFERENCES "public"."profiles"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "images_rels" ADD CONSTRAINT "images_rels_menus_fk" FOREIGN KEY ("menus_id") REFERENCES "public"."menus"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "images_rels" ADD CONSTRAINT "images_rels_seats_fk" FOREIGN KEY ("seats_id") REFERENCES "public"."seats"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "profiles" ADD CONSTRAINT "profiles_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "profiles" ADD CONSTRAINT "profiles_thumbnail_id_images_id_fk" FOREIGN KEY ("thumbnail_id") REFERENCES "public"."images"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "menu_groups" ADD CONSTRAINT "menu_groups_store_id_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."stores"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "menus" ADD CONSTRAINT "menus_store_id_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."stores"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "menus" ADD CONSTRAINT "menus_group_id_menu_groups_id_fk" FOREIGN KEY ("group_id") REFERENCES "public"."menu_groups"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "menus" ADD CONSTRAINT "menus_thumbnail_id_images_id_fk" FOREIGN KEY ("thumbnail_id") REFERENCES "public"."images"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "menus_rels" ADD CONSTRAINT "menus_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."menus"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "menus_rels" ADD CONSTRAINT "menus_rels_categories_fk" FOREIGN KEY ("categories_id") REFERENCES "public"."categories"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "store_price_range" ADD CONSTRAINT "store_price_range_store_id_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."stores"("id") ON DELETE set null ON UPDATE no action;
-  ALTER TABLE "genres_rels" ADD CONSTRAINT "genres_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."genres"("id") ON DELETE cascade ON UPDATE no action;
-  ALTER TABLE "genres_rels" ADD CONSTRAINT "genres_rels_stores_fk" FOREIGN KEY ("stores_id") REFERENCES "public"."stores"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "genres" ADD CONSTRAINT "genres_categories_id_categories_id_fk" FOREIGN KEY ("categories_id") REFERENCES "public"."categories"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "payments" ADD CONSTRAINT "payments_stores_id_stores_id_fk" FOREIGN KEY ("stores_id") REFERENCES "public"."stores"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "store_opening_hours" ADD CONSTRAINT "store_opening_hours_store_id_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."stores"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "store_special_hours" ADD CONSTRAINT "store_special_hours_store_id_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."stores"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "seats" ADD CONSTRAINT "seats_thumbnail_id_images_id_fk" FOREIGN KEY ("thumbnail_id") REFERENCES "public"."images"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "categories" ADD CONSTRAINT "categories_parent_id_categories_id_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."categories"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "location_categories" ADD CONSTRAINT "location_categories_parent_id_location_categories_id_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."location_categories"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."payload_locked_documents"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_tenants_fk" FOREIGN KEY ("tenants_id") REFERENCES "public"."tenants"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_stores_fk" FOREIGN KEY ("stores_id") REFERENCES "public"."stores"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_users_fk" FOREIGN KEY ("users_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_reviews_fk" FOREIGN KEY ("reviews_id") REFERENCES "public"."reviews"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_ranking_segments_fk" FOREIGN KEY ("ranking_segments_id") REFERENCES "public"."ranking_segments"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_store_rankings_fk" FOREIGN KEY ("store_rankings_id") REFERENCES "public"."store_rankings"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_ranking_factors_fk" FOREIGN KEY ("ranking_factors_id") REFERENCES "public"."ranking_factors"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_store_ranking_factors_fk" FOREIGN KEY ("store_ranking_factors_id") REFERENCES "public"."store_ranking_factors"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_popular_times_fk" FOREIGN KEY ("popular_times_id") REFERENCES "public"."popular_times"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_images_fk" FOREIGN KEY ("images_id") REFERENCES "public"."images"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_profiles_fk" FOREIGN KEY ("profiles_id") REFERENCES "public"."profiles"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_menu_groups_fk" FOREIGN KEY ("menu_groups_id") REFERENCES "public"."menu_groups"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_menus_fk" FOREIGN KEY ("menus_id") REFERENCES "public"."menus"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_store_price_range_fk" FOREIGN KEY ("store_price_range_id") REFERENCES "public"."store_price_range"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_genres_fk" FOREIGN KEY ("genres_id") REFERENCES "public"."genres"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_payments_fk" FOREIGN KEY ("payments_id") REFERENCES "public"."payments"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_store_opening_hours_fk" FOREIGN KEY ("store_opening_hours_id") REFERENCES "public"."store_opening_hours"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_store_special_hours_fk" FOREIGN KEY ("store_special_hours_id") REFERENCES "public"."store_special_hours"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_seats_fk" FOREIGN KEY ("seats_id") REFERENCES "public"."seats"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_categories_fk" FOREIGN KEY ("categories_id") REFERENCES "public"."categories"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_location_categories_fk" FOREIGN KEY ("location_categories_id") REFERENCES "public"."location_categories"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_preferences_rels" ADD CONSTRAINT "payload_preferences_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."payload_preferences"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_preferences_rels" ADD CONSTRAINT "payload_preferences_rels_users_fk" FOREIGN KEY ("users_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   CREATE UNIQUE INDEX "tenants_tenant_id_idx" ON "tenants" USING btree ("tenant_id");
   CREATE INDEX "tenants_updated_at_idx" ON "tenants" USING btree ("updated_at");
   CREATE INDEX "tenants_created_at_idx" ON "tenants" USING btree ("created_at");
   CREATE INDEX "stores_tenant_id_idx" ON "stores" USING btree ("tenant_id");
+  CREATE UNIQUE INDEX "stores_slug_idx" ON "stores" USING btree ("slug");
   CREATE UNIQUE INDEX "stores_google_place_id_idx" ON "stores" USING btree ("google_place_id");
   CREATE UNIQUE INDEX "stores_tabelog_store_id_idx" ON "stores" USING btree ("tabelog_store_id");
+  CREATE INDEX "stores_thumbnail_idx" ON "stores" USING btree ("thumbnail_id");
   CREATE INDEX "stores_updated_at_idx" ON "stores" USING btree ("updated_at");
   CREATE INDEX "stores_created_at_idx" ON "stores" USING btree ("created_at");
   CREATE INDEX "stores_rels_order_idx" ON "stores_rels" USING btree ("order");
   CREATE INDEX "stores_rels_parent_idx" ON "stores_rels" USING btree ("parent_id");
   CREATE INDEX "stores_rels_path_idx" ON "stores_rels" USING btree ("path");
   CREATE INDEX "stores_rels_genres_id_idx" ON "stores_rels" USING btree ("genres_id");
+  CREATE INDEX "stores_rels_categories_id_idx" ON "stores_rels" USING btree ("categories_id");
   CREATE INDEX "users_sessions_order_idx" ON "users_sessions" USING btree ("_order");
   CREATE INDEX "users_sessions_parent_id_idx" ON "users_sessions" USING btree ("_parent_id");
   CREATE INDEX "users_tenant_id_idx" ON "users" USING btree ("tenant_id");
@@ -358,8 +506,31 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE UNIQUE INDEX "users_username_idx" ON "users" USING btree ("username");
   CREATE INDEX "reviews_tenant_id_idx" ON "reviews" USING btree ("tenant_id");
   CREATE INDEX "reviews_store_idx" ON "reviews" USING btree ("store_id");
+  CREATE INDEX "reviews_thumbnail_idx" ON "reviews" USING btree ("thumbnail_id");
   CREATE INDEX "reviews_updated_at_idx" ON "reviews" USING btree ("updated_at");
   CREATE INDEX "reviews_created_at_idx" ON "reviews" USING btree ("created_at");
+  CREATE INDEX "ranking_segments_tenant_id_idx" ON "ranking_segments" USING btree ("tenant_id");
+  CREATE INDEX "ranking_segments_type_idx" ON "ranking_segments" USING btree ("type");
+  CREATE INDEX "ranking_segments_updated_at_idx" ON "ranking_segments" USING btree ("updated_at");
+  CREATE INDEX "ranking_segments_created_at_idx" ON "ranking_segments" USING btree ("created_at");
+  CREATE UNIQUE INDEX "tenant_id_name_idx" ON "ranking_segments" USING btree ("tenant_id","name");
+  CREATE INDEX "store_rankings_tenant_id_idx" ON "store_rankings" USING btree ("tenant_id");
+  CREATE INDEX "store_rankings_segment_idx" ON "store_rankings" USING btree ("segment_id");
+  CREATE INDEX "store_rankings_store_idx" ON "store_rankings" USING btree ("store_id");
+  CREATE INDEX "store_rankings_updated_at_idx" ON "store_rankings" USING btree ("updated_at");
+  CREATE INDEX "store_rankings_created_at_idx" ON "store_rankings" USING btree ("created_at");
+  CREATE UNIQUE INDEX "segment_store_idx" ON "store_rankings" USING btree ("segment_id","store_id");
+  CREATE INDEX "segment_rank_idx" ON "store_rankings" USING btree ("segment_id","rank");
+  CREATE INDEX "ranking_factors_tenant_id_idx" ON "ranking_factors" USING btree ("tenant_id");
+  CREATE INDEX "ranking_factors_updated_at_idx" ON "ranking_factors" USING btree ("updated_at");
+  CREATE INDEX "ranking_factors_created_at_idx" ON "ranking_factors" USING btree ("created_at");
+  CREATE UNIQUE INDEX "tenant_id_name_1_idx" ON "ranking_factors" USING btree ("tenant_id","name");
+  CREATE INDEX "store_ranking_factors_tenant_id_idx" ON "store_ranking_factors" USING btree ("tenant_id");
+  CREATE INDEX "store_ranking_factors_ranking_idx" ON "store_ranking_factors" USING btree ("ranking_id");
+  CREATE INDEX "store_ranking_factors_factor_idx" ON "store_ranking_factors" USING btree ("factor_id");
+  CREATE INDEX "store_ranking_factors_updated_at_idx" ON "store_ranking_factors" USING btree ("updated_at");
+  CREATE INDEX "store_ranking_factors_created_at_idx" ON "store_ranking_factors" USING btree ("created_at");
+  CREATE UNIQUE INDEX "ranking_factor_idx" ON "store_ranking_factors" USING btree ("ranking_id","factor_id");
   CREATE INDEX "popular_times_tenant_id_idx" ON "popular_times" USING btree ("tenant_id");
   CREATE INDEX "popular_times_store_idx" ON "popular_times" USING btree ("store_id");
   CREATE INDEX "popular_times_updated_at_idx" ON "popular_times" USING btree ("updated_at");
@@ -379,28 +550,33 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "images_rels_reviews_id_idx" ON "images_rels" USING btree ("reviews_id");
   CREATE INDEX "images_rels_profiles_id_idx" ON "images_rels" USING btree ("profiles_id");
   CREATE INDEX "images_rels_menus_id_idx" ON "images_rels" USING btree ("menus_id");
-  CREATE INDEX "profiles_tenant_id_idx" ON "profiles" USING btree ("tenant_id");
+  CREATE INDEX "images_rels_seats_id_idx" ON "images_rels" USING btree ("seats_id");
   CREATE UNIQUE INDEX "profiles_user_idx" ON "profiles" USING btree ("user_id");
-  CREATE UNIQUE INDEX "profiles_thumbnail_idx" ON "profiles" USING btree ("thumbnail_id");
+  CREATE INDEX "profiles_thumbnail_idx" ON "profiles" USING btree ("thumbnail_id");
   CREATE INDEX "profiles_updated_at_idx" ON "profiles" USING btree ("updated_at");
   CREATE INDEX "profiles_created_at_idx" ON "profiles" USING btree ("created_at");
+  CREATE INDEX "menu_groups_tenant_id_idx" ON "menu_groups" USING btree ("tenant_id");
+  CREATE INDEX "menu_groups_store_idx" ON "menu_groups" USING btree ("store_id");
+  CREATE INDEX "menu_groups_updated_at_idx" ON "menu_groups" USING btree ("updated_at");
+  CREATE INDEX "menu_groups_created_at_idx" ON "menu_groups" USING btree ("created_at");
   CREATE INDEX "menus_tenant_id_idx" ON "menus" USING btree ("tenant_id");
   CREATE INDEX "menus_store_idx" ON "menus" USING btree ("store_id");
+  CREATE INDEX "menus_group_idx" ON "menus" USING btree ("group_id");
   CREATE UNIQUE INDEX "menus_thumbnail_idx" ON "menus" USING btree ("thumbnail_id");
   CREATE INDEX "menus_updated_at_idx" ON "menus" USING btree ("updated_at");
   CREATE INDEX "menus_created_at_idx" ON "menus" USING btree ("created_at");
+  CREATE INDEX "menus_rels_order_idx" ON "menus_rels" USING btree ("order");
+  CREATE INDEX "menus_rels_parent_idx" ON "menus_rels" USING btree ("parent_id");
+  CREATE INDEX "menus_rels_path_idx" ON "menus_rels" USING btree ("path");
+  CREATE INDEX "menus_rels_categories_id_idx" ON "menus_rels" USING btree ("categories_id");
   CREATE INDEX "store_price_range_tenant_id_idx" ON "store_price_range" USING btree ("tenant_id");
   CREATE INDEX "store_price_range_store_idx" ON "store_price_range" USING btree ("store_id");
   CREATE INDEX "store_price_range_updated_at_idx" ON "store_price_range" USING btree ("updated_at");
   CREATE INDEX "store_price_range_created_at_idx" ON "store_price_range" USING btree ("created_at");
   CREATE UNIQUE INDEX "genres_slug_idx" ON "genres" USING btree ("slug");
+  CREATE INDEX "genres_categories_idx" ON "genres" USING btree ("categories_id");
   CREATE INDEX "genres_updated_at_idx" ON "genres" USING btree ("updated_at");
   CREATE INDEX "genres_created_at_idx" ON "genres" USING btree ("created_at");
-  CREATE INDEX "genres_rels_order_idx" ON "genres_rels" USING btree ("order");
-  CREATE INDEX "genres_rels_parent_idx" ON "genres_rels" USING btree ("parent_id");
-  CREATE INDEX "genres_rels_path_idx" ON "genres_rels" USING btree ("path");
-  CREATE INDEX "genres_rels_stores_id_idx" ON "genres_rels" USING btree ("stores_id");
-  CREATE INDEX "payments_tenant_id_idx" ON "payments" USING btree ("tenant_id");
   CREATE UNIQUE INDEX "payments_type_idx" ON "payments" USING btree ("type");
   CREATE UNIQUE INDEX "payments_value_idx" ON "payments" USING btree ("value");
   CREATE INDEX "payments_stores_idx" ON "payments" USING btree ("stores_id");
@@ -414,6 +590,20 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "store_special_hours_store_idx" ON "store_special_hours" USING btree ("store_id");
   CREATE INDEX "store_special_hours_updated_at_idx" ON "store_special_hours" USING btree ("updated_at");
   CREATE INDEX "store_special_hours_created_at_idx" ON "store_special_hours" USING btree ("created_at");
+  CREATE INDEX "seats_thumbnail_idx" ON "seats" USING btree ("thumbnail_id");
+  CREATE INDEX "seats_updated_at_idx" ON "seats" USING btree ("updated_at");
+  CREATE INDEX "seats_created_at_idx" ON "seats" USING btree ("created_at");
+  CREATE UNIQUE INDEX "categories_slug_idx" ON "categories" USING btree ("slug");
+  CREATE UNIQUE INDEX "categories_full_path_idx" ON "categories" USING btree ("full_path");
+  CREATE INDEX "categories_parent_idx" ON "categories" USING btree ("parent_id");
+  CREATE INDEX "categories_updated_at_idx" ON "categories" USING btree ("updated_at");
+  CREATE INDEX "categories_created_at_idx" ON "categories" USING btree ("created_at");
+  CREATE INDEX "location_categories_tenant_id_idx" ON "location_categories" USING btree ("tenant_id");
+  CREATE UNIQUE INDEX "location_categories_slug_idx" ON "location_categories" USING btree ("slug");
+  CREATE UNIQUE INDEX "location_categories_full_path_idx" ON "location_categories" USING btree ("full_path");
+  CREATE INDEX "location_categories_parent_idx" ON "location_categories" USING btree ("parent_id");
+  CREATE INDEX "location_categories_updated_at_idx" ON "location_categories" USING btree ("updated_at");
+  CREATE INDEX "location_categories_created_at_idx" ON "location_categories" USING btree ("created_at");
   CREATE UNIQUE INDEX "payload_kv_key_idx" ON "payload_kv" USING btree ("key");
   CREATE INDEX "payload_locked_documents_global_slug_idx" ON "payload_locked_documents" USING btree ("global_slug");
   CREATE INDEX "payload_locked_documents_updated_at_idx" ON "payload_locked_documents" USING btree ("updated_at");
@@ -425,15 +615,23 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "payload_locked_documents_rels_stores_id_idx" ON "payload_locked_documents_rels" USING btree ("stores_id");
   CREATE INDEX "payload_locked_documents_rels_users_id_idx" ON "payload_locked_documents_rels" USING btree ("users_id");
   CREATE INDEX "payload_locked_documents_rels_reviews_id_idx" ON "payload_locked_documents_rels" USING btree ("reviews_id");
+  CREATE INDEX "payload_locked_documents_rels_ranking_segments_id_idx" ON "payload_locked_documents_rels" USING btree ("ranking_segments_id");
+  CREATE INDEX "payload_locked_documents_rels_store_rankings_id_idx" ON "payload_locked_documents_rels" USING btree ("store_rankings_id");
+  CREATE INDEX "payload_locked_documents_rels_ranking_factors_id_idx" ON "payload_locked_documents_rels" USING btree ("ranking_factors_id");
+  CREATE INDEX "payload_locked_documents_rels_store_ranking_factors_id_idx" ON "payload_locked_documents_rels" USING btree ("store_ranking_factors_id");
   CREATE INDEX "payload_locked_documents_rels_popular_times_id_idx" ON "payload_locked_documents_rels" USING btree ("popular_times_id");
   CREATE INDEX "payload_locked_documents_rels_images_id_idx" ON "payload_locked_documents_rels" USING btree ("images_id");
   CREATE INDEX "payload_locked_documents_rels_profiles_id_idx" ON "payload_locked_documents_rels" USING btree ("profiles_id");
+  CREATE INDEX "payload_locked_documents_rels_menu_groups_id_idx" ON "payload_locked_documents_rels" USING btree ("menu_groups_id");
   CREATE INDEX "payload_locked_documents_rels_menus_id_idx" ON "payload_locked_documents_rels" USING btree ("menus_id");
   CREATE INDEX "payload_locked_documents_rels_store_price_range_id_idx" ON "payload_locked_documents_rels" USING btree ("store_price_range_id");
   CREATE INDEX "payload_locked_documents_rels_genres_id_idx" ON "payload_locked_documents_rels" USING btree ("genres_id");
   CREATE INDEX "payload_locked_documents_rels_payments_id_idx" ON "payload_locked_documents_rels" USING btree ("payments_id");
   CREATE INDEX "payload_locked_documents_rels_store_opening_hours_id_idx" ON "payload_locked_documents_rels" USING btree ("store_opening_hours_id");
   CREATE INDEX "payload_locked_documents_rels_store_special_hours_id_idx" ON "payload_locked_documents_rels" USING btree ("store_special_hours_id");
+  CREATE INDEX "payload_locked_documents_rels_seats_id_idx" ON "payload_locked_documents_rels" USING btree ("seats_id");
+  CREATE INDEX "payload_locked_documents_rels_categories_id_idx" ON "payload_locked_documents_rels" USING btree ("categories_id");
+  CREATE INDEX "payload_locked_documents_rels_location_categories_id_idx" ON "payload_locked_documents_rels" USING btree ("location_categories_id");
   CREATE INDEX "payload_preferences_key_idx" ON "payload_preferences" USING btree ("key");
   CREATE INDEX "payload_preferences_updated_at_idx" ON "payload_preferences" USING btree ("updated_at");
   CREATE INDEX "payload_preferences_created_at_idx" ON "payload_preferences" USING btree ("created_at");
@@ -453,23 +651,32 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TABLE "users_sessions" CASCADE;
   DROP TABLE "users" CASCADE;
   DROP TABLE "reviews" CASCADE;
+  DROP TABLE "ranking_segments" CASCADE;
+  DROP TABLE "store_rankings" CASCADE;
+  DROP TABLE "ranking_factors" CASCADE;
+  DROP TABLE "store_ranking_factors" CASCADE;
   DROP TABLE "popular_times" CASCADE;
   DROP TABLE "images" CASCADE;
   DROP TABLE "images_rels" CASCADE;
   DROP TABLE "profiles" CASCADE;
+  DROP TABLE "menu_groups" CASCADE;
   DROP TABLE "menus" CASCADE;
+  DROP TABLE "menus_rels" CASCADE;
   DROP TABLE "store_price_range" CASCADE;
   DROP TABLE "genres" CASCADE;
-  DROP TABLE "genres_rels" CASCADE;
   DROP TABLE "payments" CASCADE;
   DROP TABLE "store_opening_hours" CASCADE;
   DROP TABLE "store_special_hours" CASCADE;
+  DROP TABLE "seats" CASCADE;
+  DROP TABLE "categories" CASCADE;
+  DROP TABLE "location_categories" CASCADE;
   DROP TABLE "payload_kv" CASCADE;
   DROP TABLE "payload_locked_documents" CASCADE;
   DROP TABLE "payload_locked_documents_rels" CASCADE;
   DROP TABLE "payload_preferences" CASCADE;
   DROP TABLE "payload_preferences_rels" CASCADE;
   DROP TABLE "payload_migrations" CASCADE;
+  DROP TYPE "public"."enum_ranking_segments_type";
   DROP TYPE "public"."enum_images_type";
   DROP TYPE "public"."enum_images_source_type";
   DROP TYPE "public"."enum_profiles_occupation";
@@ -478,5 +685,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "public"."enum_profiles_language_preference";
   DROP TYPE "public"."enum_profiles_relationship_status";
   DROP TYPE "public"."enum_profiles_visibility";
-  DROP TYPE "public"."enum_store_opening_hours_day_of_week";`)
+  DROP TYPE "public"."enum_menus_type";
+  DROP TYPE "public"."enum_store_opening_hours_day_of_week";
+  DROP TYPE "public"."enum_seats_type";`)
 }

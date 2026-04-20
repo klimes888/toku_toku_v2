@@ -188,6 +188,7 @@ export interface Store {
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
+  slug: string;
   name:
     | {
         [k: string]: unknown;
@@ -951,6 +952,7 @@ export interface TenantsSelect<T extends boolean = true> {
  */
 export interface StoresSelect<T extends boolean = true> {
   tenant_id?: T;
+  slug?: T;
   name?: T;
   descript?: T;
   summary?: T;
