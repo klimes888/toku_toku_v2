@@ -150,6 +150,10 @@ export const Stores: ExtendCollectType = {
       type: 'text',
     },
     {
+      name: 'telephone',
+      type: 'text',
+    },
+    {
       name: 'opened_date',
       type: 'date',
     },

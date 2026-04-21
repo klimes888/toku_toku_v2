@@ -280,6 +280,7 @@ export interface Store {
   store_price_range?: (number | StorePriceRange)[] | null;
   ratings?: (number | Rating)[] | null;
   'menu-groups'?: (number | MenuGroup)[] | null;
+  seats?: (number | Seat)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -606,7 +607,7 @@ export interface Seat {
     | 'semi_private_room'
     | 'terrace'
     | 'Separation';
-  thumbnail?: (number | null) | Image;
+  thumbnail?: (number | Image)[] | null;
   thumbnail_url?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -639,7 +640,6 @@ export interface StoreOpeningHour {
   close_time?: string | null;
   closed?: boolean | null;
   last_order?: string | null;
-  store: number | Store;
   updatedAt: string;
   createdAt: string;
 }
@@ -1044,6 +1044,7 @@ export interface StoresSelect<T extends boolean = true> {
   store_price_range?: T;
   ratings?: T;
   'menu-groups'?: T;
+  seats?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1332,7 +1333,6 @@ export interface StoreOpeningHoursSelect<T extends boolean = true> {
   close_time?: T;
   closed?: T;
   last_order?: T;
-  store?: T;
   updatedAt?: T;
   createdAt?: T;
 }

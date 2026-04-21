@@ -60,6 +60,7 @@ export const stores = pgTable('stores', {
   }),
   thumbnail_url: varchar('thumbnail_url'),
   opened_date: timestamp('opened_date', {mode: 'string',withTimezone: true,precision: 3}),
+  total_rating: numeric('total_rating', {mode: 'number'}),
   sns: jsonb('sns').default(sql`'{"instagram":""}'::jsonb`),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
@@ -80,8 +81,10 @@ export const stores_rels = pgTable('stores_rels', {
   store_opening_hoursID: integer('store_opening_hours_id'),
   store_price_rangeID: integer('store_price_range_id'),
   ratingsID: integer('ratings_id'),
+  'menu-groupsID': integer('menu_groups_id'),
+  seatsID: integer('seats_id'),
 }, (columns) => [
-    index('stores_rels_order_idx').on(columns.order), index('stores_rels_parent_idx').on(columns.parent), index('stores_rels_path_idx').on(columns.path), index('stores_rels_genres_id_idx').on(columns.genresID), index('stores_rels_categories_id_idx').on(columns.categoriesID), index('stores_rels_payments_id_idx').on(columns.paymentsID), index('stores_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('stores_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('stores_rels_ratings_id_idx').on(columns.ratingsID), foreignKey({
+    index('stores_rels_order_idx').on(columns.order), index('stores_rels_parent_idx').on(columns.parent), index('stores_rels_path_idx').on(columns.path), index('stores_rels_genres_id_idx').on(columns.genresID), index('stores_rels_categories_id_idx').on(columns.categoriesID), index('stores_rels_payments_id_idx').on(columns.paymentsID), index('stores_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('stores_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('stores_rels_ratings_id_idx').on(columns.ratingsID), index('stores_rels_menu_groups_id_idx').on(columns['menu-groupsID']), index('stores_rels_seats_id_idx').on(columns.seatsID), foreignKey({
       columns: [columns['parent']],
       foreignColumns: [stores.id],
       name: 'stores_rels_parent_fk'
@@ -109,6 +112,14 @@ export const stores_rels = pgTable('stores_rels', {
       columns: [columns['ratingsID']],
       foreignColumns: [ratings.id],
       name: 'stores_rels_ratings_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['menu-groupsID']],
+      foreignColumns: [menu_groups.id],
+      name: 'stores_rels_menu_groups_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['seatsID']],
+      foreignColumns: [seats.id],
+      name: 'stores_rels_seats_fk'
     }).onDelete('cascade'),
 ]
 )
@@ -448,14 +459,14 @@ export const store_price_range = pgTable('store_price_range', {
   id: serial('id').primaryKey(),
   tenant_id: varchar('tenant_id').notNull(),
   price_level: numeric('price_level', {mode: 'number'}).notNull(),
+  min_price: numeric('min_price', {mode: 'number'}),
+  max_price: numeric('max_price', {mode: 'number'}),
   vote: numeric('vote', {mode: 'number'}).default(0),
-  store: integer('store_id').notNull().references(() => stores.id, {
-      onDelete: 'set null'
-  }),
+  order: numeric('order', {mode: 'number'}),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
-    index('store_price_range_tenant_id_idx').on(columns.tenant_id), index('store_price_range_store_idx').on(columns.store), index('store_price_range_updated_at_idx').on(columns.updatedAt), index('store_price_range_created_at_idx').on(columns.createdAt),
+    index('store_price_range_tenant_id_idx').on(columns.tenant_id), index('store_price_range_updated_at_idx').on(columns.updatedAt), index('store_price_range_created_at_idx').on(columns.createdAt),
 ]
 )
 
@@ -500,13 +511,10 @@ export const store_opening_hours = pgTable('store_opening_hours', {
   close_time: timestamp('close_time', {mode: 'string',withTimezone: true,precision: 3}),
   closed: boolean('closed'),
   last_order: timestamp('last_order', {mode: 'string',withTimezone: true,precision: 3}),
-  store: integer('store_id').notNull().references(() => stores.id, {
-      onDelete: 'set null'
-  }),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
-    index('store_opening_hours_tenant_id_idx').on(columns.tenant_id), index('store_opening_hours_store_idx').on(columns.store), index('store_opening_hours_updated_at_idx').on(columns.updatedAt), index('store_opening_hours_created_at_idx').on(columns.createdAt),
+    index('store_opening_hours_tenant_id_idx').on(columns.tenant_id), index('store_opening_hours_updated_at_idx').on(columns.updatedAt), index('store_opening_hours_created_at_idx').on(columns.createdAt),
 ]
 )
 
@@ -533,14 +541,31 @@ export const store_special_hours = pgTable('store_special_hours', {
 export const seats = pgTable('seats', {
   id: serial('id').primaryKey(),
   type: enum_seats_type('type').notNull(),
-  thumbnail: integer('thumbnail_id').references(() => images.id, {
-      onDelete: 'set null'
-  }),
   thumbnail_url: varchar('thumbnail_url'),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
-    index('seats_thumbnail_idx').on(columns.thumbnail), index('seats_updated_at_idx').on(columns.updatedAt), index('seats_created_at_idx').on(columns.createdAt),
+    index('seats_updated_at_idx').on(columns.updatedAt), index('seats_created_at_idx').on(columns.createdAt),
+]
+)
+
+
+export const seats_rels = pgTable('seats_rels', {
+  id: serial('id').primaryKey(),
+  order: integer('order'),
+  parent: integer('parent_id').notNull(),
+  path: varchar('path').notNull(),
+  imagesID: integer('images_id'),
+}, (columns) => [
+    index('seats_rels_order_idx').on(columns.order), index('seats_rels_parent_idx').on(columns.parent), index('seats_rels_path_idx').on(columns.path), index('seats_rels_images_id_idx').on(columns.imagesID), foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [seats.id],
+      name: 'seats_rels_parent_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['imagesID']],
+      foreignColumns: [images.id],
+      name: 'seats_rels_images_fk'
+    }).onDelete('cascade'),
 ]
 )
 
@@ -835,6 +860,18 @@ export const relations_stores_rels = relations(stores_rels, ({ one }) => ({
     references: [ratings.id],
     relationName: 'ratings',
     }),
+    'menu-groupsID': one(menu_groups, {
+    
+    fields: [stores_rels['menu-groupsID']],
+    references: [menu_groups.id],
+    relationName: 'menu-groups',
+    }),
+    seatsID: one(seats, {
+    
+    fields: [stores_rels.seatsID],
+    references: [seats.id],
+    relationName: 'seats',
+    }),
       }))
 export const relations_stores = relations(stores, ({ one, many }) => ({
   thumbnail: one(images, {
@@ -1018,13 +1055,8 @@ export const relations_menus = relations(menus, ({ one, many }) => ({
             relationName: '_rels',
     }),
       }))
-export const relations_store_price_range = relations(store_price_range, ({ one }) => ({
-  store: one(stores, {
-    
-    fields: [store_price_range.store],
-    references: [stores.id],
-    relationName: 'store',
-    }),
+export const relations_store_price_range = relations(store_price_range, () => ({
+  
       }))
 export const relations_genres = relations(genres, ({ one }) => ({
   categories: one(categories, {
@@ -1042,13 +1074,8 @@ export const relations_payments = relations(payments, ({ one }) => ({
     relationName: 'stores',
     }),
       }))
-export const relations_store_opening_hours = relations(store_opening_hours, ({ one }) => ({
-  store: one(stores, {
-    
-    fields: [store_opening_hours.store],
-    references: [stores.id],
-    relationName: 'store',
-    }),
+export const relations_store_opening_hours = relations(store_opening_hours, () => ({
+  
       }))
 export const relations_store_special_hours = relations(store_special_hours, ({ one }) => ({
   store: one(stores, {
@@ -1058,12 +1085,23 @@ export const relations_store_special_hours = relations(store_special_hours, ({ o
     relationName: 'store',
     }),
       }))
-export const relations_seats = relations(seats, ({ one }) => ({
-  thumbnail: one(images, {
+export const relations_seats_rels = relations(seats_rels, ({ one }) => ({
+  parent: one(seats, {
     
-    fields: [seats.thumbnail],
+    fields: [seats_rels.parent],
+    references: [seats.id],
+    relationName: '_rels',
+    }),
+    imagesID: one(images, {
+    
+    fields: [seats_rels.imagesID],
     references: [images.id],
-    relationName: 'thumbnail',
+    relationName: 'images',
+    }),
+      }))
+export const relations_seats = relations(seats, ({ many }) => ({
+  _rels: many(seats_rels, {
+            relationName: '_rels',
     }),
       }))
 export const relations_categories = relations(categories, ({ one }) => ({
@@ -1293,6 +1331,7 @@ type DatabaseSchema = {
   store_opening_hours: typeof store_opening_hours
   store_special_hours: typeof store_special_hours
   seats: typeof seats
+  seats_rels: typeof seats_rels
   categories: typeof categories
   location_categories: typeof location_categories
   ratings: typeof ratings
@@ -1324,6 +1363,7 @@ type DatabaseSchema = {
   relations_payments: typeof relations_payments
   relations_store_opening_hours: typeof relations_store_opening_hours
   relations_store_special_hours: typeof relations_store_special_hours
+  relations_seats_rels: typeof relations_seats_rels
   relations_seats: typeof relations_seats
   relations_categories: typeof relations_categories
   relations_location_categories: typeof relations_location_categories
