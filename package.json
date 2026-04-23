@@ -12,6 +12,7 @@
     "crawler:tabelog-detail": "crawler/scripts/run_listup_tabelog_crawl.sh",
     "crawler:cleanup": "crawler/scripts/run_cleanup.sh",
     "crawler:extract": "crawler/scripts/run_extract.sh",
+    "crawler:dataization": "bash crawler/scripts/run_dataization.sh",
     "crawler:setup": "python3 -m venv venv && ./venv/bin/python -m pip install -r crawler/requirements.txt",
     "db:up": "docker compose -f compose.db.yaml up -d postgres",
     "db:down": "docker compose -f compose.db.yaml down",
