@@ -4,12 +4,24 @@ import argparse
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 RE_NON_DIGIT = re.compile(r"[^\d]")
 RE_PRICE_RANGE = re.compile(r"(\d[\d,]*)\s*～\s*(\d[\d,]*)")
 RE_JA_DATE = re.compile(r"(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日")
+RE_PAREN_CONTENT = re.compile(r"^[\(（](.*)[\)）]$")
+
+PAYMENT_TYPE_MAP = {
+    "カード": ("card", "カード"),
+    "電子マネー": ("emoney", "電子マネー"),
+    "QRコード決済": ("qr", "QRコード決済"),
+}
+
+PAYMENT_VALUE_NORMALIZERS = {
+    "交通系電子マネー（Suicaなど）": "交通系電子マネー",
+    "Master": "Mastercard",
+}
 
 
 def _crawler_root() -> Path:
@@ -54,10 +66,15 @@ def main() -> None:
             continue
 
         transformed = build_store_payload(store)
+        payments = build_payments_payload(store)
         out_dir = output_root / store_dir.name
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "store.payload.json").write_text(
             json.dumps(transformed, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (out_dir / "payments.payload.json").write_text(
+            json.dumps(payments, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
 
@@ -106,6 +123,64 @@ def build_store_payload(store: Dict[str, Any]) -> Dict[str, Any]:
         "sns": {
             "instagram": _as_text(store.get("instagram")) or "",
         },
+    }
+
+
+def build_payments_payload(store: Dict[str, Any]) -> Dict[str, Any]:
+    store_id = _as_text(store.get("store_id"))
+    tabelog_store_id = _as_text(store.get("tabelog_store_id"))
+    payment_methods = store.get("payment_methods")
+    items = (
+        payment_methods
+        if isinstance(payment_methods, list)
+        else []
+    )
+
+    payments: List[Dict[str, Any]] = []
+    seen: set[Tuple[str, str]] = set()
+    current_payment_type: Optional[str] = None
+    current_description: Optional[str] = None
+
+    for raw_item in items:
+        item = _as_text(raw_item)
+        if not item:
+            continue
+
+        header = _parse_payment_header(item)
+        if header is not None:
+            payment_type, description, supported = header
+            current_payment_type = payment_type if supported else None
+            current_description = description if supported else None
+            continue
+
+        detail_values = _parse_payment_detail_values(item)
+        if not current_payment_type or not detail_values:
+            continue
+
+        for value in detail_values:
+            key = (current_payment_type, value)
+            if key in seen:
+                continue
+
+            seen.add(key)
+            payments.append(
+                {
+                    "type": current_payment_type,
+                    "descript": current_description,
+                    "value": value,
+                    "store_ref": {
+                        "store_id": store_id,
+                        "tabelog_store_id": tabelog_store_id,
+                    },
+                }
+            )
+
+    return {
+        "store_ref": {
+            "store_id": store_id,
+            "tabelog_store_id": tabelog_store_id,
+        },
+        "payments": payments,
     }
 
 
@@ -169,6 +244,39 @@ def _parse_total_rating(value: Any) -> Optional[float]:
         return _parse_float(item.get("value"))
 
     return None
+
+
+def _parse_payment_header(value: str) -> Optional[Tuple[str, str, bool]]:
+    for label, (payment_type, description) in PAYMENT_TYPE_MAP.items():
+        if value == f"{label}可":
+            return payment_type, description, True
+        if value == f"{label}不可":
+            return payment_type, description, False
+    return None
+
+
+def _parse_payment_detail_values(value: str) -> List[str]:
+    match = RE_PAREN_CONTENT.match(value)
+    if not match:
+        return []
+
+    inner = match.group(1).strip()
+    if not inner:
+        return []
+
+    items = []
+    for token in inner.split("、"):
+        normalized = _normalize_payment_value(token)
+        if normalized:
+            items.append(normalized)
+    return items
+
+
+def _normalize_payment_value(value: str) -> Optional[str]:
+    normalized = _as_text(value)
+    if not normalized:
+        return None
+    return PAYMENT_VALUE_NORMALIZERS.get(normalized, normalized)
 
 
 def _parse_float(value: Any) -> Optional[float]:

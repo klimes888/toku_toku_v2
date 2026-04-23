@@ -21,6 +21,9 @@ export const StoreOpeningHours: ExtendCollectType = {
         { label: 'thursday', value: '4' },
         { label: 'friday', value: '5' },
         { label: 'saturday', value: '6' },
+        { label: 'holidays', value: '7' },
+        { label: 'holidays_before', value: '8' },
+        { label: 'holidays_after', value: '9' },
       ]
     },
     {
@@ -37,11 +40,14 @@ export const StoreOpeningHours: ExtendCollectType = {
     },
     {
       name: 'last_order',
-      type: 'date',
+      type: 'json',
+      defaultValue: {
+        food: '', drink: ''
+      }
     },
     // {
     //   name: 'store',
-    //   label: {
+    //   label: {1
     //     en: 'Store',
     //     ko: '매장',
     //   },

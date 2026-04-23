@@ -187,6 +187,12 @@ export const Stores: ExtendCollectType = {
       hasMany: true,
     },
     {
+      name: 'store_special_hours',
+      type: 'relationship',
+      relationTo: 'store_special_hours',
+      hasMany: true,
+    },
+    {
       name: 'store_price_range',
       type: 'relationship',
       relationTo: 'store_price_range',
