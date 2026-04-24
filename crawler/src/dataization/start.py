@@ -72,6 +72,35 @@ DINNER_BUDGET_BUCKET_COUNT = 17
 PRICE_RANGE_COLLAPSE_MIN = 15000
 
 
+class MappingIssueCollector:
+    def __init__(self) -> None:
+        self._issues: List[Dict[str, Any]] = []
+
+    def add(
+        self,
+        *,
+        category: str,
+        reason: str,
+        value: Any = None,
+        context: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        self._issues.append(
+            {
+                "category": category,
+                "reason": reason,
+                "value": value,
+                "context": context or {},
+            }
+        )
+
+    def payload(self, *, store_ref: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "store_ref": store_ref,
+            "total_issues": len(self._issues),
+            "issues": self._issues,
+        }
+
+
 def _crawler_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
@@ -119,23 +148,30 @@ def main() -> None:
         if not isinstance(store, dict):
             continue
 
-        transformed = build_store_payload(store)
-        payments = build_payments_payload(store)
-        opening_hours = build_store_opening_hours_payload(store)
-        store_price_range = build_store_price_range_payload(store)
-        ratings = build_ratings_payload(store)
+        issue_collector = MappingIssueCollector()
+        transformed = build_store_payload(store, issue_collector=issue_collector)
+        payments = build_payments_payload(store, issue_collector=issue_collector)
+        opening_hours = build_store_opening_hours_payload(store, issue_collector=issue_collector)
+        store_price_range = build_store_price_range_payload(store, issue_collector=issue_collector)
+        ratings = build_ratings_payload(store, issue_collector=issue_collector)
         menu_payload = _read_json(store_dir / "menu.json") if (store_dir / "menu.json").exists() else {}
         menu_groups, menus, menu_images = build_menu_payloads(
             store=store,
             menu_payload=menu_payload,
             cleanup_images_root=cleanup_images_root,
             store_dir_name=store_dir.name,
+            issue_collector=issue_collector,
         )
         seats, seat_images = build_seat_payloads(
             store=store,
             cleanup_images_root=cleanup_images_root,
             store_dir_name=store_dir.name,
+            issue_collector=issue_collector,
         )
+        store_ref = {
+            "store_id": _as_text(store.get("store_id")),
+            "tabelog_store_id": _as_text(store.get("tabelog_store_id")),
+        }
         out_dir = output_root / store_dir.name
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "store.payload.json").write_text(
@@ -178,9 +214,21 @@ def main() -> None:
             json.dumps(seat_images, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
+        (out_dir / "mapping_issues.json").write_text(
+            json.dumps(
+                issue_collector.payload(store_ref=store_ref),
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
 
 
-def build_store_payload(store: Dict[str, Any]) -> Dict[str, Any]:
+def build_store_payload(
+    store: Dict[str, Any],
+    *,
+    issue_collector: Optional[MappingIssueCollector] = None,
+) -> Dict[str, Any]:
     tabelog_store_id = _as_text(store.get("tabelog_store_id"))
     fallback_store_id = _as_text(store.get("store_id"))
     slug = f"tabelog-{tabelog_store_id or fallback_store_id or 'store'}"
@@ -193,6 +241,21 @@ def build_store_payload(store: Dict[str, Any]) -> Dict[str, Any]:
     ) or _parse_total_rating(store.get("ratings"))
     price_range = _as_text(store.get("price_range"))
     avg_price = _parse_avg_price(price_range)
+    opened_date = _parse_opened_date(_as_text(store.get("opened_date")))
+
+    if price_range and avg_price is None and issue_collector:
+        issue_collector.add(
+            category="store",
+            reason="failed_to_parse_avg_price",
+            value=price_range,
+        )
+
+    if _as_text(store.get("opened_date")) and opened_date is None and issue_collector:
+        issue_collector.add(
+            category="store",
+            reason="failed_to_parse_opened_date",
+            value=store.get("opened_date"),
+        )
 
     return {
         "slug": slug,
@@ -219,7 +282,7 @@ def build_store_payload(store: Dict[str, Any]) -> Dict[str, Any]:
         "tabelog_store_id": tabelog_store_id,
         "thumbnail_url": None,
         "telephone": _as_text(store.get("telephone")),
-        "opened_date": _parse_opened_date(_as_text(store.get("opened_date"))),
+        "opened_date": opened_date,
         "total_rating": total_rating,
         "sns": {
             "instagram": _as_text(store.get("instagram")) or "",
@@ -227,7 +290,11 @@ def build_store_payload(store: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def build_payments_payload(store: Dict[str, Any]) -> Dict[str, Any]:
+def build_payments_payload(
+    store: Dict[str, Any],
+    *,
+    issue_collector: Optional[MappingIssueCollector] = None,
+) -> Dict[str, Any]:
     store_id = _as_text(store.get("store_id"))
     tabelog_store_id = _as_text(store.get("tabelog_store_id"))
     payment_methods = store.get("payment_methods")
@@ -255,7 +322,23 @@ def build_payments_payload(store: Dict[str, Any]) -> Dict[str, Any]:
             continue
 
         detail_values = _parse_payment_detail_values(item)
-        if not current_payment_type or not detail_values:
+        if not current_payment_type and detail_values:
+            if issue_collector:
+                issue_collector.add(
+                    category="payments",
+                    reason="detail_without_supported_header",
+                    value=item,
+                )
+            continue
+
+        if current_payment_type and not detail_values:
+            if issue_collector:
+                issue_collector.add(
+                    category="payments",
+                    reason="failed_to_parse_detail_values",
+                    value=item,
+                    context={"payment_type": current_payment_type},
+                )
             continue
 
         for value in detail_values:
@@ -285,7 +368,11 @@ def build_payments_payload(store: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def build_store_opening_hours_payload(store: Dict[str, Any]) -> Dict[str, Any]:
+def build_store_opening_hours_payload(
+    store: Dict[str, Any],
+    *,
+    issue_collector: Optional[MappingIssueCollector] = None,
+) -> Dict[str, Any]:
     store_id = _as_text(store.get("store_id"))
     tabelog_store_id = _as_text(store.get("tabelog_store_id"))
     opening_hours = store.get("opening_hours")
@@ -304,7 +391,7 @@ def build_store_opening_hours_payload(store: Dict[str, Any]) -> Dict[str, Any]:
             if not isinstance(value, dict):
                 continue
 
-            row = _build_opening_hour_row(value)
+            row = _build_opening_hour_row(value, issue_collector=issue_collector)
             for day_of_week in day_of_weeks:
                 rows.append(
                     {
@@ -326,13 +413,20 @@ def build_store_opening_hours_payload(store: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def build_store_price_range_payload(store: Dict[str, Any]) -> Dict[str, Any]:
+def build_store_price_range_payload(
+    store: Dict[str, Any],
+    *,
+    issue_collector: Optional[MappingIssueCollector] = None,
+) -> Dict[str, Any]:
     store_id = _as_text(store.get("store_id"))
     tabelog_store_id = _as_text(store.get("tabelog_store_id"))
     budget_distribution = store.get("budget_distribution")
     items = budget_distribution if isinstance(budget_distribution, list) else []
     dinner_items = _select_dinner_budget_distribution(items)
-    store_price_range = _build_store_price_range_rows(dinner_items)
+    store_price_range = _build_store_price_range_rows(
+        dinner_items,
+        issue_collector=issue_collector,
+    )
 
     return {
         "store_ref": {
@@ -343,7 +437,11 @@ def build_store_price_range_payload(store: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def build_ratings_payload(store: Dict[str, Any]) -> Dict[str, Any]:
+def build_ratings_payload(
+    store: Dict[str, Any],
+    *,
+    issue_collector: Optional[MappingIssueCollector] = None,
+) -> Dict[str, Any]:
     store_id = _as_text(store.get("store_id"))
     tabelog_store_id = _as_text(store.get("tabelog_store_id"))
     raw_ratings = store.get("ratings")
@@ -354,9 +452,25 @@ def build_ratings_payload(store: Dict[str, Any]) -> Dict[str, Any]:
         if not isinstance(item, dict):
             continue
 
-        rating_type = RATING_TYPE_MAP.get(_as_text(item.get("title")) or "")
+        title = _as_text(item.get("title")) or ""
+        rating_type = RATING_TYPE_MAP.get(title)
         rating_value = _parse_float(item.get("value"))
-        if not rating_type or rating_value is None:
+        if not rating_type:
+            if issue_collector:
+                issue_collector.add(
+                    category="ratings",
+                    reason="unsupported_rating_title",
+                    value=title,
+                )
+            continue
+        if rating_value is None:
+            if issue_collector:
+                issue_collector.add(
+                    category="ratings",
+                    reason="failed_to_parse_rating_value",
+                    value=item.get("value"),
+                    context={"title": title},
+                )
             continue
 
         ratings.append(
@@ -386,6 +500,7 @@ def build_menu_payloads(
     menu_payload: Dict[str, Any],
     cleanup_images_root: Path,
     store_dir_name: str,
+    issue_collector: Optional[MappingIssueCollector] = None,
 ) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
     store_id = _as_text(store.get("store_id"))
     tabelog_store_id = _as_text(store.get("tabelog_store_id"))
@@ -450,6 +565,13 @@ def build_menu_payloads(
         )
 
         menu_assets = assets_by_stem.get(image_stem or "", [])
+        if image_stem and not menu_assets and issue_collector:
+            issue_collector.add(
+                category="menu_images",
+                reason="missing_cleanup_asset_for_image_stem",
+                value=image_stem,
+                context={"menu_title": title, "menu_order": index},
+            )
         for asset_index, asset in enumerate(menu_assets):
             menu_image_items.append(
                 {
@@ -490,6 +612,7 @@ def build_seat_payloads(
     store: Dict[str, Any],
     cleanup_images_root: Path,
     store_dir_name: str,
+    issue_collector: Optional[MappingIssueCollector] = None,
 ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     store_id = _as_text(store.get("store_id"))
     tabelog_store_id = _as_text(store.get("tabelog_store_id"))
@@ -506,6 +629,13 @@ def build_seat_payloads(
         image_stem = _normalize_image_stem(seat.get("url"))
 
         if not normalized_type:
+            if issue_collector:
+                issue_collector.add(
+                    category="seats",
+                    reason="unsupported_seat_type",
+                    value=raw_type,
+                    context={"seat_order": index},
+                )
             continue
 
         key = _build_stable_id(store_id or "", normalized_type)
@@ -537,6 +667,14 @@ def build_seat_payloads(
         )
 
         for asset_index, image_stem in enumerate(image_stems):
+            assets = assets_by_stem.get(image_stem, [])
+            if not assets and issue_collector:
+                issue_collector.add(
+                    category="seat_images",
+                    reason="missing_cleanup_asset_for_image_stem",
+                    value=image_stem,
+                    context={"seat_type": group["type"]},
+                )
             for file_index, asset in enumerate(assets_by_stem.get(image_stem, [])):
                 absolute_order = asset_index + file_index
                 seat_image_items.append(
@@ -814,13 +952,23 @@ def _select_dinner_budget_distribution(items: List[Any]) -> List[Dict[str, Any]]
     return normalized_items
 
 
-def _build_store_price_range_rows(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _build_store_price_range_rows(
+    items: List[Dict[str, Any]],
+    *,
+    issue_collector: Optional[MappingIssueCollector] = None,
+) -> List[Dict[str, Any]]:
     rows: List[Dict[str, Any]] = []
     collapsed_high_price_vote = 0
 
     for item in items:
         parsed = _parse_budget_distribution_item(item)
         if not parsed:
+            if issue_collector:
+                issue_collector.add(
+                    category="store_price_range",
+                    reason="failed_to_parse_budget_distribution_item",
+                    value=item,
+                )
             continue
 
         min_price, max_price, vote = parsed
@@ -878,7 +1026,11 @@ def _parse_budget_distribution_item(
     return None
 
 
-def _build_opening_hour_row(value: Dict[str, Any]) -> Dict[str, Any]:
+def _build_opening_hour_row(
+    value: Dict[str, Any],
+    *,
+    issue_collector: Optional[MappingIssueCollector] = None,
+) -> Dict[str, Any]:
     time_text = _as_text(value.get("time"))
     last_order_text = _as_text(value.get("lo"))
 
@@ -894,7 +1046,21 @@ def _build_opening_hour_row(value: Dict[str, Any]) -> Dict[str, Any]:
         }
 
     open_time, close_time = _parse_time_range(time_text)
+    if time_text and (open_time is None or close_time is None) and issue_collector:
+        issue_collector.add(
+            category="opening_hours",
+            reason="failed_to_parse_time_range",
+            value=time_text,
+            context={"last_order": last_order_text},
+        )
     last_order = _parse_last_order(last_order_text, open_time)
+    if last_order_text and not last_order["food"] and not last_order["drink"] and issue_collector:
+        issue_collector.add(
+            category="opening_hours",
+            reason="failed_to_parse_last_order",
+            value=last_order_text,
+            context={"time": time_text},
+        )
 
     return {
         "open_time": open_time,
