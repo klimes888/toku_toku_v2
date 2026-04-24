@@ -16,7 +16,6 @@ export const Payments: ExtendCollectType = {
       name: 'type',
       type: 'text',
       required: true,
-      unique: true,
     },
     {
       name: 'descript',
@@ -26,7 +25,6 @@ export const Payments: ExtendCollectType = {
       name: 'value',
       type: 'text',
       required: true,
-      unique: true,
       index: true
     },
     {

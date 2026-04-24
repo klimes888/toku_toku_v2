@@ -4,13 +4,20 @@ import argparse
 import json
 import re
 from pathlib import Path
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 
 RE_NON_DIGIT = re.compile(r"[^\d]")
 RE_PRICE_RANGE = re.compile(r"(\d[\d,]*)\s*～\s*(\d[\d,]*)")
+RE_PRICE_UNDER = re.compile(r"～\s*￥?\s*(\d[\d,]*)")
+RE_PRICE_FROM = re.compile(r"￥?\s*(\d[\d,]*)\s*～$")
 RE_JA_DATE = re.compile(r"(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日")
 RE_PAREN_CONTENT = re.compile(r"^[\(（](.*)[\)）]$")
+RE_TIME_RANGE = re.compile(r"^(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$")
+RE_LAST_ORDER_SINGLE = re.compile(r"L\.O\.\s*(\d{2}:\d{2})")
+RE_LAST_ORDER_FOOD = re.compile(r"料理\s*(\d{2}:\d{2})")
+RE_LAST_ORDER_DRINK = re.compile(r"ドリンク\s*(\d{2}:\d{2})")
 
 PAYMENT_TYPE_MAP = {
     "カード": ("card", "カード"),
@@ -22,6 +29,33 @@ PAYMENT_VALUE_NORMALIZERS = {
     "交通系電子マネー（Suicaなど）": "交通系電子マネー",
     "Master": "Mastercard",
 }
+
+RATING_TYPE_MAP = {
+    "総合": "total",
+    "料理・味": "food",
+    "サービス": "sevice",
+    "雰囲気": "mood",
+    "酒・ドリンク": "drink",
+    "コストパフォーマンス": "cost_performance",
+}
+
+DAY_OF_WEEK_MAP = {
+    "日": "0",
+    "月": "1",
+    "火": "2",
+    "水": "3",
+    "木": "4",
+    "金": "5",
+    "土": "6",
+    "祝日": "7",
+    "祝前日": "8",
+    "祝後日": "9",
+}
+
+DEFAULT_WEEKDAY_VALUES = ["0", "1", "2", "3", "4", "5", "6"]
+BASE_DATE = datetime(1970, 1, 1, 0, 0, 0)
+DINNER_BUDGET_BUCKET_COUNT = 17
+PRICE_RANGE_COLLAPSE_MIN = 15000
 
 
 def _crawler_root() -> Path:
@@ -67,6 +101,9 @@ def main() -> None:
 
         transformed = build_store_payload(store)
         payments = build_payments_payload(store)
+        opening_hours = build_store_opening_hours_payload(store)
+        store_price_range = build_store_price_range_payload(store)
+        ratings = build_ratings_payload(store)
         out_dir = output_root / store_dir.name
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "store.payload.json").write_text(
@@ -75,6 +112,18 @@ def main() -> None:
         )
         (out_dir / "payments.payload.json").write_text(
             json.dumps(payments, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (out_dir / "store_opening_hours.payload.json").write_text(
+            json.dumps(opening_hours, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (out_dir / "store_price_range.payload.json").write_text(
+            json.dumps(store_price_range, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (out_dir / "ratings.payload.json").write_text(
+            json.dumps(ratings, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
 
@@ -184,6 +233,101 @@ def build_payments_payload(store: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def build_store_opening_hours_payload(store: Dict[str, Any]) -> Dict[str, Any]:
+    store_id = _as_text(store.get("store_id"))
+    tabelog_store_id = _as_text(store.get("tabelog_store_id"))
+    opening_hours = store.get("opening_hours")
+    items = opening_hours if isinstance(opening_hours, list) else []
+
+    rows: List[Dict[str, Any]] = []
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+
+        day_of_weeks = _expand_day_of_weeks(item.get("date"))
+        values = item.get("value") if isinstance(item.get("value"), list) else []
+
+        for value in values:
+            if not isinstance(value, dict):
+                continue
+
+            row = _build_opening_hour_row(value)
+            for day_of_week in day_of_weeks:
+                rows.append(
+                    {
+                        "day_of_week": day_of_week,
+                        **row,
+                        "store_ref": {
+                            "store_id": store_id,
+                            "tabelog_store_id": tabelog_store_id,
+                        },
+                    }
+                )
+
+    return {
+        "store_ref": {
+            "store_id": store_id,
+            "tabelog_store_id": tabelog_store_id,
+        },
+        "store_opening_hours": rows,
+    }
+
+
+def build_store_price_range_payload(store: Dict[str, Any]) -> Dict[str, Any]:
+    store_id = _as_text(store.get("store_id"))
+    tabelog_store_id = _as_text(store.get("tabelog_store_id"))
+    budget_distribution = store.get("budget_distribution")
+    items = budget_distribution if isinstance(budget_distribution, list) else []
+    dinner_items = _select_dinner_budget_distribution(items)
+    store_price_range = _build_store_price_range_rows(dinner_items)
+
+    return {
+        "store_ref": {
+            "store_id": store_id,
+            "tabelog_store_id": tabelog_store_id,
+        },
+        "store_price_range": store_price_range,
+    }
+
+
+def build_ratings_payload(store: Dict[str, Any]) -> Dict[str, Any]:
+    store_id = _as_text(store.get("store_id"))
+    tabelog_store_id = _as_text(store.get("tabelog_store_id"))
+    raw_ratings = store.get("ratings")
+    items = raw_ratings if isinstance(raw_ratings, list) else []
+    ratings: List[Dict[str, Any]] = []
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+
+        rating_type = RATING_TYPE_MAP.get(_as_text(item.get("title")) or "")
+        rating_value = _parse_float(item.get("value"))
+        if not rating_type or rating_value is None:
+            continue
+
+        ratings.append(
+            {
+                "type": rating_type,
+                "ratings": rating_value,
+                "section": "average",
+                "store_ref": {
+                    "store_id": store_id,
+                    "tabelog_store_id": tabelog_store_id,
+                },
+            }
+        )
+
+    return {
+        "store_ref": {
+            "store_id": store_id,
+            "tabelog_store_id": tabelog_store_id,
+        },
+        "ratings": ratings,
+    }
+
+
 def _localized_text(value: Optional[str]) -> Dict[str, str]:
     return {
         "en": "",
@@ -279,6 +423,183 @@ def _normalize_payment_value(value: str) -> Optional[str]:
     return PAYMENT_VALUE_NORMALIZERS.get(normalized, normalized)
 
 
+def _expand_day_of_weeks(value: Any) -> List[str]:
+    date_text = _as_text(value)
+    if not date_text:
+        return DEFAULT_WEEKDAY_VALUES.copy()
+
+    rows: List[str] = []
+    seen = set()
+    for token in date_text.split("・"):
+        normalized = _as_text(token)
+        if not normalized:
+            continue
+        day_of_week = DAY_OF_WEEK_MAP.get(normalized)
+        if not day_of_week or day_of_week in seen:
+            continue
+        seen.add(day_of_week)
+        rows.append(day_of_week)
+
+    return rows or DEFAULT_WEEKDAY_VALUES.copy()
+
+
+def _select_dinner_budget_distribution(items: List[Any]) -> List[Dict[str, Any]]:
+    normalized_items = [item for item in items if isinstance(item, dict)]
+    if len(normalized_items) >= DINNER_BUDGET_BUCKET_COUNT:
+        return normalized_items[:DINNER_BUDGET_BUCKET_COUNT]
+    return normalized_items
+
+
+def _build_store_price_range_rows(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    rows: List[Dict[str, Any]] = []
+    collapsed_high_price_vote = 0
+
+    for item in items:
+        parsed = _parse_budget_distribution_item(item)
+        if not parsed:
+            continue
+
+        min_price, max_price, vote = parsed
+        if min_price is not None and min_price >= PRICE_RANGE_COLLAPSE_MIN:
+            collapsed_high_price_vote += vote
+            continue
+
+        rows.append(
+            {
+                "price_level": len(rows) + 1,
+                "min_price": min_price,
+                "max_price": max_price,
+                "vote": vote,
+                "order": len(rows) + 1,
+            }
+        )
+
+    if rows or collapsed_high_price_vote > 0:
+        price_level = len(rows) + 1
+        rows.append(
+            {
+                "price_level": price_level,
+                "min_price": PRICE_RANGE_COLLAPSE_MIN,
+                "max_price": None,
+                "vote": collapsed_high_price_vote,
+                "order": price_level,
+            }
+        )
+
+    return rows
+
+
+def _parse_budget_distribution_item(
+    item: Dict[str, Any]
+) -> Optional[Tuple[Optional[int], Optional[int], int]]:
+    rate = _as_text(item.get("rate"))
+    if not rate:
+        return None
+
+    vote = _parse_int(item.get("num")) or 0
+    normalized_rate = rate.replace(",", "")
+
+    range_match = RE_PRICE_RANGE.search(normalized_rate.replace("￥", ""))
+    if range_match:
+        return int(range_match.group(1)), int(range_match.group(2)), vote
+
+    under_match = RE_PRICE_UNDER.search(normalized_rate)
+    if under_match:
+        return 0, int(under_match.group(1)), vote
+
+    from_match = RE_PRICE_FROM.search(normalized_rate)
+    if from_match:
+        return int(from_match.group(1)), None, vote
+
+    return None
+
+
+def _build_opening_hour_row(value: Dict[str, Any]) -> Dict[str, Any]:
+    time_text = _as_text(value.get("time"))
+    last_order_text = _as_text(value.get("lo"))
+
+    if time_text == "定休日":
+        return {
+            "open_time": None,
+            "close_time": None,
+            "closed": True,
+            "last_order": {
+                "food": "",
+                "drink": "",
+            },
+        }
+
+    open_time, close_time = _parse_time_range(time_text)
+    last_order = _parse_last_order(last_order_text, open_time)
+
+    return {
+        "open_time": open_time,
+        "close_time": close_time,
+        "closed": False,
+        "last_order": last_order,
+    }
+
+
+def _parse_time_range(value: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+    if not value:
+        return None, None
+
+    match = RE_TIME_RANGE.match(value)
+    if not match:
+        return None, None
+
+    start_text, end_text = match.groups()
+    start_dt = _build_datetime(start_text)
+    end_dt = _build_datetime(end_text)
+    if end_dt <= start_dt:
+        end_dt = end_dt + timedelta(days=1)
+
+    return start_dt.isoformat(), end_dt.isoformat()
+
+
+def _parse_last_order(value: Optional[str], open_time: Optional[str]) -> Dict[str, str]:
+    if not value:
+        return {"food": "", "drink": ""}
+
+    food_match = RE_LAST_ORDER_FOOD.search(value)
+    drink_match = RE_LAST_ORDER_DRINK.search(value)
+
+    if food_match or drink_match:
+        food = _build_last_order_datetime(food_match.group(1), open_time) if food_match else ""
+        drink = _build_last_order_datetime(drink_match.group(1), open_time) if drink_match else ""
+        return {
+            "food": food,
+            "drink": drink,
+        }
+
+    single_match = RE_LAST_ORDER_SINGLE.search(value)
+    if single_match:
+        resolved = _build_last_order_datetime(single_match.group(1), open_time)
+        return {
+            "food": resolved,
+            "drink": resolved,
+        }
+
+    return {"food": "", "drink": ""}
+
+
+def _build_last_order_datetime(time_text: str, open_time: Optional[str]) -> str:
+    last_order_dt = _build_datetime(time_text)
+    if open_time:
+        try:
+            open_dt = datetime.fromisoformat(open_time)
+            if last_order_dt <= open_dt:
+                last_order_dt = last_order_dt + timedelta(days=1)
+        except ValueError:
+            pass
+    return last_order_dt.isoformat()
+
+
+def _build_datetime(time_text: str) -> datetime:
+    hour, minute = time_text.split(":")
+    return BASE_DATE.replace(hour=int(hour), minute=int(minute))
+
+
 def _parse_float(value: Any) -> Optional[float]:
     if value is None:
         return None
@@ -286,6 +607,16 @@ def _parse_float(value: Any) -> Optional[float]:
         return float(str(value))
     except (TypeError, ValueError):
         return None
+
+
+def _parse_int(value: Any) -> Optional[int]:
+    text = _as_text(value)
+    if not text:
+        return None
+    digits = RE_NON_DIGIT.sub("", text)
+    if not digits:
+        return None
+    return int(digits)
 
 
 def _as_coordinate_text(value: Any) -> str:

@@ -14,7 +14,7 @@ export const Rating: ExtendCollectType = {
       type: 'select',
       required: true,
       options: [
-        // { label: { en: 'total', ko: '총합' }, value: 'total' },
+        { label: { en: 'total', ko: '총합' }, value: 'total' },
         { label: { en: 'food', ko: '음식' }, value: 'food' },
         { label: { en: 'sevice', ko: '서비스' }, value: 'sevice' },
         { label: { en: 'mood', ko: '분위기' }, value: 'mood' },
