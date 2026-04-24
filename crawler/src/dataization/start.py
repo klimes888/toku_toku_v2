@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
-from pathlib import Path
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 
@@ -37,6 +38,19 @@ RATING_TYPE_MAP = {
     "雰囲気": "mood",
     "酒・ドリンク": "drink",
     "コストパフォーマンス": "cost_performance",
+}
+
+SEAT_TYPE_MAP = {
+    "テーブル席": "table",
+    "完全個室": "private_room",
+    "カウンター": "counter",
+    "座敷": "room",
+    "掘りごたつ": "digging_kotatsu",
+    "立ち飲み席": "stand_bar",
+    "半個室": "semi_private_room",
+    "テラス": "terrace",
+    "貸切": "booking",
+    "離れ": "Separation",
 }
 
 DAY_OF_WEEK_MAP = {
@@ -76,6 +90,11 @@ def parse_args() -> argparse.Namespace:
         default=str(_crawler_root() / "outputs" / "dataization"),
         help="Dataization output root",
     )
+    parser.add_argument(
+        "--cleanup-images-root",
+        default=str(_crawler_root() / "outputs" / "cleanup-images"),
+        help="Cleanup images root",
+    )
     return parser.parse_args()
 
 
@@ -83,6 +102,7 @@ def main() -> None:
     args = parse_args()
     extract_root = Path(args.extract_root).resolve()
     output_root = Path(args.output_root).resolve()
+    cleanup_images_root = Path(args.cleanup_images_root).resolve()
 
     if not extract_root.exists():
         return
@@ -104,6 +124,18 @@ def main() -> None:
         opening_hours = build_store_opening_hours_payload(store)
         store_price_range = build_store_price_range_payload(store)
         ratings = build_ratings_payload(store)
+        menu_payload = _read_json(store_dir / "menu.json") if (store_dir / "menu.json").exists() else {}
+        menu_groups, menus, menu_images = build_menu_payloads(
+            store=store,
+            menu_payload=menu_payload,
+            cleanup_images_root=cleanup_images_root,
+            store_dir_name=store_dir.name,
+        )
+        seats, seat_images = build_seat_payloads(
+            store=store,
+            cleanup_images_root=cleanup_images_root,
+            store_dir_name=store_dir.name,
+        )
         out_dir = output_root / store_dir.name
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "store.payload.json").write_text(
@@ -124,6 +156,26 @@ def main() -> None:
         )
         (out_dir / "ratings.payload.json").write_text(
             json.dumps(ratings, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (out_dir / "menu_groups.payload.json").write_text(
+            json.dumps(menu_groups, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (out_dir / "menus.payload.json").write_text(
+            json.dumps(menus, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (out_dir / "menu_images.payload.json").write_text(
+            json.dumps(menu_images, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (out_dir / "seats.payload.json").write_text(
+            json.dumps(seats, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (out_dir / "seat_images.payload.json").write_text(
+            json.dumps(seat_images, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
 
@@ -328,6 +380,195 @@ def build_ratings_payload(store: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def build_menu_payloads(
+    *,
+    store: Dict[str, Any],
+    menu_payload: Dict[str, Any],
+    cleanup_images_root: Path,
+    store_dir_name: str,
+) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
+    store_id = _as_text(store.get("store_id"))
+    tabelog_store_id = _as_text(store.get("tabelog_store_id"))
+    menu_records = menu_payload.get("menu") if isinstance(menu_payload.get("menu"), list) else []
+    assets_by_stem = _collect_menu_assets_by_stem(cleanup_images_root, store_dir_name)
+
+    group_items: List[Dict[str, Any]] = []
+    group_key_to_item: Dict[str, Dict[str, Any]] = {}
+    menu_items: List[Dict[str, Any]] = []
+    menu_image_items: List[Dict[str, Any]] = []
+
+    for index, record in enumerate(menu_records):
+        if not isinstance(record, dict):
+            continue
+
+        group_name = _as_text(record.get("group"))
+        group_description_segments = _normalize_rich_text(record.get("group_description"))
+        group_description_text = _stringify_rich_text(group_description_segments)
+        group_key = None
+
+        if group_name:
+            group_key = _build_stable_id(store_id or "", group_name, group_description_text)
+            if group_key not in group_key_to_item:
+                group_doc = {
+                    "description": _localized_text(group_description_text),
+                    "key": group_key,
+                    "name": _localized_text(group_name),
+                    "order": index,
+                    "slug": group_key,
+                }
+                group_key_to_item[group_key] = group_doc
+                group_items.append(group_doc)
+
+        title = _as_text(record.get("title")) or f"untitled-menu-{index + 1}"
+        price_text = _as_text(record.get("price"))
+        image_stem = _normalize_image_stem(record.get("image_url"))
+        menu_key = _build_stable_id(
+            store_id or "",
+            _normalize_menu_type(record.get("type")),
+            group_name or "",
+            title,
+            price_text or "",
+            image_stem or "",
+            str(index),
+        )
+
+        menu_items.append(
+            {
+                "currency": "JPY",
+                "description": _localized_text(_as_text(record.get("description"))),
+                "group_key": group_key,
+                "is_signature": bool(record.get("is_signature")),
+                "key": menu_key,
+                "order": index,
+                "price_amount": _parse_int(price_text),
+                "price_note": _as_text(record.get("including_tax")),
+                "price_text": price_text,
+                "thumbnail_url": image_stem,
+                "title": _localized_text(title),
+                "type": _normalize_menu_type(record.get("type")),
+            }
+        )
+
+        menu_assets = assets_by_stem.get(image_stem or "", [])
+        for asset_index, asset in enumerate(menu_assets):
+            menu_image_items.append(
+                {
+                    "caption": _localized_text(title),
+                    "file_name": asset["file_name"],
+                    "file_path": asset["absolute_path"],
+                    "file_stem": asset["file_stem"],
+                    "is_tumbnail": asset_index == 0,
+                    "menu_key": menu_key,
+                    "order": asset_index,
+                    "relative_path": asset["relative_path"],
+                    "source": _build_menu_image_source(
+                        store_id=store_id or "",
+                        menu_order=index,
+                        menu_type=_normalize_menu_type(record.get("type")),
+                        menu_title=title,
+                        price_text=price_text,
+                        relative_path=asset["relative_path"],
+                        order=asset_index,
+                    ),
+                    "type": "thumbnail" if asset_index == 0 else "menu",
+                }
+            )
+
+    store_ref = {
+        "store_id": store_id,
+        "tabelog_store_id": tabelog_store_id,
+    }
+    return (
+        {"store_ref": store_ref, "menu_groups": group_items},
+        {"store_ref": store_ref, "menus": menu_items},
+        {"store_ref": store_ref, "menu_images": menu_image_items},
+    )
+
+
+def build_seat_payloads(
+    *,
+    store: Dict[str, Any],
+    cleanup_images_root: Path,
+    store_dir_name: str,
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    store_id = _as_text(store.get("store_id"))
+    tabelog_store_id = _as_text(store.get("tabelog_store_id"))
+    raw_seats = store.get("seats") if isinstance(store.get("seats"), list) else []
+    assets_by_stem = _collect_assets_by_stem(cleanup_images_root, store_dir_name, "seat")
+
+    grouped: Dict[str, Dict[str, Any]] = {}
+    for index, seat in enumerate(raw_seats):
+        if not isinstance(seat, dict):
+            continue
+
+        raw_type = _as_text(seat.get("type"))
+        normalized_type = SEAT_TYPE_MAP.get(raw_type or "")
+        image_stem = _normalize_image_stem(seat.get("url"))
+
+        if not normalized_type:
+            continue
+
+        key = _build_stable_id(store_id or "", normalized_type)
+        if key not in grouped:
+            grouped[key] = {
+                "image_stems": [],
+                "key": key,
+                "order": index,
+                "raw_type": raw_type,
+                "type": normalized_type,
+            }
+
+        if image_stem:
+            grouped[key]["image_stems"].append(image_stem)
+
+    seat_items: List[Dict[str, Any]] = []
+    seat_image_items: List[Dict[str, Any]] = []
+
+    for group in grouped.values():
+        image_stems = _dedupe(group["image_stems"])
+        seat_items.append(
+            {
+                "key": group["key"],
+                "order": group["order"],
+                "raw_type": group["raw_type"],
+                "thumbnail_url": image_stems[0] if image_stems else None,
+                "type": group["type"],
+            }
+        )
+
+        for asset_index, image_stem in enumerate(image_stems):
+            for file_index, asset in enumerate(assets_by_stem.get(image_stem, [])):
+                absolute_order = asset_index + file_index
+                seat_image_items.append(
+                    {
+                        "caption": _localized_text(group["raw_type"]),
+                        "file_name": asset["file_name"],
+                        "file_path": asset["absolute_path"],
+                        "file_stem": asset["file_stem"],
+                        "is_tumbnail": absolute_order == 0,
+                        "order": absolute_order,
+                        "relative_path": asset["relative_path"],
+                        "seat_key": group["key"],
+                        "source": _build_seat_image_source(
+                            store_id=store_id or "",
+                            seat_type=group["type"],
+                            relative_path=asset["relative_path"],
+                            order=absolute_order,
+                        ),
+                        "type": "seats",
+                    }
+                )
+
+    store_ref = {
+        "store_id": store_id,
+        "tabelog_store_id": tabelog_store_id,
+    }
+    return (
+        {"store_ref": store_ref, "seats": seat_items},
+        {"store_ref": store_ref, "seat_images": seat_image_items},
+    )
+
+
 def _localized_text(value: Optional[str]) -> Dict[str, str]:
     return {
         "en": "",
@@ -441,6 +682,129 @@ def _expand_day_of_weeks(value: Any) -> List[str]:
         rows.append(day_of_week)
 
     return rows or DEFAULT_WEEKDAY_VALUES.copy()
+
+
+def _normalize_rich_text(value: Any) -> List[Dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+    return [segment for segment in value if isinstance(segment, dict)]
+
+
+def _stringify_rich_text(value: List[Dict[str, Any]]) -> str:
+    return "\n".join(
+        text
+        for text in (_as_text(segment.get("text")) for segment in value)
+        if text
+    )
+
+
+def _normalize_image_stem(value: Any) -> Optional[str]:
+    normalized = _as_text(value)
+    if not normalized:
+        return None
+    return re.sub(r"\.[a-z0-9]+$", "", normalized, flags=re.IGNORECASE)
+
+
+def _normalize_menu_type(value: Any) -> str:
+    return "party" if _as_text(value) == "party" else "menu"
+
+
+def _dedupe(items: List[str]) -> List[str]:
+    unique: List[str] = []
+    seen = set()
+    for item in items:
+        if not item or item in seen:
+            continue
+        seen.add(item)
+        unique.append(item)
+    return unique
+
+
+def _collect_menu_assets_by_stem(
+    cleanup_images_root: Path,
+    store_dir_name: str,
+) -> Dict[str, List[Dict[str, str]]]:
+    return _collect_assets_by_stem(cleanup_images_root, store_dir_name, "menu")
+
+
+def _collect_assets_by_stem(
+    cleanup_images_root: Path,
+    store_dir_name: str,
+    category: str,
+) -> Dict[str, List[Dict[str, str]]]:
+    asset_dir = _resolve_cleanup_images_dir(cleanup_images_root, store_dir_name)
+    category_dir = asset_dir / category
+    if not category_dir.exists():
+        return {}
+
+    assets_by_stem: Dict[str, List[Dict[str, str]]] = {}
+    for file_path in sorted(path for path in category_dir.iterdir() if path.is_file()):
+        file_stem = file_path.stem
+        assets_by_stem.setdefault(file_stem, []).append(
+            {
+                "absolute_path": str(file_path.resolve()),
+                "file_name": file_path.name,
+                "file_stem": file_stem,
+                "relative_path": str(Path(category) / file_path.name),
+            }
+        )
+    return assets_by_stem
+
+
+def _resolve_cleanup_images_dir(cleanup_images_root: Path, store_dir_name: str) -> Path:
+    candidates = [store_dir_name, store_dir_name.replace("_", "-")]
+    for candidate in candidates:
+        path = cleanup_images_root / candidate
+        if path.exists():
+            return path
+    return cleanup_images_root / candidates[-1]
+
+
+def _build_stable_id(*parts: str) -> str:
+    return hashlib.sha1("::".join(parts).encode("utf-8")).hexdigest()[:16]
+
+
+def _build_menu_image_source(
+    *,
+    store_id: str,
+    menu_order: int,
+    menu_type: str,
+    menu_title: str,
+    price_text: Optional[str],
+    relative_path: str,
+    order: int,
+) -> str:
+    return "::".join(
+        [
+            "crawler",
+            store_id,
+            str(menu_order),
+            menu_type,
+            menu_title,
+            price_text or "",
+            relative_path,
+            str(order),
+        ]
+    )
+
+
+def _build_seat_image_source(
+    *,
+    store_id: str,
+    seat_type: str,
+    relative_path: str,
+    order: int,
+) -> str:
+    return "::".join(
+        [
+            "crawler",
+            store_id,
+            "seat",
+            seat_type,
+            relative_path,
+            str(order),
+        ]
+    )
 
 
 def _select_dinner_budget_distribution(items: List[Any]) -> List[Dict[str, Any]]:

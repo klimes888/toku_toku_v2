@@ -56,6 +56,9 @@ def download_tabelog_images(
     image_logger = logger or build_image_logger()
     session = build_session()
     config = _load_detail_image_options()
+    include_store_images = bool(config.get("include_store_images", True))
+    include_menu_images = bool(config.get("include_menu_images", True))
+    include_seat_images = bool(config.get("include_seat_images", True))
     max_store_images = int(config.get("max_store_images", 0) or 0)
     max_menu_images = int(config.get("max_menu_images", 0) or 0)
     menu_per_images = int(config.get("menu_per_images", 0) or 0)
@@ -64,10 +67,11 @@ def download_tabelog_images(
 
     store_html = _read_first_html(files, "store.html")
     store_photo_html = _read_first_html(files, "photos.html")
-    store_urls = extract_store_main_photo_urls(store_html) if store_html else []
-    if not store_urls and store_photo_html:
-        store_urls = extract_official_photo_urls(store_photo_html)
-    if max_store_images > 0:
+    store_urls: List[str] = []
+    if include_store_images and max_store_images > 0:
+        store_urls = extract_store_main_photo_urls(store_html) if store_html else []
+        if not store_urls and store_photo_html:
+            store_urls = extract_official_photo_urls(store_photo_html)
         store_urls = store_urls[:max_store_images]
     store_output_dir = _resolve_store_image_dir(store_name, "main")
     store_download = _download_images(
@@ -115,12 +119,16 @@ def download_tabelog_images(
 
     menu_items = party_detail_items or fallback_items
 
-    menu_items = _limit_items_per_key(menu_items, menu_per_images)
-    menu_urls = [item.get("image_url") for item in menu_items if item.get("image_url")]
-    menu_urls = _dedupe(menu_urls)
-    # When per-menu limit is enabled, do not cap total images by max_menu_images.
-    if menu_per_images <= 0 and max_menu_images > 0:
-        menu_urls = menu_urls[:max_menu_images]
+    if include_menu_images and (menu_per_images > 0 or max_menu_images > 0):
+        menu_items = _limit_items_per_key(menu_items, menu_per_images)
+        menu_urls = [item.get("image_url") for item in menu_items if item.get("image_url")]
+        menu_urls = _dedupe(menu_urls)
+        # When per-menu limit is enabled, do not cap total images by max_menu_images.
+        if menu_per_images <= 0 and max_menu_images > 0:
+            menu_urls = menu_urls[:max_menu_images]
+    else:
+        menu_items = []
+        menu_urls = []
     menu_output_dir = _resolve_store_image_dir(store_name, "menu")
     menu_download = _download_images(
         session=session,
@@ -158,11 +166,15 @@ def download_tabelog_images(
             if html:
                 seat_items += _extract_seat_image_items(html)
 
-    seat_items = _limit_items_per_key(seat_items, seat_per_images)
-    seat_urls = [item.get("image_url") for item in seat_items if item.get("image_url")]
-    seat_urls = _dedupe(seat_urls)
-    if seat_per_images <= 0 and max_seat_images > 0:
-        seat_urls = seat_urls[:max_seat_images]
+    if include_seat_images and (seat_per_images > 0 or max_seat_images > 0):
+        seat_items = _limit_items_per_key(seat_items, seat_per_images)
+        seat_urls = [item.get("image_url") for item in seat_items if item.get("image_url")]
+        seat_urls = _dedupe(seat_urls)
+        if seat_per_images <= 0 and max_seat_images > 0:
+            seat_urls = seat_urls[:max_seat_images]
+    else:
+        seat_items = []
+        seat_urls = []
 
     seat_output_dir = _resolve_store_image_dir(store_name, "seat")
     seat_download = _download_images(

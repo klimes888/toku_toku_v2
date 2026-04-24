@@ -84,7 +84,7 @@ export const Menus: ExtendCollectType = {
       },
       type: 'relationship',
       relationTo: 'images',
-      unique: true,
+      hasMany: true,
     },
     {
       name: 'thumbnail_url',
