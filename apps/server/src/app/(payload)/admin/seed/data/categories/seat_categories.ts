@@ -1,16 +1,112 @@
-import { buildSeatCategories } from "."
+import type { CategoryItem } from '.'
 
-export const SEAT_CATEGORY_SOURCE = `
-1. テーブル席
-2. 完全個室
-3. カウンター
-4. 座敷
-5. 掘りごたつ
-6. 立ち飲み席
-7. 半個室
-8. テラス
-`
+const ROOT_CATEGORY: CategoryItem = {
+  color: '',
+  depth: 0,
+  icon: null,
+  is_active: true,
+  name: {
+    en: 'Seat',
+    ja: '座席',
+    ko: '좌석',
+  },
+  order: 10,
+  parent: null,
+  path: 'seat',
+  slug: 'seat',
+}
+
+const SEAT_CATEGORY_ITEMS: CategoryItem[] = [
+  {
+    color: '',
+    depth: 1,
+    icon: null,
+    is_active: true,
+    name: { en: 'Table', ja: 'テーブル席', ko: '테이블석' },
+    order: 11,
+    parent: 'seat',
+    path: 'seat/table',
+    slug: 'seat_table',
+  },
+  {
+    color: '',
+    depth: 1,
+    icon: null,
+    is_active: true,
+    name: { en: 'Private room', ja: '完全個室', ko: '완전 개별실' },
+    order: 12,
+    parent: 'seat',
+    path: 'seat/private-room',
+    slug: 'seat_private_room',
+  },
+  {
+    color: '',
+    depth: 1,
+    icon: null,
+    is_active: true,
+    name: { en: 'Counter', ja: 'カウンター', ko: '카운터' },
+    order: 13,
+    parent: 'seat',
+    path: 'seat/counter',
+    slug: 'seat_counter',
+  },
+  {
+    color: '',
+    depth: 1,
+    icon: null,
+    is_active: true,
+    name: { en: 'Room', ja: '座敷', ko: '룸' },
+    order: 14,
+    parent: 'seat',
+    path: 'seat/room',
+    slug: 'seat_room',
+  },
+  {
+    color: '',
+    depth: 1,
+    icon: null,
+    is_active: true,
+    name: { en: 'Digging kotatsu', ja: '掘りごたつ', ko: '호리고타쓰' },
+    order: 15,
+    parent: 'seat',
+    path: 'seat/digging-kotatsu',
+    slug: 'seat_digging_kotatsu',
+  },
+  {
+    color: '',
+    depth: 1,
+    icon: null,
+    is_active: true,
+    name: { en: 'Stand bar', ja: '立ち飲み席', ko: '스탠딩석' },
+    order: 16,
+    parent: 'seat',
+    path: 'seat/stand-bar',
+    slug: 'seat_stand_bar',
+  },
+  {
+    color: '',
+    depth: 1,
+    icon: null,
+    is_active: true,
+    name: { en: 'Semi private room', ja: '半個室', ko: '반개별실' },
+    order: 17,
+    parent: 'seat',
+    path: 'seat/semi-private-room',
+    slug: 'seat_semi_private_room',
+  },
+  {
+    color: '',
+    depth: 1,
+    icon: null,
+    is_active: true,
+    name: { en: 'Terrace', ja: 'テラス', ko: '테라스' },
+    order: 18,
+    parent: 'seat',
+    path: 'seat/terrace',
+    slug: 'seat_terrace',
+  },
+]
 
 export const seat_category = {
-  seat: buildSeatCategories(SEAT_CATEGORY_SOURCE),
+  seat: [ROOT_CATEGORY, ...SEAT_CATEGORY_ITEMS],
 }

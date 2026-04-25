@@ -3,18 +3,21 @@ import type { Payload, PayloadRequest } from 'payload'
 import { seedCategories } from './categories'
 import { seedLocationCategories } from './location-categories'
 import { seedStoreMenus } from './store-menus'
+import { seedSeatCategories } from './store-seat-categories'
 
 export const seedData = async ({ payload, req }: { payload: Payload; req: PayloadRequest }) => {
     try {
         const categories = await seedCategories({ payload, req })
         const locationCategories = await seedLocationCategories({ payload, req })
         const storeMenus = await seedStoreMenus({ payload, req })
+        const seatCategories = await seedSeatCategories({ payload, req })
 
         return {
             success: true,
             categories,
             locationCategories,
             storeMenus,
+            seatCategories,
         }
     } catch (error) {
         payload.logger.error({ err: error, message: 'Seed data failed' })

@@ -40,6 +40,7 @@ export const Seats: ExtendCollectType = {
       name: 'categories',
       type: 'relationship',
       relationTo: 'categories',
+      hasMany: true,
     },
   ],
 }
