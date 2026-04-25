@@ -36,6 +36,11 @@ export const Seats: ExtendCollectType = {
       name: 'thumbnail_url', // 대표 이미지
       type: 'text',
     },
+    {
+      name: 'categories',
+      type: 'relationship',
+      relationTo: 'categories',
+    },
   ],
 }
 

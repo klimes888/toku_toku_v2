@@ -144,6 +144,7 @@ export const Stores: ExtendCollectType = {
       name: 'thumbnail',
       type: 'relationship',
       relationTo: 'images',
+      hasMany: true
     },
     {
       name: 'thumbnail_url',

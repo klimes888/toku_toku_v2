@@ -149,7 +149,17 @@ def main() -> None:
             continue
 
         issue_collector = MappingIssueCollector()
-        transformed = build_store_payload(store, issue_collector=issue_collector)
+        store_images = build_store_images_payload(
+            store=store,
+            cleanup_images_root=cleanup_images_root,
+            store_dir_name=store_dir.name,
+            issue_collector=issue_collector,
+        )
+        transformed = build_store_payload(
+            store,
+            thumbnail_url=_resolve_primary_store_thumbnail_url(store_images),
+            issue_collector=issue_collector,
+        )
         payments = build_payments_payload(store, issue_collector=issue_collector)
         opening_hours = build_store_opening_hours_payload(store, issue_collector=issue_collector)
         store_price_range = build_store_price_range_payload(store, issue_collector=issue_collector)
@@ -180,6 +190,10 @@ def main() -> None:
         )
         (out_dir / "payments.payload.json").write_text(
             json.dumps(payments, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (out_dir / "store_images.payload.json").write_text(
+            json.dumps(store_images, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
         (out_dir / "store_opening_hours.payload.json").write_text(
@@ -227,6 +241,7 @@ def main() -> None:
 def build_store_payload(
     store: Dict[str, Any],
     *,
+    thumbnail_url: Optional[str] = None,
     issue_collector: Optional[MappingIssueCollector] = None,
 ) -> Dict[str, Any]:
     tabelog_store_id = _as_text(store.get("tabelog_store_id"))
@@ -280,13 +295,72 @@ def build_store_payload(
         "avg_price": avg_price,
         "google_place_id": None,
         "tabelog_store_id": tabelog_store_id,
-        "thumbnail_url": None,
+        "thumbnail_url": thumbnail_url,
         "telephone": _as_text(store.get("telephone")),
         "opened_date": opened_date,
         "total_rating": total_rating,
         "sns": {
             "instagram": _as_text(store.get("instagram")) or "",
         },
+    }
+
+
+def build_store_images_payload(
+    *,
+    store: Dict[str, Any],
+    cleanup_images_root: Path,
+    store_dir_name: str,
+    issue_collector: Optional[MappingIssueCollector] = None,
+) -> Dict[str, Any]:
+    store_id = _as_text(store.get("store_id"))
+    tabelog_store_id = _as_text(store.get("tabelog_store_id"))
+    assets_by_stem = _collect_assets_by_stem(cleanup_images_root, store_dir_name, "main")
+    store_image_items: List[Dict[str, Any]] = []
+
+    stems = sorted(assets_by_stem.keys())
+    if not stems and issue_collector:
+        issue_collector.add(
+            category="store_images",
+            reason="missing_main_cleanup_assets",
+            value=store_dir_name,
+        )
+
+    for stem_index, stem in enumerate(stems):
+        assets = assets_by_stem.get(stem, [])
+        if not assets and issue_collector:
+            issue_collector.add(
+                category="store_images",
+                reason="missing_cleanup_asset_for_image_stem",
+                value=stem,
+            )
+            continue
+
+        for file_index, asset in enumerate(assets):
+            absolute_order = stem_index + file_index
+            store_image_items.append(
+                {
+                    "caption": _localized_text(_as_text(store.get("store_name"))),
+                    "file_name": asset["file_name"],
+                    "file_path": asset["absolute_path"],
+                    "file_stem": asset["file_stem"],
+                    "is_tumbnail": absolute_order == 0,
+                    "order": absolute_order,
+                    "relative_path": asset["relative_path"],
+                    "source": _build_store_image_source(
+                        store_id=store_id or "",
+                        relative_path=asset["relative_path"],
+                        order=absolute_order,
+                    ),
+                    "type": "thumbnail" if absolute_order == 0 else "gallery",
+                }
+            )
+
+    return {
+        "store_ref": {
+            "store_id": store_id,
+            "tabelog_store_id": tabelog_store_id,
+        },
+        "store_images": store_image_items,
     }
 
 
@@ -926,6 +1000,23 @@ def _build_menu_image_source(
     )
 
 
+def _build_store_image_source(
+    *,
+    store_id: str,
+    relative_path: str,
+    order: int,
+) -> str:
+    return "::".join(
+        [
+            "crawler",
+            store_id,
+            "store",
+            relative_path,
+            str(order),
+        ]
+    )
+
+
 def _build_seat_image_source(
     *,
     store_id: str,
@@ -950,6 +1041,27 @@ def _select_dinner_budget_distribution(items: List[Any]) -> List[Dict[str, Any]]
     if len(normalized_items) >= DINNER_BUDGET_BUCKET_COUNT:
         return normalized_items[:DINNER_BUDGET_BUCKET_COUNT]
     return normalized_items
+
+
+def _resolve_primary_store_thumbnail_url(store_images: Dict[str, Any]) -> Optional[str]:
+    items = store_images.get("store_images")
+    if not isinstance(items, list):
+        return None
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if item.get("is_tumbnail"):
+            return _as_text(item.get("file_stem"))
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        stem = _as_text(item.get("file_stem"))
+        if stem:
+            return stem
+
+    return None
 
 
 def _build_store_price_range_rows(
