@@ -42,6 +42,17 @@ pnpm --filter @toku/ai run start:categorize --dry-run
 pnpm --filter @toku/ai run start:categorize --store 0004_store_40067345
 ```
 
+range can also be configured in `apps/ai/src/config` through env-backed values:
+
+- `CATEGORIZE_START`
+- `CATEGORIZE_END`
+
+rules:
+
+- `start=0` means start from the first store
+- `end=0` means no upper limit
+- CLI `--start/--end` overrides config
+
 ## Execution Model
 
 Current execution is manual CLI batch processing.

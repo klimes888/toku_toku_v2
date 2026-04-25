@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { createLLMClient } from '../clients/create-llm-client'
+import { resolveRange } from '../config/ai.config'
 import ENV from '../config/env'
 import { CategorizationService } from '../services/categorization.service'
 import type {
@@ -104,10 +105,14 @@ export async function runCategorizationPipeline(
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort()
+  const { start, end } = resolveRange({
+    end: options.end,
+    start: options.start,
+  })
 
   const selectedStoreDirNames = (options.storeDirNames?.length ? options.storeDirNames : allStoreDirNames).slice(
-    options.start ?? 0,
-    options.end,
+    start,
+    end,
   )
 
   const aiClient = createLLMClient(provider)
