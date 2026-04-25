@@ -14,6 +14,7 @@ const ENV = {
   OPENAI_API_KEY: process.env.OPENAI_API_KEY || "",
   OPENAI_BASE_URL: process.env.OPENAI_BASE_URL || "https://api.openai.com/v1",
   OPENAI_MODEL: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+  CATEGORIZE_MODEL: process.env.CATEGORIZE_MODEL || "",
   TRANSLATE_MODEL: process.env.TRANSLATE_MODEL || "qwen2.5",
   BATCH_SIZE: Number(process.env.BATCH_SIZE || 5),
   TRANSLATE_LANGS: [

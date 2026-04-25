@@ -8,12 +8,39 @@ It is not a background queue worker.
 Implemented job:
 
 - `categories`
+- `categorize`
 
 Planned later:
 
 - `stores`
 - `menus`
 - `reviews`
+
+## Categorization Pipeline
+
+`categorize` is separate from the existing `categories` translation job.
+
+- input: `crawler/outputs/dataization/<store>`
+- output: `apps/ai/outputs/categorization/<store>`
+- purpose: taxonomy classification results only
+
+generated files:
+
+- `store_categories.ai.json`
+- `menu_categories.ai.json`
+- `seat_categories.json`
+- `categorization.meta.json`
+
+seat classification is deterministic from normalized `seat.type`.
+store and menu classification use the configured LLM provider.
+
+run example:
+
+```bash
+pnpm --filter @toku/ai run start:categorize --provider openai
+pnpm --filter @toku/ai run start:categorize --dry-run
+pnpm --filter @toku/ai run start:categorize --store 0004_store_40067345
+```
 
 ## Execution Model
 

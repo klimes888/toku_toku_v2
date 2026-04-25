@@ -1,0 +1,118 @@
+export type StoreRef = {
+  store_id?: string | null
+  tabelog_store_id?: string | null
+}
+
+export type LocalizedText = {
+  en?: string | null
+  ja?: string | null
+  ko?: string | null
+}
+
+export type StorePayload = {
+  avg_price?: number | null
+  descript?: LocalizedText | null
+  name?: LocalizedText | null
+  price_avg?: string | null
+  sub_descript?: LocalizedText | null
+  summary?: LocalizedText | null
+  tabelog_store_id?: string | null
+}
+
+export type MenuPayload = {
+  description?: LocalizedText | null
+  group_key?: string | null
+  key: string
+  price_amount?: number | null
+  price_text?: string | null
+  title?: LocalizedText | null
+  type: 'menu' | 'party'
+}
+
+export type MenuGroupPayload = {
+  description?: LocalizedText | null
+  key: string
+  name?: LocalizedText | null
+}
+
+export type SeatPayload = {
+  key: string
+  raw_type?: string | null
+  type?: string | null
+}
+
+export type StoreSeedPayload = {
+  store_ref: StoreRef
+} & StorePayload
+
+export type MenusSeedPayload = {
+  menus: MenuPayload[]
+  store_ref: StoreRef
+}
+
+export type MenuGroupsSeedPayload = {
+  menu_groups: MenuGroupPayload[]
+  store_ref: StoreRef
+}
+
+export type SeatsSeedPayload = {
+  seats: SeatPayload[]
+  store_ref: StoreRef
+}
+
+export type CategorizationRunOptions = {
+  batchSize?: number
+  dryRun?: boolean
+  end?: number
+  force?: boolean
+  provider?: 'localai' | 'openai'
+  start?: number
+  storeDirNames?: string[]
+}
+
+export type CategoryCandidate = {
+  full_path?: string
+  label: string
+  slug: string
+}
+
+export type StoreCategorizationOutput = {
+  categories: string[]
+  confidence?: number | null
+  model?: string | null
+  reasoning_summary?: string | null
+  store_ref: StoreRef
+}
+
+export type MenuCategorizationItem = {
+  categories: string[]
+  confidence?: number | null
+  menu_key: string
+  menu_kind: 'food' | 'drink' | 'unknown'
+  reasoning_summary?: string | null
+}
+
+export type MenuCategorizationOutput = {
+  menu_categories: MenuCategorizationItem[]
+  model?: string | null
+  store_ref: StoreRef
+}
+
+export type SeatCategorizationItem = {
+  categories: string[]
+  reasoning_summary?: string | null
+  seat_key: string
+}
+
+export type SeatCategorizationOutput = {
+  seat_categories: SeatCategorizationItem[]
+  store_ref: StoreRef
+}
+
+export type CategorizationSummary = {
+  dryRun: boolean
+  outputRoot: string
+  processed: number
+  skipped: number
+  stores: number
+}

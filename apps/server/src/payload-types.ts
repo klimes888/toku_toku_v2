@@ -261,8 +261,9 @@ export interface Store {
   avg_price?: number | null;
   google_place_id?: string | null;
   tabelog_store_id?: string | null;
-  thumbnail?: (number | null) | Image;
+  thumbnail?: (number | Image)[] | null;
   thumbnail_url?: string | null;
+  telephone?: string | null;
   opened_date?: string | null;
   total_rating?: number | null;
   sns?:
@@ -277,6 +278,7 @@ export interface Store {
   categories?: (number | Category)[] | null;
   payments?: (number | Payment)[] | null;
   store_opening_hours?: (number | StoreOpeningHour)[] | null;
+  store_special_hours?: (number | StoreSpecialHour)[] | null;
   store_price_range?: (number | StorePriceRange)[] | null;
   ratings?: (number | Rating)[] | null;
   'menu-groups'?: (number | MenuGroup)[] | null;
@@ -550,7 +552,7 @@ export interface Menu {
   price_note?: string | null;
   is_signature?: boolean | null;
   order?: number | null;
-  thumbnail?: (number | null) | Image;
+  thumbnail?: (number | Image)[] | null;
   thumbnail_url?: string | null;
   categories?: (number | Category)[] | null;
   updatedAt: string;
@@ -609,6 +611,7 @@ export interface Seat {
     | 'Separation';
   thumbnail?: (number | Image)[] | null;
   thumbnail_url?: string | null;
+  categories?: (number | Category)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -635,11 +638,38 @@ export interface StoreOpeningHour {
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
-  day_of_week: '0' | '1' | '2' | '3' | '4' | '5' | '6';
+  day_of_week: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
+  open_time?: string | null;
+  close_time?: string | null;
+  closed?: boolean | null;
+  last_order?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_special_hours".
+ */
+export interface StoreSpecialHour {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  day_of_week?: number | null;
   open_time?: string | null;
   close_time?: string | null;
   closed?: boolean | null;
   last_order?: string | null;
+  store: number | Store;
   updatedAt: string;
   createdAt: string;
 }
@@ -671,7 +701,7 @@ export interface Rating {
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
-  type: 'food' | 'sevice' | 'mood' | 'drink' | 'cost_performance';
+  type: 'total' | 'food' | 'sevice' | 'mood' | 'drink' | 'cost_performance';
   ratings: number;
   section?: string | null;
   updatedAt: string;
@@ -787,25 +817,6 @@ export interface PopularTime {
   day_of_week: number;
   hour: number;
   occupancy_percent: number;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "store_special_hours".
- */
-export interface StoreSpecialHour {
-  id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
-  day_of_week?: number | null;
-  open_time?: string | null;
-  close_time?: string | null;
-  closed?: boolean | null;
-  last_order?: string | null;
-  store: number | Store;
   updatedAt: string;
   createdAt: string;
 }
@@ -1035,12 +1046,14 @@ export interface StoresSelect<T extends boolean = true> {
   tabelog_store_id?: T;
   thumbnail?: T;
   thumbnail_url?: T;
+  telephone?: T;
   opened_date?: T;
   total_rating?: T;
   sns?: T;
   categories?: T;
   payments?: T;
   store_opening_hours?: T;
+  store_special_hours?: T;
   store_price_range?: T;
   ratings?: T;
   'menu-groups'?: T;
@@ -1359,6 +1372,7 @@ export interface SeatsSelect<T extends boolean = true> {
   type?: T;
   thumbnail?: T;
   thumbnail_url?: T;
+  categories?: T;
   updatedAt?: T;
   createdAt?: T;
 }
