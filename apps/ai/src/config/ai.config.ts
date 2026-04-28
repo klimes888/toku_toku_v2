@@ -1,19 +1,19 @@
-import ENV from './env'
+import ENV from "./env";
 
 function normalizeStart(value: number | undefined) {
   if (!Number.isInteger(value) || value == null || value < 0) {
-    return 0
+    return 0;
   }
 
-  return value
+  return value;
 }
 
 function normalizeEnd(value: number | undefined) {
   if (!Number.isInteger(value) || value == null || value < 0) {
-    return 0
+    return 0;
   }
 
-  return value
+  return value;
 }
 
 export const AI_CONFIG = {
@@ -23,14 +23,33 @@ export const AI_CONFIG = {
       start: normalizeStart(ENV.CATEGORIZE_START),
     },
   },
-} as const
+  storeContent: {
+    range: {
+      end: normalizeEnd(ENV.STORE_CONTENT_END),
+      start: normalizeStart(ENV.STORE_CONTENT_START),
+    },
+  },
+} as const;
 
 export function resolveRange(args: { end?: number; start?: number }) {
-  const start = args.start ?? AI_CONFIG.categorization.range.start
-  const rawEnd = args.end ?? AI_CONFIG.categorization.range.end
+  const start = args.start ?? AI_CONFIG.categorization.range.start; // 0 이면 처음부터
+  const rawEnd = args.end ?? AI_CONFIG.categorization.range.end; // 0이면 끝까지
 
   return {
     end: rawEnd === 0 ? undefined : rawEnd,
     start,
-  }
+  };
+}
+
+export function resolveStoreContentRange(args: {
+  end?: number;
+  start?: number;
+}) {
+  const start = args.start ?? AI_CONFIG.storeContent.range.start;
+  const rawEnd = args.end ?? AI_CONFIG.storeContent.range.end;
+
+  return {
+    end: rawEnd === 0 ? undefined : rawEnd,
+    start,
+  };
 }

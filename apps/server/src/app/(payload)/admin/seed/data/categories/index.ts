@@ -44,6 +44,19 @@ function toPathSegment(value: string) {
     .replace(/\([^)]*\)/g, '')
     .replace(/\//g, ' ')
     .replace(/&/g, ' and ')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+function toSlugSegment(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\//g, ' ')
+    .replace(/&/g, ' and ')
     .replace(/-/g, '_')
     .replace(/\s+/g, '_')
     .replace(/[^a-z0-9_]/g, '')
@@ -107,9 +120,10 @@ export function buildCategoryTree({
         throw new Error(`Missing parent for category line: ${match[0]}`)
       }
 
-      const segment = toPathSegment(rawValue)
-      const path = `${parent.path}/${segment}`
-      const slug = `${parent.slug}_${segment}`
+      const pathSegment = toPathSegment(rawValue)
+      const slugSegment = toSlugSegment(rawValue)
+      const path = `${parent.path}/${pathSegment}`
+      const slug = `${parent.slug}_${slugSegment}`
       const defaultLabel = toDefaultLabel(rawValue)
 
       const item: CategoryItem = {

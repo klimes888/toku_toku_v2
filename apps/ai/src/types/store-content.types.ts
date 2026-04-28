@@ -1,0 +1,168 @@
+import type { LocalizedText } from '@repo/types'
+
+export type StoreRef = {
+  store_id?: string | null
+  tabelog_store_id?: string | null
+}
+
+export type StoreAddressJa = {
+  address_country?: string | null
+  address_locality?: string | null
+  address_region?: string | null
+  postal_code?: string | null
+  street_address?: string | null
+}
+
+export type StorePayload = {
+  address?: {
+    en?: string | null
+    ja?: StoreAddressJa | null
+    ko?: string | null
+  } | null
+  descript?: LocalizedText | null
+  name?: LocalizedText | null
+  price_avg?: string | null
+  store_ref?: StoreRef
+  sub_descript?: LocalizedText | null
+  summary?: LocalizedText | null
+  total_rating?: number | null
+}
+
+export type MenuPayload = {
+  description?: LocalizedText | null
+  group_key?: string | null
+  is_signature?: boolean | null
+  key: string
+  order: number
+  price_amount?: number | null
+  price_text?: string | null
+  title?: LocalizedText | null
+  type: 'menu' | 'party'
+}
+
+export type MenuGroup = {
+  description?: LocalizedText | null
+  key: string
+  name?: LocalizedText | null
+}
+
+export type MenuGroupsPayload = {
+  menu_groups: MenuGroup[]
+  store_ref: StoreRef
+}
+
+export type MenusPayload = {
+  menus: MenuPayload[]
+  store_ref: StoreRef
+}
+
+export type RatingPayload = {
+  ratings: Array<{
+    ratings: number
+    section?: string | null
+    type: string
+  }>
+  store_ref: StoreRef
+}
+
+export type PaymentsPayload = {
+  payments: Array<{
+    descript?: string | null
+    type: string
+    value: string
+  }>
+  store_ref: StoreRef
+}
+
+export type StoreCategoriesOutput = {
+  categories: string[]
+  confidence?: number | null
+  reasoning_summary?: string | null
+  store_ref: StoreRef
+}
+
+export type RepresentativeMenu = {
+  description_ja: string
+  group_name_ja: string
+  is_signature: boolean
+  key: string
+  price_text: string
+  title_ja: string
+  type: 'menu' | 'party'
+}
+
+export type StoreContentInput = {
+  menu_groups: Array<{
+    description_ja: string
+    key: string
+    name_ja: string
+  }>
+  payments: Array<{
+    label: string
+    type: string
+    value: string
+  }>
+  ratings: Array<{
+    score: number
+    type: string
+  }>
+  representative_menus: RepresentativeMenu[]
+  store: {
+    address_ja: StoreAddressJa
+    categories: string[]
+    descript_ja: string
+    name_ja: string
+    price_avg: string
+    sub_descript_ja: string
+    summary_ja: string
+    total_rating: number | null
+  }
+  store_ref: StoreRef
+}
+
+export type StoreContentOutput = {
+  address: {
+    en: string
+    ja: StoreAddressJa
+    ko: string
+  }
+  descript: {
+    en: string
+    ja: string
+    ko: string
+  }
+  meta: {
+    generated_at: string
+    generation_model: string
+    sources: string[]
+    translation_model: string
+  }
+  name: {
+    en: string
+    ja: string
+    ko: string
+  }
+  store_ref: StoreRef
+  summary: {
+    en: string
+    ja: string
+    ko: string
+  }
+}
+
+export type StoreContentRunOptions = {
+  dryRun?: boolean
+  end?: number
+  force?: boolean
+  provider?: 'localai' | 'openai'
+  start?: number
+  storeDirNames?: string[]
+}
+
+export type StoreContentSummary = {
+  dryRun: boolean
+  outputRoot: string
+  processed: number
+  skipped: number
+  stores: number
+}

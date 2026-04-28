@@ -1,13 +1,15 @@
 import { runCategoriesWorker } from "./workers/categories.worker";
 import { runCategorizationWorker } from "./workers/categorization.worker";
 import { runEmbeddingWorker } from "./workers/embedding.worker";
+import { runStoreContentWorker } from "./workers/store-content.worker";
 import { runTranslateWorker } from "./workers/translate.worker";
 import type { LLMProvider, TranslationRunOptions } from "@repo/ai";
 import type { CategorizationRunOptions } from "./types/categorization.types";
+import type { StoreContentRunOptions } from "./types/store-content.types";
 
-type WorkerName = "categories" | "categorize" | "embed" | "trans";
+type WorkerName = "categories" | "categorize" | "embed" | "store-content" | "trans";
 
-const workerNames: WorkerName[] = ["trans", "embed", "categories", "categorize"];
+const workerNames: WorkerName[] = ["trans", "embed", "categories", "categorize", "store-content"];
 
 function parseWorkerName(value?: string): WorkerName {
   if (workerNames.includes(value as WorkerName)) {
@@ -38,8 +40,10 @@ function parseInteger(value: string, flag: string): number {
   return parsed;
 }
 
-function parseRunOptions(args: string[]): TranslationRunOptions & CategorizationRunOptions {
-  const options: TranslationRunOptions & CategorizationRunOptions = {};
+function parseRunOptions(
+  args: string[],
+): TranslationRunOptions & CategorizationRunOptions & StoreContentRunOptions {
+  const options: TranslationRunOptions & CategorizationRunOptions & StoreContentRunOptions = {};
 
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
@@ -108,7 +112,7 @@ function parseRunOptions(args: string[]): TranslationRunOptions & Categorization
 
 async function runWorker(
   workerName: WorkerName,
-  options: TranslationRunOptions & CategorizationRunOptions,
+  options: TranslationRunOptions & CategorizationRunOptions & StoreContentRunOptions,
 ) {
   switch (workerName) {
     case "trans":
@@ -133,6 +137,9 @@ async function runWorker(
 
     case "categorize":
       return runCategorizationWorker(options);
+
+    case "store-content":
+      return runStoreContentWorker(options);
   }
 }
 

@@ -9,6 +9,7 @@ Implemented job:
 
 - `categories`
 - `categorize`
+- `store-content`
 
 Planned later:
 
@@ -52,6 +53,45 @@ rules:
 - `start=0` means start from the first store
 - `end=0` means no upper limit
 - CLI `--start/--end` overrides config
+
+## Store Content Pipeline
+
+`store-content` generates and translates store-facing content.
+
+- input:
+  - `crawler/outputs/dataization/<store>/store.payload.json`
+  - `menu_groups.payload.json`
+  - `menus.payload.json`
+  - `payments.payload.json`
+  - `ratings.payload.json`
+  - optional `apps/ai/outputs/categorization/<store>/store_categories.ai.json`
+- output:
+  - `apps/ai/outputs/translation/<store>/store_content.ai.json`
+
+behavior:
+
+- generate `descript.ja`
+- generate `summary.ja`
+- translate `name.ja` to `en`, `ko`
+- translate generated `descript.ja` and `summary.ja` to `en`, `ko`
+- translate `address.ja` to `en`, `ko`
+
+range config:
+
+- `STORE_CONTENT_START`
+- `STORE_CONTENT_END`
+
+rules:
+
+- `start=0` means start from the first store
+- `end=0` means no upper limit
+
+run example:
+
+```bash
+pnpm --filter @toku/ai run start:store-content --provider openai
+pnpm --filter @toku/ai run start:store-content --dry-run --store 0004_store_40067345
+```
 
 ## Execution Model
 

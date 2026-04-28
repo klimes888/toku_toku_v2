@@ -18,3 +18,5 @@ docker/localai/models/*.bin
 docker/localai/models/*.gguf
 docker/localai/models/*.onnx
 docker/localai/models/*.tar.gz
+
+apps/ai/outputs

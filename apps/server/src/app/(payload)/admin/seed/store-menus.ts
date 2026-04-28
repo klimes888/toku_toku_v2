@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import type { Payload, PayloadRequest } from 'payload'
+import type { Image, Menu, MenuGroup, Store } from '../../../../payload-types'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -84,49 +85,18 @@ type MenuSeedUnit = {
   storeRef: StoreRef
 }
 
-type ExistingStoreDoc = {
-  id: number | string
-  tabelog_store_id?: string | null
-}
-
-type ExistingMenuGroupDoc = {
-  id: number | string
-  slug?: string | null
-}
-
-type ExistingMenuDoc = {
-  id: number | string
-  group?:
-    | number
-    | string
-    | {
-        id?: number | string
-      }
-    | null
-  order?: number | null
-  price_text?: string | null
-  thumbnail?:
-    | number
-    | string
-    | {
-        id?: number | string
-      }
-    | null
-  thumbnail_url?: string | null
-  title?: LocalizedText | null
-  type?: 'menu' | 'party' | null
-}
-
-type ExistingImageDoc = {
-  id: number | string
-  source?: string | null
-  url?: string | null
-}
+type ExistingStoreDoc = Pick<Store, 'id' | 'tabelog_store_id' | 'tenant_id'>
+type ExistingMenuGroupDoc = Pick<MenuGroup, 'id' | 'slug'>
+type ExistingMenuDoc = Pick<
+  Menu,
+  'id' | 'group' | 'order' | 'price_text' | 'thumbnail' | 'thumbnail_url' | 'title' | 'type'
+>
+type ExistingImageDoc = Pick<Image, 'id' | 'source' | 'url'>
 
 type MenuGroupUpsertResult = {
   created: number
-  groupIdByKey: Map<string, number | string>
-  groupIds: Array<number | string>
+  groupIdByKey: Map<string, number>
+  groupIds: number[]
   updated: number
 }
 
@@ -172,6 +142,7 @@ export const seedStoreMenus = async ({
       payload,
       req,
       storeId: storeDoc.id,
+      tenantId: storeDoc.tenant_id,
     })
     const menuResult = await upsertMenusForStore({
       groupIdByKey: groupResult.groupIdByKey,
@@ -180,6 +151,7 @@ export const seedStoreMenus = async ({
       payload,
       req,
       storeId: storeDoc.id,
+      tenantId: storeDoc.tenant_id,
     })
 
     await payload.update({
@@ -298,11 +270,13 @@ async function loadExistingStores(
   return new Map(
     docs.docs
       .map((doc) => ({
-        id: doc.id,
+        id: toNumberId(doc.id),
         tabelog_store_id: normalizeText(doc.tabelog_store_id),
+        tenant_id: normalizeText(doc.tenant_id) ?? '',
       }))
       .filter(
-        (doc): doc is ExistingStoreDoc & { tabelog_store_id: string } => Boolean(doc.tabelog_store_id),
+        (doc): doc is ExistingStoreDoc & { tabelog_store_id: string } =>
+          doc.id != null && Boolean(doc.tabelog_store_id),
       )
       .map((doc) => [doc.tabelog_store_id, doc]),
   )
@@ -313,11 +287,13 @@ async function upsertMenuGroupsForStore({
   payload,
   req,
   storeId,
+  tenantId,
 }: {
   groups: DataizedMenuGroup[]
   payload: Payload
   req: PayloadRequest
-  storeId: number | string
+  storeId: number
+  tenantId: string
 }): Promise<MenuGroupUpsertResult> {
   const existing = await payload.find({
     collection: MENU_GROUPS_COLLECTION,
@@ -342,8 +318,8 @@ async function upsertMenuGroupsForStore({
       .map((doc) => [doc.slug, doc]),
   )
 
-  const groupIdByKey = new Map<string, number | string>()
-  const groupIds: Array<number | string> = []
+  const groupIdByKey = new Map<string, number>()
+  const groupIds: number[] = []
   let created = 0
   let updated = 0
 
@@ -354,10 +330,11 @@ async function upsertMenuGroupsForStore({
       order: group.order,
       slug: group.slug,
       store: storeId,
+      tenant_id: tenantId,
     }
 
     const existingDoc = existingBySlug.get(group.slug)
-    const persisted = existingDoc
+    const persisted = (existingDoc
       ? await payload.update({
           collection: MENU_GROUPS_COLLECTION,
           id: existingDoc.id,
@@ -369,10 +346,11 @@ async function upsertMenuGroupsForStore({
       : await payload.create({
           collection: MENU_GROUPS_COLLECTION,
           data,
+          draft: false,
           depth: 0,
           overrideAccess: true,
           req,
-        })
+        })) as MenuGroup
 
     if (existingDoc) {
       updated += 1
@@ -380,8 +358,13 @@ async function upsertMenuGroupsForStore({
       created += 1
     }
 
-    groupIdByKey.set(group.key, persisted.id)
-    groupIds.push(persisted.id)
+    const persistedId = toNumberId(persisted.id)
+    if (persistedId == null) {
+      throw new Error(`Invalid menu group id for slug: ${group.slug}`)
+    }
+
+    groupIdByKey.set(group.key, persistedId)
+    groupIds.push(persistedId)
   }
 
   return {
@@ -399,13 +382,15 @@ async function upsertMenusForStore({
   payload,
   req,
   storeId,
+  tenantId,
 }: {
-  groupIdByKey: Map<string, number | string>
+  groupIdByKey: Map<string, number>
   menuImagesByMenuKey: Map<string, DataizedMenuImage[]>
   menus: DataizedMenu[]
   payload: Payload
   req: PayloadRequest
-  storeId: number | string
+  storeId: number
+  tenantId: string
 }): Promise<MenuUpsertResult> {
   const existing = await payload.find({
     collection: MENUS_COLLECTION,
@@ -422,14 +407,15 @@ async function upsertMenusForStore({
 
   const existingBuckets = new Map<string, ExistingMenuDoc[]>()
   for (const doc of existing.docs) {
+    const existingDoc = doc as ExistingMenuDoc
     const key = buildMenuMatchKey({
-      groupId: getRelationshipID(doc.group),
-      order: doc.order ?? null,
-      priceText: normalizeText(doc.price_text),
-      title: getLocalizedJaText(doc.title),
-      type: normalizeMenuType(doc.type),
+      groupId: getRelationshipID(existingDoc.group),
+      order: existingDoc.order ?? null,
+      priceText: normalizeText(existingDoc.price_text),
+      title: getLocalizedJaText(existingDoc.title),
+      type: normalizeMenuType(existingDoc.type),
     })
-    existingBuckets.set(key, [...(existingBuckets.get(key) ?? []), doc])
+    existingBuckets.set(key, [...(existingBuckets.get(key) ?? []), existingDoc])
   }
 
   let created = 0
@@ -449,6 +435,7 @@ async function upsertMenusForStore({
       price_note: normalizeText(menu.price_note),
       price_text: normalizeText(menu.price_text),
       store: storeId,
+      tenant_id: tenantId,
       thumbnail_url: normalizeText(menu.thumbnail_url),
       title: ensureLocalizedText(menu.title),
       type: normalizeMenuType(menu.type),
@@ -461,7 +448,7 @@ async function upsertMenusForStore({
       type: normalizeMenuType(menu.type),
     })
     const existingDoc = shiftExistingMenu(existingBuckets, matchKey)
-    const persisted = existingDoc
+    const persisted = (existingDoc
       ? await payload.update({
           collection: MENUS_COLLECTION,
           id: existingDoc.id,
@@ -473,10 +460,11 @@ async function upsertMenusForStore({
       : await payload.create({
           collection: MENUS_COLLECTION,
           data,
+          draft: false,
           depth: 0,
           overrideAccess: true,
           req,
-        })
+        })) as Menu
 
     if (existingDoc) {
       updated += 1
@@ -487,9 +475,10 @@ async function upsertMenusForStore({
     const imageResult = await upsertMenuImages({
       images: menuImagesByMenuKey.get(menu.key) ?? [],
       menu,
-      menuId: persisted.id,
+      menuId: toRequiredNumberId(persisted.id, `menu:${getLocalizedJaText(menu.title) ?? menu.key}`),
       payload,
       req,
+      tenantId,
     })
 
     imageCreated += imageResult.created
@@ -497,15 +486,19 @@ async function upsertMenusForStore({
 
     const primaryImageId = imageResult.primaryImageId
     const primaryImageUrl = imageResult.primaryImageUrl ?? normalizeText(menu.thumbnail_url)
-    const currentThumbnailId = getRelationshipID(existingDoc?.thumbnail ?? persisted.thumbnail)
+    const currentThumbnailIds = getRelationshipIDs(existingDoc?.thumbnail ?? persisted.thumbnail)
     const currentThumbnailUrl = normalizeText(existingDoc?.thumbnail_url ?? persisted.thumbnail_url)
+    const nextThumbnailIds = imageResult.imageIds
 
-    if (primaryImageId !== currentThumbnailId || primaryImageUrl !== currentThumbnailUrl) {
+    if (
+      !areRelationshipIdArraysEqual(nextThumbnailIds, currentThumbnailIds) ||
+      primaryImageUrl !== currentThumbnailUrl
+    ) {
       await payload.update({
         collection: MENUS_COLLECTION,
-        id: persisted.id,
+        id: toRequiredNumberId(persisted.id, `menu:${getLocalizedJaText(menu.title) ?? menu.key}`),
         data: {
-          thumbnail: primaryImageId,
+          thumbnail: nextThumbnailIds,
           thumbnail_url: primaryImageUrl,
         },
         depth: 0,
@@ -529,21 +522,25 @@ async function upsertMenuImages({
   menuId,
   payload,
   req,
+  tenantId,
 }: {
   images: DataizedMenuImage[]
   menu: DataizedMenu
-  menuId: number | string
+  menuId: number
   payload: Payload
   req: PayloadRequest
+  tenantId: string
 }): Promise<{
   created: number
-  primaryImageId: number | string | null
+  imageIds: number[]
+  primaryImageId: number | null
   primaryImageUrl: string | null
   updated: number
 }> {
   if (images.length === 0) {
     return {
       created: 0,
+      imageIds: [],
       primaryImageId: null,
       primaryImageUrl: null,
       updated: 0,
@@ -584,8 +581,9 @@ async function upsertMenuImages({
   )
 
   let created = 0
+  const imageIds: number[] = []
   let updated = 0
-  let primaryImageId: number | string | null = null
+  let primaryImageId: number | null = null
   let primaryImageUrl: string | null = null
 
   for (const image of images) {
@@ -595,6 +593,7 @@ async function upsertMenuImages({
       order: image.order,
       source: image.source,
       source_type: 'crawler' as const,
+      tenant_id: tenantId,
       target: {
         relationTo: 'menus' as const,
         value: menuId,
@@ -602,7 +601,7 @@ async function upsertMenuImages({
       type: image.type,
     }
     const existingDoc = existingBySource.get(image.source)
-    const persisted = existingDoc
+    const persisted = (existingDoc
       ? await payload.update({
           collection: IMAGES_COLLECTION,
           data,
@@ -616,12 +615,13 @@ async function upsertMenuImages({
       : await payload.create({
           collection: IMAGES_COLLECTION,
           data,
+          draft: false,
           depth: 0,
           filePath: image.file_path,
           overrideAccess: true,
           overwriteExistingFiles: true,
           req,
-        })
+        })) as Image
 
     if (existingDoc) {
       updated += 1
@@ -629,14 +629,18 @@ async function upsertMenuImages({
       created += 1
     }
 
+    const persistedId = toRequiredNumberId(persisted.id, `image:${image.source}`)
+    imageIds.push(persistedId)
+
     if (Boolean(image.is_tumbnail)) {
-      primaryImageId = persisted.id
+      primaryImageId = persistedId
       primaryImageUrl = normalizeText(persisted.url) ?? normalizeText(menu.thumbnail_url)
     }
   }
 
   return {
     created,
+    imageIds,
     primaryImageId,
     primaryImageUrl,
     updated,
@@ -650,7 +654,7 @@ function buildMenuMatchKey({
   title,
   type,
 }: {
-  groupId: number | string | null
+  groupId: number | null
   order: number | null
   priceText: string | null
   title: string | null
@@ -698,8 +702,8 @@ function getLocalizedJaText(value: unknown): string | null {
   return normalizeText(value.ja)
 }
 
-function getRelationshipID(value: unknown): number | string | null {
-  if (typeof value === 'number' || typeof value === 'string') {
+function getRelationshipID(value: unknown): number | null {
+  if (typeof value === 'number') {
     return value
   }
 
@@ -708,9 +712,52 @@ function getRelationshipID(value: unknown): number | string | null {
   }
 
   const id = value.id
-  return typeof id === 'number' || typeof id === 'string' ? id : null
+  return typeof id === 'number' ? id : null
+}
+
+function getRelationshipIDs(value: unknown): number[] {
+  if (!Array.isArray(value)) {
+    const id = getRelationshipID(value)
+    return id == null ? [] : [id]
+  }
+
+  return value
+    .map((entry) => getRelationshipID(entry))
+    .filter((id): id is number => id != null)
+}
+
+function areRelationshipIdArraysEqual(
+  left: number[],
+  right: number[],
+): boolean {
+  if (left.length !== right.length) {
+    return false
+  }
+
+  return left.every((value, index) => String(value) === String(right[index]))
 }
 
 function normalizeMenuType(value: unknown): 'menu' | 'party' {
   return value === 'party' ? 'party' : 'menu'
+}
+
+function toNumberId(value: unknown): number | null {
+  if (typeof value === 'number') {
+    return value
+  }
+
+  if (typeof value === 'string' && /^\d+$/.test(value)) {
+    return Number(value)
+  }
+
+  return null
+}
+
+function toRequiredNumberId(value: unknown, label: string): number {
+  const id = toNumberId(value)
+  if (id == null) {
+    throw new Error(`Invalid numeric id for ${label}`)
+  }
+
+  return id
 }
