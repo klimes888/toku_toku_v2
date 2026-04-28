@@ -48,8 +48,7 @@ Do not commit secrets, API keys, or local `.env` files. Add environment-specific
 ## AI Pipeline Notes
 Use these notes when working on `apps/ai` menu or translation tasks.
 
-- Current runnable AI workers are `categories`, `categorize`, `store-content`, `embed`, and `trans` in `apps/ai/src/index.ts`.
-- There is currently no dedicated `menus` or `menu-content` worker.
+- Current runnable AI workers are `categories`, `categorize`, `store-content`, `menu-content`, `embed`, and `trans` in `apps/ai/src/index.ts`.
 - `store-content` reads `crawler/outputs/dataization/<store>/store.payload.json`, `menu_groups.payload.json`, `menus.payload.json`, `payments.payload.json`, and `ratings.payload.json`.
 - `store-content` uses menu and menu group data only as context for generating store-level copy, not for translating each menu item.
 - `store-content` outputs only `apps/ai/outputs/translation/<store>/store_content.ai.json`.
@@ -58,7 +57,8 @@ Use these notes when working on `apps/ai` menu or translation tasks.
 - `--force` is parsed by the CLI, but the current `store-content` pipeline does not use it for skip logic.
 - Existing reusable translation infrastructure lives in `packages/ai/src/translation/service.ts` and `packages/ai/src/translation/runner.ts`.
 - The current reusable runner pattern is job-config based, and that is the preferred shape for any future menu translation pipeline.
-- The existing menu prompt profile `classic-humorous-menu` is not appropriate for factual menu rewriting. A new prompt profile should be added for neutral, information-first menu rewriting and translation.
+- The prompt profile `factual-menu` exists for neutral, information-first menu translation.
+- `menu-content` uses a custom pipeline and service layer instead of the generic translation runner because it performs a two-step flow: Japanese rewrite first, then translation.
 
 ## Menu Translation Task Notes
 When the task is to rewrite `ja` first and then translate to `ko` and `en`, assume the following unless a newer implementation changes it:
@@ -66,12 +66,12 @@ When the task is to rewrite `ja` first and then translate to `ko` and `en`, assu
 - Target input files are `crawler/outputs/dataization/*_store_*/menus.payload.json` and `menu_groups.payload.json`.
 - Menu items use `title` and `description`.
 - Menu groups use `name` and `description`, not `title`.
-- The requested flow is not covered by the existing `store-content` output.
-- A new pipeline should usually write separate AI outputs under `apps/ai/outputs` rather than overwriting crawler source files directly.
-- Safer output candidates are `apps/ai/outputs/translation/<store>/menus.ai.json` and `menu_groups.ai.json`, or an equivalent clearly separated structure.
-- The correct sequence is `ja` normalization or rewriting first, then `ko` and `en` translation from the rewritten `ja`.
+- The requested flow is implemented by `menu-content`.
+- `menu-content` writes separate AI outputs under `apps/ai/outputs/translation/<store>/menus.ai.json`, `menu_groups.ai.json`, and `menus.meta.json`.
+- The sequence is `ja` normalization or rewriting first, then `ko` and `en` translation from the rewritten `ja`.
 - Rewriting should stay factual, compact, and information-first. Do not add marketing copy, hype, or unsupported ingredients or claims.
-- Empty `description.ja` values need an explicit rule per implementation: keep empty, generate a minimal factual line from the title, or synthesize from nearby context. Do not decide implicitly.
+- Blank `title`, `name`, and `description` fields are ignored. The pipeline does not synthesize replacements for blank fields.
+- Rewritten field outputs preserve the original Japanese source in `source_ja`.
 
 ## Data Snapshot
 The following repository snapshot was confirmed during analysis and may be used as planning context until revalidated:

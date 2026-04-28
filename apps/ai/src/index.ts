@@ -1,15 +1,17 @@
 import { runCategoriesWorker } from "./workers/categories.worker";
 import { runCategorizationWorker } from "./workers/categorization.worker";
 import { runEmbeddingWorker } from "./workers/embedding.worker";
+import { runMenuContentWorker } from "./workers/menu-content.worker";
 import { runStoreContentWorker } from "./workers/store-content.worker";
 import { runTranslateWorker } from "./workers/translate.worker";
 import type { LLMProvider, TranslationRunOptions } from "@repo/ai";
 import type { CategorizationRunOptions } from "./types/categorization.types";
+import type { MenuContentRunOptions } from "./types/menu-content.types";
 import type { StoreContentRunOptions } from "./types/store-content.types";
 
-type WorkerName = "categories" | "categorize" | "embed" | "store-content" | "trans";
+type WorkerName = "categories" | "categorize" | "embed" | "menu-content" | "store-content" | "trans";
 
-const workerNames: WorkerName[] = ["trans", "embed", "categories", "categorize", "store-content"];
+const workerNames: WorkerName[] = ["trans", "embed", "categories", "categorize", "store-content", "menu-content"];
 
 function parseWorkerName(value?: string): WorkerName {
   if (workerNames.includes(value as WorkerName)) {
@@ -42,8 +44,11 @@ function parseInteger(value: string, flag: string): number {
 
 function parseRunOptions(
   args: string[],
-): TranslationRunOptions & CategorizationRunOptions & StoreContentRunOptions {
-  const options: TranslationRunOptions & CategorizationRunOptions & StoreContentRunOptions = {};
+): TranslationRunOptions & CategorizationRunOptions & StoreContentRunOptions & MenuContentRunOptions {
+  const options: TranslationRunOptions &
+    CategorizationRunOptions &
+    StoreContentRunOptions &
+    MenuContentRunOptions = {};
 
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
@@ -112,7 +117,10 @@ function parseRunOptions(
 
 async function runWorker(
   workerName: WorkerName,
-  options: TranslationRunOptions & CategorizationRunOptions & StoreContentRunOptions,
+  options: TranslationRunOptions &
+    CategorizationRunOptions &
+    StoreContentRunOptions &
+    MenuContentRunOptions,
 ) {
   switch (workerName) {
     case "trans":
@@ -140,6 +148,9 @@ async function runWorker(
 
     case "store-content":
       return runStoreContentWorker(options);
+
+    case "menu-content":
+      return runMenuContentWorker(options);
   }
 }
 

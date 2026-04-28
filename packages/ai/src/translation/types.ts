@@ -8,6 +8,7 @@ export type TranslationPromptProfile =
   | 'taxonomy-label'
   | 'plain-description'
   | 'classic-humorous-menu'
+  | 'factual-menu'
   | 'store-summary'
   | (string & {})
 

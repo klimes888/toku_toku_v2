@@ -9,6 +9,7 @@ Implemented job:
 
 - `categories`
 - `categorize`
+- `menu-content`
 - `store-content`
 
 Planned later:
@@ -91,6 +92,46 @@ run example:
 ```bash
 pnpm --filter @toku/ai run start:store-content --provider openai
 pnpm --filter @toku/ai run start:store-content --dry-run --store 0004_store_40067345
+```
+
+## Menu Content Pipeline
+
+`menu-content` rewrites Japanese menu text into factual Japanese first, then translates it into English and Korean.
+
+- input:
+  - `crawler/outputs/dataization/<store>/menu_groups.payload.json`
+  - `crawler/outputs/dataization/<store>/menus.payload.json`
+- output:
+  - `apps/ai/outputs/translation/<store>/menu_groups.ai.json`
+  - `apps/ai/outputs/translation/<store>/menus.ai.json`
+  - `apps/ai/outputs/translation/<store>/menus.meta.json`
+
+behavior:
+
+- rewrite non-empty `title.ja` for menus into compact factual `ja`
+- rewrite non-empty `description.ja` for menus into compact factual `ja`
+- rewrite non-empty `name.ja` for menu groups into compact factual `ja`
+- rewrite non-empty `description.ja` for menu groups into compact factual `ja`
+- translate rewritten `ja` fields to `en`, `ko`
+- ignore blank title, name, and description fields without synthesizing replacements
+- preserve the original source text in `source_ja` for each rewritten field
+
+range config:
+
+- `MENU_CONTENT_START`
+- `MENU_CONTENT_END`
+
+model config:
+
+- `MENU_CONTENT_REWRITE_MODEL`
+- `MENU_CONTENT_TRANSLATE_MODEL`
+
+run example:
+
+```bash
+pnpm --filter @toku/ai run start:menu-content --provider openai
+pnpm --filter @toku/ai run start:menu-content --dry-run --store 0004_store_40067345
+pnpm --filter @toku/ai run start:menu-content --store 0004_store_40067345 --concurrency 4
 ```
 
 ## Execution Model

@@ -84,6 +84,19 @@ export function buildTranslationPromptMessages(
         ]),
       };
 
+    case "factual-menu":
+      return {
+        system:
+          "You translate restaurant menu content. Return valid JSON only. Keep the tone factual, concise, and information-first while preserving dish identity, ingredients, and cooking methods.",
+        user: buildSharedUserPrompt(input, [
+          "Translate for structured restaurant menu data.",
+          "Keep phrasing neutral and compact.",
+          "Do not add hype, humor, or unsupported details.",
+          "Preserve proper nouns and culturally specific food names when needed.",
+          "If the source is a short menu label, keep it short in the target locale as well.",
+        ]),
+      };
+
     case "store-summary":
       return {
         system:

@@ -29,6 +29,12 @@ export const AI_CONFIG = {
       start: normalizeStart(ENV.STORE_CONTENT_START),
     },
   },
+  menuContent: {
+    range: {
+      end: normalizeEnd(ENV.MENU_CONTENT_END),
+      start: normalizeStart(ENV.MENU_CONTENT_START),
+    },
+  },
 } as const;
 
 export function resolveRange(args: { end?: number; start?: number }) {
@@ -47,6 +53,19 @@ export function resolveStoreContentRange(args: {
 }) {
   const start = args.start ?? AI_CONFIG.storeContent.range.start;
   const rawEnd = args.end ?? AI_CONFIG.storeContent.range.end;
+
+  return {
+    end: rawEnd === 0 ? undefined : rawEnd,
+    start,
+  };
+}
+
+export function resolveMenuContentRange(args: {
+  end?: number;
+  start?: number;
+}) {
+  const start = args.start ?? AI_CONFIG.menuContent.range.start;
+  const rawEnd = args.end ?? AI_CONFIG.menuContent.range.end;
 
   return {
     end: rawEnd === 0 ? undefined : rawEnd,
