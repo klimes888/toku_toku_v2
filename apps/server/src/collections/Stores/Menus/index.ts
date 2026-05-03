@@ -1,4 +1,21 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { FieldHook } from 'payload'
+
+const generateSlug: FieldHook = ({ value, data }) => {
+  // 이미 slug가 있으면 그대로 사용
+  if (value) return value
+
+  // title.en 가져오기
+  const titleEn = data?.title?.en
+
+  if (!titleEn) return value
+
+  // slugify 처리 (간단 버전)
+  return titleEn
+    .toLowerCase()
+    .replace(/ /g, '-')
+    .replace(/[^\w-]+/g, '')
+}
 
 export const Menus: ExtendCollectType = {
   slug: 'menus',
@@ -27,6 +44,14 @@ export const Menus: ExtendCollectType = {
         { label: 'Party', value: 'party' },
       ],
       defaultValue: 'menu',
+    },
+    {
+      name: 'slug',
+      type: 'text',
+      required: true,
+      hooks: {
+            beforeValidate: [generateSlug],
+      }
     },
     {
       name: 'title',

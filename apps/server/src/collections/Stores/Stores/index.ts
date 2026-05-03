@@ -7,7 +7,7 @@ import { buildSearchIndexHook } from './hooks/buildSearchIndex'
 export const Stores: ExtendCollectType = {
   slug: 'stores',
   admin: {
-    useAsTitle: 'name',
+    useAsTitle: 'slug',
     defaultColumns: [
     'name',
     'tenant_id',

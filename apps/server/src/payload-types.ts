@@ -528,6 +528,7 @@ export interface Menu {
   store: number | Store;
   group?: (number | null) | MenuGroup;
   type: 'menu' | 'party';
+  slug: string;
   title:
     | {
         [k: string]: unknown;
@@ -1282,6 +1283,7 @@ export interface MenusSelect<T extends boolean = true> {
   store?: T;
   group?: T;
   type?: T;
+  slug?: T;
   title?: T;
   description?: T;
   price_amount?: T;
