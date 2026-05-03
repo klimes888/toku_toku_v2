@@ -145,7 +145,7 @@ export const seedSeatCategories = async ({
   }
 }
 
-async function loadSeatCategoryMap(payload: Payload): Promise<Map<string, number | string>> {
+async function loadSeatCategoryMap(payload: Payload): Promise<Map<string, number>> {
   const slugs = Array.from(new Set(Object.values(SEAT_CATEGORY_SLUG_BY_TYPE).filter(Boolean)))
 
   const result = await payload.find({
@@ -162,7 +162,9 @@ async function loadSeatCategoryMap(payload: Payload): Promise<Map<string, number
   })
 
   return new Map(
-    result.docs.map((doc) => [normalizeText((doc as ExistingCategoryDoc).slug) ?? '', doc.id]),
+    result.docs
+      .map((doc) => [normalizeText((doc as ExistingCategoryDoc).slug) ?? '', toNumberId(doc.id)] as const)
+      .filter((entry): entry is [string, number] => Boolean(entry[0]) && entry[1] != null),
   )
 }
 
@@ -176,6 +178,18 @@ async function loadStoresWithSeats(payload: Payload): Promise<ExistingStoreDoc[]
   })
 
   return result.docs as ExistingStoreDoc[]
+}
+
+function toNumberId(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value
+  }
+
+  if (typeof value === 'string' && /^\d+$/.test(value)) {
+    return Number(value)
+  }
+
+  return null
 }
 
 function collectSeatIds(stores: ExistingStoreDoc[]): Array<number | string> {

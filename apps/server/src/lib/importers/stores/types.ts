@@ -145,3 +145,254 @@ export type StoreImportUnit = {
   storeSlug: string
   groups: StoreImportGroupInput[]
 }
+
+export type LocalizedTextSeed = {
+  en?: string | null
+  ja?: string | null
+  ko?: string | null
+}
+
+export type StoreRefSeed = {
+  store_id?: string | null
+  tabelog_store_id?: string | null
+}
+
+export type DataizationStorePayload = {
+  address?: {
+    en?: string | null
+    ja?:
+      | {
+          address_country?: string | null
+          address_locality?: string | null
+          address_region?: string | null
+          postal_code?: string | null
+          street_address?: string | null
+        }
+      | null
+    ko?: string | null
+  } | null
+  avg_price?: number | null
+  descript?: LocalizedTextSeed | null
+  google_place_id?: string | null
+  lat?: string | null
+  lng?: string | null
+  name?: LocalizedTextSeed | null
+  opened_date?: string | null
+  price_avg?: string | null
+  search_text?: LocalizedTextSeed | null
+  search_token?: {
+    en?: string[] | null
+    ja?: string[] | null
+    ko?: string[] | null
+  } | null
+  slug?: string | null
+  sns?: {
+    instagram?: string | null
+  } | null
+  sub_descript?: LocalizedTextSeed | null
+  summary?: LocalizedTextSeed | null
+  tabelog_store_id?: string | null
+  telephone?: string | null
+  thumbnail_url?: string | null
+  total_rating?: number | null
+}
+
+export type DataizationMenuGroup = {
+  description?: LocalizedTextSeed | null
+  key: string
+  name?: LocalizedTextSeed | null
+  order?: number | null
+  slug?: string | null
+}
+
+export type DataizationMenu = {
+  currency?: string | null
+  description?: LocalizedTextSeed | null
+  group_key?: string | null
+  is_signature?: boolean | null
+  key: string
+  order: number
+  price_amount?: number | null
+  price_note?: string | null
+  price_text?: string | null
+  thumbnail_url?: string | null
+  title?: LocalizedTextSeed | null
+  type: 'menu' | 'party'
+}
+
+export type DataizationSeatsPayload = {
+  seats: Array<{
+    key: string
+    thumbnail_url?: string | null
+    type?: string | null
+  }>
+  store_ref?: StoreRefSeed
+}
+
+export type DataizationMenuImagesPayload = {
+  menu_images: Array<{
+    caption?: LocalizedTextSeed | null
+    file_name: string
+    file_path: string
+    file_stem: string
+    is_tumbnail?: boolean | null
+    menu_key: string
+    order: number
+    relative_path: string
+    source: string
+    type: 'thumbnail' | 'menu'
+  }>
+  store_ref?: StoreRefSeed
+}
+
+export type AiStoreContentOutput = {
+  address?: {
+    en?: string | null
+    ja?:
+      | {
+          address_country?: string | null
+          address_locality?: string | null
+          address_region?: string | null
+          postal_code?: string | null
+          street_address?: string | null
+        }
+      | null
+    ko?: string | null
+  } | null
+  descript?: LocalizedTextSeed | null
+  meta?: Record<string, unknown> | null
+  name?: LocalizedTextSeed | null
+  store_ref?: StoreRefSeed
+  summary?: LocalizedTextSeed | null
+}
+
+export type AiMenuFieldOutput = LocalizedTextSeed & {
+  source_ja?: string | null
+}
+
+export type AiMenusOutput = {
+  menus: Array<{
+    currency?: string | null
+    description?: AiMenuFieldOutput | null
+    group_key?: string | null
+    is_signature?: boolean | null
+    key: string
+    order: number
+    price_amount?: number | null
+    price_note?: string | null
+    price_text?: string | null
+    thumbnail_url?: string | null
+    title?: AiMenuFieldOutput | null
+    type: 'menu' | 'party'
+  }>
+  meta?: Record<string, unknown> | null
+  store_ref?: StoreRefSeed
+}
+
+export type AiMenuGroupsOutput = {
+  menu_groups: Array<{
+    description?: AiMenuFieldOutput | null
+    key: string
+    name?: AiMenuFieldOutput | null
+    order?: number | null
+    slug?: string | null
+  }>
+  meta?: Record<string, unknown> | null
+  store_ref?: StoreRefSeed
+}
+
+export type AiStoreCategoriesOutput = {
+  categories?: string[] | null
+  store_ref?: StoreRefSeed
+}
+
+export type AiMenuCategoriesOutput = {
+  menu_categories: Array<{
+    categories?: string[] | null
+    menu_key: string
+  }>
+  store_ref?: StoreRefSeed
+}
+
+export type AiSeatCategoriesOutput = {
+  seat_categories: Array<{
+    categories?: string[] | null
+    seat_key: string
+  }>
+  store_ref?: StoreRefSeed
+}
+
+export type MergedStoreSeedGroup = {
+  description: LocalizedTextSeed
+  key: string
+  name: LocalizedTextSeed
+  order: number
+  slug: string
+}
+
+export type MergedStoreSeedMenu = {
+  categorySlugs: string[]
+  currency: string
+  description: LocalizedTextSeed
+  groupKey: string | null
+  isSignature: boolean
+  key: string
+  order: number
+  priceAmount: number | null
+  priceNote: string | null
+  priceText: string | null
+  thumbnailUrl: string | null
+  title: LocalizedTextSeed
+  type: 'menu' | 'party'
+}
+
+export type MergedStoreSeedUnit = {
+  aiMeta: {
+    menuContent?: Record<string, unknown> | null
+    storeContent?: Record<string, unknown> | null
+  }
+  menuImagesByMenuKey: Map<string, DataizationMenuImagesPayload['menu_images']>
+  menuGroups: MergedStoreSeedGroup[]
+  menus: MergedStoreSeedMenu[]
+  seatCategorySlugsByKey: Map<string, string[]>
+  store: {
+    address: {
+      en: string
+      ja: {
+        address_country?: string | null
+        address_locality?: string | null
+        address_region?: string | null
+        postal_code?: string | null
+        street_address?: string | null
+      }
+      ko: string
+    }
+    avgPrice: number | null
+    categories: string[]
+    descript: LocalizedTextSeed
+    googlePlaceId: string | null
+    lat: string
+    lng: string
+    name: LocalizedTextSeed
+    openedDate: string | null
+    priceAvg: string | null
+    searchText: LocalizedTextSeed
+    searchToken: {
+      en: string[]
+      ja: string[]
+      ko: string[]
+    }
+    slug: string
+    sns: {
+      instagram: string
+    }
+    subDescript: LocalizedTextSeed
+    summary: LocalizedTextSeed
+    tabelogStoreId: string | null
+    telephone: string | null
+    thumbnailUrl: string | null
+    totalRating: number | null
+  }
+  storeDirName: string
+  storeRef: StoreRefSeed
+}

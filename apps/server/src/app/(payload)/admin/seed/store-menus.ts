@@ -1,89 +1,18 @@
-import { readdir, readFile } from 'node:fs/promises'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-
 import type { Payload, PayloadRequest } from 'payload'
+import { loadMergedStoreSeedUnits } from '@/lib/importers/stores'
+import type {
+  DataizationMenuImagesPayload,
+  LocalizedTextSeed,
+  MergedStoreSeedGroup,
+  MergedStoreSeedMenu,
+  MergedStoreSeedUnit,
+} from '@/lib/importers/stores'
 import type { Image, Menu, MenuGroup, Store } from '../../../../payload-types'
-
-const filename = fileURLToPath(import.meta.url)
-const dirname = path.dirname(filename)
-const DEFAULT_REPO_ROOT = path.resolve(dirname, '../../../../../../..')
-const DEFAULT_DATAIZATION_ROOT = path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/dataization')
 
 const STORES_COLLECTION = 'stores'
 const MENU_GROUPS_COLLECTION = 'menu-groups'
 const MENUS_COLLECTION = 'menus'
 const IMAGES_COLLECTION = 'images'
-
-type LocalizedText = {
-  en?: string | null
-  ja?: string | null
-  ko?: string | null
-}
-
-type StoreRef = {
-  store_id?: string | null
-  tabelog_store_id?: string | null
-}
-
-type DataizedMenuGroup = {
-  description?: LocalizedText | null
-  key: string
-  name: LocalizedText
-  order: number
-  slug: string
-}
-
-type DataizedMenu = {
-  currency: string
-  description?: LocalizedText | null
-  group_key?: string | null
-  is_signature?: boolean | null
-  key: string
-  order: number
-  price_amount?: number | null
-  price_note?: string | null
-  price_text?: string | null
-  thumbnail_url?: string | null
-  title: LocalizedText
-  type: 'menu' | 'party'
-}
-
-type DataizedMenuImage = {
-  caption?: LocalizedText | null
-  file_name: string
-  file_path: string
-  file_stem: string
-  is_tumbnail?: boolean | null
-  menu_key: string
-  order: number
-  relative_path: string
-  source: string
-  type: 'thumbnail' | 'menu'
-}
-
-type MenuGroupsPayload = {
-  menu_groups: DataizedMenuGroup[]
-  store_ref: StoreRef
-}
-
-type MenusPayload = {
-  menus: DataizedMenu[]
-  store_ref: StoreRef
-}
-
-type MenuImagesPayload = {
-  menu_images: DataizedMenuImage[]
-  store_ref: StoreRef
-}
-
-type MenuSeedUnit = {
-  menuGroups: DataizedMenuGroup[]
-  menuImagesByMenuKey: Map<string, DataizedMenuImage[]>
-  menus: DataizedMenu[]
-  storeDirName: string
-  storeRef: StoreRef
-}
 
 type ExistingStoreDoc = Pick<Store, 'id' | 'tabelog_store_id' | 'tenant_id'>
 type ExistingMenuGroupDoc = Pick<MenuGroup, 'id' | 'slug'>
@@ -92,6 +21,7 @@ type ExistingMenuDoc = Pick<
   'id' | 'group' | 'order' | 'price_text' | 'thumbnail' | 'thumbnail_url' | 'title' | 'type'
 >
 type ExistingImageDoc = Pick<Image, 'id' | 'source' | 'url'>
+type ExistingCategoryDoc = { id: number | string; slug?: string | null }
 
 type MenuGroupUpsertResult = {
   created: number
@@ -114,8 +44,9 @@ export const seedStoreMenus = async ({
   payload: Payload
   req: PayloadRequest
 }) => {
-  const units = await loadMenuSeedUnits()
+  const units = await loadMergedStoreSeedUnits()
   const storeMap = await loadExistingStores(payload, units)
+  const categoryMap = await loadCategoryMap(payload, units)
 
   let created = 0
   let updated = 0
@@ -145,6 +76,7 @@ export const seedStoreMenus = async ({
       tenantId: storeDoc.tenant_id,
     })
     const menuResult = await upsertMenusForStore({
+      categoryMap,
       groupIdByKey: groupResult.groupIdByKey,
       menuImagesByMenuKey: unit.menuImagesByMenuKey,
       menus: unit.menus,
@@ -192,59 +124,9 @@ export const seedStoreMenus = async ({
   }
 }
 
-async function loadMenuSeedUnits(dataizationRoot = DEFAULT_DATAIZATION_ROOT): Promise<MenuSeedUnit[]> {
-  const entries = await readdir(dataizationRoot, { withFileTypes: true })
-  const dirNames = entries
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort()
-
-  return Promise.all(dirNames.map((storeDirName) => loadMenuSeedUnit(storeDirName, dataizationRoot)))
-}
-
-async function loadMenuSeedUnit(storeDirName: string, dataizationRoot: string): Promise<MenuSeedUnit> {
-  const storeDir = path.join(dataizationRoot, storeDirName)
-  const [menuGroupsPayload, menusPayload, menuImagesPayload] = await Promise.all([
-    readJsonFile<MenuGroupsPayload>(path.join(storeDir, 'menu_groups.payload.json'), {
-      menu_groups: [],
-      store_ref: {},
-    }),
-    readJsonFile<MenusPayload>(path.join(storeDir, 'menus.payload.json'), {
-      menus: [],
-      store_ref: {},
-    }),
-    readJsonFile<MenuImagesPayload>(path.join(storeDir, 'menu_images.payload.json'), {
-      menu_images: [],
-      store_ref: {},
-    }),
-  ])
-
-  const menuImagesByMenuKey = new Map<string, DataizedMenuImage[]>()
-  for (const image of menuImagesPayload.menu_images) {
-    menuImagesByMenuKey.set(image.menu_key, [...(menuImagesByMenuKey.get(image.menu_key) ?? []), image])
-  }
-
-  return {
-    menuGroups: menuGroupsPayload.menu_groups ?? [],
-    menuImagesByMenuKey,
-    menus: menusPayload.menus ?? [],
-    storeDirName,
-    storeRef: menusPayload.store_ref ?? menuGroupsPayload.store_ref ?? menuImagesPayload.store_ref ?? {},
-  }
-}
-
-async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
-  try {
-    const raw = await readFile(filePath, 'utf-8')
-    return JSON.parse(raw) as T
-  } catch {
-    return fallback
-  }
-}
-
 async function loadExistingStores(
   payload: Payload,
-  units: MenuSeedUnit[],
+  units: MergedStoreSeedUnit[],
 ): Promise<Map<string, ExistingStoreDoc>> {
   const tabelogStoreIds = units
     .map((unit) => normalizeText(unit.storeRef.tabelog_store_id))
@@ -282,6 +164,40 @@ async function loadExistingStores(
   )
 }
 
+async function loadCategoryMap(
+  payload: Payload,
+  units: MergedStoreSeedUnit[],
+): Promise<Map<string, number>> {
+  const slugs = Array.from(new Set(units.flatMap((unit) => unit.menus.flatMap((menu) => menu.categorySlugs))))
+
+  if (slugs.length === 0) {
+    return new Map()
+  }
+
+  const result = await payload.find({
+    collection: 'categories',
+    depth: 0,
+    limit: slugs.length,
+    overrideAccess: true,
+    pagination: false,
+    where: {
+      slug: {
+        in: slugs,
+      },
+    },
+  })
+
+  return new Map(
+    result.docs
+      .map((doc) => ({
+        id: toNumberId(doc.id),
+        slug: normalizeText((doc as ExistingCategoryDoc).slug),
+      }))
+      .filter((doc): doc is { id: number; slug: string } => doc.id != null && Boolean(doc.slug))
+      .map((doc) => [doc.slug, doc.id]),
+  )
+}
+
 async function upsertMenuGroupsForStore({
   groups,
   payload,
@@ -289,7 +205,7 @@ async function upsertMenuGroupsForStore({
   storeId,
   tenantId,
 }: {
-  groups: DataizedMenuGroup[]
+  groups: MergedStoreSeedGroup[]
   payload: Payload
   req: PayloadRequest
   storeId: number
@@ -376,6 +292,7 @@ async function upsertMenuGroupsForStore({
 }
 
 async function upsertMenusForStore({
+  categoryMap,
   groupIdByKey,
   menuImagesByMenuKey,
   menus,
@@ -384,9 +301,10 @@ async function upsertMenusForStore({
   storeId,
   tenantId,
 }: {
+  categoryMap: Map<string, number>
   groupIdByKey: Map<string, number>
-  menuImagesByMenuKey: Map<string, DataizedMenuImage[]>
-  menus: DataizedMenu[]
+  menuImagesByMenuKey: Map<string, DataizationMenuImagesPayload['menu_images']>
+  menus: MergedStoreSeedMenu[]
   payload: Payload
   req: PayloadRequest
   storeId: number
@@ -424,26 +342,30 @@ async function upsertMenusForStore({
   let imageUpdated = 0
 
   for (const menu of menus) {
-    const groupId = menu.group_key ? (groupIdByKey.get(menu.group_key) ?? null) : null
+    const groupId = menu.groupKey ? (groupIdByKey.get(menu.groupKey) ?? null) : null
+    const categoryIds = menu.categorySlugs
+      .map((slug) => categoryMap.get(slug))
+      .filter((id): id is number => id != null)
     const data = {
       currency: normalizeText(menu.currency) ?? 'JPY',
+      categories: categoryIds,
       description: ensureLocalizedText(menu.description),
       group: groupId,
-      is_signature: Boolean(menu.is_signature),
+      is_signature: Boolean(menu.isSignature),
       order: menu.order,
-      price_amount: menu.price_amount ?? null,
-      price_note: normalizeText(menu.price_note),
-      price_text: normalizeText(menu.price_text),
+      price_amount: menu.priceAmount ?? null,
+      price_note: normalizeText(menu.priceNote),
+      price_text: normalizeText(menu.priceText),
       store: storeId,
       tenant_id: tenantId,
-      thumbnail_url: normalizeText(menu.thumbnail_url),
+      thumbnail_url: normalizeText(menu.thumbnailUrl),
       title: ensureLocalizedText(menu.title),
       type: normalizeMenuType(menu.type),
     }
     const matchKey = buildMenuMatchKey({
       groupId,
       order: menu.order,
-      priceText: normalizeText(menu.price_text),
+      priceText: normalizeText(menu.priceText),
       title: getLocalizedJaText(menu.title),
       type: normalizeMenuType(menu.type),
     })
@@ -484,8 +406,7 @@ async function upsertMenusForStore({
     imageCreated += imageResult.created
     imageUpdated += imageResult.updated
 
-    const primaryImageId = imageResult.primaryImageId
-    const primaryImageUrl = imageResult.primaryImageUrl ?? normalizeText(menu.thumbnail_url)
+    const primaryImageUrl = imageResult.primaryImageUrl ?? normalizeText(menu.thumbnailUrl)
     const currentThumbnailIds = getRelationshipIDs(existingDoc?.thumbnail ?? persisted.thumbnail)
     const currentThumbnailUrl = normalizeText(existingDoc?.thumbnail_url ?? persisted.thumbnail_url)
     const nextThumbnailIds = imageResult.imageIds
@@ -524,8 +445,8 @@ async function upsertMenuImages({
   req,
   tenantId,
 }: {
-  images: DataizedMenuImage[]
-  menu: DataizedMenu
+  images: DataizationMenuImagesPayload['menu_images']
+  menu: MergedStoreSeedMenu
   menuId: number
   payload: Payload
   req: PayloadRequest
@@ -634,7 +555,7 @@ async function upsertMenuImages({
 
     if (Boolean(image.is_tumbnail)) {
       primaryImageId = persistedId
-      primaryImageUrl = normalizeText(persisted.url) ?? normalizeText(menu.thumbnail_url)
+      primaryImageUrl = normalizeText(persisted.url) ?? normalizeText(menu.thumbnailUrl)
     }
   }
 
@@ -674,10 +595,10 @@ function shiftExistingMenu(
 
   const [current, ...rest] = bucket
   buckets.set(key, rest)
-  return current
+  return current ?? null
 }
 
-function ensureLocalizedText(value: LocalizedText | null | undefined): { en: string; ja: string; ko: string } {
+function ensureLocalizedText(value: LocalizedTextSeed | null | undefined): { en: string; ja: string; ko: string } {
   return {
     en: normalizeText(value?.en) ?? '',
     ja: normalizeText(value?.ja) ?? '',

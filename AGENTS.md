@@ -86,3 +86,17 @@ The following repository snapshot was confirmed during analysis and may be used 
 - Menu group names are effectively always present in the current dataset.
 - Menu group descriptions are often missing: 260 of 328 menu groups have empty `description.ja`.
 - Because of that sparsity, menu translation work depends heavily on the rewrite policy for missing Japanese descriptions.
+
+## Server Seed Notes
+Use these notes when working on `apps/server` import or seed flows.
+
+- Final merge between crawler data and AI outputs should happen in `apps/server/src/lib/importers/stores`, not directly in `apps/server/src/app/(payload)/admin/seed`.
+- `apps/server/src/lib/importers/stores/merged-adapter.ts` is the current merge point for `crawler/outputs/dataization` plus `apps/ai/outputs`.
+- `loadMergedStoreSeedUnit()` and `loadMergedStoreSeedUnits()` are the preferred entry points for store-level seed aggregation.
+- The merged adapter treats crawler payloads as the raw base and AI outputs as enrichment overlays.
+- Current store seed flow is `categories` -> `locationCategories` -> `stores` -> `storeMenus` -> `seatCategories`.
+- `apps/server/src/app/(payload)/admin/seed/stores.ts` upserts `stores` from merged units and applies AI-enriched `name`, `descript`, `summary`, `address`, and store category slugs.
+- `apps/server/src/app/(payload)/admin/seed/store-menus.ts` now reads merged units, so menu and menu-group localized text comes from AI outputs when present and falls back to dataization payloads otherwise.
+- Menu category relationships are sourced from `apps/ai/outputs/categorization/<store>/menu_categories.ai.json` through the merged adapter and mapped by `menu.key`.
+- Store category relationships are sourced from `apps/ai/outputs/categorization/<store>/store_categories.ai.json` through the merged adapter.
+- Seed code should keep relationship resolution in the seed layer and keep file loading plus merge rules in the importer layer.
