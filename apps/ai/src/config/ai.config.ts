@@ -31,8 +31,8 @@ export const AI_CONFIG = {
   },
   menuContent: {
     range: {
-      end: 3,
-      start: 0,
+      end: normalizeEnd(ENV.MENU_CONTENT_END),
+      start: normalizeStart(ENV.MENU_CONTENT_START),
     },
   },
 } as const;

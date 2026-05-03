@@ -10,9 +10,22 @@ import type { MenuContentRunOptions } from "./types/menu-content.types";
 import type { StoreContentRunOptions } from "./types/store-content.types";
 import { startRunLogger } from "./utils/run-logger";
 
-type WorkerName = "categories" | "categorize" | "embed" | "menu-content" | "store-content" | "trans";
+type WorkerName =
+  | "categories"
+  | "categorize"
+  | "embed"
+  | "menu-content"
+  | "store-content"
+  | "trans";
 
-const workerNames: WorkerName[] = ["trans", "embed", "categories", "categorize", "store-content", "menu-content"];
+const workerNames: WorkerName[] = [
+  "trans",
+  "embed",
+  "categories",
+  "categorize",
+  "store-content",
+  "menu-content",
+];
 
 function parseWorkerName(value?: string): WorkerName {
   if (workerNames.includes(value as WorkerName)) {
@@ -34,9 +47,9 @@ async function main() {
 
   try {
     const result = await runWorker(workerName, options);
-    console.log('[ai] worker result', result);
+    console.log("[ai] worker result", result);
   } catch (error) {
-    console.error('[ai] worker failed', error);
+    console.error("[ai] worker failed", error);
     process.exitCode = 1;
   } finally {
     await logger.restore();
@@ -55,7 +68,10 @@ function parseInteger(value: string, flag: string): number {
 
 function parseRunOptions(
   args: string[],
-): TranslationRunOptions & CategorizationRunOptions & StoreContentRunOptions & MenuContentRunOptions {
+): TranslationRunOptions &
+  CategorizationRunOptions &
+  StoreContentRunOptions &
+  MenuContentRunOptions {
   const options: TranslationRunOptions &
     CategorizationRunOptions &
     StoreContentRunOptions &
@@ -166,6 +182,6 @@ async function runWorker(
 }
 
 main().catch((error) => {
-  console.error('[ai] fatal error', error);
+  console.error("[ai] fatal error", error);
   process.exitCode = 1;
 });
