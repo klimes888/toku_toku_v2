@@ -39,6 +39,28 @@ function buildSharedUserPrompt(
     .join("\n");
 }
 
+function buildJapaneseFoodNameRules(input: BuildTranslationPromptInput): string[] {
+  const labelOnlyRules =
+    input.kind === "label"
+      ? [
+          "Treat short Japanese labels as menu item names or established product names, not as descriptive phrases.",
+          "If the source is a short menu label, keep it short in the target locale as well.",
+          "When a label contains an established Japanese culinary term, cut, condiment, preparation, or serving style, preserve it as a menu name by transliteration or standard menu borrowing rather than explaining it.",
+          "Do not expand dish-name components into explanatory Korean or English if the source itself is naming the item rather than describing it.",
+          "For Korean menu labels, prefer natural menu-style transliteration for established Japanese terms rather than descriptive paraphrases.",
+          "For English menu labels, prefer concise menu-style borrowing or transliteration when that is how the dish would naturally appear on a menu.",
+          'Avoid explanatory replacements such as turning "鬼おろし" into "coarsely grated daikon" or "굵게 간 무" when the source is using 鬼おろし as the menu term.',
+        ]
+      : [];
+
+  return [
+    "Preserve proper nouns, culturally specific food names, and established Japanese culinary terms when needed.",
+    "Do not replace established Japanese dish or component names with generic ingredient explanations unless the source is already explanatory.",
+    'Examples of terms often preserved as menu names include オニオロシ / 鬼おろし, ponzu, yuzu kosho, tataki, karaage, ankake, oyako, and negima.',
+    ...labelOnlyRules,
+  ];
+}
+
 export function buildTranslationPromptMessages(
   input: BuildTranslationPromptInput,
 ): TranslationPromptMessages {
@@ -57,6 +79,7 @@ export function buildTranslationPromptMessages(
           "Do not transliterate short labels mechanically when the taxonomy path implies a known category term.",
           "If the source term is a romanized Japanese food or drink label, restore the standard Japanese expression naturally.",
           "Avoid adding explanatory words that are not in the source label.",
+          "Do not expand short labels into ingredient explanations or descriptive phrases.",
           "Return compact category names, not sentences.",
         ]),
       };
@@ -69,6 +92,7 @@ export function buildTranslationPromptMessages(
           "Translate as a plain description.",
           "Do not add humor, hype, or extra detail.",
           "Prefer natural but compact phrasing.",
+          ...buildJapaneseFoodNameRules(input),
         ]),
       };
 
@@ -80,7 +104,7 @@ export function buildTranslationPromptMessages(
           "Translate for a menu shown to customers.",
           "A light classic or humorous tone is allowed if it feels natural.",
           "Do not distort ingredients, dish names, or cooking methods.",
-          "Preserve proper nouns and culturally specific food names when needed.",
+          ...buildJapaneseFoodNameRules(input),
         ]),
       };
 
@@ -92,12 +116,11 @@ export function buildTranslationPromptMessages(
           "Translate for structured restaurant menu data.",
           "Keep phrasing compact and natural for a menu.",
           "Do not add unsupported details or strong marketing copy.",
-          "Preserve proper nouns and culturally specific food names when needed.",
-          "If the source is a short menu label, keep it short in the target locale as well.",
           "Avoid stiff literal translation when a more natural menu expression exists in the target locale.",
           "If texture or serving style is already implied by the source, you may express it naturally in the target locale.",
-          'For Korean menu labels, prefer appetizing native menu wording such as "아삭아삭한", "바삭한", or "쫄깃한" when that nuance is genuinely supported by the source.',
+          "For Korean menu labels, prefer natural menu wording, but do not replace established Japanese dish terms with descriptive paraphrases.",
           "For descriptions, stay clearer and more factual than for short labels.",
+          ...buildJapaneseFoodNameRules(input),
         ]),
       };
 
@@ -109,6 +132,7 @@ export function buildTranslationPromptMessages(
           "Translate as a short store summary.",
           "Keep it natural and easy to scan.",
           "Do not invent facts beyond the source and provided context.",
+          ...buildJapaneseFoodNameRules(input),
         ]),
       };
 
@@ -117,7 +141,9 @@ export function buildTranslationPromptMessages(
       return {
         system:
           "You are a multilingual restaurant data translator. Return valid JSON only. Keep brand names natural and preserve food names when needed.",
-        user: buildSharedUserPrompt(input, []),
+        user: buildSharedUserPrompt(input, [
+          ...buildJapaneseFoodNameRules(input),
+        ]),
       };
   }
 }

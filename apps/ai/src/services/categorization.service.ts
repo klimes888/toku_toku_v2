@@ -1,5 +1,11 @@
 import type { LLMClient } from '@repo/ai'
 
+import {
+  buildCompactCategoryIndex,
+  buildCompactMenuCategorizationPayload,
+  buildCompactStoreCategorizationPayload,
+  normalizeCategorySelection,
+} from './preprocess.service'
 import type {
   CategoryCandidate,
   LocalizedText,
@@ -33,51 +39,33 @@ function extractJsonObject<T>(value: string): T {
   return JSON.parse(value.slice(start, end + 1)) as T
 }
 
-function normalizeSlugList(value: unknown, allowedSlugs: Set<string>, maxCount: number) {
-  if (!Array.isArray(value)) return []
-  const unique = new Set<string>()
-
-  for (const item of value) {
-    const slug = typeof item === 'string' ? item.trim() : ''
-    if (!slug || !allowedSlugs.has(slug) || unique.has(slug)) continue
-    unique.add(slug)
-    if (unique.size >= maxCount) break
-  }
-
-  return Array.from(unique)
-}
-
 function buildStorePrompt(args: {
   categories: CategoryCandidate[]
   menuGroups: MenuGroupPayload[]
   menus: MenuPayload[]
   store: StorePayload
 }) {
-  const representativeMenus = takeTop(args.menus, 12).map((menu) => ({
-    description: localizedJa(menu.description),
-    price_text: asText(menu.price_text ?? ''),
-    title: localizedJa(menu.title),
-    type: menu.type,
-  }))
-
-  const menuGroups = takeTop(args.menuGroups, 8).map((group) => localizedJa(group.name)).filter(Boolean)
+  const compact = buildCompactStoreCategorizationPayload({
+    menuGroups: takeTop(args.menuGroups, 8),
+    menus: takeTop(args.menus, 12),
+    store: args.store,
+  })
+  const categoryIndex = buildCompactCategoryIndex(args.categories)
 
   return [
     'You classify a Japanese venue into store taxonomy slugs.',
-    'Return strict JSON with shape: {"categories": string[], "confidence": number, "reasoning_summary": string}.',
+    'Return strict JSON with shape: {"category_indexes": number[], "confidence": number, "reasoning_summary": string}.',
     'Select 1 to 3 slugs only.',
     'Prefer the most specific valid slug, but include its broad parent only when it materially helps.',
-    'Do not invent slugs outside the candidate list.',
+    'Do not invent indexes outside the candidate list.',
+    'Candidate list format: index|slug|label|path_without_root.',
+    'Compact input schema:',
+    '  s=[store_name, descript, sub_descript, summary, price_range, avg_price]',
+    '  g=[menu_group_name, ...]',
+    '  m=[[title, description, price_text, type(m|p)], ...]',
     '',
-    `Store name: ${localizedJa(args.store.name)}`,
-    `Description: ${localizedJa(args.store.descript)}`,
-    `Sub description: ${localizedJa(args.store.sub_descript)}`,
-    `Summary: ${localizedJa(args.store.summary)}`,
-    `Price range: ${asText(args.store.price_avg ?? '')}`,
-    `Representative menu groups: ${menuGroups.join(', ')}`,
-    `Representative menus JSON: ${JSON.stringify(representativeMenus)}`,
-    '',
-    `Candidate slugs JSON: ${JSON.stringify(args.categories)}`,
+    `Input JSON: ${JSON.stringify(compact)}`,
+    `Candidates:\n${categoryIndex.lines}`,
   ].join('\n')
 }
 
@@ -87,28 +75,35 @@ function buildMenuPrompt(args: {
   menus: MenuPayload[]
   store: StorePayload
 }) {
-  const groupNameByKey = new Map(args.menuGroups.map((group) => [group.key, localizedJa(group.name)]))
-
-  const menuInputs = args.menus.map((menu) => ({
-    description: localizedJa(menu.description),
-    group: menu.group_key ? groupNameByKey.get(menu.group_key) ?? '' : '',
-    key: menu.key,
-    price_text: asText(menu.price_text ?? ''),
-    title: localizedJa(menu.title),
-    type: menu.type,
-  }))
+  const compact = buildCompactMenuCategorizationPayload({
+    menuGroups: args.menuGroups,
+    menus: args.menus,
+  })
+  const foodCategories = args.categories.filter((category) => category.slug === 'food' || category.slug.startsWith('food_'))
+  const drinkCategories = args.categories.filter(
+    (category) => category.slug === 'drink' || category.slug.startsWith('drink_'),
+  )
+  const foodIndex = compact.needsFoodPool ? buildCompactCategoryIndex(foodCategories) : null
+  const drinkIndex = compact.needsDrinkPool ? buildCompactCategoryIndex(drinkCategories) : null
+  const poolSections = [
+    foodIndex ? `Food candidates:\n${foodIndex.lines}` : null,
+    drinkIndex ? `Drink candidates:\n${drinkIndex.lines}` : null,
+  ]
+    .filter((value): value is string => Boolean(value))
+    .join('\n')
 
   return [
     'You classify restaurant menu items into either food or drink taxonomy slugs.',
-    'Return strict JSON with shape: {"items":[{"menu_key": string, "menu_kind":"food"|"drink"|"unknown", "categories": string[], "confidence": number, "reasoning_summary": string}]}.',
-    'For menu_kind="food", choose only from food_* descendants or "food".',
-    'For menu_kind="drink", choose only from drink_* descendants or "drink".',
-    'Use 0 to 4 slugs per menu. Prefer specificity, but do not invent slugs.',
+    'Return strict JSON with shape: {"items":[{"menu_key": string, "menu_kind":"food"|"drink"|"unknown", "category_indexes": number[], "confidence": number, "reasoning_summary": string}]}.',
+    'For menu_kind="food", choose only from the food candidate index.',
+    'For menu_kind="drink", choose only from the drink candidate index.',
+    'Use 0 to 4 category indexes per menu. Prefer specificity, but do not invent indexes.',
+    'Compact input schema: items=[[menu_key, guessed_pool(f|d|u), group_name, title, description, price_text, type(m|p)], ...]',
     '',
     `Store name: ${localizedJa(args.store.name)}`,
     `Store summary: ${localizedJa(args.store.summary)}`,
-    `Candidate slugs JSON: ${JSON.stringify(args.categories)}`,
-    `Menus JSON: ${JSON.stringify(menuInputs)}`,
+    `Items JSON: ${JSON.stringify(compact.items)}`,
+    poolSections,
   ].join('\n')
 }
 
@@ -124,6 +119,7 @@ export class CategorizationService {
     menus: MenuPayload[]
     store: StorePayload
   }) {
+    const categoryIndex = buildCompactCategoryIndex(args.categories)
     const content = await this.client.createChatCompletion({
       messages: [
         {
@@ -140,10 +136,20 @@ export class CategorizationService {
     })
 
     const allowedSlugs = new Set(args.categories.map((category) => category.slug))
-    const parsed = extractJsonObject<{ categories?: unknown; confidence?: unknown; reasoning_summary?: unknown }>(content)
+    const parsed = extractJsonObject<{
+      categories?: unknown
+      category_indexes?: unknown
+      confidence?: unknown
+      reasoning_summary?: unknown
+    }>(content)
 
     return {
-      categories: normalizeSlugList(parsed.categories, allowedSlugs, 3),
+      categories: normalizeCategorySelection({
+        allowedSlugs,
+        maxCount: 3,
+        slugByIndex: categoryIndex.slugByIndex,
+        value: parsed.category_indexes ?? parsed.categories,
+      }),
       confidence: typeof parsed.confidence === 'number' ? parsed.confidence : null,
       reasoning_summary:
         typeof parsed.reasoning_summary === 'string' ? parsed.reasoning_summary.trim() : null,
@@ -157,6 +163,13 @@ export class CategorizationService {
     store: StorePayload
   }): Promise<MenuCategorizationItem[]> {
     if (args.menus.length === 0) return []
+
+    const foodCategories = args.categories.filter((category) => category.slug === 'food' || category.slug.startsWith('food_'))
+    const drinkCategories = args.categories.filter(
+      (category) => category.slug === 'drink' || category.slug.startsWith('drink_'),
+    )
+    const foodIndex = buildCompactCategoryIndex(foodCategories)
+    const drinkIndex = buildCompactCategoryIndex(drinkCategories)
 
     const content = await this.client.createChatCompletion({
       messages: [
@@ -191,7 +204,12 @@ export class CategorizationService {
       if (!menuKey) continue
 
       results.push({
-        categories: normalizeSlugList(row.categories, allowedSlugs, 4),
+        categories: normalizeCategorySelection({
+          allowedSlugs,
+          maxCount: 4,
+          slugByIndex: menuKind === 'drink' ? drinkIndex.slugByIndex : foodIndex.slugByIndex,
+          value: row.category_indexes ?? row.categories,
+        }),
         confidence: typeof row.confidence === 'number' ? row.confidence : null,
         menu_key: menuKey,
         menu_kind: menuKind,

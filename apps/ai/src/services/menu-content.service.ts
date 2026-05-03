@@ -2,6 +2,10 @@ import { TranslationService } from '@repo/ai'
 import type { LLMClient } from '@repo/ai'
 
 import { parseJsonObject } from '../../../../packages/ai/src/json'
+import {
+  buildCompactMenuGroupRewritePayload,
+  buildCompactMenuRewritePayload,
+} from './preprocess.service'
 import type { MenuGroupRewriteInput, MenuRewriteInput, RewrittenLocalizedField } from '../types/menu-content.types'
 
 type RewriteResponse = {
@@ -28,6 +32,7 @@ function buildMenuFieldRewritePrompt(args: {
   input: MenuRewriteInput
   sourceText: string
 }) {
+  const compact = buildCompactMenuRewritePayload(args.input)
   const titleSpecificRules =
     args.field === 'title'
       ? [
@@ -48,9 +53,10 @@ function buildMenuFieldRewritePrompt(args: {
     '- Preserve dish identity, ingredients, counts, and cooking methods when present.',
     '- If the source is a title, keep it short like structured menu data.',
     '- If the source is a description, normalize broken phrasing into compact natural Japanese.',
+    '- Compact payload schema: m=[title_ja, description_ja, group_name_ja, price_text, type(m|p)]',
     ...titleSpecificRules,
     '',
-    `Menu JSON: ${JSON.stringify(args.input)}`,
+    `Input JSON: ${JSON.stringify(compact)}`,
     `Field: ${args.field}`,
     `Source: ${args.sourceText}`,
   ].join('\n')
@@ -61,6 +67,7 @@ function buildMenuGroupFieldRewritePrompt(args: {
   input: MenuGroupRewriteInput
   sourceText: string
 }) {
+  const compact = buildCompactMenuGroupRewritePayload(args.input)
   const nameSpecificRules =
     args.field === 'name'
       ? [
@@ -79,9 +86,10 @@ function buildMenuGroupFieldRewritePrompt(args: {
     '- Do not add hype, emotional phrasing, or unsupported details.',
     '- If the source is a group name, keep it short and structurally clean.',
     '- If decorative symbols exist, remove them unless required for meaning.',
+    '- Compact payload schema: g=[name_ja, description_ja]',
     ...nameSpecificRules,
     '',
-    `Menu group JSON: ${JSON.stringify(args.input)}`,
+    `Input JSON: ${JSON.stringify(compact)}`,
     `Field: ${args.field}`,
     `Source: ${args.sourceText}`,
   ].join('\n')

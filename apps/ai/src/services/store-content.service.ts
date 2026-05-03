@@ -2,6 +2,10 @@ import type { LLMClient } from '@repo/ai'
 import type { LocalizedText } from '@repo/types'
 
 import { parseJsonObject } from '../../../../packages/ai/src/json'
+import {
+  buildCompactStoreContentPayload,
+  stringifyCompactAddress,
+} from './preprocess.service'
 import type { StoreAddressJa, StoreContentInput } from '../types/store-content.types'
 
 type GeneratedJaContent = {
@@ -19,19 +23,9 @@ function cleanText(value: unknown) {
   return value.trim()
 }
 
-function stringifyAddress(address: StoreAddressJa) {
-  return [
-    cleanText(address.postal_code),
-    cleanText(address.address_region),
-    cleanText(address.address_locality),
-    cleanText(address.street_address),
-    cleanText(address.address_country),
-  ]
-    .filter(Boolean)
-    .join(', ')
-}
-
 function buildGenerationPrompt(input: StoreContentInput) {
+  const compact = buildCompactStoreContentPayload(input)
+
   return [
     'You generate factual Japanese store content for a dining venue record.',
     'Return JSON only with shape: {"descript_ja": string, "summary_ja": string}.',
@@ -39,12 +33,14 @@ function buildGenerationPrompt(input: StoreContentInput) {
     '- descript_ja: 2 to 4 sentences, factual, concise, no hype, no unsupported claims.',
     '- summary_ja: 1 to 2 sentences, shorter than descript_ja, listing friendly.',
     '- Use only the provided data.',
+    '- Compact payload schema:',
+    '  s=[name_ja, descript_ja, sub_descript_ja, summary_ja, price_avg, total_rating, categories[], address_ja]',
+    '  g=[[name_ja, description_ja], ...]',
+    '  m=[[group_name_ja, title_ja, description_ja, price_text, is_signature(0|1), type(m|p)], ...]',
+    '  r=[[type, score], ...]',
+    '  p=[[type, label, value], ...]',
     '',
-    `Store JSON: ${JSON.stringify(input.store)}`,
-    `Menu groups JSON: ${JSON.stringify(input.menu_groups)}`,
-    `Representative menus JSON: ${JSON.stringify(input.representative_menus)}`,
-    `Ratings JSON: ${JSON.stringify(input.ratings)}`,
-    `Payments JSON: ${JSON.stringify(input.payments)}`,
+    `Input JSON: ${JSON.stringify(compact)}`,
   ].join('\n')
 }
 
@@ -70,7 +66,7 @@ function buildAddressTranslationPrompt(address: StoreAddressJa) {
     'Translate the following Japanese address into English and Korean.',
     'Return JSON only with shape: {"en": string, "ko": string}.',
     'Do not invent missing parts. Keep postal code and country code when present.',
-    `source: ${stringifyAddress(address)}`,
+    `source: ${stringifyCompactAddress(address)}`,
   ].join('\n')
 }
 
