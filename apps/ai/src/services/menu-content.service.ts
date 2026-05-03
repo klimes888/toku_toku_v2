@@ -28,15 +28,27 @@ function buildMenuFieldRewritePrompt(args: {
   input: MenuRewriteInput
   sourceText: string
 }) {
+  const titleSpecificRules =
+    args.field === 'title'
+      ? [
+          '- For titles, a light menu-board charm is allowed if it stays compact and natural.',
+          '- Prefer appetizing, native-feeling wording over dry literal normalization.',
+          '- Texture or sensory wording such as crispy, sizzling, fluffy, or tender may be used only when already implied by the source.',
+        ]
+      : [
+          '- For descriptions, keep the tone factual and compact rather than playful.',
+        ]
+
   return [
-    `Rewrite the following Japanese menu ${args.field} into factual, compact Japanese.`,
+    `Rewrite the following Japanese menu ${args.field} into compact, natural Japanese for a restaurant menu.`,
     'Return JSON only with shape: {"rewritten_ja": string}.',
     'Rules:',
-    '- Keep the tone neutral, factual, and information-first.',
+    '- Keep the meaning faithful and menu-appropriate.',
     '- Do not add marketing language, hype, or unsupported claims.',
     '- Preserve dish identity, ingredients, counts, and cooking methods when present.',
     '- If the source is a title, keep it short like structured menu data.',
     '- If the source is a description, normalize broken phrasing into compact natural Japanese.',
+    ...titleSpecificRules,
     '',
     `Menu JSON: ${JSON.stringify(args.input)}`,
     `Field: ${args.field}`,
@@ -49,14 +61,25 @@ function buildMenuGroupFieldRewritePrompt(args: {
   input: MenuGroupRewriteInput
   sourceText: string
 }) {
+  const nameSpecificRules =
+    args.field === 'name'
+      ? [
+          '- For group names, a light menu-board charm is allowed if it remains short and category-like.',
+          '- Clean awkward wording, but keep the category recognizable at a glance.',
+        ]
+      : [
+          '- For descriptions, keep the tone factual and compact rather than playful.',
+        ]
+
   return [
-    `Rewrite the following Japanese menu group ${args.field} into factual, compact Japanese.`,
+    `Rewrite the following Japanese menu group ${args.field} into compact, natural Japanese for a restaurant menu.`,
     'Return JSON only with shape: {"rewritten_ja": string}.',
     'Rules:',
-    '- Keep the tone neutral and category-like.',
+    '- Keep the meaning faithful and menu-appropriate.',
     '- Do not add hype, emotional phrasing, or unsupported details.',
     '- If the source is a group name, keep it short and structurally clean.',
     '- If decorative symbols exist, remove them unless required for meaning.',
+    ...nameSpecificRules,
     '',
     `Menu group JSON: ${JSON.stringify(args.input)}`,
     `Field: ${args.field}`,

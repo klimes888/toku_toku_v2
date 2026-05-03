@@ -57,7 +57,7 @@ Use these notes when working on `apps/ai` menu or translation tasks.
 - `--force` is parsed by the CLI, but the current `store-content` pipeline does not use it for skip logic.
 - Existing reusable translation infrastructure lives in `packages/ai/src/translation/service.ts` and `packages/ai/src/translation/runner.ts`.
 - The current reusable runner pattern is job-config based, and that is the preferred shape for any future menu translation pipeline.
-- The prompt profile `factual-menu` exists for neutral, information-first menu translation.
+- The prompt profile `factual-menu` exists for menu translation that stays accurate but avoids stiff literal menu labels.
 - `menu-content` uses a custom pipeline and service layer instead of the generic translation runner because it performs a two-step flow: Japanese rewrite first, then translation.
 
 ## Menu Translation Task Notes
@@ -70,6 +70,8 @@ When the task is to rewrite `ja` first and then translate to `ko` and `en`, assu
 - `menu-content` writes separate AI outputs under `apps/ai/outputs/translation/<store>/menus.ai.json`, `menu_groups.ai.json`, and `menus.meta.json`.
 - The sequence is `ja` normalization or rewriting first, then `ko` and `en` translation from the rewritten `ja`.
 - Rewriting should stay factual, compact, and information-first. Do not add marketing copy, hype, or unsupported ingredients or claims.
+- Menu `title` and group `name` may use light menu-board-friendly charm when natural, including texture-forward wording already implied by the source.
+- Menu `description` and group `description` should remain more factual and less playful than short labels.
 - Blank `title`, `name`, and `description` fields are ignored. The pipeline does not synthesize replacements for blank fields.
 - Rewritten field outputs preserve the original Japanese source in `source_ja`.
 

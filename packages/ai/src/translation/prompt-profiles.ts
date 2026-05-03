@@ -87,13 +87,17 @@ export function buildTranslationPromptMessages(
     case "factual-menu":
       return {
         system:
-          "You translate restaurant menu content. Return valid JSON only. Keep the tone factual, concise, and information-first while preserving dish identity, ingredients, and cooking methods.",
+          "You translate restaurant menu content. Return valid JSON only. Keep the dish identity, ingredients, and cooking methods accurate, while making short menu labels feel natural and menu-ready to native speakers.",
         user: buildSharedUserPrompt(input, [
           "Translate for structured restaurant menu data.",
-          "Keep phrasing neutral and compact.",
-          "Do not add hype, humor, or unsupported details.",
+          "Keep phrasing compact and natural for a menu.",
+          "Do not add unsupported details or strong marketing copy.",
           "Preserve proper nouns and culturally specific food names when needed.",
           "If the source is a short menu label, keep it short in the target locale as well.",
+          "Avoid stiff literal translation when a more natural menu expression exists in the target locale.",
+          "If texture or serving style is already implied by the source, you may express it naturally in the target locale.",
+          'For Korean menu labels, prefer appetizing native menu wording such as "아삭아삭한", "바삭한", or "쫄깃한" when that nuance is genuinely supported by the source.',
+          "For descriptions, stay clearer and more factual than for short labels.",
         ]),
       };
 
