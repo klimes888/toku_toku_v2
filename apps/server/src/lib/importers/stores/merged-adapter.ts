@@ -13,7 +13,11 @@ import type {
   DataizationMenu,
   DataizationMenuGroup,
   DataizationMenuImagesPayload,
+  DataizationPaymentsPayload,
+  DataizationRatingsPayload,
   DataizationSeatsPayload,
+  DataizationStoreOpeningHoursPayload,
+  DataizationStorePriceRangePayload,
   DataizationStorePayload,
   ImportAssetCategory,
   ImportAssetRef,
@@ -29,6 +33,7 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 const DEFAULT_REPO_ROOT = path.resolve(dirname, '../../../../../../')
 const DEFAULT_DATAIZATION_ROOT = path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/dataization')
+const DEFAULT_EXTRACT_ROOT = path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/extract')
 const DEFAULT_AI_ROOT = path.join(DEFAULT_REPO_ROOT, 'apps/ai/outputs')
 const DEFAULT_TRANSLATION_ROOT = path.join(DEFAULT_AI_ROOT, 'translation')
 const DEFAULT_CATEGORIZATION_ROOT = path.join(DEFAULT_AI_ROOT, 'categorization')
@@ -38,6 +43,7 @@ export type MergedStoreAdapterPaths = {
   aiTranslationRoot: string
   cleanupImagesRoot: string
   dataizationRoot: string
+  extractRoot: string
   repoRoot: string
 }
 
@@ -47,6 +53,7 @@ export function getDefaultMergedStoreAdapterPaths(): MergedStoreAdapterPaths {
     aiTranslationRoot: DEFAULT_TRANSLATION_ROOT,
     cleanupImagesRoot: path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/cleanup-images'),
     dataizationRoot: DEFAULT_DATAIZATION_ROOT,
+    extractRoot: DEFAULT_EXTRACT_ROOT,
     repoRoot: DEFAULT_REPO_ROOT,
   }
 }
@@ -61,6 +68,7 @@ export function resolveMergedStoreAdapterPaths(
     aiTranslationRoot: paths.aiTranslationRoot ?? defaults.aiTranslationRoot,
     cleanupImagesRoot: paths.cleanupImagesRoot ?? defaults.cleanupImagesRoot,
     dataizationRoot: paths.dataizationRoot ?? defaults.dataizationRoot,
+    extractRoot: paths.extractRoot ?? defaults.extractRoot,
     repoRoot: paths.repoRoot ?? defaults.repoRoot,
   }
 }
@@ -83,16 +91,22 @@ export async function loadMergedStoreSeedUnit(
 ): Promise<MergedStoreSeedUnit> {
   const resolvedPaths = resolveMergedStoreAdapterPaths(paths)
   const dataDir = path.join(resolvedPaths.dataizationRoot, storeDirName)
+  const extractDir = path.join(resolvedPaths.extractRoot, storeDirName)
   const translationDir = path.join(resolvedPaths.aiTranslationRoot, storeDirName)
   const categorizationDir = path.join(resolvedPaths.aiCategorizationRoot, storeDirName)
   const cleanupImagesDir = await resolveCleanupImagesDir(storeDirName, resolvedPaths.cleanupImagesRoot)
 
   const [
     storePayload,
+    extractStorePayload,
     menuGroupsPayload,
     menusPayload,
     seatsPayload,
     menuImagesPayload,
+    paymentsPayload,
+    storeOpeningHoursPayload,
+    storePriceRangePayload,
+    ratingsPayload,
     aiStoreContent,
     aiMenus,
     aiMenuGroups,
@@ -102,6 +116,7 @@ export async function loadMergedStoreSeedUnit(
     cleanupAssets,
   ] = await Promise.all([
     readJsonFile<DataizationStorePayload>(path.join(dataDir, 'store.payload.json'), {}),
+    readJsonFile<{ store?: { genres?: string[] | null } | null }>(path.join(extractDir, 'store.json'), {}),
     readJsonFile<{ menu_groups: DataizationMenuGroup[]; store_ref?: StoreRefSeed }>(
       path.join(dataDir, 'menu_groups.payload.json'),
       { menu_groups: [], store_ref: {} },
@@ -116,6 +131,28 @@ export async function loadMergedStoreSeedUnit(
     }),
     readJsonFile<DataizationMenuImagesPayload>(path.join(dataDir, 'menu_images.payload.json'), {
       menu_images: [],
+      store_ref: {},
+    }),
+    readJsonFile<DataizationPaymentsPayload>(path.join(dataDir, 'payments.payload.json'), {
+      payments: [],
+      store_ref: {},
+    }),
+    readJsonFile<DataizationStoreOpeningHoursPayload>(
+      path.join(dataDir, 'store_opening_hours.payload.json'),
+      {
+        store_opening_hours: [],
+        store_ref: {},
+      },
+    ),
+    readJsonFile<DataizationStorePriceRangePayload>(
+      path.join(dataDir, 'store_price_range.payload.json'),
+      {
+        store_price_range: [],
+        store_ref: {},
+      },
+    ),
+    readJsonFile<DataizationRatingsPayload>(path.join(dataDir, 'ratings.payload.json'), {
+      ratings: [],
       store_ref: {},
     }),
     readJsonFile<AiStoreContentOutput | null>(path.join(translationDir, 'store_content.ai.json'), null),
@@ -210,8 +247,36 @@ export async function loadMergedStoreSeedUnit(
     menuGroups,
     menuImagesByMenuKey,
     menus,
+    payments: (paymentsPayload.payments ?? []).map((payment) => ({
+      descript: normalizeText(payment.descript),
+      type: normalizeText(payment.type),
+      value: normalizeText(payment.value),
+    })),
+    ratings: (ratingsPayload.ratings ?? []).map((rating) => ({
+      ratings: typeof rating.ratings === 'number' ? rating.ratings : null,
+      section: normalizeText(rating.section),
+      type: normalizeText(rating.type),
+    })),
     seatCategorySlugsByKey,
     seats,
+    storeOpeningHours: (storeOpeningHoursPayload.store_opening_hours ?? []).map((item) => ({
+      closed: Boolean(item.closed),
+      closeTime: normalizeText(item.close_time),
+      dayOfWeek: normalizeDayOfWeek(item.day_of_week),
+      lastOrder: {
+        drink: normalizeText(item.last_order?.drink),
+        food: normalizeText(item.last_order?.food),
+      },
+      openTime: normalizeText(item.open_time),
+    })),
+    storePriceRange: (storePriceRangePayload.store_price_range ?? []).map((item) => ({
+      maxPrice: typeof item.max_price === 'number' ? item.max_price : null,
+      minPrice: typeof item.min_price === 'number' ? item.min_price : null,
+      order: typeof item.order === 'number' ? item.order : null,
+      priceLevel: typeof item.price_level === 'number' ? item.price_level : null,
+      vote: typeof item.vote === 'number' ? item.vote : null,
+    })),
+    storeSpecialHours: [],
     store: {
       address: {
         en: normalizeText(aiStoreContent?.address?.en) ?? normalizeText(storePayload.address?.en) ?? '',
@@ -221,6 +286,7 @@ export async function loadMergedStoreSeedUnit(
       avgPrice: storePayload.avg_price ?? null,
       categories: normalizeSlugList(aiStoreCategories?.categories),
       descript: mergeLocalizedText(storePayload.descript, aiStoreContent?.descript),
+      genres: normalizeStringArray(storePayload.genres ?? extractStorePayload.store?.genres),
       googlePlaceId: normalizeText(storePayload.google_place_id),
       lat: normalizeText(storePayload.lat) ?? '',
       lng: normalizeText(storePayload.lng) ?? '',
@@ -395,6 +461,19 @@ function normalizeStringArray(value: unknown): string[] {
   return value
     .map((item) => normalizeText(item))
     .filter((item): item is string => Boolean(item))
+}
+
+function normalizeDayOfWeek(value: unknown): string | null {
+  if (typeof value === 'string') {
+    const text = value.trim()
+    return text.length > 0 ? text : null
+  }
+
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return String(value)
+  }
+
+  return null
 }
 
 function buildStoreSlug(storeRef: StoreRefSeed, storeDirName: string) {

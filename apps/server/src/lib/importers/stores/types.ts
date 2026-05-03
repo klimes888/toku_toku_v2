@@ -173,6 +173,7 @@ export type DataizationStorePayload = {
   } | null
   avg_price?: number | null
   descript?: LocalizedTextSeed | null
+  genres?: string[] | null
   google_place_id?: string | null
   lat?: string | null
   lng?: string | null
@@ -195,6 +196,51 @@ export type DataizationStorePayload = {
   telephone?: string | null
   thumbnail_url?: string | null
   total_rating?: number | null
+}
+
+export type DataizationPaymentsPayload = {
+  payments: Array<{
+    descript?: string | null
+    type?: string | null
+    value?: string | null
+  }>
+  store_ref?: StoreRefSeed
+}
+
+export type DataizationStoreOpeningHoursPayload = {
+  store_opening_hours: Array<{
+    closed?: boolean | null
+    day_of_week?: string | number | null
+    last_order?:
+      | {
+          drink?: string | null
+          food?: string | null
+        }
+      | null
+    close_time?: string | null
+    open_time?: string | null
+  }>
+  store_ref?: StoreRefSeed
+}
+
+export type DataizationStorePriceRangePayload = {
+  store_price_range: Array<{
+    max_price?: number | null
+    min_price?: number | null
+    order?: number | null
+    price_level?: number | null
+    vote?: number | null
+  }>
+  store_ref?: StoreRefSeed
+}
+
+export type DataizationRatingsPayload = {
+  ratings: Array<{
+    ratings?: number | null
+    section?: string | null
+    type?: string | null
+  }>
+  store_ref?: StoreRefSeed
 }
 
 export type DataizationMenuGroup = {
@@ -363,8 +409,42 @@ export type MergedStoreSeedUnit = {
   menuImagesByMenuKey: Map<string, DataizationMenuImagesPayload['menu_images']>
   menuGroups: MergedStoreSeedGroup[]
   menus: MergedStoreSeedMenu[]
+  payments: Array<{
+    descript: string | null
+    type: string | null
+    value: string | null
+  }>
+  ratings: Array<{
+    ratings: number | null
+    section: string | null
+    type: string | null
+  }>
   seatCategorySlugsByKey: Map<string, string[]>
   seats: MergedStoreSeedSeat[]
+  storeOpeningHours: Array<{
+    closed: boolean
+    closeTime: string | null
+    dayOfWeek: string | null
+    lastOrder: {
+      drink: string | null
+      food: string | null
+    }
+    openTime: string | null
+  }>
+  storePriceRange: Array<{
+    maxPrice: number | null
+    minPrice: number | null
+    order: number | null
+    priceLevel: number | null
+    vote: number | null
+  }>
+  storeSpecialHours: Array<{
+    closed: boolean
+    closeTime: string | null
+    dayOfWeek: number | null
+    lastOrder: string | null
+    openTime: string | null
+  }>
   store: {
     address: {
       en: string
@@ -380,6 +460,7 @@ export type MergedStoreSeedUnit = {
     avgPrice: number | null
     categories: string[]
     descript: LocalizedTextSeed
+    genres: string[]
     googlePlaceId: string | null
     lat: string
     lng: string

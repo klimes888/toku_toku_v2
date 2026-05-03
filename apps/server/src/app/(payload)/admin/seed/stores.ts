@@ -6,33 +6,68 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import { loadMergedStoreSeedUnits } from '@/lib/importers/stores'
 import type { ImportAssetRef, MergedStoreSeedUnit } from '@/lib/importers/stores'
-import type { Image, Store } from '../../../../payload-types'
+import type {
+  Genre,
+  Image,
+  Payment,
+  Rating,
+  Store,
+  StoreOpeningHour,
+  StorePriceRange,
+  StoreSpecialHour,
+} from '../../../../payload-types'
 
 const STORES_COLLECTION = 'stores'
+const GENRES_COLLECTION = 'genres'
 const IMAGES_COLLECTION = 'images'
+const PAYMENTS_COLLECTION = 'payments'
+const RATINGS_COLLECTION = 'ratings'
+const STORE_OPENING_HOURS_COLLECTION = 'store_opening_hours'
+const STORE_SPECIAL_HOURS_COLLECTION = 'store_special_hours'
+const STORE_PRICE_RANGE_COLLECTION = 'store_price_range'
 const SYSTEM_TENANT_ID = 'system'
 
 type ExistingStoreDoc = {
+  genres?: Store['genres'] | null
   id: number | string
+  payments?: Store['payments'] | null
+  ratings?: Store['ratings'] | null
   slug?: string | null
+  store_opening_hours?: Store['store_opening_hours'] | null
+  store_price_range?: Store['store_price_range'] | null
+  store_special_hours?: Store['store_special_hours'] | null
   tabelog_store_id?: string | null
   tenant_id?: string | null
-  thumbnail?:
-    | Array<
-        | number
-        | string
-        | {
-            id?: number | string | null
-          }
-      >
-    | null
+  thumbnail?: Store['thumbnail'] | null
   thumbnail_url?: string | null
 }
 type ExistingCategoryDoc = {
   id: number | string
   slug?: string | null
 }
+type ExistingGenreDoc = Pick<Genre, 'id' | 'slug'>
 type ExistingImageDoc = Pick<Image, 'id' | 'source' | 'url'>
+type ExistingPaymentDoc = Pick<Payment, 'id' | 'descript' | 'type' | 'value'>
+type ExistingRatingDoc = Pick<Rating, 'id' | 'ratings' | 'section' | 'type'>
+type ExistingStoreOpeningHourDoc = Pick<
+  StoreOpeningHour,
+  'id' | 'closed' | 'close_time' | 'day_of_week' | 'last_order' | 'open_time'
+>
+type ExistingStorePriceRangeDoc = Pick<
+  StorePriceRange,
+  'id' | 'max_price' | 'min_price' | 'order' | 'price_level' | 'vote'
+>
+type ExistingStoreSpecialHourDoc = Pick<
+  StoreSpecialHour,
+  'id' | 'closed' | 'close_time' | 'day_of_week' | 'last_order' | 'open_time'
+>
+type RatingType = NonNullable<Rating['type']>
+type StoreDayOfWeek = NonNullable<StoreOpeningHour['day_of_week']>
+type SeedableCollection =
+  | typeof STORE_OPENING_HOURS_COLLECTION
+  | typeof STORE_SPECIAL_HOURS_COLLECTION
+  | typeof STORE_PRICE_RANGE_COLLECTION
+  | typeof RATINGS_COLLECTION
 
 export const seedStores = async ({
   payload,
@@ -44,6 +79,7 @@ export const seedStores = async ({
   const units = await loadMergedStoreSeedUnits()
   const existingStoreMaps = await loadExistingStoreMaps(payload, units)
   const categoryMap = await loadCategoryMap(payload, units)
+  const genreMap = await loadGenreMap(payload, units)
 
   let created = 0
   let updated = 0
@@ -125,26 +161,67 @@ export const seedStores = async ({
       storeId: toRequiredNumberId(persisted.id, `store:${unit.store.slug}`),
       tenantId: normalizeText(persisted.tenant_id) ?? normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
     })
+    const storeId = toRequiredNumberId(persisted.id, `store:${unit.store.slug}`)
+    const genreIds = await upsertGenresForStore({
+      existingGenreMap: genreMap,
+      genres: unit.store.genres,
+      payload,
+      req,
+    })
+    const paymentIds = await upsertPaymentsForStore({
+      currentIds: getRelationshipIDs(existing?.payments ?? persisted.payments),
+      payload,
+      payments: unit.payments,
+      req,
+      storeId,
+    })
+    const openingHourIds = await upsertStoreOpeningHoursForStore({
+      currentIds: getRelationshipIDs(existing?.store_opening_hours ?? persisted.store_opening_hours),
+      openingHours: unit.storeOpeningHours,
+      payload,
+      req,
+      tenantId: normalizeText(persisted.tenant_id) ?? normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
+    })
+    const specialHourIds = await upsertStoreSpecialHoursForStore({
+      currentIds: getRelationshipIDs(existing?.store_special_hours ?? persisted.store_special_hours),
+      payload,
+      req,
+      specialHours: unit.storeSpecialHours,
+      storeId,
+      tenantId: normalizeText(persisted.tenant_id) ?? normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
+    })
+    const priceRangeIds = await upsertStorePriceRangesForStore({
+      currentIds: getRelationshipIDs(existing?.store_price_range ?? persisted.store_price_range),
+      payload,
+      priceRanges: unit.storePriceRange,
+      req,
+      tenantId: normalizeText(persisted.tenant_id) ?? normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
+    })
+    const ratingIds = await upsertRatingsForStore({
+      currentIds: getRelationshipIDs(existing?.ratings ?? persisted.ratings),
+      payload,
+      ratings: unit.ratings,
+      req,
+      tenantId: normalizeText(persisted.tenant_id) ?? normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
+    })
 
-    const currentThumbnailIds = getRelationshipIDs(existing?.thumbnail ?? persisted.thumbnail)
-    const currentThumbnailUrl = normalizeText(existing?.thumbnail_url ?? persisted.thumbnail_url)
-
-    if (
-      !areRelationshipIdArraysEqual(imageResult.imageIds, currentThumbnailIds) ||
-      imageResult.primaryImageUrl !== currentThumbnailUrl
-    ) {
-      await payload.update({
-        collection: STORES_COLLECTION,
-        id: toRequiredNumberId(persisted.id, `store:${unit.store.slug}`),
-        data: {
-          thumbnail: imageResult.imageIds,
-          thumbnail_url: imageResult.primaryImageUrl,
-        },
-        depth: 0,
-        overrideAccess: true,
-        req,
-      })
-    }
+    await payload.update({
+      collection: STORES_COLLECTION,
+      id: storeId,
+      data: {
+        genres: genreIds,
+        payments: paymentIds,
+        ratings: ratingIds,
+        store_opening_hours: openingHourIds,
+        store_price_range: priceRangeIds,
+        store_special_hours: specialHourIds,
+        thumbnail: imageResult.imageIds,
+        thumbnail_url: imageResult.primaryImageUrl,
+      },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
   }
 
   payload.logger.info({
@@ -196,30 +273,33 @@ async function loadExistingStoreMaps(
     },
   })
 
-  const docs = result.docs.map((doc) => ({
-    id: toNumberId(doc.id),
-    slug: normalizeText(doc.slug),
-    tabelog_store_id: normalizeText(doc.tabelog_store_id),
-    tenant_id: normalizeText(doc.tenant_id) ?? SYSTEM_TENANT_ID,
-  }))
+  const bySlug = new Map<string, ExistingStoreDoc>()
+  const byTabelogStoreId = new Map<string, ExistingStoreDoc>()
+
+  for (const doc of result.docs) {
+    const id = toNumberId(doc.id)
+    if (id == null) continue
+
+    const normalizedDoc: ExistingStoreDoc = {
+      ...(doc as ExistingStoreDoc),
+      id,
+      slug: normalizeText(doc.slug),
+      tabelog_store_id: normalizeText(doc.tabelog_store_id),
+      tenant_id: normalizeText(doc.tenant_id) ?? SYSTEM_TENANT_ID,
+    }
+
+    if (normalizedDoc.slug) {
+      bySlug.set(normalizedDoc.slug, normalizedDoc)
+    }
+
+    if (normalizedDoc.tabelog_store_id) {
+      byTabelogStoreId.set(normalizedDoc.tabelog_store_id, normalizedDoc)
+    }
+  }
 
   return {
-    bySlug: new Map(
-      docs
-        .filter(
-          (doc): doc is { id: number; slug: string; tabelog_store_id: string | null; tenant_id: string } =>
-            doc.id != null && Boolean(doc.slug),
-        )
-        .map((doc) => [doc.slug, doc]),
-    ),
-    byTabelogStoreId: new Map(
-      docs
-        .filter(
-          (doc): doc is { id: number; slug: string | null; tabelog_store_id: string; tenant_id: string } =>
-            doc.id != null && Boolean(doc.tabelog_store_id),
-        )
-        .map((doc) => [doc.tabelog_store_id, doc]),
-    ),
+    bySlug,
+    byTabelogStoreId,
   }
 }
 
@@ -257,6 +337,381 @@ async function loadCategoryMap(
   )
 }
 
+async function loadGenreMap(
+  payload: Payload,
+  units: MergedStoreSeedUnit[],
+): Promise<Map<string, number>> {
+  const slugs = Array.from(
+    new Set(
+      units.flatMap((unit) =>
+        unit.store.genres.map((genre) => buildGenreSlug(genre)),
+      ),
+    ),
+  )
+
+  if (slugs.length === 0) {
+    return new Map()
+  }
+
+  const result = await payload.find({
+    collection: GENRES_COLLECTION,
+    depth: 0,
+    limit: slugs.length,
+    overrideAccess: true,
+    pagination: false,
+    where: {
+      slug: {
+        in: slugs,
+      },
+    },
+  })
+
+  return new Map(
+    result.docs
+      .map((doc) => ({
+        id: toNumberId(doc.id),
+        slug: normalizeText((doc as ExistingGenreDoc).slug),
+      }))
+      .filter((doc): doc is { id: number; slug: string } => doc.id != null && Boolean(doc.slug))
+      .map((doc) => [doc.slug, doc.id]),
+  )
+}
+
+async function upsertGenresForStore(args: {
+  existingGenreMap: Map<string, number>
+  genres: string[]
+  payload: Payload
+  req: PayloadRequest
+}): Promise<number[]> {
+  const nextGenreIds: number[] = []
+
+  for (const genre of args.genres) {
+    const title = normalizeText(genre)
+    if (!title) continue
+
+    const slug = buildGenreSlug(title)
+    let genreId = args.existingGenreMap.get(slug) ?? null
+
+    if (genreId == null) {
+      const persisted = await args.payload.create({
+        collection: GENRES_COLLECTION,
+        data: {
+          descript: { en: '', ja: '', ko: '' },
+          slug,
+          title: { en: '', ja: title, ko: '' },
+        },
+        draft: false,
+        depth: 0,
+        overrideAccess: true,
+        req: args.req,
+      })
+      genreId = toRequiredNumberId(persisted.id, `genre:${slug}`)
+      args.existingGenreMap.set(slug, genreId)
+    }
+
+    nextGenreIds.push(genreId)
+  }
+
+  return dedupeNumberIds(nextGenreIds)
+}
+
+async function upsertPaymentsForStore(args: {
+  currentIds: number[]
+  payload: Payload
+  payments: MergedStoreSeedUnit['payments']
+  req: PayloadRequest
+  storeId: number
+}): Promise<number[]> {
+  const existing = await args.payload.find({
+    collection: PAYMENTS_COLLECTION,
+    depth: 0,
+    limit: Math.max(args.currentIds.length, args.payments.length, 1),
+    overrideAccess: true,
+    pagination: false,
+    where: {
+      stores: {
+        equals: args.storeId,
+      },
+    },
+  })
+
+  const existingByKey = new Map(
+    existing.docs
+      .map((doc) => [buildPaymentMatchKey(doc as ExistingPaymentDoc), doc as ExistingPaymentDoc] as const),
+  )
+  const nextIds: number[] = []
+
+  for (const payment of args.payments) {
+    const type = normalizeText(payment.type)
+    const value = normalizeText(payment.value)
+    if (!type || !value) continue
+
+    const data = {
+      descript: normalizeText(payment.descript),
+      stores: args.storeId,
+      type,
+      value,
+    }
+    const matchKey = buildPaymentSeedMatchKey(payment)
+    const existingDoc = existingByKey.get(matchKey)
+    const persisted = existingDoc
+      ? await args.payload.update({
+          collection: PAYMENTS_COLLECTION,
+          id: existingDoc.id,
+          data,
+          depth: 0,
+          overrideAccess: true,
+          req: args.req,
+        })
+      : await args.payload.create({
+          collection: PAYMENTS_COLLECTION,
+          data,
+          draft: false,
+          depth: 0,
+          overrideAccess: true,
+          req: args.req,
+        })
+
+    nextIds.push(toRequiredNumberId(persisted.id, `payment:${matchKey}`))
+  }
+
+  return dedupeNumberIds(nextIds)
+}
+
+async function upsertStoreOpeningHoursForStore(args: {
+  currentIds: number[]
+  openingHours: MergedStoreSeedUnit['storeOpeningHours']
+  payload: Payload
+  req: PayloadRequest
+  tenantId: string
+}): Promise<number[]> {
+  const existingDocs = await loadExistingDocsByIds<ExistingStoreOpeningHourDoc>(
+    args.payload,
+    STORE_OPENING_HOURS_COLLECTION,
+    args.currentIds,
+  )
+  const existingByKey = new Map(existingDocs.map((doc) => [buildOpeningHourMatchKey(doc), doc]))
+  const nextIds: number[] = []
+
+  for (const openingHour of args.openingHours) {
+    const matchKey = buildOpeningHourSeedMatchKey(openingHour)
+    const dayOfWeek = normalizeStoreDayOfWeek(openingHour.dayOfWeek)
+    if (!dayOfWeek) continue
+    const data = {
+      closed: Boolean(openingHour.closed),
+      close_time: normalizeText(openingHour.closeTime),
+      day_of_week: dayOfWeek,
+      last_order: {
+        drink: normalizeText(openingHour.lastOrder.drink) ?? '',
+        food: normalizeText(openingHour.lastOrder.food) ?? '',
+      },
+      open_time: normalizeText(openingHour.openTime),
+      tenant_id: args.tenantId,
+    }
+    const existingDoc = existingByKey.get(matchKey)
+    const persisted = (existingDoc
+      ? await args.payload.update({
+          collection: STORE_OPENING_HOURS_COLLECTION,
+          id: existingDoc.id,
+          data,
+          depth: 0,
+          overrideAccess: true,
+          req: args.req,
+        })
+      : await args.payload.create({
+          collection: STORE_OPENING_HOURS_COLLECTION,
+          data,
+        draft: false,
+        depth: 0,
+        overrideAccess: true,
+        req: args.req,
+        })) as StoreOpeningHour
+
+    nextIds.push(toRequiredNumberId(persisted.id, `opening-hour:${matchKey}`))
+  }
+
+  return dedupeNumberIds(nextIds)
+}
+
+async function upsertStoreSpecialHoursForStore(args: {
+  currentIds: number[]
+  payload: Payload
+  req: PayloadRequest
+  specialHours: MergedStoreSeedUnit['storeSpecialHours']
+  storeId: number
+  tenantId: string
+}): Promise<number[]> {
+  const existingDocs = await loadExistingDocsByIds<ExistingStoreSpecialHourDoc>(
+    args.payload,
+    STORE_SPECIAL_HOURS_COLLECTION,
+    args.currentIds,
+  )
+  const existingByKey = new Map(existingDocs.map((doc) => [buildSpecialHourMatchKey(doc), doc]))
+  const nextIds: number[] = []
+
+  for (const specialHour of args.specialHours) {
+    const matchKey = buildSpecialHourSeedMatchKey(specialHour)
+    const data = {
+      closed: Boolean(specialHour.closed),
+      close_time: normalizeText(specialHour.closeTime),
+      day_of_week: specialHour.dayOfWeek,
+      last_order: normalizeText(specialHour.lastOrder),
+      open_time: normalizeText(specialHour.openTime),
+      store: args.storeId,
+      tenant_id: args.tenantId,
+    }
+    const existingDoc = existingByKey.get(matchKey)
+    const persisted = (existingDoc
+      ? await args.payload.update({
+          collection: STORE_SPECIAL_HOURS_COLLECTION,
+          id: existingDoc.id,
+          data,
+          depth: 0,
+          overrideAccess: true,
+          req: args.req,
+        })
+      : await args.payload.create({
+          collection: STORE_SPECIAL_HOURS_COLLECTION,
+          data,
+        draft: false,
+        depth: 0,
+        overrideAccess: true,
+        req: args.req,
+        })) as StoreSpecialHour
+
+    nextIds.push(toRequiredNumberId(persisted.id, `special-hour:${matchKey}`))
+  }
+
+  return dedupeNumberIds(nextIds)
+}
+
+async function upsertStorePriceRangesForStore(args: {
+  currentIds: number[]
+  payload: Payload
+  priceRanges: MergedStoreSeedUnit['storePriceRange']
+  req: PayloadRequest
+  tenantId: string
+}): Promise<number[]> {
+  const existingDocs = await loadExistingDocsByIds<ExistingStorePriceRangeDoc>(
+    args.payload,
+    STORE_PRICE_RANGE_COLLECTION,
+    args.currentIds,
+  )
+  const existingByKey = new Map(existingDocs.map((doc) => [buildPriceRangeMatchKey(doc), doc]))
+  const nextIds: number[] = []
+
+  for (const priceRange of args.priceRanges) {
+    if (priceRange.priceLevel == null) continue
+    const matchKey = buildPriceRangeSeedMatchKey(priceRange)
+    const data = {
+      max_price: priceRange.maxPrice,
+      min_price: priceRange.minPrice,
+      order: priceRange.order,
+      price_level: priceRange.priceLevel,
+      tenant_id: args.tenantId,
+      vote: priceRange.vote ?? 0,
+    }
+    const existingDoc = existingByKey.get(matchKey)
+    const persisted = (existingDoc
+      ? await args.payload.update({
+          collection: STORE_PRICE_RANGE_COLLECTION,
+          id: existingDoc.id,
+          data,
+          depth: 0,
+          overrideAccess: true,
+          req: args.req,
+        })
+      : await args.payload.create({
+          collection: STORE_PRICE_RANGE_COLLECTION,
+          data,
+        draft: false,
+        depth: 0,
+        overrideAccess: true,
+        req: args.req,
+        })) as StorePriceRange
+
+    nextIds.push(toRequiredNumberId(persisted.id, `price-range:${matchKey}`))
+  }
+
+  return dedupeNumberIds(nextIds)
+}
+
+async function upsertRatingsForStore(args: {
+  currentIds: number[]
+  payload: Payload
+  ratings: MergedStoreSeedUnit['ratings']
+  req: PayloadRequest
+  tenantId: string
+}): Promise<number[]> {
+  const existingDocs = await loadExistingDocsByIds<ExistingRatingDoc>(
+    args.payload,
+    RATINGS_COLLECTION,
+    args.currentIds,
+  )
+  const existingByKey = new Map(existingDocs.map((doc) => [buildRatingMatchKey(doc), doc]))
+  const nextIds: number[] = []
+
+  for (const rating of args.ratings) {
+    const type = normalizeText(rating.type)
+    if (!type || !isRatingType(type) || rating.ratings == null) continue
+
+    const matchKey = buildRatingSeedMatchKey(rating)
+    const data = {
+      ratings: rating.ratings,
+      section: normalizeText(rating.section),
+      tenant_id: args.tenantId,
+      type,
+    }
+    const existingDoc = existingByKey.get(matchKey)
+    const persisted = (existingDoc
+      ? await args.payload.update({
+          collection: RATINGS_COLLECTION,
+          id: existingDoc.id,
+          data,
+          depth: 0,
+          overrideAccess: true,
+          req: args.req,
+        })
+      : await args.payload.create({
+          collection: RATINGS_COLLECTION,
+          data,
+        draft: false,
+        depth: 0,
+        overrideAccess: true,
+        req: args.req,
+        })) as Rating
+
+    nextIds.push(toRequiredNumberId(persisted.id, `rating:${matchKey}`))
+  }
+
+  return dedupeNumberIds(nextIds)
+}
+
+async function loadExistingDocsByIds<T extends { id?: number | string | null }>(
+  payload: Payload,
+  collection: SeedableCollection,
+  ids: number[],
+): Promise<T[]> {
+  if (ids.length === 0) {
+    return []
+  }
+
+  const result = await payload.find({
+    collection,
+    depth: 0,
+    limit: ids.length,
+    overrideAccess: true,
+    pagination: false,
+    where: {
+      id: {
+        in: ids,
+      },
+    },
+  })
+
+  return result.docs as unknown as T[]
+}
+
 function toLocalizedText(value?: {
   en?: string | null
   ja?: string | null
@@ -285,6 +740,152 @@ function toNumberId(value: unknown): number | null {
   }
 
   return null
+}
+
+function buildGenreSlug(value: string): string {
+  const normalized = normalizeText(value) ?? 'genre'
+  const slugBase = slugify(normalized)
+
+  if (slugBase.length > 0) {
+    return slugBase
+  }
+
+  return `genre-${createHash('sha1').update(normalized).digest('hex').slice(0, 12)}`
+}
+
+function buildPaymentMatchKey(payment: ExistingPaymentDoc) {
+  return [
+    normalizeText(payment.type) ?? '',
+    normalizeText(payment.value) ?? '',
+  ].join('::')
+}
+
+function buildPaymentSeedMatchKey(payment: MergedStoreSeedUnit['payments'][number]) {
+  return [
+    normalizeText(payment.type) ?? '',
+    normalizeText(payment.value) ?? '',
+  ].join('::')
+}
+
+function buildOpeningHourMatchKey(hour: ExistingStoreOpeningHourDoc) {
+  const lastOrder = normalizeOpeningHourLastOrder(hour.last_order)
+  return [
+    normalizeStoreDayOfWeek(hour.day_of_week) ?? '',
+    normalizeText(hour.open_time) ?? '',
+    normalizeText(hour.close_time) ?? '',
+    hour.closed ? '1' : '0',
+    lastOrder.food ?? '',
+    lastOrder.drink ?? '',
+  ].join('::')
+}
+
+function buildOpeningHourSeedMatchKey(hour: MergedStoreSeedUnit['storeOpeningHours'][number]) {
+  return [
+    normalizeText(hour.dayOfWeek) ?? '',
+    normalizeText(hour.openTime) ?? '',
+    normalizeText(hour.closeTime) ?? '',
+    hour.closed ? '1' : '0',
+    normalizeText(hour.lastOrder.food) ?? '',
+    normalizeText(hour.lastOrder.drink) ?? '',
+  ].join('::')
+}
+
+function buildSpecialHourMatchKey(hour: ExistingStoreSpecialHourDoc) {
+  return [
+    hour.day_of_week == null ? '' : String(hour.day_of_week),
+    normalizeText(hour.open_time) ?? '',
+    normalizeText(hour.close_time) ?? '',
+    hour.closed ? '1' : '0',
+    normalizeText(hour.last_order) ?? '',
+  ].join('::')
+}
+
+function buildSpecialHourSeedMatchKey(hour: MergedStoreSeedUnit['storeSpecialHours'][number]) {
+  return [
+    hour.dayOfWeek == null ? '' : String(hour.dayOfWeek),
+    normalizeText(hour.openTime) ?? '',
+    normalizeText(hour.closeTime) ?? '',
+    hour.closed ? '1' : '0',
+    normalizeText(hour.lastOrder) ?? '',
+  ].join('::')
+}
+
+function buildPriceRangeMatchKey(range: ExistingStorePriceRangeDoc) {
+  return [
+    range.price_level == null ? '' : String(range.price_level),
+    range.min_price == null ? '' : String(range.min_price),
+    range.max_price == null ? '' : String(range.max_price),
+    range.order == null ? '' : String(range.order),
+  ].join('::')
+}
+
+function buildPriceRangeSeedMatchKey(range: MergedStoreSeedUnit['storePriceRange'][number]) {
+  return [
+    range.priceLevel == null ? '' : String(range.priceLevel),
+    range.minPrice == null ? '' : String(range.minPrice),
+    range.maxPrice == null ? '' : String(range.maxPrice),
+    range.order == null ? '' : String(range.order),
+  ].join('::')
+}
+
+function buildRatingMatchKey(rating: ExistingRatingDoc) {
+  return [
+    normalizeText(rating.type) ?? '',
+    normalizeText(rating.section) ?? '',
+  ].join('::')
+}
+
+function buildRatingSeedMatchKey(rating: MergedStoreSeedUnit['ratings'][number]) {
+  return [
+    normalizeText(rating.type) ?? '',
+    normalizeText(rating.section) ?? '',
+  ].join('::')
+}
+
+function normalizeOpeningHourLastOrder(value: unknown): {
+  drink: string | null
+  food: string | null
+} {
+  if (!value || typeof value !== 'object') {
+    return { drink: null, food: null }
+  }
+
+  const lastOrder = value as { drink?: unknown; food?: unknown }
+  return {
+    drink: normalizeText(lastOrder.drink),
+    food: normalizeText(lastOrder.food),
+  }
+}
+
+function normalizeStoreDayOfWeek(value: unknown): StoreDayOfWeek | null {
+  if (typeof value !== 'string') return null
+
+  const day = value.trim()
+  if (/^[0-9]$/.test(day)) {
+    return day as StoreDayOfWeek
+  }
+
+  return null
+}
+
+function isRatingType(value: string): value is RatingType {
+  return [
+    'cost_performance',
+    'drink',
+    'food',
+    'mood',
+    'sevice',
+    'total',
+  ].includes(value)
+}
+
+function slugify(value: string): string {
+  return value
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80)
 }
 
 async function upsertStoreImages(args: {
@@ -477,6 +1078,10 @@ function areRelationshipIdArraysEqual(left: number[], right: number[]): boolean 
   }
 
   return left.every((value, index) => String(value) === String(right[index]))
+}
+
+function dedupeNumberIds(values: number[]): number[] {
+  return Array.from(new Set(values.map((value) => Number(value)))).filter((value) => Number.isFinite(value))
 }
 
 function toRequiredNumberId(value: unknown, label: string): number {
