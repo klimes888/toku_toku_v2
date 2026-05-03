@@ -159,7 +159,15 @@ export type StoreRefSeed = {
 
 export type DataizationStorePayload = {
   address?: {
-    en?: string | null
+    en?:
+      | {
+          address_country?: string | null
+          address_locality?: string | null
+          address_region?: string | null
+          postal_code?: string | null
+          street_address?: string | null
+        }
+      | null
     ja?:
       | {
           address_country?: string | null
@@ -169,7 +177,15 @@ export type DataizationStorePayload = {
           street_address?: string | null
         }
       | null
-    ko?: string | null
+    ko?:
+      | {
+          address_country?: string | null
+          address_locality?: string | null
+          address_region?: string | null
+          postal_code?: string | null
+          street_address?: string | null
+        }
+      | null
   } | null
   avg_price?: number | null
   descript?: LocalizedTextSeed | null
@@ -293,7 +309,15 @@ export type DataizationMenuImagesPayload = {
 
 export type AiStoreContentOutput = {
   address?: {
-    en?: string | null
+    en?:
+      | {
+          address_country?: string | null
+          address_locality?: string | null
+          address_region?: string | null
+          postal_code?: string | null
+          street_address?: string | null
+        }
+      | null
     ja?:
       | {
           address_country?: string | null
@@ -303,7 +327,15 @@ export type AiStoreContentOutput = {
           street_address?: string | null
         }
       | null
-    ko?: string | null
+    ko?:
+      | {
+          address_country?: string | null
+          address_locality?: string | null
+          address_region?: string | null
+          postal_code?: string | null
+          street_address?: string | null
+        }
+      | null
   } | null
   descript?: LocalizedTextSeed | null
   meta?: Record<string, unknown> | null
@@ -447,7 +479,13 @@ export type MergedStoreSeedUnit = {
   }>
   store: {
     address: {
-      en: string
+      en: {
+        address_country?: string | null
+        address_locality?: string | null
+        address_region?: string | null
+        postal_code?: string | null
+        street_address?: string | null
+      }
       ja: {
         address_country?: string | null
         address_locality?: string | null
@@ -455,7 +493,13 @@ export type MergedStoreSeedUnit = {
         postal_code?: string | null
         street_address?: string | null
       }
-      ko: string
+      ko: {
+        address_country?: string | null
+        address_locality?: string | null
+        address_region?: string | null
+        postal_code?: string | null
+        street_address?: string | null
+      }
     }
     avgPrice: number | null
     categories: string[]

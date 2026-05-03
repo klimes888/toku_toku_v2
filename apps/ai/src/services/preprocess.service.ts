@@ -9,7 +9,7 @@ import type {
   MenuGroupRewriteInput,
   MenuRewriteInput,
 } from '../types/menu-content.types'
-import type { StoreAddressJa, StoreContentInput } from '../types/store-content.types'
+import type { StoreAddress, StoreContentInput } from '../types/store-content.types'
 
 type CompactCategoryEntry = {
   index: number
@@ -42,7 +42,7 @@ function classifyMenuPoolFromText(value: string): CompactMenuPool {
   return 'f'
 }
 
-export function stringifyCompactAddress(address: StoreAddressJa) {
+export function stringifyCompactAddress(address: StoreAddress) {
   return [
     asText(address.postal_code),
     asText(address.address_region),

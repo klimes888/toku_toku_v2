@@ -4,9 +4,8 @@ import type { LocalizedText } from '@repo/types'
 import { parseJsonObject } from '../../../../packages/ai/src/json'
 import {
   buildCompactStoreContentPayload,
-  stringifyCompactAddress,
 } from './preprocess.service'
-import type { StoreAddressJa, StoreContentInput } from '../types/store-content.types'
+import type { StoreAddress, StoreContentInput } from '../types/store-content.types'
 
 type GeneratedJaContent = {
   descript_ja: string
@@ -18,9 +17,29 @@ type TranslationResponse = {
   ko?: string
 }
 
+type AddressTranslationResponse = {
+  en?: StoreAddress
+  ko?: StoreAddress
+}
+
 function cleanText(value: unknown) {
   if (typeof value !== 'string') return ''
   return value.trim()
+}
+
+function normalizeAddress(value: unknown): StoreAddress {
+  if (!value || typeof value !== 'object') {
+    return {}
+  }
+
+  const address = value as Record<string, unknown>
+  return {
+    address_country: cleanText(address.address_country) || null,
+    address_locality: cleanText(address.address_locality) || null,
+    address_region: cleanText(address.address_region) || null,
+    postal_code: cleanText(address.postal_code) || null,
+    street_address: cleanText(address.street_address) || null,
+  }
 }
 
 function buildGenerationPrompt(input: StoreContentInput) {
@@ -61,12 +80,18 @@ function buildFieldTranslationPrompt(args: {
   ].join('\n')
 }
 
-function buildAddressTranslationPrompt(address: StoreAddressJa) {
+function buildAddressTranslationPrompt(address: StoreAddress) {
   return [
     'Translate the following Japanese address into English and Korean.',
-    'Return JSON only with shape: {"en": string, "ko": string}.',
-    'Do not invent missing parts. Keep postal code and country code when present.',
-    `source: ${stringifyCompactAddress(address)}`,
+    'Preserve the address as a structured object. Do not collapse it into a single line string.',
+    'Return JSON only with shape:',
+    '{"en":{"postal_code":string,"address_region":string,"address_locality":string,"street_address":string,"address_country":string},"ko":{"postal_code":string,"address_region":string,"address_locality":string,"street_address":string,"address_country":string}}',
+    'Rules:',
+    '- Keep the same field structure as the source.',
+    '- Translate values faithfully by field.',
+    '- Keep postal_code and address_country unchanged when present.',
+    '- Do not invent missing fields. Use empty string when a value is missing.',
+    `source: ${JSON.stringify(address)}`,
   ].join('\n')
 }
 
@@ -127,7 +152,7 @@ export class StoreContentService {
     }
   }
 
-  async translateAddress(address: StoreAddressJa): Promise<{ en: string; ja: StoreAddressJa; ko: string }> {
+  async translateAddress(address: StoreAddress): Promise<{ en: StoreAddress; ja: StoreAddress; ko: StoreAddress }> {
     const response = await this.client.createChatCompletion({
       messages: [
         {
@@ -143,11 +168,11 @@ export class StoreContentService {
       temperature: 0,
     })
 
-    const payload = parseJsonObject<TranslationResponse>(response)
+    const payload = parseJsonObject<AddressTranslationResponse>(response)
     return {
-      en: cleanText(payload.en),
+      en: normalizeAddress(payload.en),
       ja: address,
-      ko: cleanText(payload.ko),
+      ko: normalizeAddress(payload.ko),
     }
   }
 }

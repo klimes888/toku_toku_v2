@@ -279,9 +279,9 @@ export async function loadMergedStoreSeedUnit(
     storeSpecialHours: [],
     store: {
       address: {
-        en: normalizeText(aiStoreContent?.address?.en) ?? normalizeText(storePayload.address?.en) ?? '',
-        ja: aiStoreContent?.address?.ja ?? storePayload.address?.ja ?? {},
-        ko: normalizeText(aiStoreContent?.address?.ko) ?? normalizeText(storePayload.address?.ko) ?? '',
+        en: normalizeAddress(aiStoreContent?.address?.en) ?? normalizeAddress(storePayload.address?.en) ?? {},
+        ja: normalizeAddress(aiStoreContent?.address?.ja) ?? normalizeAddress(storePayload.address?.ja) ?? {},
+        ko: normalizeAddress(aiStoreContent?.address?.ko) ?? normalizeAddress(storePayload.address?.ko) ?? {},
       },
       avgPrice: storePayload.avg_price ?? null,
       categories: normalizeSlugList(aiStoreCategories?.categories),
@@ -419,6 +419,29 @@ function normalizeImageStem(value: string | null | undefined): string | null {
   }
 
   return normalized.replace(/\.[a-z0-9]+$/i, '')
+}
+
+function normalizeAddress(value: unknown):
+  | {
+      address_country?: string | null
+      address_locality?: string | null
+      address_region?: string | null
+      postal_code?: string | null
+      street_address?: string | null
+    }
+  | null {
+  if (!value || typeof value !== 'object') {
+    return null
+  }
+
+  const address = value as Record<string, unknown>
+  return {
+    address_country: normalizeText(address.address_country),
+    address_locality: normalizeText(address.address_locality),
+    address_region: normalizeText(address.address_region),
+    postal_code: normalizeText(address.postal_code),
+    street_address: normalizeText(address.street_address),
+  }
 }
 
 function ensureLocalizedText(value?: LocalizedTextSeed | null): LocalizedTextSeed {

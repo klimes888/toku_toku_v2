@@ -97,9 +97,9 @@ export const seedStores = async ({
 
     const data = {
       address: {
-        en: normalizeText(unit.store.address.en) ?? '',
+        en: unit.store.address.en ?? {},
         ja: unit.store.address.ja ?? {},
-        ko: normalizeText(unit.store.address.ko) ?? '',
+        ko: unit.store.address.ko ?? {},
       },
       avg_price: unit.store.avgPrice ?? null,
       categories: categoryIds,

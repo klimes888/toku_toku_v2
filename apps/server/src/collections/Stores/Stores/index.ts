@@ -97,7 +97,13 @@ export const Stores: ExtendCollectType = {
       type: 'json',
       required: true,
       defaultValue: {
-        en: '',
+        en: {
+          street_address: '',
+          address_locality: '',
+          address_region: '',
+          postal_code: '',
+          address_country: '',
+        },
         ja: {
           street_address: '',
           address_locality: '',
@@ -105,7 +111,13 @@ export const Stores: ExtendCollectType = {
           postal_code: '',
           address_country: '',
         },
-        ko: ''
+        ko: {
+          street_address: '',
+          address_locality: '',
+          address_region: '',
+          postal_code: '',
+          address_country: '',
+        },
       }
     },
     {

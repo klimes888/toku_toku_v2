@@ -5,7 +5,7 @@ export type StoreRef = {
   tabelog_store_id?: string | null
 }
 
-export type StoreAddressJa = {
+export type StoreAddress = {
   address_country?: string | null
   address_locality?: string | null
   address_region?: string | null
@@ -15,9 +15,9 @@ export type StoreAddressJa = {
 
 export type StorePayload = {
   address?: {
-    en?: string | null
-    ja?: StoreAddressJa | null
-    ko?: string | null
+    en?: StoreAddress | null
+    ja?: StoreAddress | null
+    ko?: StoreAddress | null
   } | null
   descript?: LocalizedText | null
   name?: LocalizedText | null
@@ -108,7 +108,7 @@ export type StoreContentInput = {
   }>
   representative_menus: RepresentativeMenu[]
   store: {
-    address_ja: StoreAddressJa
+    address_ja: StoreAddress
     categories: string[]
     descript_ja: string
     name_ja: string
@@ -122,9 +122,9 @@ export type StoreContentInput = {
 
 export type StoreContentOutput = {
   address: {
-    en: string
-    ja: StoreAddressJa
-    ko: string
+    en: StoreAddress
+    ja: StoreAddress
+    ko: StoreAddress
   }
   descript: {
     en: string
