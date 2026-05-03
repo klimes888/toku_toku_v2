@@ -1,3 +1,7 @@
+import { mkdir, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import type { TranslationJobConfig } from "@repo/ai";
 import type { SupportedLocale } from "@repo/types";
 
@@ -8,6 +12,10 @@ import type {
 } from "../types/category.types";
 
 const targetLocales: SupportedLocale[] = ["ja", "ko"];
+const filename = fileURLToPath(import.meta.url)
+const dirname = path.dirname(filename)
+const AI_ROOT = path.resolve(dirname, '../..')
+const CATEGORY_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/translation/categories')
 
 function isBlank(value: string | undefined): boolean {
   return !value || value.trim().length === 0;
@@ -33,6 +41,25 @@ function buildCategoryContext(item: CategoryRecord): string[] {
     parentSegments.length > 0 ? `parent_path: ${parentSegments.join(" > ")}` : null,
     currentSegment ? `current_segment: ${currentSegment}` : null,
   ].filter((value): value is string => Boolean(value));
+}
+
+async function writeCategoryOutput(item: CategoryRecord, update: CategoryUpdateInput) {
+  const outputPath = path.join(CATEGORY_OUTPUT_ROOT, `${item.slug}.ai.json`)
+  const payload = {
+    descript: update.descript ?? item.descript ?? {},
+    full_path: item.full_path ?? null,
+    id: item.id,
+    meta: {
+      generated_at: new Date().toISOString(),
+      source: 'categories',
+    },
+    parent: item.parent ?? null,
+    slug: item.slug,
+    title: update.title ?? item.title ?? {},
+  }
+
+  await mkdir(path.dirname(outputPath), { recursive: true })
+  await writeFile(outputPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
 }
 
 export function createCategoriesTranslationJob(
@@ -111,8 +138,9 @@ export function createCategoriesTranslationJob(
 
       return update;
     },
-    async persist(update) {
+    async persist(update, item) {
       await client.updateCategory(update);
+      await writeCategoryOutput(item, update)
     },
     shouldSkip(item, context) {
       if (context.options.force) {
