@@ -10,6 +10,23 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 
 RE_JSON_REF = re.compile(r"([\w\.-]+\.json)/([A-Za-z0-9_\.\[\]-]+)")
+SEAT_KEYWORD_RULES: List[Tuple[str, Tuple[str, ...]]] = [
+    ("カウンター", ("カウンター席", "カウンター", "counter")),
+    ("テーブル席", ("テーブル席", "テーブル", "table")),
+    ("完全個室", ("完全個室",)),
+    ("半個室", ("半個室",)),
+    ("座敷", ("座敷", "お座敷")),
+    ("掘りごたつ", ("掘りごたつ", "掘り炬燵", "堀りごたつ", "堀り炬燵")),
+    ("テラス", ("テラス", "テラス席")),
+    ("立ち飲み席", ("立ち飲み",)),
+    ("貸切", ("貸切",)),
+    ("離れ", ("離れ",)),
+]
+SEAT_NEGATIVE_PATTERNS = {
+    "完全個室": re.compile(r"(?:個室|完全個室)\s*[：: ]?\s*無"),
+    "半個室": re.compile(r"半個室\s*[：: ]?\s*無"),
+    "貸切": re.compile(r"貸切\s*[：: ]?\s*(?:不可|無)"),
+}
 
 
 def parse_args() -> argparse.Namespace:
@@ -49,6 +66,7 @@ def main() -> None:
             continue
 
         payload = _resolve_template(template, data_by_file)
+        _apply_seat_fallback(payload, data_by_file)
         crawled_at = _resolve_crawl_time(data_by_file)
         store_id = _resolve_store_id(payload, store_dir.name)
         if store_id:
@@ -101,6 +119,28 @@ def _resolve_store_id(payload: Dict[str, Any], fallback: str) -> str:
         if store_id:
             return str(store_id)
     return fallback
+
+
+def _apply_seat_fallback(payload: Dict[str, Any], data_by_file: Dict[str, Any]) -> None:
+    store = payload.get("store")
+    if not isinstance(store, dict):
+        return
+    if isinstance(store.get("seats"), list) and store.get("seats"):
+        return
+
+    table_payload = data_by_file.get("tabelog.table.json")
+    if not isinstance(table_payload, dict):
+        return
+
+    existing_seats = table_payload.get("seats")
+    if isinstance(existing_seats, list) and existing_seats:
+        store["seats"] = existing_seats
+        return
+
+    table_data = table_payload.get("table_page")
+    inferred_seats = _infer_tabelog_seats(table_data)
+    if inferred_seats:
+        store["seats"] = inferred_seats
 
 
 def _load_store_jsons(store_dir: Path) -> Dict[str, Any]:
@@ -207,6 +247,71 @@ def _strip_comments(text: str) -> str:
         out.append(ch)
         i += 1
     return "".join(out)
+
+
+def _infer_tabelog_seats(table_data: Any) -> List[Dict[str, Any]]:
+    if not isinstance(table_data, dict):
+        return []
+
+    seats: List[Dict[str, Any]] = []
+    seen = set()
+    for text in _collect_table_seat_texts(table_data):
+        for seat_type in _extract_seat_types_from_text(text):
+            if seat_type in seen:
+                continue
+            seen.add(seat_type)
+            seats.append({"type": seat_type, "url": None})
+    return seats
+
+
+def _collect_table_seat_texts(table_data: Dict[str, Any]) -> List[str]:
+    texts: List[str] = []
+    for table in table_data.get("tables") or []:
+        if not isinstance(table, dict):
+            continue
+        for row in table.get("rows") or []:
+            if not isinstance(row, dict):
+                continue
+            header = " ".join(
+                cell.get("text") or ""
+                for cell in (row.get("headers") or [])
+                if isinstance(cell, dict)
+            ).strip()
+            value = " ".join(
+                cell.get("text") or ""
+                for cell in (row.get("values") or [])
+                if isinstance(cell, dict)
+            ).strip()
+            merged = " ".join(part for part in (header, value) if part).strip()
+            if merged:
+                texts.append(merged)
+    for definition_list in table_data.get("definition_lists") or []:
+        if not isinstance(definition_list, dict):
+            continue
+        for pair in definition_list.get("pairs") or []:
+            if not isinstance(pair, dict):
+                continue
+            merged = " ".join(
+                part for part in (pair.get("term"), pair.get("description")) if part
+            ).strip()
+            if merged:
+                texts.append(merged)
+    return texts
+
+
+def _extract_seat_types_from_text(text: str) -> List[str]:
+    if not text:
+        return []
+
+    matched: List[str] = []
+    normalized = re.sub(r"\s+", " ", text)
+    for seat_type, keywords in SEAT_KEYWORD_RULES:
+        pattern = SEAT_NEGATIVE_PATTERNS.get(seat_type)
+        if pattern and pattern.search(normalized):
+            continue
+        if any(keyword in normalized for keyword in keywords):
+            matched.append(seat_type)
+    return matched
 
 
 def _resolve_template(template: Dict[str, Any], data_by_file: Dict[str, Any]) -> Dict[str, Any]:

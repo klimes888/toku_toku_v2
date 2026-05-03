@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,6 +28,25 @@ from utils import (
 
 def _crawler_root() -> Path:
     return Path(__file__).resolve().parents[2]
+
+
+SEAT_KEYWORD_RULES: List[Tuple[str, Tuple[str, ...]]] = [
+    ("カウンター", ("カウンター席", "カウンター", "counter")),
+    ("テーブル席", ("テーブル席", "テーブル", "table")),
+    ("完全個室", ("完全個室",)),
+    ("半個室", ("半個室",)),
+    ("座敷", ("座敷", "お座敷")),
+    ("掘りごたつ", ("掘りごたつ", "掘り炬燵", "堀りごたつ", "堀り炬燵")),
+    ("テラス", ("テラス", "テラス席")),
+    ("立ち飲み席", ("立ち飲み",)),
+    ("貸切", ("貸切",)),
+    ("離れ", ("離れ",)),
+]
+SEAT_NEGATIVE_PATTERNS = {
+    "完全個室": re.compile(r"(?:個室|完全個室)\s*[：: ]?\s*無"),
+    "半個室": re.compile(r"半個室\s*[：: ]?\s*無"),
+    "貸切": re.compile(r"貸切\s*[：: ]?\s*(?:不可|無)"),
+}
 
 
 def parse_args() -> argparse.Namespace:
@@ -197,6 +217,8 @@ def write_tabelog_store_outputs(
 
     table_data = payload["extracted"]["table_page"]["data"]
     if table_data:
+        inferred_seats = infer_tabelog_seats(table_data)
+        merged_seats = _merge_seat_entries(inferred_seats, table_seats or [])
         table_payload = {
             "schema_version": payload["schema_version"],
             "generated_at": payload["generated_at"],
@@ -208,8 +230,8 @@ def write_tabelog_store_outputs(
             },
             "table_page": table_data,
         }
-        if table_seats:
-            table_payload["seats"] = table_seats
+        if merged_seats:
+            table_payload["seats"] = merged_seats
         write_json(store_dir / "tabelog.table.json", table_payload)
 
     menu_data = payload["extracted"]["menu_pages"]["data"]
@@ -258,6 +280,87 @@ def write_tabelog_store_outputs(
         write_json(store_dir / "tabelog.ratings.json", ratings_payload)
 
     return store_dir, len(review_items)
+
+
+def infer_tabelog_seats(table_data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    if not isinstance(table_data, dict):
+        return []
+
+    entries: List[Dict[str, Any]] = []
+    seen = set()
+    for text in _collect_table_seat_texts(table_data):
+        for seat_type in _extract_seat_types_from_text(text):
+            if seat_type in seen:
+                continue
+            seen.add(seat_type)
+            entries.append({"type": seat_type, "url": None})
+    return entries
+
+
+def _collect_table_seat_texts(table_data: Dict[str, Any]) -> List[str]:
+    texts: List[str] = []
+    for table in table_data.get("tables") or []:
+        if not isinstance(table, dict):
+            continue
+        for row in table.get("rows") or []:
+            if not isinstance(row, dict):
+                continue
+            header = " ".join(
+                cell.get("text") or ""
+                for cell in (row.get("headers") or [])
+                if isinstance(cell, dict)
+            ).strip()
+            value = " ".join(
+                cell.get("text") or ""
+                for cell in (row.get("values") or [])
+                if isinstance(cell, dict)
+            ).strip()
+            merged = " ".join(part for part in (header, value) if part).strip()
+            if merged:
+                texts.append(merged)
+    for definition_list in table_data.get("definition_lists") or []:
+        if not isinstance(definition_list, dict):
+            continue
+        for pair in definition_list.get("pairs") or []:
+            if not isinstance(pair, dict):
+                continue
+            merged = " ".join(
+                part for part in (pair.get("term"), pair.get("description")) if part
+            ).strip()
+            if merged:
+                texts.append(merged)
+    return texts
+
+
+def _extract_seat_types_from_text(text: str) -> List[str]:
+    if not text:
+        return []
+
+    matched: List[str] = []
+    normalized = re.sub(r"\s+", " ", text)
+    for seat_type, keywords in SEAT_KEYWORD_RULES:
+        pattern = SEAT_NEGATIVE_PATTERNS.get(seat_type)
+        if pattern and pattern.search(normalized):
+            continue
+        if any(keyword in normalized for keyword in keywords):
+            matched.append(seat_type)
+    return matched
+
+
+def _merge_seat_entries(
+    inferred_seats: List[Dict[str, Any]], image_seats: List[Dict[str, Any]]
+) -> List[Dict[str, Any]]:
+    merged: List[Dict[str, Any]] = []
+    seen = set()
+    for seat in image_seats + inferred_seats:
+        if not isinstance(seat, dict):
+            continue
+        seat_type = seat.get("type")
+        if not seat_type or seat_type in seen:
+            continue
+        seen.add(seat_type)
+        merged.append({"type": seat_type, "url": seat.get("url")})
+    return merged
 
 
 def _resolve_crawl_time(inputs: Dict[str, Any]) -> Optional[str]:
