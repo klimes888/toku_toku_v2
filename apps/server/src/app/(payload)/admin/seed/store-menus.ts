@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto'
+import { copyFile, mkdir, unlink } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import type { Payload, PayloadRequest } from 'payload'
 import { loadMergedStoreSeedUnits } from '@/lib/importers/stores'
 import type {
@@ -522,40 +526,46 @@ async function upsertMenuImages({
       type: image.type,
     }
     const existingDoc = existingBySource.get(image.source)
-    const persisted = (existingDoc
-      ? await payload.update({
-          collection: IMAGES_COLLECTION,
-          data,
-          depth: 0,
-          filePath: image.file_path,
-          id: existingDoc.id,
-          overrideAccess: true,
-          overwriteExistingFiles: true,
-          req,
-        })
-      : await payload.create({
-          collection: IMAGES_COLLECTION,
-          data,
-          draft: false,
-          depth: 0,
-          filePath: image.file_path,
-          overrideAccess: true,
-          overwriteExistingFiles: true,
-          req,
-        })) as Image
+    const uploadFilePath = await createUniqueSeedUploadFilePath(image)
 
-    if (existingDoc) {
-      updated += 1
-    } else {
-      created += 1
-    }
+    try {
+      const persisted = (existingDoc
+        ? await payload.update({
+            collection: IMAGES_COLLECTION,
+            data,
+            depth: 0,
+            filePath: uploadFilePath,
+            id: existingDoc.id,
+            overrideAccess: true,
+            overwriteExistingFiles: true,
+            req,
+          })
+        : await payload.create({
+            collection: IMAGES_COLLECTION,
+            data,
+            draft: false,
+            depth: 0,
+            filePath: uploadFilePath,
+            overrideAccess: true,
+            overwriteExistingFiles: true,
+            req,
+          })) as Image
 
-    const persistedId = toRequiredNumberId(persisted.id, `image:${image.source}`)
-    imageIds.push(persistedId)
+      if (existingDoc) {
+        updated += 1
+      } else {
+        created += 1
+      }
 
-    if (Boolean(image.is_tumbnail)) {
-      primaryImageId = persistedId
-      primaryImageUrl = normalizeText(persisted.url) ?? normalizeText(menu.thumbnailUrl)
+      const persistedId = toRequiredNumberId(persisted.id, `image:${image.source}`)
+      imageIds.push(persistedId)
+
+      if (Boolean(image.is_tumbnail)) {
+        primaryImageId = persistedId
+        primaryImageUrl = normalizeText(persisted.url) ?? normalizeText(menu.thumbnailUrl)
+      }
+    } finally {
+      await cleanupPreparedUploadFile(uploadFilePath)
     }
   }
 
@@ -566,6 +576,34 @@ async function upsertMenuImages({
     primaryImageUrl,
     updated,
   }
+}
+
+async function createUniqueSeedUploadFilePath(
+  image: DataizationMenuImagesPayload['menu_images'][number],
+): Promise<string> {
+  const extension = path.extname(image.file_name || image.file_path)
+  const fileName = `${buildSeedImageFilename(image)}${extension}`
+  const dirPath = path.join(tmpdir(), 'toku-toku-seed-images')
+  const filePath = path.join(dirPath, fileName)
+
+  await mkdir(dirPath, { recursive: true })
+  await copyFile(image.file_path, filePath)
+
+  return filePath
+}
+
+async function cleanupPreparedUploadFile(filePath: string): Promise<void> {
+  try {
+    await unlink(filePath)
+  } catch {
+    // Ignore temp cleanup failures after the upload has already completed.
+  }
+}
+
+function buildSeedImageFilename(image: DataizationMenuImagesPayload['menu_images'][number]) {
+  return createHash('sha1')
+    .update(image.source)
+    .digest('hex')
 }
 
 function buildMenuMatchKey({
