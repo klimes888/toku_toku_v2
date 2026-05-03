@@ -1,10 +1,9 @@
-import { parse } from 'node:path';
-import * as migration_20260420_023842 from './20260420_023842';
+import * as migration_20260503_073138 from './20260503_073138';
 
 export const migrations = [
   {
-    up: migration_20260420_023842.up,
-    down: migration_20260420_023842.down,
-    name: '20260420_023842'
+    up: migration_20260503_073138.up,
+    down: migration_20260503_073138.down,
+    name: '20260503_073138'
   },
 ];
