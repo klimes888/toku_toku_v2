@@ -350,6 +350,7 @@ async function upsertMenusForStore({
     const categoryIds = menu.categorySlugs
       .map((slug) => categoryMap.get(slug))
       .filter((id): id is number => id != null)
+    const slug = buildMenuSlug(menu)
     const data = {
       currency: normalizeText(menu.currency) ?? 'JPY',
       categories: categoryIds,
@@ -360,6 +361,7 @@ async function upsertMenusForStore({
       price_amount: menu.priceAmount ?? null,
       price_note: normalizeText(menu.priceNote),
       price_text: normalizeText(menu.priceText),
+      slug,
       store: storeId,
       tenant_id: tenantId,
       thumbnail_url: normalizeText(menu.thumbnailUrl),
@@ -516,6 +518,10 @@ async function upsertMenuImages({
       caption: ensureLocalizedText(image.caption ?? menu.title),
       is_tumbnail: Boolean(image.is_tumbnail),
       order: image.order,
+      prefix: buildImagePrefix({
+        relationTo: 'menus',
+        type: image.type,
+      }),
       source: image.source,
       source_type: 'crawler' as const,
       tenant_id: tenantId,
@@ -606,6 +612,26 @@ function buildSeedImageFilename(image: DataizationMenuImagesPayload['menu_images
     .digest('hex')
 }
 
+function buildImagePrefix(args: {
+  relationTo: string
+  type?: string | null
+}) {
+  return [args.relationTo, normalizeText(args.type) ?? null]
+    .filter((value): value is string => Boolean(value))
+    .join('/')
+}
+
+function buildMenuSlug(menu: MergedStoreSeedMenu) {
+  const preferredTitle =
+    getLocalizedJaText(menu.title) ??
+    normalizeText(menu.title?.en) ??
+    normalizeText(menu.title?.ko) ??
+    menu.key
+
+  const slugBase = slugify(preferredTitle)
+  return slugBase ? `${slugBase}-${menu.key}` : `menu-${menu.key}`
+}
+
 function buildMenuMatchKey({
   groupId,
   order,
@@ -659,6 +685,16 @@ function getLocalizedJaText(value: unknown): string | null {
   }
 
   return normalizeText(value.ja)
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/-+/g, '-')
 }
 
 function getRelationshipID(value: unknown): number | null {

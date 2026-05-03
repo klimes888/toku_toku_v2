@@ -1,4 +1,29 @@
 import { ExtendCollectType } from '@/collections/shared'
+import type { CollectionBeforeValidateHook } from 'payload'
+
+const assignImagePrefix: CollectionBeforeValidateHook = ({ data }) => {
+    if (!data || typeof data !== 'object') {
+        return data
+    }
+
+    const relationTo =
+        data.target &&
+        typeof data.target === 'object' &&
+        'relationTo' in data.target &&
+        typeof data.target.relationTo === 'string'
+            ? data.target.relationTo
+            : null
+
+    const type =
+        typeof data.type === 'string'
+            ? data.type
+            : null
+
+    const parts = [relationTo, type].filter((value): value is string => Boolean(value))
+    data.prefix = parts.length > 0 ? parts.join('/') : 'images'
+
+    return data
+}
 
 export const Images: ExtendCollectType = {
     slug: 'images',
@@ -12,6 +37,9 @@ export const Images: ExtendCollectType = {
             'createdAt',
             'updatedAt',
         ],
+    },
+    hooks: {
+        beforeValidate: [assignImagePrefix],
     },
     fields: [
         {

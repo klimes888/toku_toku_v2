@@ -25,7 +25,10 @@ export const s3Plugin = s3StorageConfig
         s3Storage({
           bucket: s3StorageConfig.bucket,
           collections: {
-            images: imageStorageCollectionOptions ?? {},
+            images: {
+              prefix: '',
+              ...(imageStorageCollectionOptions ?? {}),
+            },
           },
           config: {
             credentials: {

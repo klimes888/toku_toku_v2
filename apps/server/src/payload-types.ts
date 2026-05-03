@@ -398,6 +398,7 @@ export interface Image {
   source?: string | null;
   source_type?: ('crawler' | 'user' | 'admin') | null;
   is_tumbnail?: boolean | null;
+  prefix?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -1184,6 +1185,7 @@ export interface ImagesSelect<T extends boolean = true> {
   source?: T;
   source_type?: T;
   is_tumbnail?: T;
+  prefix?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
