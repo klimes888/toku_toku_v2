@@ -8,6 +8,9 @@ export const StoreSpecialHours: ExtendCollectType = {
     update: () => true,
     delete: () => false,
   },
+  admin: {
+    useAsTitle: 'id',
+  },
   fields: [
     {
       name: 'day_of_week',

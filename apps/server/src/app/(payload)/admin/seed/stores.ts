@@ -1,9 +1,15 @@
+import { createHash } from 'node:crypto'
+import { copyFile, mkdir, unlink } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import type { Payload, PayloadRequest } from 'payload'
 
 import { loadMergedStoreSeedUnits } from '@/lib/importers/stores'
-import type { MergedStoreSeedUnit } from '@/lib/importers/stores'
+import type { ImportAssetRef, MergedStoreSeedUnit } from '@/lib/importers/stores'
+import type { Image, Store } from '../../../../payload-types'
 
 const STORES_COLLECTION = 'stores'
+const IMAGES_COLLECTION = 'images'
 const SYSTEM_TENANT_ID = 'system'
 
 type ExistingStoreDoc = {
@@ -11,11 +17,22 @@ type ExistingStoreDoc = {
   slug?: string | null
   tabelog_store_id?: string | null
   tenant_id?: string | null
+  thumbnail?:
+    | Array<
+        | number
+        | string
+        | {
+            id?: number | string | null
+          }
+      >
+    | null
+  thumbnail_url?: string | null
 }
 type ExistingCategoryDoc = {
   id: number | string
   slug?: string | null
 }
+type ExistingImageDoc = Pick<Image, 'id' | 'source' | 'url'>
 
 export const seedStores = async ({
   payload,
@@ -50,14 +67,14 @@ export const seedStores = async ({
       },
       avg_price: unit.store.avgPrice ?? null,
       categories: categoryIds,
-      descript: ensureLocalizedText(unit.store.descript),
+      descript: toLocalizedText(unit.store.descript),
       google_place_id: normalizeText(unit.store.googlePlaceId),
       lat: normalizeText(unit.store.lat) ?? '',
       lng: normalizeText(unit.store.lng) ?? '',
-      name: ensureLocalizedText(unit.store.name),
+      name: toLocalizedText(unit.store.name),
       opened_date: normalizeText(unit.store.openedDate),
       price_avg: normalizeText(unit.store.priceAvg),
-      search_text: ensureLocalizedText(unit.store.searchText),
+      search_text: toLocalizedText(unit.store.searchText),
       search_token: {
         en: unit.store.searchToken.en,
         ja: unit.store.searchToken.ja,
@@ -67,8 +84,8 @@ export const seedStores = async ({
       sns: {
         instagram: normalizeText(unit.store.sns.instagram) ?? '',
       },
-      sub_descript: ensureLocalizedText(unit.store.subDescript),
-      summary: ensureLocalizedText(unit.store.summary),
+      sub_descript: toLocalizedText(unit.store.subDescript),
+      summary: toLocalizedText(unit.store.summary),
       tabelog_store_id: tabelogStoreId,
       telephone: normalizeText(unit.store.telephone),
       tenant_id: normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
@@ -76,8 +93,8 @@ export const seedStores = async ({
       total_rating: unit.store.totalRating ?? null,
     }
 
-    if (existing) {
-      await payload.update({
+    const persisted = (existing
+      ? await payload.update({
         collection: STORES_COLLECTION,
         id: existing.id,
         data,
@@ -85,19 +102,49 @@ export const seedStores = async ({
         overrideAccess: true,
         req,
       })
+      : await payload.create({
+        collection: STORES_COLLECTION,
+        data,
+        draft: false,
+        depth: 0,
+        overrideAccess: true,
+        req,
+      })) as Store
+
+    if (existing) {
       updated += 1
-      continue
+    } else {
+      created += 1
     }
 
-    await payload.create({
-      collection: STORES_COLLECTION,
-      data,
-      draft: false,
-      depth: 0,
-      overrideAccess: true,
+    const imageResult = await upsertStoreImages({
+      images: unit.mainImages,
+      payload,
       req,
+      store: unit,
+      storeId: toRequiredNumberId(persisted.id, `store:${unit.store.slug}`),
+      tenantId: normalizeText(persisted.tenant_id) ?? normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
     })
-    created += 1
+
+    const currentThumbnailIds = getRelationshipIDs(existing?.thumbnail ?? persisted.thumbnail)
+    const currentThumbnailUrl = normalizeText(existing?.thumbnail_url ?? persisted.thumbnail_url)
+
+    if (
+      !areRelationshipIdArraysEqual(imageResult.imageIds, currentThumbnailIds) ||
+      imageResult.primaryImageUrl !== currentThumbnailUrl
+    ) {
+      await payload.update({
+        collection: STORES_COLLECTION,
+        id: toRequiredNumberId(persisted.id, `store:${unit.store.slug}`),
+        data: {
+          thumbnail: imageResult.imageIds,
+          thumbnail_url: imageResult.primaryImageUrl,
+        },
+        depth: 0,
+        overrideAccess: true,
+        req,
+      })
+    }
   }
 
   payload.logger.info({
@@ -210,7 +257,7 @@ async function loadCategoryMap(
   )
 }
 
-function ensureLocalizedText(value?: {
+function toLocalizedText(value?: {
   en?: string | null
   ja?: string | null
   ko?: string | null
@@ -238,4 +285,205 @@ function toNumberId(value: unknown): number | null {
   }
 
   return null
+}
+
+async function upsertStoreImages(args: {
+  images: ImportAssetRef[]
+  payload: Payload
+  req: PayloadRequest
+  store: MergedStoreSeedUnit
+  storeId: number
+  tenantId: string
+}): Promise<{
+  imageIds: number[]
+  primaryImageUrl: string | null
+}> {
+  if (args.images.length === 0) {
+    return {
+      imageIds: [],
+      primaryImageUrl: normalizeText(args.store.store.thumbnailUrl),
+    }
+  }
+
+  const sources = args.images.map((image, index) => buildStoreImageSource(args.store.storeDirName, image, index))
+  const existing = await args.payload.find({
+    collection: IMAGES_COLLECTION,
+    depth: 0,
+    limit: Math.max(sources.length * 2, 10),
+    overrideAccess: true,
+    pagination: false,
+    where: {
+      source: {
+        in: sources,
+      },
+    },
+  })
+
+  const existingBySource = new Map<string, ExistingImageDoc>(
+    existing.docs.reduce<Array<[string, ExistingImageDoc]>>((acc, doc) => {
+      const source = normalizeText(doc.source)
+      if (!source) return acc
+
+      acc.push([
+        source,
+        {
+          id: doc.id,
+          source,
+          url: normalizeText(doc.url),
+        },
+      ])
+      return acc
+    }, []),
+  )
+
+  const primaryImageStem = normalizeImageStem(args.store.store.thumbnailUrl)
+  const imageIds: number[] = []
+  let primaryImageUrl: string | null = normalizeText(args.store.store.thumbnailUrl)
+
+  for (const [index, image] of args.images.entries()) {
+    const source = buildStoreImageSource(args.store.storeDirName, image, index)
+    const isPrimary = primaryImageStem ? image.fileStem === primaryImageStem : index === 0
+    const imageType = isPrimary ? 'thumbnail' as const : 'gallery' as const
+    const data = {
+      caption: toLocalizedText(args.store.store.name),
+      is_tumbnail: isPrimary,
+      order: index,
+      prefix: buildImagePrefix({
+        relationTo: 'stores',
+        type: imageType,
+      }),
+      source,
+      source_type: 'crawler' as const,
+      target: {
+        relationTo: 'stores' as const,
+        value: args.storeId,
+      },
+      tenant_id: args.tenantId,
+      type: imageType,
+    }
+
+    const uploadFilePath = await createUniqueSeedUploadFilePath(image.absolutePath, source)
+    const existingDoc = existingBySource.get(source)
+
+    try {
+      const persisted = (existingDoc
+        ? await args.payload.update({
+            collection: IMAGES_COLLECTION,
+            data,
+            depth: 0,
+            filePath: uploadFilePath,
+            id: existingDoc.id,
+            overrideAccess: true,
+            overwriteExistingFiles: true,
+            req: args.req,
+          })
+        : await args.payload.create({
+            collection: IMAGES_COLLECTION,
+            data,
+            draft: false,
+            depth: 0,
+            filePath: uploadFilePath,
+            overrideAccess: true,
+            overwriteExistingFiles: true,
+            req: args.req,
+          })) as Image
+
+      const persistedId = toRequiredNumberId(persisted.id, `store-image:${source}`)
+      imageIds.push(persistedId)
+
+      if (isPrimary) {
+        primaryImageUrl = normalizeText(persisted.url) ?? primaryImageUrl
+      }
+    } finally {
+      await cleanupPreparedUploadFile(uploadFilePath)
+    }
+  }
+
+  return {
+    imageIds,
+    primaryImageUrl,
+  }
+}
+
+function buildStoreImageSource(storeDirName: string, image: ImportAssetRef, index: number) {
+  return `crawler::${storeDirName}::main::${image.relativePath}::${index}`
+}
+
+function buildImagePrefix(args: {
+  relationTo: string
+  type?: string | null
+}) {
+  return [args.relationTo, normalizeText(args.type) ?? null]
+    .filter((value): value is string => Boolean(value))
+    .join('/')
+}
+
+async function createUniqueSeedUploadFilePath(filePath: string, source: string): Promise<string> {
+  const extension = path.extname(filePath)
+  const fileName = `${createHash('sha1').update(source).digest('hex')}${extension}`
+  const dirPath = path.join(tmpdir(), 'toku-toku-seed-images')
+  const tempFilePath = path.join(dirPath, fileName)
+
+  await mkdir(dirPath, { recursive: true })
+  await copyFile(filePath, tempFilePath)
+
+  return tempFilePath
+}
+
+async function cleanupPreparedUploadFile(filePath: string): Promise<void> {
+  try {
+    await unlink(filePath)
+  } catch {
+    // Ignore temp cleanup failures after the upload has already completed.
+  }
+}
+
+function normalizeImageStem(value: string | null | undefined): string | null {
+  const normalized = normalizeText(value)
+  if (!normalized) {
+    return null
+  }
+
+  return normalized.replace(/\.[a-z0-9]+$/i, '')
+}
+
+function getRelationshipID(value: unknown): number | null {
+  if (typeof value === 'number') {
+    return value
+  }
+
+  if (!value || typeof value !== 'object' || !('id' in value)) {
+    return null
+  }
+
+  const id = value.id
+  return typeof id === 'number' ? id : null
+}
+
+function getRelationshipIDs(value: unknown): number[] {
+  if (!Array.isArray(value)) {
+    const id = getRelationshipID(value)
+    return id == null ? [] : [id]
+  }
+
+  return value
+    .map((entry) => getRelationshipID(entry))
+    .filter((id): id is number => id != null)
+}
+
+function areRelationshipIdArraysEqual(left: number[], right: number[]): boolean {
+  if (left.length !== right.length) {
+    return false
+  }
+
+  return left.every((value, index) => String(value) === String(right[index]))
+}
+
+function toRequiredNumberId(value: unknown, label: string): number {
+  const id = toNumberId(value)
+  if (id == null) {
+    throw new Error(`Invalid numeric id for ${label}`)
+  }
+
+  return id
 }

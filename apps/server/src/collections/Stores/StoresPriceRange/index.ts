@@ -9,6 +9,9 @@ export const StorePriceRange: ExtendCollectType = {
     update: () => true,
     delete: () => false,
   },
+  admin: {
+    useAsTitle: 'id',
+  },
   fields: [
     {
       name: 'price_level',

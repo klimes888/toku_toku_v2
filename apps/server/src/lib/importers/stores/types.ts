@@ -346,15 +346,25 @@ export type MergedStoreSeedMenu = {
   type: 'menu' | 'party'
 }
 
+export type MergedStoreSeedSeat = {
+  categorySlugs: string[]
+  image: ImportAssetRef | null
+  key: string
+  thumbnailUrl: string | null
+  type: string | null
+}
+
 export type MergedStoreSeedUnit = {
   aiMeta: {
     menuContent?: Record<string, unknown> | null
     storeContent?: Record<string, unknown> | null
   }
+  mainImages: ImportAssetRef[]
   menuImagesByMenuKey: Map<string, DataizationMenuImagesPayload['menu_images']>
   menuGroups: MergedStoreSeedGroup[]
   menus: MergedStoreSeedMenu[]
   seatCategorySlugsByKey: Map<string, string[]>
+  seats: MergedStoreSeedSeat[]
   store: {
     address: {
       en: string

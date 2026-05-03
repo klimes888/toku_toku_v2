@@ -8,6 +8,9 @@ export const Rating: ExtendCollectType = {
     update: ({ req }) => Boolean(req?.user),
     delete: () => false,
   },
+  admin: {
+    useAsTitle: 'id',
+  },
   fields: [
     {
       name: 'type',

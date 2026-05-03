@@ -1,5 +1,5 @@
 import type { Dirent } from 'node:fs'
-import { readdir, readFile } from 'node:fs/promises'
+import { access, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -15,9 +15,12 @@ import type {
   DataizationMenuImagesPayload,
   DataizationSeatsPayload,
   DataizationStorePayload,
+  ImportAssetCategory,
+  ImportAssetRef,
   LocalizedTextSeed,
   MergedStoreSeedGroup,
   MergedStoreSeedMenu,
+  MergedStoreSeedSeat,
   MergedStoreSeedUnit,
   StoreRefSeed,
 } from './types'
@@ -33,6 +36,7 @@ const DEFAULT_CATEGORIZATION_ROOT = path.join(DEFAULT_AI_ROOT, 'categorization')
 export type MergedStoreAdapterPaths = {
   aiCategorizationRoot: string
   aiTranslationRoot: string
+  cleanupImagesRoot: string
   dataizationRoot: string
   repoRoot: string
 }
@@ -41,6 +45,7 @@ export function getDefaultMergedStoreAdapterPaths(): MergedStoreAdapterPaths {
   return {
     aiCategorizationRoot: DEFAULT_CATEGORIZATION_ROOT,
     aiTranslationRoot: DEFAULT_TRANSLATION_ROOT,
+    cleanupImagesRoot: path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/cleanup-images'),
     dataizationRoot: DEFAULT_DATAIZATION_ROOT,
     repoRoot: DEFAULT_REPO_ROOT,
   }
@@ -54,6 +59,7 @@ export function resolveMergedStoreAdapterPaths(
   return {
     aiCategorizationRoot: paths.aiCategorizationRoot ?? defaults.aiCategorizationRoot,
     aiTranslationRoot: paths.aiTranslationRoot ?? defaults.aiTranslationRoot,
+    cleanupImagesRoot: paths.cleanupImagesRoot ?? defaults.cleanupImagesRoot,
     dataizationRoot: paths.dataizationRoot ?? defaults.dataizationRoot,
     repoRoot: paths.repoRoot ?? defaults.repoRoot,
   }
@@ -79,6 +85,7 @@ export async function loadMergedStoreSeedUnit(
   const dataDir = path.join(resolvedPaths.dataizationRoot, storeDirName)
   const translationDir = path.join(resolvedPaths.aiTranslationRoot, storeDirName)
   const categorizationDir = path.join(resolvedPaths.aiCategorizationRoot, storeDirName)
+  const cleanupImagesDir = await resolveCleanupImagesDir(storeDirName, resolvedPaths.cleanupImagesRoot)
 
   const [
     storePayload,
@@ -92,6 +99,7 @@ export async function loadMergedStoreSeedUnit(
     aiStoreCategories,
     aiMenuCategories,
     aiSeatCategories,
+    cleanupAssets,
   ] = await Promise.all([
     readJsonFile<DataizationStorePayload>(path.join(dataDir, 'store.payload.json'), {}),
     readJsonFile<{ menu_groups: DataizationMenuGroup[]; store_ref?: StoreRefSeed }>(
@@ -119,6 +127,7 @@ export async function loadMergedStoreSeedUnit(
     ),
     readJsonFile<AiMenuCategoriesOutput | null>(path.join(categorizationDir, 'menu_categories.ai.json'), null),
     readJsonFile<AiSeatCategoriesOutput | null>(path.join(categorizationDir, 'seat_categories.json'), null),
+    collectCleanupAssets(cleanupImagesDir),
   ])
 
   const storeRef =
@@ -143,6 +152,7 @@ export async function loadMergedStoreSeedUnit(
     (aiSeatCategories?.seat_categories ?? []).map((item) => [item.seat_key, normalizeSlugList(item.categories)]),
   )
   const menuImagesByMenuKey = new Map<string, DataizationMenuImagesPayload['menu_images']>()
+  const seatAssetsByStem = new Map(cleanupAssets.byCategory.seat.map((asset) => [asset.fileStem, asset]))
 
   for (const image of menuImagesPayload.menu_images ?? []) {
     menuImagesByMenuKey.set(image.menu_key, [...(menuImagesByMenuKey.get(image.menu_key) ?? []), image])
@@ -178,15 +188,30 @@ export async function loadMergedStoreSeedUnit(
     }
   })
 
+  const seats: MergedStoreSeedSeat[] = (seatsPayload.seats ?? []).map((seat) => {
+    const thumbnailUrl = normalizeText(seat.thumbnail_url)
+    const imageStem = normalizeImageStem(thumbnailUrl)
+
+    return {
+      categorySlugs: seatCategorySlugsByKey.get(seat.key) ?? [],
+      image: imageStem ? seatAssetsByStem.get(imageStem) ?? null : null,
+      key: seat.key,
+      thumbnailUrl,
+      type: normalizeText(seat.type),
+    }
+  })
+
   return {
     aiMeta: {
       menuContent: aiMenus?.meta ?? aiMenuGroups?.meta ?? null,
       storeContent: aiStoreContent?.meta ?? null,
     },
+    mainImages: cleanupAssets.byCategory.main,
     menuGroups,
     menuImagesByMenuKey,
     menus,
     seatCategorySlugsByKey,
+    seats,
     store: {
       address: {
         en: normalizeText(aiStoreContent?.address?.en) ?? normalizeText(storePayload.address?.en) ?? '',
@@ -238,6 +263,65 @@ export async function loadMergedStoreSeedUnits(input: {
   )
 }
 
+async function resolveCleanupImagesDir(storeDirName: string, cleanupImagesRoot: string): Promise<string> {
+  const candidates = Array.from(new Set([storeDirName, storeDirName.replaceAll('_', '-')]))
+
+  for (const candidate of candidates) {
+    const dirPath = path.join(cleanupImagesRoot, candidate)
+    if (await pathExists(dirPath)) {
+      return dirPath
+    }
+  }
+
+  throw new Error(`Could not find cleanup image directory for ${storeDirName}`)
+}
+
+async function collectCleanupAssets(cleanupImagesDir: string): Promise<{
+  byCategory: Record<ImportAssetCategory, ImportAssetRef[]>
+}> {
+  const categories: ImportAssetCategory[] = ['main', 'menu', 'seat']
+  const byCategory: Record<ImportAssetCategory, ImportAssetRef[]> = {
+    main: [],
+    menu: [],
+    seat: [],
+  }
+
+  await Promise.all(
+    categories.map(async (category) => {
+      const categoryDir = path.join(cleanupImagesDir, category)
+      if (!(await pathExists(categoryDir))) {
+        byCategory[category] = []
+        return
+      }
+
+      const entries = await readdir(categoryDir, { withFileTypes: true })
+      byCategory[category] = entries
+        .filter((entry: Dirent) => entry.isFile())
+        .map((entry: Dirent) => buildAssetRef(cleanupImagesDir, category, entry.name))
+        .sort((left: ImportAssetRef, right: ImportAssetRef) => left.fileName.localeCompare(right.fileName))
+    }),
+  )
+
+  return {
+    byCategory,
+  }
+}
+
+function buildAssetRef(
+  cleanupImagesDir: string,
+  category: ImportAssetCategory,
+  fileName: string,
+): ImportAssetRef {
+  return {
+    absolutePath: path.join(cleanupImagesDir, category, fileName),
+    category,
+    extension: path.extname(fileName).replace(/^\./, '').toLowerCase(),
+    fileName,
+    fileStem: path.basename(fileName, path.extname(fileName)),
+    relativePath: path.join(category, fileName),
+  }
+}
+
 async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
   try {
     const raw = await readFile(filePath, 'utf-8')
@@ -247,10 +331,28 @@ async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
   }
 }
 
+async function pathExists(targetPath: string): Promise<boolean> {
+  try {
+    await access(targetPath)
+    return true
+  } catch {
+    return false
+  }
+}
+
 function normalizeText(value: unknown) {
   if (typeof value !== 'string') return null
   const text = value.trim()
   return text.length > 0 ? text : null
+}
+
+function normalizeImageStem(value: string | null | undefined): string | null {
+  const normalized = normalizeText(value)
+  if (!normalized) {
+    return null
+  }
+
+  return normalized.replace(/\.[a-z0-9]+$/i, '')
 }
 
 function ensureLocalizedText(value?: LocalizedTextSeed | null): LocalizedTextSeed {

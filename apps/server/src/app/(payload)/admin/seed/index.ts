@@ -3,6 +3,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import { seedCategories } from './categories'
 import { seedLocationCategories } from './location-categories'
 import { seedStoreMenus } from './store-menus'
+import { seedStoreSeats } from './store-seats'
 import { seedStores } from './stores'
 import { seedSeatCategories } from './store-seat-categories'
 
@@ -11,6 +12,7 @@ export const seedData = async ({ payload, req }: { payload: Payload; req: Payloa
         const categories = await seedCategories({ payload, req })
         const locationCategories = await seedLocationCategories({ payload, req })
         const stores = await seedStores({ payload, req })
+        const storeSeats = await seedStoreSeats({ payload, req })
         const storeMenus = await seedStoreMenus({ payload, req })
         const seatCategories = await seedSeatCategories({ payload, req })
 
@@ -19,6 +21,7 @@ export const seedData = async ({ payload, req }: { payload: Payload; req: Payloa
             categories,
             locationCategories,
             stores,
+            storeSeats,
             storeMenus,
             seatCategories,
         }
