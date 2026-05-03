@@ -151,6 +151,7 @@ export type StoreContentOutput = {
 }
 
 export type StoreContentRunOptions = {
+  batchSize?: number
   dryRun?: boolean
   end?: number
   force?: boolean
@@ -161,6 +162,7 @@ export type StoreContentRunOptions = {
 
 export type StoreContentSummary = {
   dryRun: boolean
+  failed: number
   outputRoot: string
   processed: number
   skipped: number

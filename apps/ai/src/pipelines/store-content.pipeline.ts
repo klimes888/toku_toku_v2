@@ -21,6 +21,7 @@ import type {
   StorePayload,
   StoreRef,
 } from '../types/store-content.types'
+import { chunkArray } from '../utils/batch'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -207,66 +208,115 @@ export async function runStoreContentPipeline(
 
   const client = createLLMClient(provider)
   const service = new StoreContentService(client, generationModel, translationModel)
+  const batchSize = Math.max(1, options.batchSize ?? ENV.BATCH_SIZE)
+  const batches = chunkArray(selectedStoreDirNames, batchSize)
+  let failed = 0
   let processed = 0
   let skipped = 0
 
-  for (const storeDirName of selectedStoreDirNames) {
-    const unit = await loadUnit(storeDirName)
-    const input = buildStoreContentInput(unit)
+  for (const [batchIndex, batch] of batches.entries()) {
+    console.log('[store-content] batch started', {
+      batch: batchIndex + 1,
+      batchSize,
+      stores: batch.length,
+      totalBatches: batches.length,
+    })
 
-    if (options.dryRun) {
-      skipped += 1
-      await writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'store_content.input.json'), input)
-      continue
-    }
+    const before = { failed, processed, skipped }
 
-    const generated = await service.generateJapaneseContent(input)
-    const [name, descript, summary, address] = await Promise.all([
-      service.translateField({ field: 'name', sourceText: input.store.name_ja }),
-      service.translateField({ field: 'descript', sourceText: generated.descript_ja }),
-      service.translateField({ field: 'summary', sourceText: generated.summary_ja }),
-      service.translateAddress(input.store.address_ja),
-    ])
+    await Promise.all(
+      batch.map(async (storeDirName, batchOffset) => {
+        const current = batchIndex * batchSize + batchOffset + 1
 
-    const output: StoreContentOutput = {
-      address,
-      descript: {
-        en: asText(descript.en),
-        ja: generated.descript_ja,
-        ko: asText(descript.ko),
-      },
-      meta: {
-        generated_at: new Date().toISOString(),
-        generation_model: generationModel,
-        sources: [
-          'store.payload.json',
-          'menu_groups.payload.json',
-          'menus.payload.json',
-          'payments.payload.json',
-          'ratings.payload.json',
-          'store_categories.ai.json',
-        ],
-        translation_model: translationModel,
-      },
-      name: {
-        en: asText(name.en),
-        ja: input.store.name_ja,
-        ko: asText(name.ko),
-      },
-      store_ref: input.store_ref,
-      summary: {
-        en: asText(summary.en),
-        ja: generated.summary_ja,
-        ko: asText(summary.ko),
-      },
-    }
+        console.log('[store-content] store started', {
+          current,
+          store: storeDirName,
+          total: selectedStoreDirNames.length,
+        })
 
-    await writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'store_content.ai.json'), output)
-    processed += 1
+        try {
+          const unit = await loadUnit(storeDirName)
+          const input = buildStoreContentInput(unit)
+
+          if (options.dryRun) {
+            skipped += 1
+            await writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'store_content.input.json'), input)
+            console.log('[store-content] store dry-run snapshot written', {
+              store: storeDirName,
+            })
+            return
+          }
+
+          const generated = await service.generateJapaneseContent(input)
+          const [name, descript, summary, address] = await Promise.all([
+            service.translateField({ field: 'name', sourceText: input.store.name_ja }),
+            service.translateField({ field: 'descript', sourceText: generated.descript_ja }),
+            service.translateField({ field: 'summary', sourceText: generated.summary_ja }),
+            service.translateAddress(input.store.address_ja),
+          ])
+
+          const output: StoreContentOutput = {
+            address,
+            descript: {
+              en: asText(descript.en),
+              ja: generated.descript_ja,
+              ko: asText(descript.ko),
+            },
+            meta: {
+              generated_at: new Date().toISOString(),
+              generation_model: generationModel,
+              sources: [
+                'store.payload.json',
+                'menu_groups.payload.json',
+                'menus.payload.json',
+                'payments.payload.json',
+                'ratings.payload.json',
+                'store_categories.ai.json',
+              ],
+              translation_model: translationModel,
+            },
+            name: {
+              en: asText(name.en),
+              ja: input.store.name_ja,
+              ko: asText(name.ko),
+            },
+            store_ref: input.store_ref,
+            summary: {
+              en: asText(summary.en),
+              ja: generated.summary_ja,
+              ko: asText(summary.ko),
+            },
+          }
+
+          await writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'store_content.ai.json'), output)
+          processed += 1
+          console.log('[store-content] store completed', {
+            descriptJaLength: output.descript.ja.length,
+            store: storeDirName,
+            summaryJaLength: output.summary.ja.length,
+          })
+        } catch (error) {
+          failed += 1
+          console.error('[store-content] store failed', {
+            error: error instanceof Error ? error.message : String(error),
+            store: storeDirName,
+          })
+        }
+      }),
+    )
+
+    console.log('[store-content] batch completed', {
+      batch: batchIndex + 1,
+      failed: failed - before.failed,
+      processed: processed - before.processed,
+      skipped: skipped - before.skipped,
+      totalBatches: batches.length,
+    })
   }
 
   return {
     dryRun: options.dryRun === true,
+    failed,
     outputRoot: DEFAULT_OUTPUT_ROOT,
     processed,
     skipped,

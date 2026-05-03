@@ -7,12 +7,14 @@ import type { StoreContentRunOptions } from '../types/store-content.types'
 
 export async function runStoreContentWorker(options: StoreContentRunOptions = {}) {
   const provider = options.provider ?? ENV.AI_PROVIDER
+  const batchSize = options.batchSize ?? ENV.BATCH_SIZE
   const range = resolveStoreContentRange({
     end: options.end,
     start: options.start,
   })
 
   console.log('[store-content] worker started', {
+    batchSize,
     dryRun: options.dryRun === true,
     end: range.end ?? 0,
     force: options.force === true,
@@ -28,6 +30,7 @@ export async function runStoreContentWorker(options: StoreContentRunOptions = {}
 
   const summary = await runStoreContentPipeline({
     ...options,
+    batchSize,
     provider: provider as LLMProvider,
   })
 

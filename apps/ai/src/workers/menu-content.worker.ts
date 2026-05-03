@@ -7,13 +7,16 @@ import type { MenuContentRunOptions } from '../types/menu-content.types'
 
 export async function runMenuContentWorker(options: MenuContentRunOptions = {}) {
   const provider = options.provider ?? ENV.AI_PROVIDER
+  const batchSize = options.batchSize ?? ENV.BATCH_SIZE
+  const concurrency = options.concurrency ?? 6
   const range = resolveMenuContentRange({
     end: options.end,
     start: options.start,
   })
 
   console.log('[menu-content] worker started', {
-    concurrency: options.concurrency ?? 6,
+    batchSize,
+    concurrency,
     dryRun: options.dryRun === true,
     end: range.end ?? 0,
     force: options.force === true,
@@ -29,6 +32,7 @@ export async function runMenuContentWorker(options: MenuContentRunOptions = {}) 
 
   const summary = await runMenuContentPipeline({
     ...options,
+    batchSize,
     provider: provider as LLMProvider,
   })
 

@@ -111,6 +111,7 @@ export type SeatCategorizationOutput = {
 
 export type CategorizationSummary = {
   dryRun: boolean
+  failed: number
   outputRoot: string
   processed: number
   skipped: number

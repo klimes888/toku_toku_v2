@@ -59,6 +59,10 @@ Use these notes when working on `apps/ai` menu or translation tasks.
 - The current reusable runner pattern is job-config based, and that is the preferred shape for any future menu translation pipeline.
 - The prompt profile `factual-menu` exists for menu translation that stays accurate but avoids stiff literal menu labels.
 - `menu-content` uses a custom pipeline and service layer instead of the generic translation runner because it performs a two-step flow: Japanese rewrite first, then translation.
+- AI worker runs now append terminal logs to `apps/ai/outputs/log.md`.
+- `categories`, `categorize`, `store-content`, and `menu-content` should log run start, per-store progress, dry-run snapshots, completion counts, and per-store failures with reasons.
+- `BATCH_SIZE` in `apps/ai/.env` is now used as the outer store-level batch size for `categories`, `categorize`, `store-content`, and `menu-content`.
+- Batch processing means store units run in bounded `Promise.all` groups, while menu-level rewrite/translation concurrency remains controlled separately by the worker `concurrency` setting.
 
 ## Menu Translation Task Notes
 When the task is to rewrite `ja` first and then translate to `ko` and `en`, assume the following unless a newer implementation changes it:

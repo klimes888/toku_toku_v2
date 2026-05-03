@@ -22,6 +22,7 @@ import type {
   MenusPayload,
   StoreRef,
 } from '../types/menu-content.types'
+import { chunkArray } from '../utils/batch'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -306,68 +307,118 @@ export async function runMenuContentPipeline(
   const client = createLLMClient(provider)
   const service = new MenuContentService(client, rewriteModel, translationModel)
   const concurrency = Math.max(1, options.concurrency ?? 6)
+  const batchSize = Math.max(1, options.batchSize ?? ENV.BATCH_SIZE)
+  const batches = chunkArray(selectedStoreDirNames, batchSize)
+  let failed = 0
   let processed = 0
   let skipped = 0
 
-  for (const storeDirName of selectedStoreDirNames) {
-    const unit = await loadUnit(storeDirName)
-
-    if (options.dryRun) {
-      skipped += 1
-      const inputSnapshot = {
-        menu_groups: unit.menuGroups.menu_groups,
-        menus: unit.menus.menus,
-        store_ref: getStoreRef(unit),
-      }
-      await writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menus.input.json'), inputSnapshot)
-      continue
-    }
-
-    const [menusResult, menuGroupsResult] = await Promise.all([
-      buildMenuOutput({
-        concurrency,
-        menuGroups: unit.menuGroups.menu_groups,
-        menus: unit.menus.menus,
-        service,
-      }),
-      buildMenuGroupOutput({
-        concurrency,
-        menuGroups: unit.menuGroups.menu_groups,
-        service,
-      }),
-    ])
-
-    const combinedStats = addStats(menusResult.stats, menuGroupsResult.stats)
-    const storeRef = getStoreRef(unit)
-    const meta = buildMeta({
-      rewriteModel,
-      stats: combinedStats,
-      translationModel,
+  for (const [batchIndex, batch] of batches.entries()) {
+    console.log('[menu-content] batch started', {
+      batch: batchIndex + 1,
+      batchSize,
+      stores: batch.length,
+      totalBatches: batches.length,
     })
 
-    const menusOutput: MenusOutput = {
-      menus: menusResult.items,
-      meta,
-      store_ref: storeRef,
-    }
+    const before = { failed, processed, skipped }
 
-    const menuGroupsOutput: MenuGroupsOutput = {
-      menu_groups: menuGroupsResult.items,
-      meta,
-      store_ref: storeRef,
-    }
+    await Promise.all(
+      batch.map(async (storeDirName, batchOffset) => {
+        const current = batchIndex * batchSize + batchOffset + 1
 
-    await Promise.all([
-      writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menus.ai.json'), menusOutput),
-      writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menu_groups.ai.json'), menuGroupsOutput),
-      writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menus.meta.json'), meta),
-    ])
+        console.log('[menu-content] store started', {
+          current,
+          store: storeDirName,
+          total: selectedStoreDirNames.length,
+        })
 
-    processed += 1
+        try {
+          const unit = await loadUnit(storeDirName)
+
+          if (options.dryRun) {
+            skipped += 1
+            const inputSnapshot = {
+              menu_groups: unit.menuGroups.menu_groups,
+              menus: unit.menus.menus,
+              store_ref: getStoreRef(unit),
+            }
+            await writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menus.input.json'), inputSnapshot)
+            console.log('[menu-content] store dry-run snapshot written', {
+              store: storeDirName,
+            })
+            return
+          }
+
+          const [menusResult, menuGroupsResult] = await Promise.all([
+            buildMenuOutput({
+              concurrency,
+              menuGroups: unit.menuGroups.menu_groups,
+              menus: unit.menus.menus,
+              service,
+            }),
+            buildMenuGroupOutput({
+              concurrency,
+              menuGroups: unit.menuGroups.menu_groups,
+              service,
+            }),
+          ])
+
+          const combinedStats = addStats(menusResult.stats, menuGroupsResult.stats)
+          const storeRef = getStoreRef(unit)
+          const meta = buildMeta({
+            rewriteModel,
+            stats: combinedStats,
+            translationModel,
+          })
+
+          const menusOutput: MenusOutput = {
+            menus: menusResult.items,
+            meta,
+            store_ref: storeRef,
+          }
+
+          const menuGroupsOutput: MenuGroupsOutput = {
+            menu_groups: menuGroupsResult.items,
+            meta,
+            store_ref: storeRef,
+          }
+
+          await Promise.all([
+            writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menus.ai.json'), menusOutput),
+            writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menu_groups.ai.json'), menuGroupsOutput),
+            writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menus.meta.json'), meta),
+          ])
+
+          processed += 1
+          console.log('[menu-content] store completed', {
+            rewrittenFields: combinedStats.rewrittenFields,
+            skippedBlankFields: combinedStats.skippedBlankFields,
+            store: storeDirName,
+            translatedFields: combinedStats.translatedFields,
+          })
+        } catch (error) {
+          failed += 1
+          console.error('[menu-content] store failed', {
+            error: error instanceof Error ? error.message : String(error),
+            store: storeDirName,
+          })
+        }
+      }),
+    )
+
+    console.log('[menu-content] batch completed', {
+      batch: batchIndex + 1,
+      failed: failed - before.failed,
+      processed: processed - before.processed,
+      skipped: skipped - before.skipped,
+      totalBatches: batches.length,
+    })
   }
 
   return {
     dryRun: options.dryRun === true,
+    failed,
     outputRoot: DEFAULT_OUTPUT_ROOT,
     processed,
     skipped,

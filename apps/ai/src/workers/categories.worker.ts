@@ -9,10 +9,12 @@ import { createCategoriesTranslationJob } from '../jobs/categories.job'
 export const runCategoriesWorker = async (options: TranslationRunOptions = {}) => {
   const provider = options.provider ?? ENV.AI_PROVIDER
   const model = provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL
+  const batchSize = options.batchSize ?? ENV.BATCH_SIZE
+  const concurrency = options.concurrency ?? 10
 
   console.log('[categories] worker started', {
-    batchSize: options.batchSize ?? 100,
-    concurrency: options.concurrency ?? 10,
+    batchSize,
+    concurrency,
     dryRun: options.dryRun === true,
     end: options.end,
     force: options.force === true,
@@ -35,8 +37,8 @@ export const runCategoriesWorker = async (options: TranslationRunOptions = {}) =
   const summary = await runner.run({
     config,
     options: {
-      batchSize: options.batchSize ?? 100,
-      concurrency: options.concurrency ?? 10,
+      batchSize,
+      concurrency,
       dryRun: options.dryRun,
       end: options.end,
       force: options.force,

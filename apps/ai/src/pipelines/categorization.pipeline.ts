@@ -22,6 +22,7 @@ import { drink_category } from '../../../server/src/app/(payload)/admin/seed/dat
 import { food_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/food_categories'
 import { seat_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/seat_categories'
 import { store_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/store_categories'
+import { chunkArray } from '../utils/batch'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -123,75 +124,125 @@ export async function runCategorizationPipeline(
     ...toCategoryCandidates(drink_category.drink),
   ]
   const seatCandidates = toCategoryCandidates(seat_category.seat)
+  const batchSize = Math.max(1, options.batchSize ?? ENV.BATCH_SIZE)
+  const batches = chunkArray(selectedStoreDirNames, batchSize)
 
+  let failed = 0
   let processed = 0
   let skipped = 0
 
-  for (const storeDirName of selectedStoreDirNames) {
-    const unit = await loadUnit(storeDirName, dataizationRoot)
-    const storeRef = getStoreRef(unit)
-    const outDir = path.join(outputRoot, storeDirName)
+  for (const [batchIndex, batch] of batches.entries()) {
+    console.log('[categorization] batch started', {
+      batch: batchIndex + 1,
+      batchSize,
+      stores: batch.length,
+      totalBatches: batches.length,
+    })
 
-    const seatOutput: SeatCategorizationOutput = {
-      seat_categories: service.categorizeSeats(unit.seats.seats ?? []),
-      store_ref: storeRef,
-    }
-    await writeJson(path.join(outDir, 'seat_categories.json'), seatOutput)
+    const before = { failed, processed, skipped }
 
-    if (options.dryRun) {
-      skipped += 1
-      continue
-    }
+    await Promise.all(
+      batch.map(async (storeDirName, batchOffset) => {
+        const current = batchIndex * batchSize + batchOffset + 1
 
-    const [storeResult, menuResults] = await Promise.all([
-      service.categorizeStore({
-        categories: storeCandidates,
-        menuGroups: unit.menuGroups.menu_groups ?? [],
-        menus: unit.menus.menus ?? [],
-        store: unit.store,
+        console.log('[categorization] store started', {
+          current,
+          store: storeDirName,
+          total: selectedStoreDirNames.length,
+        })
+
+        try {
+          const unit = await loadUnit(storeDirName, dataizationRoot)
+          const storeRef = getStoreRef(unit)
+          const outDir = path.join(outputRoot, storeDirName)
+
+          const seatOutput: SeatCategorizationOutput = {
+            seat_categories: service.categorizeSeats(unit.seats.seats ?? []),
+            store_ref: storeRef,
+          }
+          await writeJson(path.join(outDir, 'seat_categories.json'), seatOutput)
+
+          if (options.dryRun) {
+            skipped += 1
+            console.log('[categorization] store dry-run snapshot written', {
+              store: storeDirName,
+            })
+            return
+          }
+
+          const [storeResult, menuResults] = await Promise.all([
+            service.categorizeStore({
+              categories: storeCandidates,
+              menuGroups: unit.menuGroups.menu_groups ?? [],
+              menus: unit.menus.menus ?? [],
+              store: unit.store,
+            }),
+            service.categorizeMenus({
+              categories: menuCandidates,
+              menuGroups: unit.menuGroups.menu_groups ?? [],
+              menus: unit.menus.menus ?? [],
+              store: unit.store,
+            }),
+          ])
+
+          const storeOutput: StoreCategorizationOutput = {
+            categories: storeResult.categories,
+            confidence: storeResult.confidence,
+            model,
+            reasoning_summary: storeResult.reasoning_summary,
+            store_ref: storeRef,
+          }
+
+          const menuOutput: MenuCategorizationOutput = {
+            menu_categories: menuResults,
+            model,
+            store_ref: storeRef,
+          }
+
+          await Promise.all([
+            writeJson(path.join(outDir, 'store_categories.ai.json'), storeOutput),
+            writeJson(path.join(outDir, 'menu_categories.ai.json'), menuOutput),
+            writeJson(
+              path.join(outDir, 'categorization.meta.json'),
+              {
+                generated_at: new Date().toISOString(),
+                menu_candidate_count: menuCandidates.length,
+                provider,
+                seat_candidate_count: seatCandidates.length,
+                store_candidate_count: storeCandidates.length,
+              },
+            ),
+          ])
+
+          processed += 1
+          console.log('[categorization] store completed', {
+            menuCategories: menuResults.length,
+            seatCategories: seatOutput.seat_categories.length,
+            store: storeDirName,
+            storeCategories: storeOutput.categories.length,
+          })
+        } catch (error) {
+          failed += 1
+          console.error('[categorization] store failed', {
+            error: error instanceof Error ? error.message : String(error),
+            store: storeDirName,
+          })
+        }
       }),
-      service.categorizeMenus({
-        categories: menuCandidates,
-        menuGroups: unit.menuGroups.menu_groups ?? [],
-        menus: unit.menus.menus ?? [],
-        store: unit.store,
-      }),
-    ])
+    )
 
-    const storeOutput: StoreCategorizationOutput = {
-      categories: storeResult.categories,
-      confidence: storeResult.confidence,
-      model,
-      reasoning_summary: storeResult.reasoning_summary,
-      store_ref: storeRef,
-    }
-
-    const menuOutput: MenuCategorizationOutput = {
-      menu_categories: menuResults,
-      model,
-      store_ref: storeRef,
-    }
-
-    await Promise.all([
-      writeJson(path.join(outDir, 'store_categories.ai.json'), storeOutput),
-      writeJson(path.join(outDir, 'menu_categories.ai.json'), menuOutput),
-      writeJson(
-        path.join(outDir, 'categorization.meta.json'),
-        {
-          generated_at: new Date().toISOString(),
-          menu_candidate_count: menuCandidates.length,
-          provider,
-          seat_candidate_count: seatCandidates.length,
-          store_candidate_count: storeCandidates.length,
-        },
-      ),
-    ])
-
-    processed += 1
+    console.log('[categorization] batch completed', {
+      batch: batchIndex + 1,
+      failed: failed - before.failed,
+      processed: processed - before.processed,
+      skipped: skipped - before.skipped,
+      totalBatches: batches.length,
+    })
   }
 
   return {
     dryRun: options.dryRun === true,
+    failed,
     outputRoot,
     processed,
     skipped,

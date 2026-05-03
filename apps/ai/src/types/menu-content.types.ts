@@ -52,6 +52,7 @@ export type MenuGroupRewriteInput = {
 }
 
 export type MenuContentRunOptions = {
+  batchSize?: number
   concurrency?: number
   dryRun?: boolean
   end?: number
@@ -115,6 +116,7 @@ export type MenuGroupsOutput = {
 
 export type MenuContentSummary = {
   dryRun: boolean
+  failed: number
   outputRoot: string
   processed: number
   skipped: number

@@ -8,6 +8,7 @@ import type { LLMProvider, TranslationRunOptions } from "@repo/ai";
 import type { CategorizationRunOptions } from "./types/categorization.types";
 import type { MenuContentRunOptions } from "./types/menu-content.types";
 import type { StoreContentRunOptions } from "./types/store-content.types";
+import { startRunLogger } from "./utils/run-logger";
 
 type WorkerName = "categories" | "categorize" | "embed" | "menu-content" | "store-content" | "trans";
 
@@ -26,10 +27,20 @@ function parseWorkerName(value?: string): WorkerName {
 async function main() {
   const workerName = parseWorkerName(process.argv[2] || process.env.AI_WORKER);
   const options = parseRunOptions(process.argv.slice(3));
+  const logger = await startRunLogger({
+    options,
+    workerName,
+  });
 
-  const result = await runWorker(workerName, options);
-
-  console.log(result);
+  try {
+    const result = await runWorker(workerName, options);
+    console.log('[ai] worker result', result);
+  } catch (error) {
+    console.error('[ai] worker failed', error);
+    process.exitCode = 1;
+  } finally {
+    await logger.restore();
+  }
 }
 
 function parseInteger(value: string, flag: string): number {
@@ -155,6 +166,6 @@ async function runWorker(
 }
 
 main().catch((error) => {
-  console.error(error);
+  console.error('[ai] fatal error', error);
   process.exitCode = 1;
 });
