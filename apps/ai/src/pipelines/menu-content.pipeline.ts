@@ -105,7 +105,7 @@ function buildMeta(args: {
 
 async function buildMenuOutput(args: {
   concurrency: number
-  menuGroups: MenuGroupsPayload['menu_groups']
+  menuGroups: MenuGroupOutputItem[]
   menus: MenusPayload['menus']
   service: MenuContentService
 }): Promise<{ items: MenuOutputItem[]; stats: BuildStats }> {
@@ -350,19 +350,17 @@ export async function runMenuContentPipeline(
             return
           }
 
-          const [menusResult, menuGroupsResult] = await Promise.all([
-            buildMenuOutput({
-              concurrency,
-              menuGroups: unit.menuGroups.menu_groups,
-              menus: unit.menus.menus,
-              service,
-            }),
-            buildMenuGroupOutput({
-              concurrency,
-              menuGroups: unit.menuGroups.menu_groups,
-              service,
-            }),
-          ])
+          const menuGroupsResult = await buildMenuGroupOutput({
+            concurrency,
+            menuGroups: unit.menuGroups.menu_groups,
+            service,
+          })
+          const menusResult = await buildMenuOutput({
+            concurrency,
+            menuGroups: menuGroupsResult.items,
+            menus: unit.menus.menus,
+            service,
+          })
 
           const combinedStats = addStats(menusResult.stats, menuGroupsResult.stats)
           const storeRef = getStoreRef(unit)

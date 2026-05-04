@@ -22,10 +22,110 @@ interface OpenAIChatCompletionResponse {
 export interface OpenAIClientOptions {
   apiKey: string
   baseUrl?: string
+  maxRequestsPerMinute?: number
+  maxRetries?: number
+}
+
+type OpenAIErrorPayload = {
+  error?: {
+    code?: string | null
+    message?: string | null
+    param?: string | null
+    type?: string | null
+  }
 }
 
 function normalizeBaseUrl(value?: string): string {
   return (value || 'https://api.openai.com/v1').replace(/\/+$/, '')
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+function extractRetryDelayMs(args: {
+  bodyText: string
+  headers: Headers
+  attempt: number
+}): number {
+  const retryAfterHeader = args.headers.get('retry-after-ms') ?? args.headers.get('retry-after')
+  if (retryAfterHeader) {
+    const numeric = Number(retryAfterHeader)
+    if (Number.isFinite(numeric) && numeric > 0) {
+      return retryAfterHeader === args.headers.get('retry-after') ? numeric * 1000 : numeric
+    }
+
+    const dateValue = Date.parse(retryAfterHeader)
+    if (!Number.isNaN(dateValue)) {
+      return Math.max(0, dateValue - Date.now())
+    }
+  }
+
+  const bodyDelayMatch = args.bodyText.match(/try again in\s+(\d+)(ms|s)/i)
+  if (bodyDelayMatch) {
+    const value = Number(bodyDelayMatch[1])
+    const unit = bodyDelayMatch[2]
+    if (Number.isFinite(value) && value > 0) {
+      return unit?.toLowerCase() === 's' ? value * 1000 : value
+    }
+  }
+
+  const base = Math.min(2000, 250 * 2 ** args.attempt)
+  const jitter = Math.floor(Math.random() * 150)
+  return base + jitter
+}
+
+function parseOpenAIError(bodyText: string): OpenAIErrorPayload | null {
+  try {
+    return JSON.parse(bodyText) as OpenAIErrorPayload
+  } catch {
+    return null
+  }
+}
+
+function isRetriableStatus(status: number): boolean {
+  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504
+}
+
+class OpenAIRateLimiter {
+  private active = Promise.resolve()
+  private readonly timestamps: number[] = []
+
+  constructor(private readonly maxRequestsPerMinute: number) {}
+
+  acquire(): Promise<void> {
+    const run = this.active.then(async () => {
+      while (true) {
+        const now = Date.now()
+        while (this.timestamps.length > 0) {
+          const oldestActiveTimestamp = this.timestamps[0]
+          if (typeof oldestActiveTimestamp !== 'number' || now - oldestActiveTimestamp < 60_000) {
+            break
+          }
+
+          this.timestamps.shift()
+        }
+
+        if (this.timestamps.length < this.maxRequestsPerMinute) {
+          this.timestamps.push(now)
+          return
+        }
+
+        const oldest = this.timestamps[0]
+        if (typeof oldest !== 'number') {
+          this.timestamps.push(now)
+          return
+        }
+        const waitMs = Math.max(1, 60_000 - (now - oldest))
+        await delay(waitMs)
+      }
+    })
+
+    this.active = run.catch(() => {})
+    return run
+  }
 }
 
 function getMessageContent(
@@ -50,12 +150,56 @@ function getMessageContent(
 }
 
 export class OpenAIClient implements LLMClient {
+  private static rateLimiterByKey = new Map<string, OpenAIRateLimiter>()
+
   private readonly apiKey: string
   private readonly baseUrl: string
+  private readonly maxRetries: number
+  private readonly rateLimiter: OpenAIRateLimiter
 
   constructor(options: OpenAIClientOptions) {
     this.apiKey = options.apiKey
     this.baseUrl = normalizeBaseUrl(options.baseUrl)
+    this.maxRetries = Math.max(0, options.maxRetries ?? 5)
+
+    const maxRequestsPerMinute = Math.max(1, options.maxRequestsPerMinute ?? 450)
+    const limiterKey = `${this.baseUrl}:${maxRequestsPerMinute}`
+    const existingLimiter = OpenAIClient.rateLimiterByKey.get(limiterKey)
+    this.rateLimiter =
+      existingLimiter ??
+      (() => {
+        const limiter = new OpenAIRateLimiter(maxRequestsPerMinute)
+        OpenAIClient.rateLimiterByKey.set(limiterKey, limiter)
+        return limiter
+      })()
+  }
+
+  private async fetchWithRetry(url: string, init: RequestInit, operationName: string): Promise<Response> {
+    for (let attempt = 0; ; attempt += 1) {
+      await this.rateLimiter.acquire()
+
+      const response = await fetch(url, init)
+      if (response.ok) {
+        return response
+      }
+
+      const bodyText = await response.text()
+      const payload = parseOpenAIError(bodyText)
+      const errorCode = payload?.error?.code ?? null
+      const shouldRetry = isRetriableStatus(response.status) || errorCode === 'rate_limit_exceeded'
+
+      if (!shouldRetry || attempt >= this.maxRetries) {
+        throw new Error(`OpenAI ${operationName} request failed: ${response.status} ${bodyText}`)
+      }
+
+      const waitMs = extractRetryDelayMs({
+        attempt,
+        bodyText,
+        headers: response.headers,
+      })
+
+      await delay(waitMs)
+    }
   }
 
   async isReady(): Promise<boolean> {
@@ -70,7 +214,7 @@ export class OpenAIClient implements LLMClient {
   }
 
   async createEmbeddings(model: string, input: string[]): Promise<number[][]> {
-    const response = await fetch(`${this.baseUrl}/embeddings`, {
+    const response = await this.fetchWithRetry(`${this.baseUrl}/embeddings`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -80,12 +224,7 @@ export class OpenAIClient implements LLMClient {
         input,
         model,
       }),
-    })
-
-    if (!response.ok) {
-      const message = await response.text()
-      throw new Error(`OpenAI embedding request failed: ${response.status} ${message}`)
-    }
+    }, 'embedding')
 
     const payload = (await response.json()) as OpenAIEmbeddingResponse
 
@@ -99,7 +238,7 @@ export class OpenAIClient implements LLMClient {
     model: string
     temperature?: number
   }): Promise<string> {
-    const response = await fetch(`${this.baseUrl}/chat/completions`, {
+    const response = await this.fetchWithRetry(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -110,12 +249,7 @@ export class OpenAIClient implements LLMClient {
         messages: options.messages,
         temperature: options.temperature ?? 0.1,
       }),
-    })
-
-    if (!response.ok) {
-      const message = await response.text()
-      throw new Error(`OpenAI chat request failed: ${response.status} ${message}`)
-    }
+    }, 'chat')
 
     const payload = (await response.json()) as OpenAIChatCompletionResponse
     const content = getMessageContent(payload.choices[0]?.message?.content)
