@@ -1,5 +1,5 @@
 import { s3Storage } from '@payloadcms/storage-s3'
-import { buildS3ObjectUrl, getS3StorageConfig } from '@/lib/storage'
+import { buildS3ObjectKey, buildS3ObjectUrl, getS3StorageConfig } from '@/lib/storage'
 
 const isS3StorageEnabled = Boolean(
   process.env.S3_BUCKET && process.env.S3_ACCESS_KEY && process.env.S3_SECRET_KEY,
@@ -11,7 +11,7 @@ const imageStorageCollectionOptions = s3StorageConfig
         ? {
             disablePayloadAccessControl: true as const,
             generateFileURL: ({ filename, prefix }: { filename: string; prefix?: string }) => {
-              const key = prefix ? `${prefix}/${filename}` : filename
+              const key = buildS3ObjectKey({ filename, prefix })
               return buildS3ObjectUrl(s3StorageConfig, key) ?? key
             },
           }

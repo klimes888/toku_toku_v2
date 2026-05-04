@@ -165,6 +165,17 @@ export const Stores: ExtendCollectType = {
       hasMany: true
     },
     {
+      name: 'thumbnail_preview',
+      type: 'ui',
+      label: 'Thumbnail Preview',
+      admin: {
+        components: {
+          Field: '@/components/Admin/StoreThumbnailPreview#default',
+        },
+        position: 'sidebar',
+      },
+    },
+    {
       name: 'telephone',
       type: 'text',
     },
