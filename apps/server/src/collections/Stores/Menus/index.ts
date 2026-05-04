@@ -20,8 +20,8 @@ const generateSlug: FieldHook = ({ value, data }) => {
 export const Menus: ExtendCollectType = {
   slug: 'menus',
   admin: {
-    useAsTitle: 'title',
-    defaultColumns: ['title', 'store', 'group', 'type', 'price_amount'],
+    useAsTitle: 'present_title',
+    defaultColumns: ['present_title', 'store', 'group', 'type', 'price_amount'],
   },
   fields: [
     {
@@ -52,6 +52,11 @@ export const Menus: ExtendCollectType = {
       hooks: {
             beforeValidate: [generateSlug],
       }
+    },
+    {
+      name: 'present_title',
+      type: 'text',
+      required: true,
     },
     {
       name: 'title',

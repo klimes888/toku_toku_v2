@@ -1,5 +1,7 @@
 import { ExtendCollectType } from '@/collections/shared'
 
+
+// 리뷰와 크롤링 데이터의 총합을 기준으로 평균 점수를 계산하는 컬렉션
 export const Rating: ExtendCollectType = {
   slug: 'ratings',
   access: {
@@ -9,7 +11,7 @@ export const Rating: ExtendCollectType = {
     delete: () => false,
   },
   admin: {
-    useAsTitle: 'id',
+    useAsTitle: 'ratings',
   },
   fields: [
     {

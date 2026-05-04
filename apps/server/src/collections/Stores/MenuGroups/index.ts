@@ -3,8 +3,8 @@ import { ExtendCollectType } from '@/collections/shared'
 export const MenuGroups: ExtendCollectType = {
   slug: 'menu-groups',
   admin: {
-    useAsTitle: 'slug',
-    defaultColumns: ['name', 'store', 'order'],
+    useAsTitle: 'present_title',
+    defaultColumns: ['id', 'present_title', 'store', 'order'],
   },
   fields: [
     {
@@ -27,6 +27,11 @@ export const MenuGroups: ExtendCollectType = {
         ja: '',
         ko: ''
       }
+    },
+    {
+      name: 'present_title',
+      type: 'text',
+      required: true,
     },
     {
       name: 'description',
