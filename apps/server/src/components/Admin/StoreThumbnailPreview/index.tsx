@@ -129,7 +129,7 @@ const StoreThumbnailPreview: UIFieldServerComponent = async ({ data, payload, re
       <div style={previewStyles.frame}>
         <img alt={`Store thumbnail ${image.id}`} src={preview.url} style={previewStyles.image} />
       </div>
-      <div style={previewStyles.key}>{preview.key}</div>
+      {/* <div style={previewStyles.key}>{preview.key}</div> */}
     </div>
   )
 }

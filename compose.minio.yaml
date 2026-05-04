@@ -19,5 +19,37 @@ services:
       retries: 10
       start_period: 20s
 
+  minio-init:
+    image: minio/mc:latest
+    container_name: toku-toku-minio-init
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        set -eu
+
+        cat > /tmp/minio-cors.json <<'EOF'
+        [
+          {
+            "AllowedOrigins": ["http://localhost:8000"],
+            "AllowedMethods": ["GET", "HEAD"],
+            "AllowedHeaders": ["*"],
+            "ExposeHeaders": ["ETag"],
+            "MaxAgeSeconds": 3000
+          }
+        ]
+        EOF
+
+        mc alias set local http://minio:9000 minio minio123
+        mc mb --ignore-existing local/dev-toku-toku-data
+        mc anonymous set download local/dev-toku-toku-data
+        mc cors set local/dev-toku-toku-data /tmp/minio-cors.json
+        mc cors info local/dev-toku-toku-data
+        mc anonymous info local/dev-toku-toku-data
+
 volumes:
   minio_data:
