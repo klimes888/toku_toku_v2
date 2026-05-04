@@ -39,7 +39,6 @@ type ExistingStoreDoc = {
   tabelog_store_id?: string | null
   tenant_id?: string | null
   thumbnail?: Store['thumbnail'] | null
-  thumbnail_url?: string | null
 }
 type ExistingCategoryDoc = {
   id: number | string
@@ -125,7 +124,6 @@ export const seedStores = async ({
       tabelog_store_id: tabelogStoreId,
       telephone: normalizeText(unit.store.telephone),
       tenant_id: normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
-      thumbnail_url: normalizeText(unit.store.thumbnailUrl),
       total_rating: unit.store.totalRating ?? null,
     }
 
@@ -216,7 +214,6 @@ export const seedStores = async ({
         store_price_range: priceRangeIds,
         store_special_hours: specialHourIds,
         thumbnail: imageResult.imageIds,
-        thumbnail_url: imageResult.primaryImageUrl,
       },
       depth: 0,
       overrideAccess: true,
@@ -897,12 +894,10 @@ async function upsertStoreImages(args: {
   tenantId: string
 }): Promise<{
   imageIds: number[]
-  primaryImageUrl: string | null
 }> {
   if (args.images.length === 0) {
     return {
       imageIds: [],
-      primaryImageUrl: normalizeText(args.store.store.thumbnailUrl),
     }
   }
 
@@ -939,7 +934,6 @@ async function upsertStoreImages(args: {
 
   const primaryImageStem = normalizeImageStem(args.store.store.thumbnailUrl)
   const imageIds: number[] = []
-  let primaryImageUrl: string | null = normalizeText(args.store.store.thumbnailUrl)
 
   for (const [index, image] of args.images.entries()) {
     const source = buildStoreImageSource(args.store.storeDirName, image, index)
@@ -991,10 +985,6 @@ async function upsertStoreImages(args: {
 
       const persistedId = toRequiredNumberId(persisted.id, `store-image:${source}`)
       imageIds.push(persistedId)
-
-      if (isPrimary) {
-        primaryImageUrl = normalizeText(persisted.url) ?? primaryImageUrl
-      }
     } finally {
       await cleanupPreparedUploadFile(uploadFilePath)
     }
@@ -1002,7 +992,6 @@ async function upsertStoreImages(args: {
 
   return {
     imageIds,
-    primaryImageUrl,
   }
 }
 

@@ -165,10 +165,6 @@ export const Stores: ExtendCollectType = {
       hasMany: true
     },
     {
-      name: 'thumbnail_url',
-      type: 'text',
-    },
-    {
       name: 'telephone',
       type: 'text',
     },

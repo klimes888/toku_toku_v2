@@ -22,7 +22,7 @@ type ExistingStoreDoc = Pick<Store, 'id' | 'tabelog_store_id' | 'tenant_id'>
 type ExistingMenuGroupDoc = Pick<MenuGroup, 'id' | 'slug'>
 type ExistingMenuDoc = Pick<
   Menu,
-  'id' | 'group' | 'order' | 'price_text' | 'thumbnail' | 'thumbnail_url' | 'title' | 'type'
+  'id' | 'group' | 'order' | 'price_text' | 'thumbnail' | 'title' | 'type'
 >
 type ExistingImageDoc = Pick<Image, 'id' | 'source' | 'url'>
 type ExistingCategoryDoc = { id: number | string; slug?: string | null }
@@ -364,7 +364,6 @@ async function upsertMenusForStore({
       slug,
       store: storeId,
       tenant_id: tenantId,
-      thumbnail_url: normalizeText(menu.thumbnailUrl),
       title: ensureLocalizedText(menu.title),
       type: normalizeMenuType(menu.type),
     }
@@ -412,21 +411,15 @@ async function upsertMenusForStore({
     imageCreated += imageResult.created
     imageUpdated += imageResult.updated
 
-    const primaryImageUrl = imageResult.primaryImageUrl ?? normalizeText(menu.thumbnailUrl)
     const currentThumbnailIds = getRelationshipIDs(existingDoc?.thumbnail ?? persisted.thumbnail)
-    const currentThumbnailUrl = normalizeText(existingDoc?.thumbnail_url ?? persisted.thumbnail_url)
     const nextThumbnailIds = imageResult.imageIds
 
-    if (
-      !areRelationshipIdArraysEqual(nextThumbnailIds, currentThumbnailIds) ||
-      primaryImageUrl !== currentThumbnailUrl
-    ) {
+    if (!areRelationshipIdArraysEqual(nextThumbnailIds, currentThumbnailIds)) {
       await payload.update({
         collection: MENUS_COLLECTION,
         id: toRequiredNumberId(persisted.id, `menu:${getLocalizedJaText(menu.title) ?? menu.key}`),
         data: {
           thumbnail: nextThumbnailIds,
-          thumbnail_url: primaryImageUrl,
         },
         depth: 0,
         overrideAccess: true,
@@ -461,7 +454,6 @@ async function upsertMenuImages({
   created: number
   imageIds: number[]
   primaryImageId: number | null
-  primaryImageUrl: string | null
   updated: number
 }> {
   if (images.length === 0) {
@@ -469,7 +461,6 @@ async function upsertMenuImages({
       created: 0,
       imageIds: [],
       primaryImageId: null,
-      primaryImageUrl: null,
       updated: 0,
     }
   }
@@ -511,7 +502,6 @@ async function upsertMenuImages({
   const imageIds: number[] = []
   let updated = 0
   let primaryImageId: number | null = null
-  let primaryImageUrl: string | null = null
 
   for (const image of images) {
     const data = {
@@ -568,7 +558,6 @@ async function upsertMenuImages({
 
       if (Boolean(image.is_tumbnail)) {
         primaryImageId = persistedId
-        primaryImageUrl = normalizeText(persisted.url) ?? normalizeText(menu.thumbnailUrl)
       }
     } finally {
       await cleanupPreparedUploadFile(uploadFilePath)
@@ -579,7 +568,6 @@ async function upsertMenuImages({
     created,
     imageIds,
     primaryImageId,
-    primaryImageUrl,
     updated,
   }
 }

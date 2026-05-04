@@ -1,124 +1,124 @@
-import type { LocalizedText } from '@repo/types'
+import type { LocalizedText } from "@repo/types";
 
 export type StoreRef = {
-  store_id?: string | null
-  tabelog_store_id?: string | null
-}
+  store_id?: string | null;
+  tabelog_store_id?: string | null;
+};
 
 export type MenuPayload = {
-  currency?: string | null
-  description?: LocalizedText | null
-  group_key?: string | null
-  is_signature?: boolean | null
-  key: string
-  order: number
-  price_amount?: number | null
-  price_note?: string | null
-  price_text?: string | null
-  thumbnail_url?: string | null
-  title?: LocalizedText | null
-  type: 'menu' | 'party'
-}
+  currency?: string | null;
+  description?: LocalizedText | null;
+  group_key?: string | null;
+  is_signature?: boolean | null;
+  key: string;
+  order: number;
+  price_amount?: number | null;
+  price_note?: string | null;
+  price_text?: string | null;
+  thumbnail_url?: string | null;
+  title?: LocalizedText | null;
+  type: "menu" | "party";
+};
 
 export type MenuGroupPayload = {
-  description?: LocalizedText | null
-  key: string
-  name?: LocalizedText | null
-  order?: number | null
-  slug?: string | null
-}
+  description?: LocalizedText | null;
+  key: string;
+  name?: LocalizedText | null;
+  order?: number | null;
+  slug?: string | null;
+};
 
 export type MenusPayload = {
-  menus: MenuPayload[]
-  store_ref: StoreRef
-}
+  menus: MenuPayload[];
+  store_ref: StoreRef;
+};
 
 export type MenuGroupsPayload = {
-  menu_groups: MenuGroupPayload[]
-  store_ref: StoreRef
-}
+  menu_groups: MenuGroupPayload[];
+  store_ref: StoreRef;
+};
 
 export type MenuRewriteInput = {
-  description_ja: string
-  group_name_ja: string
-  price_text: string
-  title_ja: string
-  type: 'menu' | 'party'
-}
+  description_ja: string;
+  group_name_ja: string;
+  price_text: string;
+  title_ja: string;
+  type: "menu" | "party";
+};
 
 export type MenuGroupRewriteInput = {
-  description_ja: string
-  name_ja: string
-}
+  description_ja: string;
+  name_ja: string;
+};
 
 export type MenuContentRunOptions = {
-  batchSize?: number
-  concurrency?: number
-  dryRun?: boolean
-  end?: number
-  force?: boolean
-  provider?: 'localai' | 'openai'
-  start?: number
-  storeDirNames?: string[]
-}
+  batchSize?: number;
+  concurrency?: number;
+  dryRun?: boolean;
+  end?: number;
+  force?: boolean;
+  provider?: "localai" | "openai";
+  start?: number;
+  storeDirNames?: string[];
+};
 
 export type RewrittenLocalizedField = {
-  en: string
-  ja: string
-  ko: string
-  source_ja: string
-}
+  en: string;
+  ja: string;
+  ko: string;
+  source_ja: string;
+};
 
 export type MenuOutputItem = {
-  currency?: string | null
-  description: RewrittenLocalizedField
-  group_key?: string | null
-  is_signature: boolean
-  key: string
-  order: number
-  price_amount?: number | null
-  price_note?: string | null
-  price_text?: string | null
-  thumbnail_url?: string | null
-  title: RewrittenLocalizedField
-  type: 'menu' | 'party'
-}
+  currency?: string | null;
+  description: RewrittenLocalizedField;
+  group_key?: string | null;
+  is_signature: boolean;
+  key: string;
+  order: number;
+  price_amount?: number | null;
+  price_note?: string | null;
+  price_text?: string | null;
+  thumbnail_url?: string | null;
+  title: RewrittenLocalizedField;
+  type: "menu" | "party";
+};
 
 export type MenuGroupOutputItem = {
-  description: RewrittenLocalizedField
-  key: string
-  name: RewrittenLocalizedField
-  order?: number | null
-  slug?: string | null
-}
+  description: RewrittenLocalizedField;
+  key: string;
+  name: RewrittenLocalizedField;
+  order?: number | null;
+  slug?: string | null;
+};
 
 export type MenuContentMeta = {
-  generated_at: string
-  rewritten_fields: number
-  rewrite_model: string
-  skipped_blank_fields: number
-  sources: string[]
-  translated_fields: number
-  translation_model: string
-}
+  generated_at: string;
+  rewritten_fields: number;
+  rewrite_model: string;
+  skipped_blank_fields: number;
+  sources: string[];
+  translated_fields: number;
+  translation_model: string;
+};
 
 export type MenusOutput = {
-  menus: MenuOutputItem[]
-  meta: MenuContentMeta
-  store_ref: StoreRef
-}
+  menus: MenuOutputItem[];
+  meta: MenuContentMeta;
+  store_ref: StoreRef;
+};
 
 export type MenuGroupsOutput = {
-  menu_groups: MenuGroupOutputItem[]
-  meta: MenuContentMeta
-  store_ref: StoreRef
-}
+  menu_groups: MenuGroupOutputItem[];
+  meta: MenuContentMeta;
+  store_ref: StoreRef;
+};
 
 export type MenuContentSummary = {
-  dryRun: boolean
-  failed: number
-  outputRoot: string
-  processed: number
-  skipped: number
-  stores: number
-}
+  dryRun: boolean;
+  failed: number;
+  outputRoot: string;
+  processed: number;
+  skipped: number;
+  stores: number;
+};

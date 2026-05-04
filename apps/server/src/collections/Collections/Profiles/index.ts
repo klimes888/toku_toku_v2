@@ -35,10 +35,6 @@ export const Profiles: ExtendCollectType = {
       relationTo: 'images',
     },
     {
-      name: 'thumbnail_url',
-      type: 'text',
-    },
-    {
       name: 'nickname',
       label: {
         en: 'Nickname',

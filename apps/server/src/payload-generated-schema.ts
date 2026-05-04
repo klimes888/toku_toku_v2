@@ -55,7 +55,6 @@ export const stores = pgTable('stores', {
   avg_price: numeric('avg_price', {mode: 'number'}),
   google_place_id: varchar('google_place_id'),
   tabelog_store_id: varchar('tabelog_store_id'),
-  thumbnail_url: varchar('thumbnail_url'),
   telephone: varchar('telephone'),
   opened_date: timestamp('opened_date', {mode: 'string',withTimezone: true,precision: 3}),
   total_rating: numeric('total_rating', {mode: 'number'}),
@@ -181,7 +180,6 @@ export const reviews = pgTable('reviews', {
   thumbnail: integer('thumbnail_id').references(() => images.id, {
       onDelete: 'set null'
   }),
-  thumbnail_url: varchar('thumbnail_url'),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
@@ -377,7 +375,6 @@ export const profiles = pgTable('profiles', {
   thumbnail: integer('thumbnail_id').references(() => images.id, {
       onDelete: 'set null'
   }),
-  thumbnail_url: varchar('thumbnail_url'),
   nickname: varchar('nickname'),
   occupation: enum_profiles_occupation('occupation'),
   gender: enum_profiles_gender('gender'),
@@ -431,7 +428,6 @@ export const menus = pgTable('menus', {
   price_note: varchar('price_note'),
   is_signature: boolean('is_signature').default(false),
   order: numeric('order', {mode: 'number'}).default(0),
-  thumbnail_url: varchar('thumbnail_url'),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
@@ -551,7 +547,6 @@ export const store_special_hours = pgTable('store_special_hours', {
 export const seats = pgTable('seats', {
   id: serial('id').primaryKey(),
   type: enum_seats_type('type').notNull(),
-  thumbnail_url: varchar('thumbnail_url'),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [

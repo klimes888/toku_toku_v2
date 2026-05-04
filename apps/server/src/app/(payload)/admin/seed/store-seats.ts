@@ -14,7 +14,7 @@ const IMAGES_COLLECTION = 'images'
 const SYSTEM_TENANT_ID = 'system'
 
 type ExistingStoreDoc = Pick<Store, 'id' | 'seats' | 'slug' | 'tabelog_store_id' | 'tenant_id'>
-type ExistingSeatDoc = Pick<Seat, 'id' | 'type' | 'thumbnail' | 'thumbnail_url'>
+type ExistingSeatDoc = Pick<Seat, 'id' | 'type' | 'thumbnail'>
 type ExistingImageDoc = Pick<Image, 'id' | 'source' | 'url'>
 
 export const seedStoreSeats = async ({
@@ -62,7 +62,6 @@ export const seedStoreSeats = async ({
     for (const seat of unit.seats) {
       const seatType = normalizeSeatType(seat.type)
       const data = {
-        thumbnail_url: normalizeText(seat.thumbnailUrl),
         type: seatType,
       }
 
@@ -108,18 +107,13 @@ export const seedStoreSeats = async ({
         imageUpdated += imageResult.updated
 
         const currentThumbnailIds = getRelationshipIDs(existingSeat?.thumbnail ?? persisted.thumbnail)
-        const currentThumbnailUrl = normalizeText(existingSeat?.thumbnail_url ?? persisted.thumbnail_url)
 
-        if (
-          !areRelationshipIdArraysEqual(imageResult.imageIds, currentThumbnailIds) ||
-          imageResult.primaryImageUrl !== currentThumbnailUrl
-        ) {
+        if (!areRelationshipIdArraysEqual(imageResult.imageIds, currentThumbnailIds)) {
           await payload.update({
             collection: SEATS_COLLECTION,
             id: seatId,
             data: {
               thumbnail: imageResult.imageIds,
-              thumbnail_url: imageResult.primaryImageUrl,
             },
             depth: 0,
             overrideAccess: true,
@@ -249,7 +243,6 @@ async function upsertSeatImages(args: {
 }): Promise<{
   created: number
   imageIds: number[]
-  primaryImageUrl: string | null
   updated: number
 }> {
   const source = buildSeatImageSource(args.seat, args.image)
@@ -324,7 +317,6 @@ async function upsertSeatImages(args: {
     return {
       created: existingDoc ? 0 : 1,
       imageIds: [toRequiredNumberId(persisted.id, `seat-image:${source}`)],
-      primaryImageUrl: normalizeText(persisted.url) ?? normalizeText(args.seat.thumbnailUrl),
       updated: existingDoc ? 1 : 0,
     }
   } finally {
@@ -333,11 +325,11 @@ async function upsertSeatImages(args: {
 }
 
 function buildSeatMatchKey(seat: ExistingSeatDoc) {
-  return [normalizeText(seat.type) ?? '', normalizeText(seat.thumbnail_url) ?? ''].join('::')
+  return normalizeText(seat.type) ?? ''
 }
 
 function buildSeatSeedMatchKey(seat: MergedStoreSeedSeat) {
-  return [normalizeText(seat.type) ?? '', normalizeText(seat.thumbnailUrl) ?? ''].join('::')
+  return normalizeText(seat.type) ?? ''
 }
 
 function buildSeatImageSource(seat: MergedStoreSeedSeat, image: ImportAssetRef) {

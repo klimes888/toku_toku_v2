@@ -262,7 +262,6 @@ export interface Store {
   google_place_id?: string | null;
   tabelog_store_id?: string | null;
   thumbnail?: (number | Image)[] | null;
-  thumbnail_url?: string | null;
   telephone?: string | null;
   opened_date?: string | null;
   total_rating?: number | null;
@@ -461,7 +460,6 @@ export interface Review {
   body: string;
   reviewed_at?: string | null;
   thumbnail?: (number | null) | Image;
-  thumbnail_url?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -473,7 +471,6 @@ export interface Profile {
   id: number;
   user: number | User;
   thumbnail?: (number | null) | Image;
-  thumbnail_url?: string | null;
   nickname?: string | null;
   occupation?: ('office' | 'student' | 'search') | null;
   gender?: ('male' | 'female' | 'other') | null;
@@ -555,7 +552,6 @@ export interface Menu {
   is_signature?: boolean | null;
   order?: number | null;
   thumbnail?: (number | Image)[] | null;
-  thumbnail_url?: string | null;
   categories?: (number | Category)[] | null;
   updatedAt: string;
   createdAt: string;
@@ -612,7 +608,6 @@ export interface Seat {
     | 'terrace'
     | 'Separation';
   thumbnail?: (number | Image)[] | null;
-  thumbnail_url?: string | null;
   categories?: (number | Category)[] | null;
   updatedAt: string;
   createdAt: string;
@@ -1047,7 +1042,6 @@ export interface StoresSelect<T extends boolean = true> {
   google_place_id?: T;
   tabelog_store_id?: T;
   thumbnail?: T;
-  thumbnail_url?: T;
   telephone?: T;
   opened_date?: T;
   total_rating?: T;
@@ -1099,7 +1093,6 @@ export interface ReviewsSelect<T extends boolean = true> {
   body?: T;
   reviewed_at?: T;
   thumbnail?: T;
-  thumbnail_url?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1249,7 +1242,6 @@ export interface ImagesSelect<T extends boolean = true> {
 export interface ProfilesSelect<T extends boolean = true> {
   user?: T;
   thumbnail?: T;
-  thumbnail_url?: T;
   nickname?: T;
   occupation?: T;
   gender?: T;
@@ -1295,7 +1287,6 @@ export interface MenusSelect<T extends boolean = true> {
   is_signature?: T;
   order?: T;
   thumbnail?: T;
-  thumbnail_url?: T;
   categories?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1375,7 +1366,6 @@ export interface StoreSpecialHoursSelect<T extends boolean = true> {
 export interface SeatsSelect<T extends boolean = true> {
   type?: T;
   thumbnail?: T;
-  thumbnail_url?: T;
   categories?: T;
   updatedAt?: T;
   createdAt?: T;

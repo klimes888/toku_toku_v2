@@ -40,10 +40,5 @@ export const Reviews: ExtendCollectType = {
       type: 'relationship',
       relationTo: 'images',
     },
-    {
-      name: 'thumbnail_url',
-      type: 'text',
-    },
   ],
 }
-
