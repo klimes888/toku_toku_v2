@@ -58,6 +58,7 @@ export type MenuContentRunOptions = {
   end?: number;
   force?: boolean;
   provider?: "localai" | "openai";
+  requestBatchSize?: number;
   start?: number;
   storeDirNames?: string[];
 };

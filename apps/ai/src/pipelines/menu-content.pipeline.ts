@@ -20,6 +20,7 @@ import type {
   MenuRewriteInput,
   MenusOutput,
   MenusPayload,
+  RewrittenLocalizedField,
   StoreRef,
 } from '../types/menu-content.types'
 import { chunkArray } from '../utils/batch'
@@ -107,6 +108,7 @@ async function buildMenuOutput(args: {
   concurrency: number
   menuGroups: MenuGroupOutputItem[]
   menus: MenusPayload['menus']
+  requestBatchSize: number
   service: MenuContentService
 }): Promise<{ items: MenuOutputItem[]; stats: BuildStats }> {
   const groupNameByKey = new Map(args.menuGroups.map((group) => [group.key, asText(group.name?.ja)]))
@@ -117,9 +119,7 @@ async function buildMenuOutput(args: {
     translatedFields: 0,
   }
 
-  const items = await Promise.all(
-    args.menus.map((menu) =>
-      limit(async () => {
+  const baseItems = args.menus.map((menu) => {
       const input: MenuRewriteInput = {
         description_ja: asText(menu.description?.ja),
         group_name_ja: menu.group_key ? groupNameByKey.get(menu.group_key) ?? '' : '',
@@ -128,53 +128,14 @@ async function buildMenuOutput(args: {
         type: menu.type,
       }
 
-      const titleSource = input.title_ja
-      const descriptionSource = input.description_ja
-
-      const [title, description] = await Promise.all([
-        titleSource
-          ? args.service.rewriteAndTranslateMenuField({
-              field: 'title',
-              input,
-              sourceText: titleSource,
-            })
-          : Promise.resolve({
-              en: '',
-              ja: '',
-              ko: '',
-              source_ja: '',
-            }),
-        descriptionSource
-          ? args.service.rewriteAndTranslateMenuField({
-              field: 'description',
-              input,
-              sourceText: descriptionSource,
-            })
-          : Promise.resolve({
-              en: '',
-              ja: '',
-              ko: '',
-              source_ja: '',
-            }),
-      ])
-
-      if (titleSource) {
-        stats.rewrittenFields += 1
-        stats.translatedFields += 1
-      } else {
-        stats.skippedBlankFields += 1
-      }
-
-      if (descriptionSource) {
-        stats.rewrittenFields += 1
-        stats.translatedFields += 1
-      } else {
-        stats.skippedBlankFields += 1
-      }
-
       return {
         currency: menu.currency ?? null,
-        description,
+        description: {
+          en: '',
+          ja: '',
+          ko: '',
+          source_ja: '',
+        },
         group_key: menu.group_key ?? null,
         is_signature: Boolean(menu.is_signature),
         key: menu.key,
@@ -183,12 +144,99 @@ async function buildMenuOutput(args: {
         price_note: menu.price_note ?? null,
         price_text: menu.price_text ?? null,
         thumbnail_url: menu.thumbnail_url ?? null,
-        title,
+        title: {
+          en: '',
+          ja: '',
+          ko: '',
+          source_ja: '',
+        },
         type: menu.type,
+        _input: input,
       }
-      }),
+  })
+
+  const titleJobs = baseItems
+    .filter((item) => item._input.title_ja)
+    .map((item) => ({
+      id: item.key,
+      input: item._input,
+      sourceText: item._input.title_ja,
+    }))
+  const descriptionJobs = baseItems
+    .filter((item) => item._input.description_ja)
+    .map((item) => ({
+      id: item.key,
+      input: item._input,
+      sourceText: item._input.description_ja,
+    }))
+
+  stats.rewrittenFields += titleJobs.length + descriptionJobs.length
+  stats.translatedFields += titleJobs.length + descriptionJobs.length
+  stats.skippedBlankFields += baseItems.length * 2 - titleJobs.length - descriptionJobs.length
+
+  const titleChunks = chunkArray(titleJobs, Math.max(1, args.requestBatchSize))
+  const descriptionChunks = chunkArray(descriptionJobs, Math.max(1, args.requestBatchSize))
+
+  const [titleMaps, descriptionMaps] = await Promise.all([
+    Promise.all(
+      titleChunks.map((chunk) =>
+        limit(() =>
+          args.service.rewriteAndTranslateMenuFieldsBatch({
+            field: 'title',
+            items: chunk,
+          }),
+        ),
+      ),
     ),
-  )
+    Promise.all(
+      descriptionChunks.map((chunk) =>
+        limit(() =>
+          args.service.rewriteAndTranslateMenuFieldsBatch({
+            field: 'description',
+            items: chunk,
+          }),
+        ),
+      ),
+    ),
+  ])
+
+  const titleById = new Map<string, RewrittenLocalizedField>()
+  const descriptionById = new Map<string, RewrittenLocalizedField>()
+  for (const map of titleMaps) {
+    for (const [id, value] of map.entries()) titleById.set(id, value)
+  }
+  for (const map of descriptionMaps) {
+    for (const [id, value] of map.entries()) descriptionById.set(id, value)
+  }
+
+  const items: MenuOutputItem[] = baseItems.map((item) => ({
+    currency: item.currency,
+    description:
+      descriptionById.get(item.key) ??
+      ({
+        en: '',
+        ja: '',
+        ko: '',
+        source_ja: '',
+      } as RewrittenLocalizedField),
+    group_key: item.group_key,
+    is_signature: item.is_signature,
+    key: item.key,
+    order: item.order,
+    price_amount: item.price_amount,
+    price_note: item.price_note,
+    price_text: item.price_text,
+    thumbnail_url: item.thumbnail_url,
+    title:
+      titleById.get(item.key) ??
+      ({
+        en: '',
+        ja: '',
+        ko: '',
+        source_ja: '',
+      } as RewrittenLocalizedField),
+    type: item.type,
+  }))
 
   return { items, stats }
 }
@@ -196,6 +244,7 @@ async function buildMenuOutput(args: {
 async function buildMenuGroupOutput(args: {
   concurrency: number
   menuGroups: MenuGroupsPayload['menu_groups']
+  requestBatchSize: number
   service: MenuContentService
 }): Promise<{ items: MenuGroupOutputItem[]; stats: BuildStats }> {
   const limit = pLimit(Math.max(1, args.concurrency))
@@ -205,68 +254,107 @@ async function buildMenuGroupOutput(args: {
     translatedFields: 0,
   }
 
-  const items = await Promise.all(
-    args.menuGroups.map((group) =>
-      limit(async () => {
+  const baseItems = args.menuGroups.map((group) => {
       const input: MenuGroupRewriteInput = {
         description_ja: asText(group.description?.ja),
         name_ja: asText(group.name?.ja),
       }
 
-      const nameSource = input.name_ja
-      const descriptionSource = input.description_ja
-
-      const [name, description] = await Promise.all([
-        nameSource
-          ? args.service.rewriteAndTranslateMenuGroupField({
-              field: 'name',
-              input,
-              sourceText: nameSource,
-            })
-          : Promise.resolve({
-              en: '',
-              ja: '',
-              ko: '',
-              source_ja: '',
-            }),
-        descriptionSource
-          ? args.service.rewriteAndTranslateMenuGroupField({
-              field: 'description',
-              input,
-              sourceText: descriptionSource,
-            })
-          : Promise.resolve({
-              en: '',
-              ja: '',
-              ko: '',
-              source_ja: '',
-            }),
-      ])
-
-      if (nameSource) {
-        stats.rewrittenFields += 1
-        stats.translatedFields += 1
-      } else {
-        stats.skippedBlankFields += 1
-      }
-
-      if (descriptionSource) {
-        stats.rewrittenFields += 1
-        stats.translatedFields += 1
-      } else {
-        stats.skippedBlankFields += 1
-      }
-
       return {
-        description,
+        description: {
+          en: '',
+          ja: '',
+          ko: '',
+          source_ja: '',
+        },
         key: group.key,
-        name,
+        name: {
+          en: '',
+          ja: '',
+          ko: '',
+          source_ja: '',
+        },
         order: group.order ?? null,
         slug: group.slug ?? null,
+        _input: input,
       }
-      }),
+  })
+
+  const nameJobs = baseItems
+    .filter((item) => item._input.name_ja)
+    .map((item) => ({
+      id: item.key,
+      input: item._input,
+      sourceText: item._input.name_ja,
+    }))
+  const descriptionJobs = baseItems
+    .filter((item) => item._input.description_ja)
+    .map((item) => ({
+      id: item.key,
+      input: item._input,
+      sourceText: item._input.description_ja,
+    }))
+
+  stats.rewrittenFields += nameJobs.length + descriptionJobs.length
+  stats.translatedFields += nameJobs.length + descriptionJobs.length
+  stats.skippedBlankFields += baseItems.length * 2 - nameJobs.length - descriptionJobs.length
+
+  const nameChunks = chunkArray(nameJobs, Math.max(1, args.requestBatchSize))
+  const descriptionChunks = chunkArray(descriptionJobs, Math.max(1, args.requestBatchSize))
+
+  const [nameMaps, descriptionMaps] = await Promise.all([
+    Promise.all(
+      nameChunks.map((chunk) =>
+        limit(() =>
+          args.service.rewriteAndTranslateMenuGroupFieldsBatch({
+            field: 'name',
+            items: chunk,
+          }),
+        ),
+      ),
     ),
-  )
+    Promise.all(
+      descriptionChunks.map((chunk) =>
+        limit(() =>
+          args.service.rewriteAndTranslateMenuGroupFieldsBatch({
+            field: 'description',
+            items: chunk,
+          }),
+        ),
+      ),
+    ),
+  ])
+
+  const nameById = new Map<string, RewrittenLocalizedField>()
+  const descriptionById = new Map<string, RewrittenLocalizedField>()
+  for (const map of nameMaps) {
+    for (const [id, value] of map.entries()) nameById.set(id, value)
+  }
+  for (const map of descriptionMaps) {
+    for (const [id, value] of map.entries()) descriptionById.set(id, value)
+  }
+
+  const items: MenuGroupOutputItem[] = baseItems.map((item) => ({
+    description:
+      descriptionById.get(item.key) ??
+      ({
+        en: '',
+        ja: '',
+        ko: '',
+        source_ja: '',
+      } as RewrittenLocalizedField),
+    key: item.key,
+    name:
+      nameById.get(item.key) ??
+      ({
+        en: '',
+        ja: '',
+        ko: '',
+        source_ja: '',
+      } as RewrittenLocalizedField),
+    order: item.order,
+    slug: item.slug,
+  }))
 
   return { items, stats }
 }
@@ -308,6 +396,7 @@ export async function runMenuContentPipeline(
   const service = new MenuContentService(client, rewriteModel, translationModel)
   const concurrency = Math.max(1, options.concurrency ?? 6)
   const batchSize = Math.max(1, options.batchSize ?? ENV.BATCH_SIZE)
+  const requestBatchSize = Math.max(1, options.requestBatchSize ?? ENV.MENU_CONTENT_REQUEST_BATCH_SIZE)
   const batches = chunkArray(selectedStoreDirNames, batchSize)
   let failed = 0
   let processed = 0
@@ -353,12 +442,14 @@ export async function runMenuContentPipeline(
           const menuGroupsResult = await buildMenuGroupOutput({
             concurrency,
             menuGroups: unit.menuGroups.menu_groups,
+            requestBatchSize,
             service,
           })
           const menusResult = await buildMenuOutput({
             concurrency,
             menuGroups: menuGroupsResult.items,
             menus: unit.menus.menus,
+            requestBatchSize,
             service,
           })
 

@@ -59,10 +59,12 @@ Use these notes when working on `apps/ai` menu or translation tasks.
 - The current reusable runner pattern is job-config based, and that is the preferred shape for any future menu translation pipeline.
 - The prompt profile `factual-menu` exists for menu translation that stays accurate but avoids stiff literal menu labels.
 - `menu-content` uses a custom pipeline and service layer instead of the generic translation runner because it performs a two-step flow: Japanese rewrite first, then translation.
+- `menu-content` already processes both `menus` and `menu_groups`; it is not a menus-only pipeline.
 - AI worker runs now append terminal logs to `apps/ai/outputs/log.md`.
 - `categories`, `categorize`, `store-content`, and `menu-content` should log run start, per-store progress, dry-run snapshots, completion counts, and per-store failures with reasons.
 - `BATCH_SIZE` in `apps/ai/.env` is now used as the outer store-level batch size for `categories`, `categorize`, `store-content`, and `menu-content`.
 - Batch processing means store units run in bounded `Promise.all` groups, while menu-level rewrite/translation concurrency remains controlled separately by the worker `concurrency` setting.
+- `packages/ai/src/openai-client.ts` now contains shared OpenAI retry and process-wide rate limiting behavior; new OpenAI-backed AI flows should reuse that client instead of implementing ad hoc fetch logic.
 
 ## Menu Translation Task Notes
 When the task is to rewrite `ja` first and then translate to `ko` and `en`, assume the following unless a newer implementation changes it:
@@ -73,11 +75,14 @@ When the task is to rewrite `ja` first and then translate to `ko` and `en`, assu
 - The requested flow is implemented by `menu-content`.
 - `menu-content` writes separate AI outputs under `apps/ai/outputs/translation/<store>/menus.ai.json`, `menu_groups.ai.json`, and `menus.meta.json`.
 - The sequence is `ja` normalization or rewriting first, then `ko` and `en` translation from the rewritten `ja`.
+- `menu-content` now rewrites and translates `menu_groups` first, then uses the rewritten group `name.ja` as context when processing each menu item.
 - Rewriting should stay factual, compact, and information-first. Do not add marketing copy, hype, or unsupported ingredients or claims.
 - Menu `title` and group `name` may use light menu-board-friendly charm when natural, including texture-forward wording already implied by the source.
 - Menu `description` and group `description` should remain more factual and less playful than short labels.
 - Blank `title`, `name`, and `description` fields are ignored. The pipeline does not synthesize replacements for blank fields.
+- Blank fields are skipped before OpenAI calls, so missing `menu_groups.description.ja` or `menus.description.ja` should not consume request budget.
 - Rewritten field outputs preserve the original Japanese source in `source_ja`.
+- OpenAI `429 rate_limit_exceeded` responses are now retried with backoff, and requests are throttled process-wide to stay below the configured per-minute request ceiling.
 
 ## Data Snapshot
 The following repository snapshot was confirmed during analysis and may be used as planning context until revalidated:

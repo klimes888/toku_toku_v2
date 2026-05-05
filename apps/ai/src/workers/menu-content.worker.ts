@@ -9,6 +9,7 @@ export async function runMenuContentWorker(options: MenuContentRunOptions = {}) 
   const provider = options.provider ?? ENV.AI_PROVIDER
   const batchSize = options.batchSize ?? ENV.BATCH_SIZE
   const concurrency = options.concurrency ?? 6
+  const requestBatchSize = options.requestBatchSize ?? ENV.MENU_CONTENT_REQUEST_BATCH_SIZE
   const range = resolveMenuContentRange({
     end: options.end,
     start: options.start,
@@ -21,6 +22,7 @@ export async function runMenuContentWorker(options: MenuContentRunOptions = {}) 
     end: range.end ?? 0,
     force: options.force === true,
     provider,
+    requestBatchSize,
     rewriteModel:
       ENV.MENU_CONTENT_REWRITE_MODEL ||
       (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL),
@@ -34,6 +36,7 @@ export async function runMenuContentWorker(options: MenuContentRunOptions = {}) 
     ...options,
     batchSize,
     provider: provider as LLMProvider,
+    requestBatchSize,
   })
 
   console.log('[menu-content] worker finished', summary)

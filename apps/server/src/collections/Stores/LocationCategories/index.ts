@@ -3,7 +3,7 @@ import { ExtendCollectType } from '@/collections/shared'
 export const LocationCategories: ExtendCollectType = {
   slug: 'location-categories',
   admin: {
-    useAsTitle: 'title',
+    useAsTitle: 'slug',
   },
   access: {
     read: () => true,
