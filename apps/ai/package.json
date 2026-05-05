@@ -2,7 +2,6 @@
   "name": "@toku/ai",
   "scripts": {
     "start:trans:categories": "tsx src/index.ts categories",
-    "start:categories": "tsx src/index.ts categories",
     "start:categorize": "tsx src/index.ts categorize",
     "start:menu-content": "tsx src/index.ts menu-content",
     "start:store-content": "tsx src/index.ts store-content",

@@ -9,9 +9,14 @@ export const Seats: ExtendCollectType = {
     delete: () => false,
   },
   admin: {
-    useAsTitle: 'id',
+    useAsTitle: 'present_title',
   },
   fields: [
+    {
+      name: 'present_title',
+      type: 'text',
+      required: true,
+    },
     {
       name: 'type',
       type: 'select',

@@ -244,10 +244,12 @@ async function upsertMenuGroupsForStore({
   let updated = 0
 
   for (const group of groups) {
+    const localizedName = ensureLocalizedText(group.name)
     const data = {
       description: ensureLocalizedText(group.description),
-      name: ensureLocalizedText(group.name),
+      name: localizedName,
       order: group.order,
+      present_title: buildPresentTitle(localizedName, group.key),
       slug: group.slug,
       store: storeId,
       tenant_id: tenantId,
@@ -351,6 +353,7 @@ async function upsertMenusForStore({
       .map((slug) => categoryMap.get(slug))
       .filter((id): id is number => id != null)
     const slug = buildMenuSlug(menu)
+    const localizedTitle = ensureLocalizedText(menu.title)
     const data = {
       currency: normalizeText(menu.currency) ?? 'JPY',
       categories: categoryIds,
@@ -358,13 +361,14 @@ async function upsertMenusForStore({
       group: groupId,
       is_signature: Boolean(menu.isSignature),
       order: menu.order,
+      present_title: buildPresentTitle(localizedTitle, menu.key),
       price_amount: menu.priceAmount ?? null,
       price_note: normalizeText(menu.priceNote),
       price_text: normalizeText(menu.priceText),
       slug,
       store: storeId,
       tenant_id: tenantId,
-      title: ensureLocalizedText(menu.title),
+      title: localizedTitle,
       type: normalizeMenuType(menu.type),
     }
     const matchKey = buildMenuMatchKey({
@@ -656,6 +660,13 @@ function ensureLocalizedText(value: LocalizedTextSeed | null | undefined): { en:
     ja: normalizeText(value?.ja) ?? '',
     ko: normalizeText(value?.ko) ?? '',
   }
+}
+
+function buildPresentTitle(
+  value: { en: string; ja: string; ko: string },
+  fallback: string,
+): string {
+  return value.en || value.ja || value.ko || fallback
 }
 
 function normalizeText(value: unknown): string | null {

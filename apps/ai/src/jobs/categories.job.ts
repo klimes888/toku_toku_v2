@@ -15,7 +15,7 @@ const targetLocales: SupportedLocale[] = ["ja", "ko"];
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 const AI_ROOT = path.resolve(dirname, '../..')
-const CATEGORY_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/translation/categories')
+const CATEGORY_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/tran_categories')
 
 function isBlank(value: string | undefined): boolean {
   return !value || value.trim().length === 0;

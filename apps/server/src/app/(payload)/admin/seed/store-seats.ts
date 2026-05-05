@@ -62,6 +62,7 @@ export const seedStoreSeats = async ({
     for (const seat of unit.seats) {
       const seatType = normalizeSeatType(seat.type)
       const data = {
+        present_title: getSeatPresentTitle(seatType),
         type: seatType,
       }
 
@@ -389,6 +390,32 @@ function normalizeSeatType(value: unknown): NonNullable<Seat['type']> {
     case 'table':
     default:
       return 'table'
+  }
+}
+
+function getSeatPresentTitle(type: NonNullable<Seat['type']>): string {
+  switch (type) {
+    case 'counter':
+      return 'Counter'
+    case 'room':
+      return 'Room'
+    case 'booking':
+      return 'Book'
+    case 'private_room':
+      return 'Private room'
+    case 'digging_kotatsu':
+      return 'Digging kotatsu'
+    case 'stand_bar':
+      return 'Stand bar'
+    case 'semi_private_room':
+      return 'Semi private room'
+    case 'terrace':
+      return 'Terrace'
+    case 'Separation':
+      return 'Separation'
+    case 'table':
+    default:
+      return 'Table'
   }
 }
 

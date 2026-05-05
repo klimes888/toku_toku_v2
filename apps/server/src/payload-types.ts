@@ -598,6 +598,7 @@ export interface MenuGroup {
  */
 export interface Seat {
   id: number;
+  present_title: string;
   type:
     | 'table'
     | 'counter'
@@ -1368,6 +1369,7 @@ export interface StoreSpecialHoursSelect<T extends boolean = true> {
  * via the `definition` "seats_select".
  */
 export interface SeatsSelect<T extends boolean = true> {
+  present_title?: T;
   type?: T;
   thumbnail?: T;
   categories?: T;
