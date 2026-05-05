@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { Payload, PayloadRequest } from 'payload'
 
 import type { CategoryItem, CategoryName } from './data/categories'
@@ -7,6 +10,9 @@ import { seat_category } from './data/categories/seat_categories'
 import { store_category } from './data/categories/store_categories'
 
 const CATEGORY_COLLECTION = 'categories'
+const filename = fileURLToPath(import.meta.url)
+const dirname = path.dirname(filename)
+const TRANSLATED_CATEGORIES_ROOT = path.resolve(dirname, '../../../../../../ai/outputs/tran_categories')
 
 const EMPTY_CATEGORY_DESCRIPTION: CategoryName = {
   en: '',
@@ -26,13 +32,20 @@ type ExistingCategoryDoc = {
   slug: string
 }
 
+type CategoryTranslationOutput = {
+  descript?: Partial<CategoryName> | null
+  slug?: string
+  title?: Partial<CategoryName> | null
+}
+
 function toCategoryData(
   item: CategoryItem,
   parentId: ExistingCategoryDoc['id'] | null,
+  translated?: CategoryTranslationOutput | null,
 ) {
   return {
-    title: item.name,
-    descript: EMPTY_CATEGORY_DESCRIPTION,
+    title: mergeCategoryName(item.name, translated?.title),
+    descript: mergeCategoryName(EMPTY_CATEGORY_DESCRIPTION, translated?.descript),
     slug: item.slug,
     full_path: item.path,
     parent: parentId ? Number(parentId) : null,
@@ -90,7 +103,8 @@ export const seedCategories = async ({
       throw new Error(`Missing parent category for slug: ${item.slug}`)
     }
 
-    const data = toCategoryData(item, parentId)
+    const translated = await loadTranslatedCategory(item.slug)
+    const data = toCategoryData(item, parentId, translated)
     const existing = existingBySlug.get(item.slug)
 
     if (existing) {
@@ -138,4 +152,43 @@ export const seedCategories = async ({
     total: items.length,
     updated,
   }
+}
+
+async function loadTranslatedCategory(slug: string): Promise<CategoryTranslationOutput | null> {
+  const filePath = path.join(TRANSLATED_CATEGORIES_ROOT, `${slug}.ai.json`)
+
+  try {
+    const raw = await readFile(filePath, 'utf-8')
+    return JSON.parse(raw) as CategoryTranslationOutput
+  } catch (error) {
+    if (isMissingFileError(error)) {
+      return null
+    }
+
+    throw error
+  }
+}
+
+function mergeCategoryName(
+  base: CategoryName,
+  translated?: Partial<CategoryName> | null,
+): CategoryName {
+  return {
+    en: normalizeCategoryValue(translated?.en) ?? base.en,
+    ja: normalizeCategoryValue(translated?.ja) ?? base.ja,
+    ko: normalizeCategoryValue(translated?.ko) ?? base.ko,
+  }
+}
+
+function normalizeCategoryValue(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null
+  }
+
+  const normalized = value.trim()
+  return normalized ? normalized : null
+}
+
+function isMissingFileError(error: unknown): error is NodeJS.ErrnoException {
+  return Boolean(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')
 }
