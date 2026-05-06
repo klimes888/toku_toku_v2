@@ -29,6 +29,52 @@ class GoogleMapsCrawler:
         if self.playwright:
             self.playwright.stop()
 
+    def navigate_to_url(self, url: str) -> Optional[str]:
+        """
+        Navigate to a Google Maps URL and return the final place URL
+        """
+        try:
+            self.page.goto(url, timeout=self.timeout_ms)
+            time.sleep(2)  # Wait for any redirects
+
+            # Get current URL (after any redirects)
+            current_url = self.page.url
+
+            # If it's a place URL, return it
+            if "/place/" in current_url:
+                if self.logger:
+                    self.logger.log_place_url(current_url)
+                return current_url
+
+            # If not a direct place URL, try to find and click first result
+            try:
+                self.page.wait_for_selector('a[href*="/place/"]', timeout=5000)
+                first_result = self.page.query_selector('a[href*="/place/"]')
+
+                if first_result:
+                    href = first_result.get_attribute("href")
+                    if href and href.startswith("http"):
+                        if self.logger:
+                            self.logger.log_place_url(href)
+                        return href
+                    elif href:
+                        full_url = f"https://www.google.com{href}"
+                        if self.logger:
+                            self.logger.log_place_url(full_url)
+                        return full_url
+
+            except PlaywrightTimeout:
+                if self.logger:
+                    self.logger.debug(f"  No place found at URL: {url}")
+                return None
+
+        except Exception as e:
+            if self.logger:
+                self.logger.debug(f"  Error navigating to URL {url}: {e}")
+            return None
+
+        return None
+
     def search_place(self, query: str) -> Optional[str]:
         """
         Search for a place on Google Maps and return the place URL

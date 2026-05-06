@@ -1,9 +1,11 @@
 # Google Maps 크롤러
 
-Tabelog JSON 파일에서 매장 이름을 읽어와 Google Maps에서 리뷰와 혼잡도 데이터를 크롤링합니다.
+Tabelog JSON 파일에서 매장 정보를 읽어와 Google Maps에서 리뷰와 혼잡도 데이터를 크롤링합니다.
 
 ## 주요 기능
 
+- **Google URL 우선 사용**: Tabelog JSON의 `google_url` 필드가 있으면 직접 사용
+- **자동 검색 폴백**: `google_url`이 없으면 매장 이름으로 자동 검색
 - 시작/종료 인덱스를 설정할 수 있는 순차 크롤링
 - 헤드리스 브라우저 지원 (디버깅 시 브라우저 표시 가능)
 - 로그인 필요 시 자동으로 브라우저 UI 표시
@@ -120,18 +122,29 @@ crawler/outputs/google_crawler/
 
 ### 텍스트 로그 (`crawl_YYYYMMDD_HHMMSS.log`)
 타임스탬프가 포함된 사람이 읽기 쉬운 로그:
+
+**Google URL이 있는 경우:**
 ```
 2026-05-06 10:30:15 - INFO - Tabelog에서 매장 로딩 중...
 2026-05-06 10:30:16 - INFO - 108개 매장 로드됨
 2026-05-06 10:30:16 - INFO - [1/108] Crawling: ひとくち餃子の頂 銀天町店
 2026-05-06 10:30:16 - INFO - --------------------------------------------------------------------------------
-2026-05-06 10:30:16 - INFO -   → Search URL: https://www.google.com/maps/search/ひとくち餃子の頂+銀天町店
+2026-05-06 10:30:16 - INFO -   → Using provided Google URL: https://www.google.com/maps/search/?api=1&query=...
 2026-05-06 10:30:17 - INFO -   → Place URL: https://www.google.com/maps/place/ひとくち餃子の頂+銀天町店/@33.5921963,130.4185873,17z/...
 2026-05-06 10:30:18 - INFO -   ✓ Success: ひとくち餃子の頂 銀天町店
 2026-05-06 10:30:18 - INFO -     - URL: https://www.google.com/maps/place/...
 2026-05-06 10:30:18 - INFO -     - Reviews: 11
 2026-05-06 10:30:18 - INFO -     - Popular times: Yes
 2026-05-06 10:30:18 - INFO -     - Saved to: 0000_ひとくち餃子の頂_銀天町店.json
+```
+
+**Google URL이 없는 경우:**
+```
+2026-05-06 10:30:20 - INFO - [2/108] Crawling: 古民家バル ベルデ・ルッソ
+2026-05-06 10:30:20 - INFO - --------------------------------------------------------------------------------
+2026-05-06 10:30:20 - INFO -   → No Google URL provided, searching by name
+2026-05-06 10:30:20 - INFO -   → Search URL: https://www.google.com/maps/search/古民家バル+ベルデ・ルッソ
+2026-05-06 10:30:21 - INFO -   → Place URL: https://www.google.com/maps/place/...
 ```
 
 ### JSON 로그 (`crawl_YYYYMMDD_HHMMSS.json`)
@@ -222,20 +235,49 @@ Google Maps는 HTML 구조를 변경할 수 있습니다. `google_crawler.py`에
 - `.d4r55` - 사용자 이름
 - 기타 등등
 
+## 크롤링 방식
+
+크롤러는 다음 로직으로 동작합니다:
+
+1. **Tabelog JSON 파일 로드**
+   - `stores` 배열에서 각 매장의 `name`과 `google_url` 추출
+
+2. **Google URL 우선 사용**
+   - `google_url` 필드가 있으면 해당 URL로 직접 접속
+   - 더 정확하고 빠른 크롤링 가능
+
+3. **자동 검색 폴백**
+   - `google_url`이 없으면 매장 이름으로 Google Maps 검색
+   - 첫 번째 검색 결과 사용
+
+4. **데이터 추출**
+   - 리뷰 크롤링 (설정한 개수만큼)
+   - 혼잡도 데이터 추출
+
 ## 로그 예시
 
 실제 크롤링 시 다음과 같은 로그가 생성됩니다:
 
+**Google URL 사용:**
 ```
-2026-05-06 10:30:16 - INFO - [1/10] Crawling: 魚一番 博多駅前店
+2026-05-06 10:30:16 - INFO - [1/10] Crawling: ひとくち餃子の頂 銀天町店
 2026-05-06 10:30:16 - INFO - --------------------------------------------------------------------------------
-2026-05-06 10:30:16 - INFO -   → Search URL: https://www.google.com/maps/search/魚一番+博多駅前店
-2026-05-06 10:30:17 - INFO -   → Place URL: https://www.google.com/maps/place/魚一番+博多駅前店/@33.5921963,130.4185873,17z/data=!4m8!3m7!1s0x354191c7009de681:0xc2cdea8ab970c59d...
-2026-05-06 10:30:20 - INFO -   ✓ Success: 魚一番 博多駅前店
-2026-05-06 10:30:20 - INFO -     - URL: https://www.google.com/maps/place/魚一番+博多駅前店/@33.5921963,130.4185873,17z/...
+2026-05-06 10:30:16 - INFO -   → Using provided Google URL: https://www.google.com/maps/search/?api=1&query=%E3%81%B2%E3%81%A8%E3%81%8F%E3%81%A1%E9%A4%83%E5%AD%90%E3%81%AE%E9%A0%82...
+2026-05-06 10:30:17 - INFO -   → Place URL: https://www.google.com/maps/place/ひとくち餃子の頂+銀天町店/@33.5921963,130.4185873,17z/...
+2026-05-06 10:30:20 - INFO -   ✓ Success: ひとくち餃子の頂 銀天町店
+2026-05-06 10:30:20 - INFO -     - URL: https://www.google.com/maps/place/...
 2026-05-06 10:30:20 - INFO -     - Reviews: 10
 2026-05-06 10:30:20 - INFO -     - Popular times: Yes
-2026-05-06 10:30:20 - INFO -     - Saved to: 0000_魚一番_博多駅前店.json
+2026-05-06 10:30:20 - INFO -     - Saved to: 0000_ひとくち餃子の頂_銀天町店.json
+```
+
+**이름으로 검색:**
+```
+2026-05-06 10:30:22 - INFO - [2/10] Crawling: 古民家バル ベルデ・ルッソ
+2026-05-06 10:30:22 - INFO - --------------------------------------------------------------------------------
+2026-05-06 10:30:22 - INFO -   → No Google URL provided, searching by name
+2026-05-06 10:30:22 - INFO -   → Search URL: https://www.google.com/maps/search/古民家バル+ベルデ・ルッソ
+2026-05-06 10:30:23 - INFO -   → Place URL: https://www.google.com/maps/place/...
 ```
 
 모든 URL이 전체 형태로 로그에 기록됩니다!

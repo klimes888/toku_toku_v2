@@ -27,9 +27,10 @@ def load_config(config_path: str = "config.json") -> Dict[str, Any]:
         return json.load(f)
 
 
-def load_store_names(input_file: str) -> List[str]:
+def load_stores_data(input_file: str) -> List[Dict[str, Any]]:
     """
-    Load store names from tabelog JSON file
+    Load store data from tabelog JSON file
+    Returns list of dicts with name and google_url
     """
     # Make path relative to project root
     project_root = Path(__file__).parent.parent.parent.parent
@@ -38,14 +39,19 @@ def load_store_names(input_file: str) -> List[str]:
     with open(input_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    # Extract store names from all pages
-    store_names = []
+    # Extract store data
+    stores = []
     for store in data.get("stores", []):
         name = store.get("name")
-        if name:
-            store_names.append(name)
+        google_url = store.get("google_url")
 
-    return store_names
+        if name:
+            stores.append({
+                "name": name,
+                "google_url": google_url  # May be None
+            })
+
+    return stores
 
 
 def get_output_path(output_dir: str, index: int, store_name: str) -> Path:
@@ -78,19 +84,19 @@ def crawl_stores(config: Dict[str, Any]):
     # Log configuration
     logger.set_config(config)
 
-    # Load store names
+    # Load stores data
     logger.info(f"Loading stores from {config['input_file']}...")
-    store_names = load_store_names(config["input_file"])
-    logger.info(f"Loaded {len(store_names)} stores")
+    stores_data = load_stores_data(config["input_file"])
+    logger.info(f"Loaded {len(stores_data)} stores")
 
     # Apply start/end filtering
     start = config.get("start", 0)
     end = config.get("end")
 
     if end is None:
-        end = len(store_names)
+        end = len(stores_data)
 
-    stores_to_crawl = store_names[start:end]
+    stores_to_crawl = stores_data[start:end]
     logger.info(f"Crawling stores {start} to {end-1} ({len(stores_to_crawl)} stores)")
 
     # Crawling parameters
@@ -104,13 +110,21 @@ def crawl_stores(config: Dict[str, Any]):
 
     # Crawl each store using context manager
     with GoogleMapsCrawler(headless=headless, timeout_seconds=timeout_seconds, logger=logger) as crawler:
-        for idx, store_name in enumerate(stores_to_crawl, start=start):
+        for idx, store_data in enumerate(stores_to_crawl, start=start):
+            store_name = store_data["name"]
+            google_url = store_data.get("google_url")
+
             logger.log_store_start(idx, store_name, end)
 
             place_url = None
             try:
-                # Search for place
-                place_url = crawler.search_place(store_name)
+                # Use google_url if available, otherwise search by name
+                if google_url:
+                    logger.info(f"  → Using provided Google URL: {google_url}")
+                    place_url = crawler.navigate_to_url(google_url)
+                else:
+                    logger.info(f"  → No Google URL provided, searching by name")
+                    place_url = crawler.search_place(store_name)
 
                 if not place_url:
                     logger.log_store_not_found(idx, store_name)
