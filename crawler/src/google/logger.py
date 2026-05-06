@@ -24,7 +24,9 @@ class CrawlerLogger:
 
         # Setup Python logger
         self.logger = logging.getLogger("google_maps_crawler")
-        self.logger.setLevel(getattr(logging, log_level.upper()))
+        # Keep the logger itself open to DEBUG so file logging can always capture
+        # diagnostic detail even when console output is configured at INFO.
+        self.logger.setLevel(logging.DEBUG)
 
         # Remove existing handlers
         self.logger.handlers = []

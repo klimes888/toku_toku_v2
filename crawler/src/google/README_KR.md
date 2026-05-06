@@ -219,6 +219,40 @@ pnpm crawler:setup
 
 ## 문제 해결
 
+### Popular times와 Reviews가 크롤링되지 않을 때
+
+**증상:** Place URL은 찾았지만 `popular_times: null`, `reviews: []`로 저장됨
+
+**해결 방법:**
+
+1. **디버그 모드로 실행:**
+```bash
+cd crawler/src/google
+python start.py config.debug.json
+```
+
+2. **config.debug.json 설정 확인:**
+```json
+{
+  "end": 1,           // 1개만 테스트
+  "headless": false,  // 브라우저 표시
+  "timeout_seconds": 60,  // 타임아웃 증가
+  "log_level": "DEBUG"  // 상세 로그
+}
+```
+
+3. **브라우저에서 확인:**
+   - 리뷰 탭이 자동으로 클릭되는가?
+   - 스크롤이 발생하는가?
+   - Popular times 그래프가 보이는가?
+
+4. **로그 확인:**
+```bash
+tail -f crawler/outputs/google_crawler/logs/crawl_*.log
+```
+
+상세한 해결 방법은 [TROUBLESHOOTING_KR.md](./TROUBLESHOOTING_KR.md)를 참고하세요.
+
 ### 브라우저가 표시되지 않을 때
 
 config.json에서 `headless: false`로 설정하면 항상 브라우저가 표시됩니다.
@@ -229,11 +263,21 @@ Google Maps에서 로그인이 필요한 경우, 크롤러가 자동으로 감�
 
 ### 선택자가 작동하지 않을 때
 
-Google Maps는 HTML 구조를 변경할 수 있습니다. `google_crawler.py`에서 선택자를 업데이트하세요:
-- `.UmE4Qe` - 혼잡도 컨테이너
-- `.jftiEf` - 리뷰 아이템
-- `.d4r55` - 사용자 이름
-- 기타 등등
+크롤러는 이제 여러 선택자를 자동으로 시도합니다:
+
+**Popular times:**
+- `.UmE4Qe`
+- `[aria-label*="人気のある時間帯"]`
+- `[aria-label*="Popular times"]`
+- `div[jsaction*="popular"]`
+
+**Reviews:**
+- `.jftiEf`
+- `div[data-review-id]`
+- `[jsaction*="review"]`
+- `div.fontBodyMedium`
+
+만약 모든 선택자가 실패하면, `google_crawler.py`에서 새로운 선택자를 추가해야 합니다.
 
 ## 크롤링 방식
 

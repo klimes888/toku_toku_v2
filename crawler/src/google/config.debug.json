@@ -1,0 +1,11 @@
+{
+  "input_file": "crawler/outputs/list-up-store/tabelog/tabelog_fukuoka_izakaya.json",
+  "output_dir": "crawler/outputs/google_crawler",
+  "start": 0,
+  "end": 1,
+  "headless": false,
+  "review_count": 10,
+  "delay_seconds": 3,
+  "timeout_seconds": 60,
+  "log_level": "DEBUG"
+}

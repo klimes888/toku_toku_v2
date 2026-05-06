@@ -133,12 +133,22 @@ def crawl_stores(config: Dict[str, Any]):
                 # Log the place URL found
                 logger.info(f"  → Place URL: {place_url}")
 
-                # Crawl place data
-                raw_data = crawler.crawl_place(place_url, review_count=review_count)
+                # Crawl place data (already on the page, no need to navigate again)
+                raw_data = crawler.crawl_place(place_url, review_count=review_count, already_on_page=True)
                 raw_data["query"] = store_name
+                logger.debug(
+                    "  Raw extraction summary: "
+                    f"popular_times={'found' if raw_data.get('popular_times') else 'missing'}, "
+                    f"review_fragments={len(raw_data.get('reviews', []))}"
+                )
 
                 # Parse and clean data
                 cleaned_data = clean_google_data(raw_data)
+                logger.debug(
+                    "  Cleaned parse summary: "
+                    f"popular_times={'found' if cleaned_data.get('popular_times') else 'missing'}, "
+                    f"reviews={len(cleaned_data.get('reviews', []))}"
+                )
 
                 # Save to file
                 output_path = get_output_path(config["output_dir"], idx, store_name)
