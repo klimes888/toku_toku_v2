@@ -7,6 +7,7 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import quote
 
 
 RE_NON_DIGIT = re.compile(r"[^\d]")
@@ -124,6 +125,11 @@ def parse_args() -> argparse.Namespace:
         default=str(_crawler_root() / "outputs" / "cleanup-images"),
         help="Cleanup images root",
     )
+    parser.add_argument(
+        "--list-up-store-root",
+        default=str(_crawler_root() / "outputs" / "list-up-store" / "tabelog"),
+        help="List-up-store tabelog output root",
+    )
     return parser.parse_args()
 
 
@@ -132,11 +138,13 @@ def main() -> None:
     extract_root = Path(args.extract_root).resolve()
     output_root = Path(args.output_root).resolve()
     cleanup_images_root = Path(args.cleanup_images_root).resolve()
+    list_up_store_root = Path(args.list_up_store_root).resolve()
 
     if not extract_root.exists():
         return
 
     output_root.mkdir(parents=True, exist_ok=True)
+    google_url_by_tabelog_store_id: Dict[str, str] = {}
 
     for store_dir in sorted(path for path in extract_root.iterdir() if path.is_dir()):
         store_file = store_dir / "store.json"
@@ -160,6 +168,11 @@ def main() -> None:
             thumbnail_url=_resolve_primary_store_thumbnail_url(store_images),
             issue_collector=issue_collector,
         )
+        tabelog_store_id = _as_text(transformed.get("tabelog_store_id"))
+        google_url = build_google_maps_search_url(transformed)
+        if tabelog_store_id and google_url:
+            google_url_by_tabelog_store_id[tabelog_store_id] = google_url
+            transformed["google_url"] = google_url
         payments = build_payments_payload(store, issue_collector=issue_collector)
         opening_hours = build_store_opening_hours_payload(store, issue_collector=issue_collector)
         store_price_range = build_store_price_range_payload(store, issue_collector=issue_collector)
@@ -237,6 +250,11 @@ def main() -> None:
             encoding="utf-8",
         )
 
+    update_list_up_store_google_urls(
+        list_up_store_root=list_up_store_root,
+        google_url_by_tabelog_store_id=google_url_by_tabelog_store_id,
+    )
+
 
 def build_store_payload(
     store: Dict[str, Any],
@@ -304,6 +322,63 @@ def build_store_payload(
             "instagram": _as_text(store.get("instagram")) or "",
         },
     }
+
+
+def build_google_maps_search_url(store_payload: Dict[str, Any]) -> Optional[str]:
+    localized_name = store_payload.get("name")
+    address_payload = store_payload.get("address")
+
+    store_name = ""
+    if isinstance(localized_name, dict):
+        store_name = _as_text(localized_name.get("ja")) or ""
+
+    address = _stringify_google_search_address(address_payload)
+    query = " ".join(part for part in [store_name, address] if part)
+
+    if not query:
+        return None
+
+    return f"https://www.google.com/maps/search/?api=1&query={quote(query, safe='')}"
+
+
+def update_list_up_store_google_urls(
+    *,
+    list_up_store_root: Path,
+    google_url_by_tabelog_store_id: Dict[str, str],
+) -> None:
+    if not list_up_store_root.exists() or not google_url_by_tabelog_store_id:
+        return
+
+    for json_path in sorted(list_up_store_root.glob("*.json")):
+        payload = _read_json(json_path)
+        stores = payload.get("stores")
+        if not isinstance(stores, list):
+            continue
+
+        changed = False
+        for store in stores:
+            if not isinstance(store, dict):
+                continue
+
+            store_id = _as_text(store.get("store_id"))
+            if not store_id:
+                continue
+
+            google_url = google_url_by_tabelog_store_id.get(store_id)
+            if not google_url:
+                continue
+
+            if store.get("google_url") == google_url:
+                continue
+
+            store["google_url"] = google_url
+            changed = True
+
+        if changed:
+            json_path.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
 
 
 def build_store_images_payload(
@@ -810,6 +885,30 @@ def _build_address(raw: Any) -> Dict[str, Any]:
         },
         "ko": "",
     }
+
+
+def _stringify_google_search_address(raw: Any) -> str:
+    if not isinstance(raw, dict):
+        return ""
+
+    ja_address = raw.get("ja")
+    if not isinstance(ja_address, dict):
+        return ""
+
+    country = _as_text(ja_address.get("address_country"))
+    if country == "JP":
+        country = None
+
+    return "".join(
+        part
+        for part in (
+            country,
+            _as_text(ja_address.get("address_region")),
+            _as_text(ja_address.get("address_locality")),
+            _as_text(ja_address.get("street_address")),
+        )
+        if part
+    )
 
 
 def _parse_opened_date(value: Optional[str]) -> Optional[str]:
