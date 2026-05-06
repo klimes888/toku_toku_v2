@@ -5,8 +5,9 @@
   "end": null,
   "headless": false,
   "review_count": 30,
-  "review_scroll_attempts": 15,
-  "delay_seconds": 0.1,
+  "review_scroll_attempts": 5,
+  "profile_dir": "crawler/outputs/google_crawler/profile/google-maps",
+  "delay_seconds": 0.3,
   "timeout_seconds": 10,
   "log_level": "INFO"
 }

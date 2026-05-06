@@ -2,8 +2,14 @@
 Google Maps crawler using Playwright with a visible browser by default.
 """
 import time
+from pathlib import Path
 from typing import Optional, Dict, Any
-from playwright.sync_api import sync_playwright, Page, Browser, TimeoutError as PlaywrightTimeout
+from playwright.sync_api import (
+    sync_playwright,
+    Page,
+    BrowserContext,
+    TimeoutError as PlaywrightTimeout,
+)
 
 
 class GoogleMapsCrawler:
@@ -12,44 +18,69 @@ class GoogleMapsCrawler:
         headless: bool = False,
         timeout_seconds: int = 30,
         review_scroll_attempts: int = 15,
+        profile_dir: Optional[str] = None,
         logger=None,
     ):
         self.headless = headless
         self.timeout_ms = timeout_seconds * 1000
         self.review_scroll_attempts = review_scroll_attempts
+        self.profile_dir = Path(profile_dir).expanduser() if profile_dir else None
         self.playwright = None
-        self.browser: Optional[Browser] = None
+        self.context: Optional[BrowserContext] = None
         self.page: Optional[Page] = None
         self.logger = logger
 
     def __enter__(self):
         self.playwright = sync_playwright().start()
-        self.browser = self.playwright.chromium.launch(
+        profile_dir = self.profile_dir or Path.cwd() / ".playwright-google-profile"
+        profile_dir.mkdir(parents=True, exist_ok=True)
+
+        self.context = self.playwright.chromium.launch_persistent_context(
+            user_data_dir=str(profile_dir),
             headless=self.headless,
             slow_mo=200 if not self.headless else 0,
+            locale="ja-JP",
             args=[
                 "--lang=ja-JP",
                 "--disable-blink-features=AutomationControlled",
             ],
         )
-        self.page = self.browser.new_page(
-            viewport={"width": 1440, "height": 1800},
-            locale="ja-JP",
-            user_agent=(
-                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/124.0.0.0 Safari/537.36"
-            ),
-        )
+
+        self.page = None
+        self._prepare_page(reset_existing=True)
+        if self.logger:
+            self.logger.debug(f"  Using persistent profile: {profile_dir}")
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        if self.page:
-            self.page.close()
-        if self.browser:
-            self.browser.close()
+        if self.context:
+            self.context.close()
         if self.playwright:
             self.playwright.stop()
+
+    def _prepare_page(self, reset_existing: bool = False):
+        if not self.context:
+            return None
+
+        if reset_existing:
+            for existing_page in list(self.context.pages):
+                try:
+                    existing_page.close()
+                except Exception:
+                    continue
+
+        if self.page:
+            try:
+                if not self.page.is_closed():
+                    return self.page
+            except Exception:
+                pass
+
+        self.page = self.context.new_page()
+        self.page.set_viewport_size({"width": 1440, "height": 1800})
+        self.page.set_extra_http_headers({"Accept-Language": "ja-JP,ja;q=0.9,en;q=0.8"})
+        self.page.set_default_timeout(self.timeout_ms)
+        return self.page
 
     def navigate_to_url(self, url: str) -> Optional[str]:
         """
@@ -60,6 +91,7 @@ class GoogleMapsCrawler:
             if self.logger:
                 self.logger.debug(f"  Navigating to: {url}")
 
+            self._prepare_page()
             self.page.goto(url, timeout=self.timeout_ms, wait_until="domcontentloaded")
 
             # Monitor URL changes and page state
@@ -167,6 +199,7 @@ class GoogleMapsCrawler:
             self.logger.log_search_url(query, search_url)
 
         try:
+            self._prepare_page()
             self.page.goto(search_url, timeout=self.timeout_ms, wait_until="domcontentloaded")
 
             # Monitor URL changes and page state
@@ -354,6 +387,8 @@ class GoogleMapsCrawler:
             # Click on reviews tab
             self._click_reviews_tab()
             time.sleep(3)  # Wait for reviews to load
+            self._sort_reviews_by_latest()
+            time.sleep(2)
 
             # Scroll to load reviews
             self._scroll_reviews_panel(max_reviews)
@@ -433,7 +468,7 @@ class GoogleMapsCrawler:
             markers = [
                 ".d4r55",   # user name
                 ".kvMYJc",  # rating
-                ".wiI7pd",  # review body
+                ".MyEned",  # review body container
                 ".rsqaWe",  # review date
                 ".RfnDt",   # local guide / review count
             ]
@@ -457,46 +492,65 @@ class GoogleMapsCrawler:
         Click on the reviews tab to show reviews
         """
         try:
-            # Try multiple strategies to find and click the reviews tab
+            # Strategy 1: exact review tab button for Google Maps place tabs
+            selectors = [
+                'button[role="tab"][aria-label*=" のクチコミ"]',
+                'button[role="tab"][aria-label$="のクチコミ"]',
+                'button[role="tab"][aria-label*=" の口コミ"]',
+                'button[role="tab"][aria-label$="の口コミ"]',
+                'button[role="tab"][data-tab-index="2"][aria-label*="クチコミ"]',
+                'button[role="tab"][data-tab-index="2"][aria-label*="口コミ"]',
+                'button[role="tab"][data-tab-index="2"]',
+            ]
+            review_tab = None
+            used_selector = None
+            for selector in selectors:
+                review_tab = self.page.query_selector(selector)
+                if review_tab:
+                    used_selector = selector
+                    break
 
-            # Strategy 1: Look for tab with aria-label containing "レビュー" or "Reviews"
-            review_tab = self.page.query_selector('button[aria-label*="レビュー"], button[aria-label*="Reviews"], button[aria-label*="reviews"]')
             if review_tab:
                 if self.logger:
-                    self.logger.debug(f"  Found review tab by aria-label")
+                    self.logger.debug(f"  Found review tab with selector: {used_selector}")
                 review_tab.click()
                 time.sleep(2)
                 return
 
-            # Strategy 2: Look for buttons with specific text content
+            # Strategy 2: inspect only tab buttons and require explicit review text.
             buttons = self.page.query_selector_all('button[role="tab"]')
             for button in buttons:
                 try:
                     text = button.inner_text()
-                    if 'レビュー' in text or 'クチコミ' in text or text.lower() == 'reviews':
+                    aria = button.get_attribute("aria-label") or ""
+                    if (
+                        ("クチコミ" in text or "口コミ" in text or "Reviews" in text)
+                        and ("クチコミ" in aria or "口コミ" in aria or "Reviews" in aria)
+                    ):
                         if self.logger:
-                            self.logger.debug(f"  Found review tab with text: {text}")
+                            self.logger.debug(f"  Found review tab with text/aria: text={text} aria={aria}")
                         button.click()
                         time.sleep(2)
                         return
-                except:
+                except Exception:
                     continue
 
-            # Strategy 3: Fallback - search all buttons (limited to first 100)
-            if self.logger:
-                self.logger.debug(f"  Trying fallback button search...")
-
-            buttons = self.page.query_selector_all('button')
-            for button in buttons[:100]:
+            # Strategy 3: Look for generic tab roles beyond button with strict review markers.
+            tabs = self.page.query_selector_all('[role="tab"]')
+            for tab in tabs:
                 try:
-                    text = button.inner_text().lower()
-                    if 'レビュー' in text or 'review' in text or 'クチコミ' in text:
+                    text = tab.inner_text()
+                    aria = tab.get_attribute("aria-label") or ""
+                    if (
+                        ("クチコミ" in text or "口コミ" in text or "Reviews" in text)
+                        and ("クチコミ" in aria or "口コミ" in aria or "Reviews" in aria)
+                    ):
                         if self.logger:
-                            self.logger.debug(f"  Found review button (fallback): {text}")
-                        button.click()
+                            self.logger.debug(f"  Found review tab in generic role=tab: text={text} aria={aria}")
+                        tab.click()
                         time.sleep(2)
                         return
-                except:
+                except Exception:
                     continue
 
             if self.logger:
@@ -506,25 +560,65 @@ class GoogleMapsCrawler:
             if self.logger:
                 self.logger.debug(f"  Could not click reviews tab: {e}")
 
+    def _sort_reviews_by_latest(self):
+        """
+        Open the review sort dropdown and switch to newest-first ordering.
+        """
+        try:
+            sort_button_selectors = [
+                'div.TrU0dc.yEaq6c.kdfrQc.WY7ZIb > button.S9kvJb[aria-label="クチコミの並べ替え"][data-value="並べ替え"]',
+                'button.S9kvJb[aria-label="クチコミの並べ替え"][data-value="並べ替え"]',
+                'button.S9kvJb[jsaction*="pane.wfvdle57"][aria-label="クチコミの並べ替え"]',
+            ]
+            sort_button = None
+            used_selector = None
+            for selector in sort_button_selectors:
+                sort_button = self.page.query_selector(selector)
+                if sort_button:
+                    used_selector = selector
+                    break
+
+            if not sort_button:
+                if self.logger:
+                    self.logger.debug("  Review sort button not found")
+                return
+
+            if self.logger:
+                self.logger.debug(f"  Review sort button found with selector: {used_selector}")
+
+            sort_button.click(timeout=2000)
+            time.sleep(1)
+
+            dropdown_items = self.page.query_selector_all("div.fxNQSd")
+            if self.logger:
+                self.logger.debug(f"  Review sort dropdown items: {len(dropdown_items)}")
+
+            for idx, item in enumerate(dropdown_items):
+                try:
+                    text = (item.inner_text() or "").strip()
+                    if self.logger:
+                        self.logger.debug(f"  Review sort option [{idx+1}]: {text}")
+
+                    if any(keyword in text for keyword in ("最新", "Newest", "Most recent", "新しい順")):
+                        item.click(timeout=2000)
+                        if self.logger:
+                            self.logger.debug(f"  Review sort changed to latest with option: {text}")
+                        return
+                except Exception:
+                    continue
+
+            if self.logger:
+                self.logger.debug("  Latest review sort option not found")
+        except Exception as e:
+            if self.logger:
+                self.logger.debug(f"  Could not sort reviews by latest: {e}")
+
     def _scroll_reviews_panel(self, target_reviews: int = 10):
         """
         Scroll the reviews panel to load more reviews
         """
         try:
-            # Try multiple strategies to find scrollable container
-            scrollable_selectors = [
-                '[role="main"]',
-                '.m6QErb',  # Reviews container
-                'div[tabindex="-1"]',  # Scrollable div
-            ]
-
-            scrollable = None
-            for selector in scrollable_selectors:
-                scrollable = self.page.query_selector(selector)
-                if scrollable:
-                    if self.logger:
-                        self.logger.debug(f"  Found scrollable container: {selector}")
-                    break
+            scrollable = self._find_reviews_scrollable()
 
             if not scrollable:
                 if self.logger:
@@ -533,11 +627,14 @@ class GoogleMapsCrawler:
 
             last_count = 0
             max_attempts = max(0, self.review_scroll_attempts)
+            same_count_attempts = 0
+
             for attempt in range(max_attempts):
-                # Scroll down
-                scrollable.evaluate('el => el.scrollTop = el.scrollHeight')
+                metrics_before = self._get_scroll_metrics(scrollable)
+                self._scroll_reviews_step(scrollable)
                 time.sleep(1.5)  # Increased wait time
                 self._expand_review_text_buttons()
+                metrics_after = self._get_scroll_metrics(scrollable)
 
                 # Check current review count using multiple selectors
                 current_count = max(
@@ -547,7 +644,13 @@ class GoogleMapsCrawler:
                 )
 
                 if self.logger and attempt % 3 == 0:
-                    self.logger.debug(f"  Scroll attempt {attempt+1}/{max_attempts}: {current_count} reviews")
+                    self.logger.debug(
+                        f"  Scroll attempt {attempt+1}/{max_attempts}: "
+                        f"{current_count} reviews, "
+                        f"scrollTop {metrics_before['top']} -> {metrics_after['top']}, "
+                        f"scrollHeight={metrics_after['height']}, "
+                        f"clientHeight={metrics_after['client']}"
+                    )
 
                 if current_count >= target_reviews:
                     if self.logger:
@@ -555,15 +658,98 @@ class GoogleMapsCrawler:
                     break
 
                 if current_count == last_count:
+                    same_count_attempts += 1
+                    reached_bottom = metrics_after["top"] >= max(
+                        0, metrics_after["height"] - metrics_after["client"] - 8
+                    )
                     if self.logger:
-                        self.logger.debug(f"  No new reviews after scrolling")
-                    break
+                        self.logger.debug(
+                            f"  No new reviews after scrolling "
+                            f"(same_count_attempts={same_count_attempts}, reached_bottom={reached_bottom})"
+                        )
+                    if reached_bottom and same_count_attempts >= 2:
+                        break
+                else:
+                    same_count_attempts = 0
 
                 last_count = current_count
 
         except Exception as e:
             if self.logger:
                 self.logger.debug(f"  Error scrolling reviews: {e}")
+
+    def _find_reviews_scrollable(self):
+        """
+        Find the actual scrollable reviews panel rather than the page shell.
+        """
+        selectors = [
+            'div[role="feed"]',
+            '.m6QErb.DxyBCb.kA9KIf.dS8AEf',
+            '.m6QErb[aria-label*="クチコミ"]',
+            '.m6QErb[aria-label*="レビュー"]',
+            '.m6QErb[aria-label*="reviews"]',
+            '.m6QErb[tabindex="0"]',
+            '.m6QErb',
+        ]
+
+        for selector in selectors:
+            elements = self.page.query_selector_all(selector)
+            for idx, element in enumerate(elements):
+                metrics = self._get_scroll_metrics(element)
+                has_reviews = (
+                    element.query_selector('.jftiEf')
+                    or element.query_selector('div[data-review-id]')
+                    or element.query_selector('[jsaction*="review"]')
+                )
+                if self.logger:
+                    self.logger.debug(
+                        f"  Scrollable candidate {selector} #{idx+1}: "
+                        f"scrollHeight={metrics['height']}, "
+                        f"clientHeight={metrics['client']}, "
+                        f"scrollTop={metrics['top']}, "
+                        f"has_reviews={bool(has_reviews)}"
+                    )
+
+                if metrics["height"] > metrics["client"] and has_reviews:
+                    if self.logger:
+                        self.logger.debug(f"  Found reviews scrollable container: {selector}")
+                    return element
+
+        return None
+
+    def _get_scroll_metrics(self, element) -> Dict[str, int]:
+        try:
+            return element.evaluate(
+                """el => ({
+                    top: Math.floor(el.scrollTop || 0),
+                    height: Math.floor(el.scrollHeight || 0),
+                    client: Math.floor(el.clientHeight || 0)
+                })"""
+            )
+        except Exception:
+            return {"top": 0, "height": 0, "client": 0}
+
+    def _scroll_reviews_step(self, scrollable):
+        """
+        Scroll the reviews panel in smaller increments so lazy-loading fires.
+        """
+        try:
+            box = scrollable.bounding_box()
+            if box:
+                self.page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                self.page.mouse.wheel(0, box["height"] * 0.9)
+        except Exception:
+            pass
+
+        try:
+            scrollable.evaluate(
+                """el => {
+                    const step = Math.max(400, Math.floor(el.clientHeight * 0.9))
+                    el.scrollBy(0, step)
+                }"""
+            )
+        except Exception:
+            pass
 
     def _expand_review_text_buttons(self):
         """

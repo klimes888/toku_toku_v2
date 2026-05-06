@@ -6,6 +6,7 @@
   "headless": false,
   "review_count": 10,
   "review_scroll_attempts": 8,
+  "profile_dir": "crawler/outputs/google_crawler/profile/google-maps-debug",
   "delay_seconds": 3,
   "timeout_seconds": 60,
   "log_level": "DEBUG"

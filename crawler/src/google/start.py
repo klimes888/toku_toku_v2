@@ -103,6 +103,10 @@ def crawl_stores(config: Dict[str, Any]):
     headless = config.get("headless", False)
     review_count = config.get("review_count", 10)
     review_scroll_attempts = config.get("review_scroll_attempts", 15)
+    profile_dir = project_root / config.get(
+        "profile_dir",
+        "crawler/outputs/google_crawler/profile/google-maps",
+    )
     delay_seconds = config.get("delay_seconds", 2.0)
     timeout_seconds = config.get("timeout_seconds", 30)
 
@@ -111,6 +115,7 @@ def crawl_stores(config: Dict[str, Any]):
         f"headless={headless}, "
         f"review_count={review_count}, "
         f"review_scroll_attempts={review_scroll_attempts}, "
+        f"profile_dir={profile_dir}, "
         f"delay={delay_seconds}s"
     )
     logger.info("=" * 80)
@@ -120,6 +125,7 @@ def crawl_stores(config: Dict[str, Any]):
         headless=headless,
         timeout_seconds=timeout_seconds,
         review_scroll_attempts=review_scroll_attempts,
+        profile_dir=str(profile_dir),
         logger=logger,
     ) as crawler:
         for idx, store_data in enumerate(stores_to_crawl, start=start):

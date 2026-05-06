@@ -1,0 +1,235 @@
+"""
+Extract concise structured data from crawler/outputs/google_crawler DOM JSON files.
+"""
+import argparse
+import json
+import re
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional
+
+
+def load_json(path: Path) -> Dict[str, Any]:
+    with path.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_json(path: Path, data: Dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def attrs(node: Dict[str, Any]) -> Dict[str, Any]:
+    return node.get("attrs", {}) or {}
+
+
+def classes(node: Dict[str, Any]) -> List[str]:
+    value = attrs(node).get("class", [])
+    if isinstance(value, list):
+        return [str(item) for item in value]
+    if isinstance(value, str):
+        return value.split()
+    return []
+
+
+def children(node: Dict[str, Any]) -> List[Dict[str, Any]]:
+    return [child for child in node.get("children", []) if isinstance(child, dict)]
+
+
+def is_element(node: Dict[str, Any], tag: Optional[str] = None, class_name: Optional[str] = None) -> bool:
+    if node.get("type") != "element":
+        return False
+    if tag and node.get("tag") != tag:
+        return False
+    if class_name and class_name not in classes(node):
+        return False
+    return True
+
+
+def iter_nodes(node: Optional[Dict[str, Any]]) -> Iterable[Dict[str, Any]]:
+    if not isinstance(node, dict):
+        return
+    yield node
+    for child in children(node):
+        yield from iter_nodes(child)
+
+
+def first_node_by_class(node: Optional[Dict[str, Any]], class_name: str) -> Optional[Dict[str, Any]]:
+    for candidate in iter_nodes(node):
+        if class_name in classes(candidate):
+            return candidate
+    return None
+
+
+def nodes_by_class(node: Optional[Dict[str, Any]], class_name: str) -> List[Dict[str, Any]]:
+    return [candidate for candidate in iter_nodes(node) if class_name in classes(candidate)]
+
+
+def text_content(node: Optional[Dict[str, Any]]) -> str:
+    if not isinstance(node, dict):
+        return ""
+
+    if node.get("type") == "text":
+        return str(node.get("text", "")).strip()
+
+    parts: List[str] = []
+    for child in node.get("children", []):
+        if isinstance(child, dict):
+            text = text_content(child)
+            if text:
+                parts.append(text)
+
+    return " ".join(parts).strip()
+
+
+def compact_text(value: str) -> str:
+    return " ".join(value.split()).strip()
+
+
+def parse_popular_time_label(label: Optional[str]) -> Optional[Dict[str, Any]]:
+    if not label:
+        return None
+
+    normalized = compact_text(label)
+
+    current_match = re.search(r"現在の混雑度は\s*(\d+)%、通常は\s*(\d+)%", normalized)
+    if current_match:
+        return {
+            "kind": "current",
+            "label": normalized,
+            "current_percent": int(current_match.group(1)),
+            "usual_percent": int(current_match.group(2)),
+        }
+
+    hour_match = re.search(r"(\d{1,2})時の混雑度は\s*(\d+)%", normalized)
+    if hour_match:
+        return {
+            "kind": "hour",
+            "label": normalized,
+            "hour": int(hour_match.group(1)),
+            "percent": int(hour_match.group(2)),
+        }
+
+    english_match = re.search(r"(\d{1,2})\s*(AM|PM).*?(\d+)%", normalized, re.IGNORECASE)
+    if english_match:
+        hour = int(english_match.group(1))
+        period = english_match.group(2).upper()
+        if period == "PM" and hour != 12:
+            hour += 12
+        if period == "AM" and hour == 12:
+            hour = 0
+
+        return {
+            "kind": "hour",
+            "label": normalized,
+            "hour": hour,
+            "percent": int(english_match.group(3)),
+        }
+
+    return {
+        "kind": "raw",
+        "label": normalized,
+    }
+
+
+def extract_popular_times(popular_dom: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    if not isinstance(popular_dom, dict):
+        return None
+
+    day_headers = nodes_by_class(popular_dom, "b9vadd")
+    day_bodies = nodes_by_class(popular_dom, "g2BVhd")
+    day_keys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+
+    days = []
+    for index, body in enumerate(day_bodies):
+        day_key = day_keys[index] if index < len(day_keys) else f"day_{index}"
+        label = compact_text(text_content(day_headers[index])) if index < len(day_headers) else None
+        entries = []
+        for bar in iter_nodes(body):
+            if attrs(bar).get("role") != "img":
+                continue
+
+            parsed = parse_popular_time_label(attrs(bar).get("aria-label"))
+            if parsed:
+                parsed["day"] = day_key
+                entries.append(parsed)
+
+        if label or entries:
+            days.append({
+                "day": day_key,
+                "label": label,
+                "entries": entries,
+            })
+
+    return {
+        "days": days,
+    }
+
+
+def extract_review(review_dom: Dict[str, Any]) -> Dict[str, Any]:
+    author_name = compact_text(text_content(first_node_by_class(review_dom, "d4r55"))) or None
+    author_meta = compact_text(text_content(first_node_by_class(review_dom, "RfnDt"))) or None
+    rating_node = first_node_by_class(review_dom, "kvMYJc")
+    review_date = compact_text(text_content(first_node_by_class(review_dom, "rsqaWe"))) or None
+
+    body_node = first_node_by_class(review_dom, "MyEned") or first_node_by_class(review_dom, "wiI7pd")
+    body_text = compact_text(text_content(body_node)) or None
+
+    return {
+        "author_name": author_name,
+        "author_meta": author_meta,
+        "rating_aria_label": attrs(rating_node).get("aria-label") if rating_node else None,
+        "review_date": review_date,
+        "review_text": body_text,
+    }
+
+
+def extract_reviews(review_doms: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [extract_review(review_dom) for review_dom in review_doms if isinstance(review_dom, dict)]
+
+
+def extract_file(source_path: Path) -> Dict[str, Any]:
+    data = load_json(source_path)
+    return {
+        "query": data.get("query"),
+        "url": data.get("url"),
+        "review_count": data.get("review_count", 0),
+        "popular_times": extract_popular_times(data.get("popular_times")),
+        "reviews": extract_reviews(data.get("reviews", [])),
+    }
+
+
+def process_all(input_dir: Path, output_dir: Path) -> int:
+    count = 0
+    for source_path in sorted(input_dir.glob("*_*.json")):
+        extracted = extract_file(source_path)
+        target_path = output_dir / source_path.name
+        save_json(target_path, extracted)
+        count += 1
+    return count
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Extract concise Google crawler data.")
+    parser.add_argument(
+        "--input-dir",
+        default="crawler/outputs/google_crawler",
+        help="Directory containing google_crawler JSON files.",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default="crawler/outputs/google_extract",
+        help="Directory to write extracted JSON files.",
+    )
+    args = parser.parse_args()
+
+    project_root = Path(__file__).resolve().parents[3]
+    input_dir = project_root / args.input_dir
+    output_dir = project_root / args.output_dir
+
+    count = process_all(input_dir, output_dir)
+    print(f"extracted {count} files to {output_dir}")
+
+
+if __name__ == "__main__":
+    main()
