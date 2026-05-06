@@ -1,5 +1,5 @@
 """
-Google Maps crawler using Playwright for headless browsing
+Google Maps crawler using Playwright with a visible browser by default.
 """
 import time
 from typing import Optional, Dict, Any
@@ -7,9 +7,16 @@ from playwright.sync_api import sync_playwright, Page, Browser, TimeoutError as 
 
 
 class GoogleMapsCrawler:
-    def __init__(self, headless: bool = True, timeout_seconds: int = 30, logger=None):
+    def __init__(
+        self,
+        headless: bool = False,
+        timeout_seconds: int = 30,
+        review_scroll_attempts: int = 15,
+        logger=None,
+    ):
         self.headless = headless
         self.timeout_ms = timeout_seconds * 1000
+        self.review_scroll_attempts = review_scroll_attempts
         self.playwright = None
         self.browser: Optional[Browser] = None
         self.page: Optional[Page] = None
@@ -17,8 +24,23 @@ class GoogleMapsCrawler:
 
     def __enter__(self):
         self.playwright = sync_playwright().start()
-        self.browser = self.playwright.chromium.launch(headless=self.headless)
-        self.page = self.browser.new_page()
+        self.browser = self.playwright.chromium.launch(
+            headless=self.headless,
+            slow_mo=200 if not self.headless else 0,
+            args=[
+                "--lang=ja-JP",
+                "--disable-blink-features=AutomationControlled",
+            ],
+        )
+        self.page = self.browser.new_page(
+            viewport={"width": 1440, "height": 1800},
+            locale="ja-JP",
+            user_agent=(
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/124.0.0.0 Safari/537.36"
+            ),
+        )
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
@@ -335,6 +357,7 @@ class GoogleMapsCrawler:
 
             # Scroll to load reviews
             self._scroll_reviews_panel(max_reviews)
+            self._expand_review_text_buttons()
 
             # Try multiple selectors for review elements
             selectors = [
@@ -509,11 +532,12 @@ class GoogleMapsCrawler:
                 return
 
             last_count = 0
-            max_attempts = 15  # Increased from 10
+            max_attempts = max(0, self.review_scroll_attempts)
             for attempt in range(max_attempts):
                 # Scroll down
                 scrollable.evaluate('el => el.scrollTop = el.scrollHeight')
                 time.sleep(1.5)  # Increased wait time
+                self._expand_review_text_buttons()
 
                 # Check current review count using multiple selectors
                 current_count = max(
@@ -541,8 +565,49 @@ class GoogleMapsCrawler:
             if self.logger:
                 self.logger.debug(f"  Error scrolling reviews: {e}")
 
+    def _expand_review_text_buttons(self):
+        """
+        Expand truncated review bodies by clicking the "more" buttons inside
+        loaded review cards.
+        """
+        selectors = [
+            "button.w8nwRe",
+            ".w8nwRe button",
+            "button[jsaction*='expand']",
+        ]
 
-def crawl_google_maps(query: str, review_count: int = 10, headless: bool = True,
+        clicked = 0
+        for selector in selectors:
+            try:
+                buttons = self.page.query_selector_all(selector)
+            except Exception:
+                continue
+
+            for button in buttons:
+                try:
+                    if not button.is_visible():
+                        continue
+
+                    text = (button.inner_text() or "").strip().lower()
+                    aria = (button.get_attribute("aria-label") or "").strip().lower()
+                    if text and text not in {"more", "もっと見る", "全文を表示", "read more"} and \
+                       aria and aria not in {"more", "もっと見る", "全文を表示", "read more"}:
+                        # Allow the known class selector but avoid unrelated visible buttons.
+                        if selector != "button.w8nwRe":
+                            continue
+
+                    button.scroll_into_view_if_needed(timeout=1000)
+                    button.click(timeout=1000)
+                    clicked += 1
+                    time.sleep(0.1)
+                except Exception:
+                    continue
+
+            if clicked > 0 and self.logger:
+                self.logger.debug(f"  Expanded review text buttons with selector {selector}: {clicked}")
+
+
+def crawl_google_maps(query: str, review_count: int = 10, headless: bool = False,
                        timeout_seconds: int = 30) -> Optional[Dict[str, Any]]:
     """
     Convenience function to crawl a Google Maps place by query

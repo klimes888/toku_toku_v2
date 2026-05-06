@@ -100,16 +100,28 @@ def crawl_stores(config: Dict[str, Any]):
     logger.info(f"Crawling stores {start} to {end-1} ({len(stores_to_crawl)} stores)")
 
     # Crawling parameters
-    headless = config.get("headless", True)
+    headless = config.get("headless", False)
     review_count = config.get("review_count", 10)
+    review_scroll_attempts = config.get("review_scroll_attempts", 15)
     delay_seconds = config.get("delay_seconds", 2.0)
     timeout_seconds = config.get("timeout_seconds", 30)
 
-    logger.info(f"Settings: headless={headless}, review_count={review_count}, delay={delay_seconds}s")
+    logger.info(
+        "Settings: "
+        f"headless={headless}, "
+        f"review_count={review_count}, "
+        f"review_scroll_attempts={review_scroll_attempts}, "
+        f"delay={delay_seconds}s"
+    )
     logger.info("=" * 80)
 
     # Crawl each store using context manager
-    with GoogleMapsCrawler(headless=headless, timeout_seconds=timeout_seconds, logger=logger) as crawler:
+    with GoogleMapsCrawler(
+        headless=headless,
+        timeout_seconds=timeout_seconds,
+        review_scroll_attempts=review_scroll_attempts,
+        logger=logger,
+    ) as crawler:
         for idx, store_data in enumerate(stores_to_crawl, start=start):
             store_name = store_data["name"]
             google_url = store_data.get("google_url")

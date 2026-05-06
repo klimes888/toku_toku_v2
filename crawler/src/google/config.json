@@ -3,9 +3,10 @@
   "output_dir": "crawler/outputs/google_crawler",
   "start": 0,
   "end": null,
-  "headless": true,
+  "headless": false,
   "review_count": 30,
-  "delay_seconds": 0.5,
+  "review_scroll_attempts": 15,
+  "delay_seconds": 0.1,
   "timeout_seconds": 10,
   "log_level": "INFO"
 }
