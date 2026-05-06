@@ -6,5 +6,6 @@
   "headless": true,
   "review_count": 30,
   "delay_seconds": 0.5,
-  "timeout_seconds": 10
+  "timeout_seconds": 10,
+  "log_level": "INFO"
 }

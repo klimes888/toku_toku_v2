@@ -9,6 +9,7 @@ Google Maps crawler that reads store names from Tabelog JSON and crawls Google M
 - Automatic retry with browser UI if headless fails (e.g., login required)
 - Extracts reviews and popular times data
 - Parses HTML to clean JSON format
+- **Comprehensive logging** - Both text logs and structured JSON logs
 
 ## Configuration
 
@@ -23,7 +24,8 @@ Edit `config.json` to configure:
   "headless": true,
   "review_count": 10,
   "delay_seconds": 2.0,
-  "timeout_seconds": 30
+  "timeout_seconds": 30,
+  "log_level": "INFO"
 }
 ```
 
@@ -35,6 +37,7 @@ Edit `config.json` to configure:
 - `review_count`: Number of reviews to extract per store
 - `delay_seconds`: Delay between each store crawl
 - `timeout_seconds`: Timeout for page loads
+- `log_level`: Logging level (DEBUG, INFO, WARNING, ERROR)
 
 ## Usage
 
@@ -100,6 +103,67 @@ Each file contains:
   "review_count": 10
 }
 ```
+
+## Logging
+
+The crawler generates comprehensive logs in `crawler/outputs/google_crawler/logs/`:
+
+### Text Log (`crawl_YYYYMMDD_HHMMSS.log`)
+Human-readable log with timestamps:
+```
+2026-05-06 10:30:15 - INFO - Loading stores from ...
+2026-05-06 10:30:16 - INFO - [1/108] Crawling: ひとくち餃子の頂 銀天町店
+2026-05-06 10:30:18 - INFO -   ✓ Success: ひとくち餃子の頂 銀天町店
+2026-05-06 10:30:18 - INFO -     - URL: https://www.google.com/maps/place/...
+2026-05-06 10:30:18 - INFO -     - Reviews: 11
+2026-05-06 10:30:18 - INFO -     - Popular times: Yes
+```
+
+### JSON Log (`crawl_YYYYMMDD_HHMMSS.json`)
+Structured log for programmatic analysis:
+```json
+{
+  "start_time": "2026-05-06T10:30:15.123456",
+  "end_time": "2026-05-06T10:45:32.654321",
+  "config": { ... },
+  "summary": {
+    "total": 108,
+    "success": 105,
+    "failed": 3
+  },
+  "stores": [
+    {
+      "index": 0,
+      "store_name": "ひとくち餃子の頂 銀天町店",
+      "status": "success",
+      "url": "https://www.google.com/maps/place/...",
+      "review_count": 11,
+      "has_popular_times": true,
+      "output_file": "0000_ひとくち餃子の頂_銀天町店.json",
+      "error": null
+    },
+    {
+      "index": 1,
+      "store_name": "古民家バル ベルデ・ルッソ",
+      "status": "failed",
+      "url": null,
+      "review_count": 0,
+      "has_popular_times": false,
+      "output_file": null,
+      "error": "Store not found on Google Maps"
+    }
+  ]
+}
+```
+
+### Log Information Included:
+- Query used for search
+- Google Maps URL found
+- Number of reviews extracted
+- Whether popular times data was available
+- Success/failure status
+- Error messages for failures
+- Output file paths
 
 ## Requirements
 

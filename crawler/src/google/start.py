@@ -12,8 +12,9 @@ from typing import List, Dict, Any
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
 
-from google_crawler import crawl_google_maps
+from google_crawler import GoogleMapsCrawler
 from parser import clean_google_data, save_cleaned_data
+from logger import CrawlerLogger
 
 
 def load_config(config_path: str = "config.json") -> Dict[str, Any]:
@@ -69,10 +70,18 @@ def crawl_stores(config: Dict[str, Any]):
     """
     Main crawling function
     """
+    # Setup logger
+    project_root = Path(__file__).parent.parent.parent.parent
+    log_dir = project_root / config.get("output_dir", "crawler/outputs/google_crawler") / "logs"
+    logger = CrawlerLogger(str(log_dir), log_level=config.get("log_level", "INFO"))
+
+    # Log configuration
+    logger.set_config(config)
+
     # Load store names
-    print(f"Loading stores from {config['input_file']}...")
+    logger.info(f"Loading stores from {config['input_file']}...")
     store_names = load_store_names(config["input_file"])
-    print(f"Loaded {len(store_names)} stores")
+    logger.info(f"Loaded {len(store_names)} stores")
 
     # Apply start/end filtering
     start = config.get("start", 0)
@@ -82,7 +91,7 @@ def crawl_stores(config: Dict[str, Any]):
         end = len(store_names)
 
     stores_to_crawl = store_names[start:end]
-    print(f"Crawling stores {start} to {end-1} ({len(stores_to_crawl)} stores)")
+    logger.info(f"Crawling stores {start} to {end-1} ({len(stores_to_crawl)} stores)")
 
     # Crawling parameters
     headless = config.get("headless", True)
@@ -90,59 +99,59 @@ def crawl_stores(config: Dict[str, Any]):
     delay_seconds = config.get("delay_seconds", 2.0)
     timeout_seconds = config.get("timeout_seconds", 30)
 
-    print(f"Settings: headless={headless}, review_count={review_count}, delay={delay_seconds}s")
-    print("-" * 80)
+    logger.info(f"Settings: headless={headless}, review_count={review_count}, delay={delay_seconds}s")
+    logger.info("=" * 80)
 
-    # Crawl each store
-    success_count = 0
-    fail_count = 0
+    # Crawl each store using context manager
+    with GoogleMapsCrawler(headless=headless, timeout_seconds=timeout_seconds, logger=logger) as crawler:
+        for idx, store_name in enumerate(stores_to_crawl, start=start):
+            logger.log_store_start(idx, store_name, end)
 
-    for idx, store_name in enumerate(stores_to_crawl, start=start):
-        print(f"\n[{idx+1}/{end}] Crawling: {store_name}")
+            place_url = None
+            try:
+                # Search for place
+                place_url = crawler.search_place(store_name)
 
-        try:
-            # Crawl Google Maps
-            raw_data = crawl_google_maps(
-                query=store_name,
-                review_count=review_count,
-                headless=headless,
-                timeout_seconds=timeout_seconds
-            )
+                if not place_url:
+                    logger.log_store_not_found(idx, store_name)
+                    continue
 
-            if raw_data is None:
-                print(f"  ⚠ No results found for: {store_name}")
-                fail_count += 1
-                continue
+                # Log the place URL found
+                logger.info(f"  → Place URL: {place_url}")
 
-            # Parse and clean data
-            cleaned_data = clean_google_data(raw_data)
+                # Crawl place data
+                raw_data = crawler.crawl_place(place_url, review_count=review_count)
+                raw_data["query"] = store_name
 
-            # Save to file
-            output_path = get_output_path(config["output_dir"], idx, store_name)
-            save_cleaned_data(cleaned_data, str(output_path))
+                # Parse and clean data
+                cleaned_data = clean_google_data(raw_data)
 
-            print(f"  ✓ Saved to: {output_path.name}")
-            print(f"    - URL: {cleaned_data.get('url')}")
-            print(f"    - Reviews: {cleaned_data.get('review_count', 0)}")
-            print(f"    - Popular times: {'Yes' if cleaned_data.get('popular_times') else 'No'}")
+                # Save to file
+                output_path = get_output_path(config["output_dir"], idx, store_name)
+                save_cleaned_data(cleaned_data, str(output_path))
 
-            success_count += 1
+                # Log success
+                logger.log_store_success(
+                    idx,
+                    store_name,
+                    cleaned_data.get('url'),
+                    cleaned_data.get('review_count', 0),
+                    bool(cleaned_data.get('popular_times')),
+                    output_path.name
+                )
 
-        except Exception as e:
-            print(f"  ✗ Error: {e}")
-            fail_count += 1
+            except Exception as e:
+                logger.log_exception(idx, store_name, e)
+                # Log URL in exception case if available
+                if place_url:
+                    logger.debug(f"  Failed URL: {place_url}")
 
-        # Delay between requests
-        if idx < end - 1:  # Don't delay after last item
-            time.sleep(delay_seconds)
+            # Delay between requests
+            if idx < end - 1:  # Don't delay after last item
+                time.sleep(delay_seconds)
 
-    # Summary
-    print("\n" + "=" * 80)
-    print(f"Crawling complete!")
-    print(f"  Success: {success_count}")
-    print(f"  Failed: {fail_count}")
-    print(f"  Total: {len(stores_to_crawl)}")
-    print("=" * 80)
+    # Finalize logging
+    logger.finalize()
 
 
 def main():

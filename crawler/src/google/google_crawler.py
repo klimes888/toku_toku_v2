@@ -7,12 +7,13 @@ from playwright.sync_api import sync_playwright, Page, Browser, TimeoutError as 
 
 
 class GoogleMapsCrawler:
-    def __init__(self, headless: bool = True, timeout_seconds: int = 30):
+    def __init__(self, headless: bool = True, timeout_seconds: int = 30, logger=None):
         self.headless = headless
         self.timeout_ms = timeout_seconds * 1000
         self.playwright = None
         self.browser: Optional[Browser] = None
         self.page: Optional[Page] = None
+        self.logger = logger
 
     def __enter__(self):
         self.playwright = sync_playwright().start()
@@ -34,6 +35,9 @@ class GoogleMapsCrawler:
         """
         search_url = f"https://www.google.com/maps/search/{query}"
 
+        if self.logger:
+            self.logger.log_search_url(query, search_url)
+
         try:
             self.page.goto(search_url, timeout=self.timeout_ms)
             time.sleep(2)  # Wait for results to load
@@ -42,6 +46,8 @@ class GoogleMapsCrawler:
             current_url = self.page.url
 
             if "/place/" in current_url:
+                if self.logger:
+                    self.logger.log_place_url(current_url)
                 return current_url
 
             # If not redirected, try to click first result
@@ -53,16 +59,23 @@ class GoogleMapsCrawler:
                 if first_result:
                     href = first_result.get_attribute("href")
                     if href and href.startswith("http"):
+                        if self.logger:
+                            self.logger.log_place_url(href)
                         return href
                     elif href:
-                        return f"https://www.google.com{href}"
+                        full_url = f"https://www.google.com{href}"
+                        if self.logger:
+                            self.logger.log_place_url(full_url)
+                        return full_url
 
             except PlaywrightTimeout:
-                print(f"No place found for query: {query}")
+                if self.logger:
+                    self.logger.debug(f"  No place found for query: {query}")
                 return None
 
         except Exception as e:
-            print(f"Error searching for place {query}: {e}")
+            if self.logger:
+                self.logger.debug(f"  Error searching for place {query}: {e}")
             return None
 
         return None
@@ -93,7 +106,9 @@ class GoogleMapsCrawler:
             result["review_count"] = len(reviews_html)
 
         except Exception as e:
-            print(f"Error crawling place {place_url}: {e}")
+            if self.logger:
+                self.logger.debug(f"  Error crawling place {place_url}: {e}")
+            raise
 
         return result
 
@@ -110,7 +125,8 @@ class GoogleMapsCrawler:
                 return element.inner_html()
 
         except PlaywrightTimeout:
-            print("Popular times section not found")
+            if self.logger:
+                self.logger.debug("  Popular times section not found")
 
         return None
 
@@ -136,7 +152,8 @@ class GoogleMapsCrawler:
                 reviews.append(html)
 
         except Exception as e:
-            print(f"Error extracting reviews: {e}")
+            if self.logger:
+                self.logger.debug(f"  Error extracting reviews: {e}")
 
         return reviews
 
@@ -156,7 +173,8 @@ class GoogleMapsCrawler:
                     return
 
         except Exception as e:
-            print(f"Could not click reviews tab: {e}")
+            if self.logger:
+                self.logger.debug(f"  Could not click reviews tab: {e}")
 
     def _scroll_reviews_panel(self, target_reviews: int = 10):
         """
@@ -187,7 +205,8 @@ class GoogleMapsCrawler:
                 last_count = current_count
 
         except Exception as e:
-            print(f"Error scrolling reviews: {e}")
+            if self.logger:
+                self.logger.debug(f"  Error scrolling reviews: {e}")
 
 
 def crawl_google_maps(query: str, review_count: int = 10, headless: bool = True,
