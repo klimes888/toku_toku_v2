@@ -1,66 +1,13 @@
 import { ExtendCollectType } from '@/collections/shared'
+import {
+  FEATURE_TAG_VALUES,
+  type FeatureTagType,
+  buildFeatureTagValueOptions,
+} from '@/components/Admin/FeatureTagValueField/options'
 
-const FEATURE_TAG_VALUES = {
-  drink: [
-    'beer',
-    'wine',
-    'rice_wine',
-    'fruit_fermented',
-    'whiskey',
-    'vodka',
-    'gin',
-    'rum',
-    'tequila',
-    'mezcal',
-    'brandy',
-    'asian_spirits',
-    'fruit_liqueur',
-    'herbal_liqueur',
-    'cream_liqueur',
-    'nut_liqueur',
-    'coffee_liqueur',
-    'highball',
-    'sour',
-    'classic',
-    'tropical',
-    'agave_based',
-    'non_alcoholic',
-  ],
-  purpose: [
-    'drink_alone',
-    'opposite_sex_talk',
-    'just_talk',
-    'meet_people',
-    'travel_friendly',
-    'dining_together',
-    'dining_family',
-    'exploration',
-  ],
-  store_type: [
-    'tachinomi',
-    'snack_bar',
-    'yakitori',
-    'izakaya',
-    'bar',
-    'restaurant',
-    'ramen',
-    'yatai',
-  ],
-  mood: [
-    'quiet',
-    'lively',
-    'cozy',
-    'romantic',
-    'local',
-    'casual',
-    'premium',
-    'retro',
-    'hidden',
-  ],
-  age_group: ['20s', '30s', '40s', '50s_plus'],
-} as const
-
-type FeatureTagType = keyof typeof FEATURE_TAG_VALUES
+const FEATURE_TAG_VALUE_OPTIONS = Object.keys(FEATURE_TAG_VALUES).flatMap((type) =>
+  buildFeatureTagValueOptions(type),
+)
 
 /*
   -- StoreTags는 태그 사전
@@ -109,9 +56,8 @@ export const FeatureTags: ExtendCollectType = {
     },
     {
       name: 'value',
-      type: 'text',
-      required: true,
-      defaultValue: '',
+      type: 'select',
+      options: FEATURE_TAG_VALUE_OPTIONS,
       validate: (value: unknown, args: { siblingData?: { type?: unknown } }) => {
         const type = args.siblingData?.type as FeatureTagType | undefined
         const normalizedValue = typeof value === 'string' ? value : ''
@@ -128,9 +74,13 @@ export const FeatureTags: ExtendCollectType = {
 
         return true
       },
+      defaultValue: 'beer',
       admin: {
+        components: {
+          Field: '@/components/Admin/FeatureTagValueField#default',
+        },
         description:
-          '선택한 type에 허용된 value만 입력할 수 있습니다. 예: drink=beer/highball, mood=quiet/lively',
+          '선택한 type에 맞는 value만 표시됩니다.',
       },
     },
     {

@@ -874,9 +874,64 @@ export interface FeatureTag {
   tenant_id: string;
   type: 'drink' | 'purpose' | 'store_type' | 'mood' | 'age_group';
   /**
-   * 선택한 type에 허용된 value만 입력할 수 있습니다. 예: drink=beer/highball, mood=quiet/lively
+   * 선택한 type에 맞는 value만 표시됩니다.
    */
-  value: string;
+  value?:
+    | (
+        | 'beer'
+        | 'wine'
+        | 'rice_wine'
+        | 'fruit_fermented'
+        | 'whiskey'
+        | 'vodka'
+        | 'gin'
+        | 'rum'
+        | 'tequila'
+        | 'mezcal'
+        | 'brandy'
+        | 'asian_spirits'
+        | 'fruit_liqueur'
+        | 'herbal_liqueur'
+        | 'cream_liqueur'
+        | 'nut_liqueur'
+        | 'coffee_liqueur'
+        | 'highball'
+        | 'sour'
+        | 'classic'
+        | 'tropical'
+        | 'agave_based'
+        | 'non_alcoholic'
+        | 'drink_alone'
+        | 'opposite_sex_talk'
+        | 'just_talk'
+        | 'meet_people'
+        | 'travel_friendly'
+        | 'dining_together'
+        | 'dining_family'
+        | 'exploration'
+        | 'tachinomi'
+        | 'snack_bar'
+        | 'yakitori'
+        | 'izakaya'
+        | 'bar'
+        | 'restaurant'
+        | 'ramen'
+        | 'yatai'
+        | 'quiet'
+        | 'lively'
+        | 'cozy'
+        | 'romantic'
+        | 'local'
+        | 'casual'
+        | 'premium'
+        | 'retro'
+        | 'hidden'
+        | '20s'
+        | '30s'
+        | '40s'
+        | '50s_plus'
+      )
+    | null;
   score?: number | null;
   source: 'admin' | 'ai' | 'user' | 'system';
   reason?: string | null;

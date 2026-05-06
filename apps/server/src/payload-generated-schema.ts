@@ -23,6 +23,12 @@ export const enum_menus_type = pgEnum('enum_menus_type', ['menu', 'party'])
 export const enum_store_opening_hours_day_of_week = pgEnum('enum_store_opening_hours_day_of_week', ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'])
 export const enum_seats_type = pgEnum('enum_seats_type', ['table', 'counter', 'room', 'booking', 'private_room', 'digging_kotatsu', 'stand_bar', 'semi_private_room', 'terrace', 'Separation'])
 export const enum_ratings_type = pgEnum('enum_ratings_type', ['total', 'food', 'sevice', 'mood', 'drink', 'cost_performance'])
+export const enum_feature_tags_type = pgEnum('enum_feature_tags_type', ['drink', 'purpose', 'store_type', 'mood', 'age_group'])
+export const enum_feature_tags_value = pgEnum('enum_feature_tags_value', ['beer', 'wine', 'rice_wine', 'fruit_fermented', 'whiskey', 'vodka', 'gin', 'rum', 'tequila', 'mezcal', 'brandy', 'asian_spirits', 'fruit_liqueur', 'herbal_liqueur', 'cream_liqueur', 'nut_liqueur', 'coffee_liqueur', 'highball', 'sour', 'classic', 'tropical', 'agave_based', 'non_alcoholic', 'drink_alone', 'opposite_sex_talk', 'just_talk', 'meet_people', 'travel_friendly', 'dining_together', 'dining_family', 'exploration', 'tachinomi', 'snack_bar', 'yakitori', 'izakaya', 'bar', 'restaurant', 'ramen', 'yatai', 'quiet', 'lively', 'cozy', 'romantic', 'local', 'casual', 'premium', 'retro', 'hidden', '20s', '30s', '40s', '50s_plus'])
+export const enum_feature_tags_source = pgEnum('enum_feature_tags_source', ['admin', 'ai', 'user', 'system'])
+export const enum_feature_stores_feature_scores_type = pgEnum('enum_feature_stores_feature_scores_type', ['drink', 'purpose', 'store_type', 'mood', 'user_group'])
+export const enum_feature_stores_status = pgEnum('enum_feature_stores_status', ['draft', 'analyzing', 'analyzed', 'approved', 'rejected', 'failed'])
+export const enum_feature_stores_source = pgEnum('enum_feature_stores_source', ['ai', 'admin', 'system'])
 
 export const tenants = pgTable('tenants', {
   id: serial('id').primaryKey(),
@@ -48,7 +54,7 @@ export const stores = pgTable('stores', {
   search_token: jsonb('search_token').notNull().default(sql`'{"en":[],"ja":[],"ko":[]}'::jsonb`),
   search_text: jsonb('search_text').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   summary: jsonb('summary').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
-  address: jsonb('address').notNull().default(sql`'{"en":"","ja":{"street_address":"","address_locality":"","address_region":"","postal_code":"","address_country":""},"ko":""}'::jsonb`),
+  address: jsonb('address').notNull().default(sql`'{"en":{"street_address":"","address_locality":"","address_region":"","postal_code":"","address_country":""},"ja":{"street_address":"","address_locality":"","address_region":"","postal_code":"","address_country":""},"ko":{"street_address":"","address_locality":"","address_region":"","postal_code":"","address_country":""}}'::jsonb`),
   lat: varchar('lat').notNull(),
   lng: varchar('lng').notNull(),
   price_avg: varchar('price_avg'),
@@ -286,6 +292,7 @@ export const images = pgTable('images', {
   source: varchar('source'),
   source_type: enum_images_source_type('source_type'),
   is_tumbnail: boolean('is_tumbnail'),
+  prefix: varchar('prefix').default(""),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   url: varchar('url'),
@@ -400,6 +407,7 @@ export const menu_groups = pgTable('menu_groups', {
   }),
   slug: varchar('slug').notNull(),
   name: jsonb('name').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+  present_title: varchar('present_title').notNull(),
   description: jsonb('description').default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   order: numeric('order', {mode: 'number'}).default(0),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
@@ -420,6 +428,8 @@ export const menus = pgTable('menus', {
       onDelete: 'set null'
   }),
   type: enum_menus_type('type').notNull().default("menu"),
+  slug: varchar('slug').notNull(),
+  present_title: varchar('present_title').notNull(),
   title: jsonb('title').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   description: jsonb('description').default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   price_amount: numeric('price_amount', {mode: 'number'}),
@@ -513,6 +523,7 @@ export const store_opening_hours = pgTable('store_opening_hours', {
   id: serial('id').primaryKey(),
   tenant_id: varchar('tenant_id').notNull(),
   day_of_week: enum_store_opening_hours_day_of_week('day_of_week').notNull(),
+  present_title: varchar('present_title').notNull().default(""),
   open_time: timestamp('open_time', {mode: 'string',withTimezone: true,precision: 3}),
   close_time: timestamp('close_time', {mode: 'string',withTimezone: true,precision: 3}),
   closed: boolean('closed'),
@@ -546,6 +557,7 @@ export const store_special_hours = pgTable('store_special_hours', {
 
 export const seats = pgTable('seats', {
   id: serial('id').primaryKey(),
+  present_title: varchar('present_title').notNull(),
   type: enum_seats_type('type').notNull(),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
@@ -635,6 +647,130 @@ export const ratings = pgTable('ratings', {
 )
 
 
+export const feature_tags = pgTable('feature_tags', {
+  id: serial('id').primaryKey(),
+  tenant_id: varchar('tenant_id').notNull(),
+  type: enum_feature_tags_type('type').notNull(),
+  value: enum_feature_tags_value('value').notNull().default("beer"),
+  score: numeric('score', {mode: 'number'}).default(0),
+  source: enum_feature_tags_source('source').notNull().default("system"),
+  reason: varchar('reason'),
+  updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+  createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+}, (columns) => [
+    index('feature_tags_tenant_id_idx').on(columns.tenant_id), index('feature_tags_updated_at_idx').on(columns.updatedAt), index('feature_tags_created_at_idx').on(columns.createdAt),
+]
+)
+
+
+export const feature_tags_rels = pgTable('feature_tags_rels', {
+  id: serial('id').primaryKey(),
+  order: integer('order'),
+  parent: integer('parent_id').notNull(),
+  path: varchar('path').notNull(),
+  storesID: integer('stores_id'),
+  usersID: integer('users_id'),
+}, (columns) => [
+    index('feature_tags_rels_order_idx').on(columns.order), index('feature_tags_rels_parent_idx').on(columns.parent), index('feature_tags_rels_path_idx').on(columns.path), index('feature_tags_rels_stores_id_idx').on(columns.storesID), index('feature_tags_rels_users_id_idx').on(columns.usersID), foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [feature_tags.id],
+      name: 'feature_tags_rels_parent_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['storesID']],
+      foreignColumns: [stores.id],
+      name: 'feature_tags_rels_stores_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['usersID']],
+      foreignColumns: [users.id],
+      name: 'feature_tags_rels_users_fk'
+    }).onDelete('cascade'),
+]
+)
+
+
+export const feature_stores_feature_scores = pgTable('feature_stores_feature_scores', {
+  _order: integer('_order').notNull(),
+  _parentID: integer('_parent_id').notNull(),
+  id: varchar('id').primaryKey(),
+  type: enum_feature_stores_feature_scores_type('type').notNull(),
+  value: varchar('value').notNull(),
+  score: numeric('score', {mode: 'number'}).notNull().default(0),
+  popularity_score: numeric('popularity_score', {mode: 'number'}).default(0),
+  quality_score: numeric('quality_score', {mode: 'number'}).default(0),
+  confidence_score: numeric('confidence_score', {mode: 'number'}).default(0),
+  reason: varchar('reason'),
+  evidence: jsonb('evidence'),
+}, (columns) => [
+    index('feature_stores_feature_scores_order_idx').on(columns._order), index('feature_stores_feature_scores_parent_id_idx').on(columns._parentID), foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [feature_stores.id],
+      name: 'feature_stores_feature_scores_parent_id_fk'
+    }).onDelete('cascade'),
+]
+)
+
+
+export const feature_stores_strong_features = pgTable('feature_stores_strong_features', {
+  _order: integer('_order').notNull(),
+  _parentID: integer('_parent_id').notNull(),
+  id: varchar('id').primaryKey(),
+  type: varchar('type').notNull(),
+  value: varchar('value').notNull(),
+  label: jsonb('label').default(sql`'{"ko":"","ja":"","en":""}'::jsonb`),
+  score: numeric('score', {mode: 'number'}).default(0),
+}, (columns) => [
+    index('feature_stores_strong_features_order_idx').on(columns._order), index('feature_stores_strong_features_parent_id_idx').on(columns._parentID), foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [feature_stores.id],
+      name: 'feature_stores_strong_features_parent_id_fk'
+    }).onDelete('cascade'),
+]
+)
+
+
+export const feature_stores_weak_features = pgTable('feature_stores_weak_features', {
+  _order: integer('_order').notNull(),
+  _parentID: integer('_parent_id').notNull(),
+  id: varchar('id').primaryKey(),
+  type: varchar('type').notNull(),
+  value: varchar('value').notNull(),
+  reason: varchar('reason'),
+}, (columns) => [
+    index('feature_stores_weak_features_order_idx').on(columns._order), index('feature_stores_weak_features_parent_id_idx').on(columns._parentID), foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [feature_stores.id],
+      name: 'feature_stores_weak_features_parent_id_fk'
+    }).onDelete('cascade'),
+]
+)
+
+
+export const feature_stores = pgTable('feature_stores', {
+  id: serial('id').primaryKey(),
+  tenant_id: varchar('tenant_id').notNull(),
+  store: integer('store_id').notNull().references(() => stores.id, {
+      onDelete: 'set null'
+  }),
+  status: enum_feature_stores_status('status').notNull().default("draft"),
+  source: enum_feature_stores_source('source').notNull().default("ai"),
+  model_name: varchar('model_name'),
+  overall_score: numeric('overall_score', {mode: 'number'}).default(0),
+  confidence_score: numeric('confidence_score', {mode: 'number'}).default(0),
+  summary: jsonb('summary').default(sql`'{"ko":"","ja":"","en":""}'::jsonb`),
+  recommendation_copy: jsonb('recommendation_copy').default(sql`'{"ko":"","ja":"","en":""}'::jsonb`),
+  input_snapshot: jsonb('input_snapshot'),
+  raw_ai_response: jsonb('raw_ai_response'),
+  error_message: varchar('error_message'),
+  analyzed_at: timestamp('analyzed_at', {mode: 'string',withTimezone: true,precision: 3}),
+  approved_at: timestamp('approved_at', {mode: 'string',withTimezone: true,precision: 3}),
+  updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+  createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
+}, (columns) => [
+    index('feature_stores_tenant_id_idx').on(columns.tenant_id), uniqueIndex('feature_stores_store_idx').on(columns.store), index('feature_stores_status_idx').on(columns.status), index('feature_stores_updated_at_idx').on(columns.updatedAt), index('feature_stores_created_at_idx').on(columns.createdAt),
+]
+)
+
+
 export const payload_kv = pgTable('payload_kv', {
   id: serial('id').primaryKey(),
   key: varchar('key').notNull(),
@@ -683,8 +819,10 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
   categoriesID: integer('categories_id'),
   'location-categoriesID': integer('location_categories_id'),
   ratingsID: integer('ratings_id'),
+  feature_tagsID: integer('feature_tags_id'),
+  feature_storesID: integer('feature_stores_id'),
 }, (columns) => [
-    index('payload_locked_documents_rels_order_idx').on(columns.order), index('payload_locked_documents_rels_parent_idx').on(columns.parent), index('payload_locked_documents_rels_path_idx').on(columns.path), index('payload_locked_documents_rels_tenants_id_idx').on(columns.tenantsID), index('payload_locked_documents_rels_stores_id_idx').on(columns.storesID), index('payload_locked_documents_rels_users_id_idx').on(columns.usersID), index('payload_locked_documents_rels_reviews_id_idx').on(columns.reviewsID), index('payload_locked_documents_rels_ranking_segments_id_idx').on(columns.ranking_segmentsID), index('payload_locked_documents_rels_store_rankings_id_idx').on(columns.store_rankingsID), index('payload_locked_documents_rels_ranking_factors_id_idx').on(columns.ranking_factorsID), index('payload_locked_documents_rels_store_ranking_factors_id_idx').on(columns.store_ranking_factorsID), index('payload_locked_documents_rels_popular_times_id_idx').on(columns['popular-timesID']), index('payload_locked_documents_rels_images_id_idx').on(columns.imagesID), index('payload_locked_documents_rels_profiles_id_idx').on(columns.profilesID), index('payload_locked_documents_rels_menu_groups_id_idx').on(columns['menu-groupsID']), index('payload_locked_documents_rels_menus_id_idx').on(columns.menusID), index('payload_locked_documents_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('payload_locked_documents_rels_genres_id_idx').on(columns.genresID), index('payload_locked_documents_rels_payments_id_idx').on(columns.paymentsID), index('payload_locked_documents_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('payload_locked_documents_rels_store_special_hours_id_idx').on(columns.store_special_hoursID), index('payload_locked_documents_rels_seats_id_idx').on(columns.seatsID), index('payload_locked_documents_rels_categories_id_idx').on(columns.categoriesID), index('payload_locked_documents_rels_location_categories_id_idx').on(columns['location-categoriesID']), index('payload_locked_documents_rels_ratings_id_idx').on(columns.ratingsID), foreignKey({
+    index('payload_locked_documents_rels_order_idx').on(columns.order), index('payload_locked_documents_rels_parent_idx').on(columns.parent), index('payload_locked_documents_rels_path_idx').on(columns.path), index('payload_locked_documents_rels_tenants_id_idx').on(columns.tenantsID), index('payload_locked_documents_rels_stores_id_idx').on(columns.storesID), index('payload_locked_documents_rels_users_id_idx').on(columns.usersID), index('payload_locked_documents_rels_reviews_id_idx').on(columns.reviewsID), index('payload_locked_documents_rels_ranking_segments_id_idx').on(columns.ranking_segmentsID), index('payload_locked_documents_rels_store_rankings_id_idx').on(columns.store_rankingsID), index('payload_locked_documents_rels_ranking_factors_id_idx').on(columns.ranking_factorsID), index('payload_locked_documents_rels_store_ranking_factors_id_idx').on(columns.store_ranking_factorsID), index('payload_locked_documents_rels_popular_times_id_idx').on(columns['popular-timesID']), index('payload_locked_documents_rels_images_id_idx').on(columns.imagesID), index('payload_locked_documents_rels_profiles_id_idx').on(columns.profilesID), index('payload_locked_documents_rels_menu_groups_id_idx').on(columns['menu-groupsID']), index('payload_locked_documents_rels_menus_id_idx').on(columns.menusID), index('payload_locked_documents_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('payload_locked_documents_rels_genres_id_idx').on(columns.genresID), index('payload_locked_documents_rels_payments_id_idx').on(columns.paymentsID), index('payload_locked_documents_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('payload_locked_documents_rels_store_special_hours_id_idx').on(columns.store_special_hoursID), index('payload_locked_documents_rels_seats_id_idx').on(columns.seatsID), index('payload_locked_documents_rels_categories_id_idx').on(columns.categoriesID), index('payload_locked_documents_rels_location_categories_id_idx').on(columns['location-categoriesID']), index('payload_locked_documents_rels_ratings_id_idx').on(columns.ratingsID), index('payload_locked_documents_rels_feature_tags_id_idx').on(columns.feature_tagsID), index('payload_locked_documents_rels_feature_stores_id_idx').on(columns.feature_storesID), foreignKey({
       columns: [columns['parent']],
       foreignColumns: [payload_locked_documents.id],
       name: 'payload_locked_documents_rels_parent_fk'
@@ -776,6 +914,14 @@ export const payload_locked_documents_rels = pgTable('payload_locked_documents_r
       columns: [columns['ratingsID']],
       foreignColumns: [ratings.id],
       name: 'payload_locked_documents_rels_ratings_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['feature_tagsID']],
+      foreignColumns: [feature_tags.id],
+      name: 'payload_locked_documents_rels_feature_tags_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['feature_storesID']],
+      foreignColumns: [feature_stores.id],
+      name: 'payload_locked_documents_rels_feature_stores_fk'
     }).onDelete('cascade'),
 ]
 )
@@ -1145,6 +1291,72 @@ export const relations_location_categories = relations(location_categories, ({ o
 export const relations_ratings = relations(ratings, () => ({
   
       }))
+export const relations_feature_tags_rels = relations(feature_tags_rels, ({ one }) => ({
+  parent: one(feature_tags, {
+    
+    fields: [feature_tags_rels.parent],
+    references: [feature_tags.id],
+    relationName: '_rels',
+    }),
+    storesID: one(stores, {
+    
+    fields: [feature_tags_rels.storesID],
+    references: [stores.id],
+    relationName: 'stores',
+    }),
+    usersID: one(users, {
+    
+    fields: [feature_tags_rels.usersID],
+    references: [users.id],
+    relationName: 'users',
+    }),
+      }))
+export const relations_feature_tags = relations(feature_tags, ({ many }) => ({
+  _rels: many(feature_tags_rels, {
+            relationName: '_rels',
+    }),
+      }))
+export const relations_feature_stores_feature_scores = relations(feature_stores_feature_scores, ({ one }) => ({
+  _parentID: one(feature_stores, {
+    
+    fields: [feature_stores_feature_scores._parentID],
+    references: [feature_stores.id],
+    relationName: 'feature_scores',
+    }),
+      }))
+export const relations_feature_stores_strong_features = relations(feature_stores_strong_features, ({ one }) => ({
+  _parentID: one(feature_stores, {
+    
+    fields: [feature_stores_strong_features._parentID],
+    references: [feature_stores.id],
+    relationName: 'strong_features',
+    }),
+      }))
+export const relations_feature_stores_weak_features = relations(feature_stores_weak_features, ({ one }) => ({
+  _parentID: one(feature_stores, {
+    
+    fields: [feature_stores_weak_features._parentID],
+    references: [feature_stores.id],
+    relationName: 'weak_features',
+    }),
+      }))
+export const relations_feature_stores = relations(feature_stores, ({ one, many }) => ({
+  store: one(stores, {
+    
+    fields: [feature_stores.store],
+    references: [stores.id],
+    relationName: 'store',
+    }),
+    feature_scores: many(feature_stores_feature_scores, {
+            relationName: 'feature_scores',
+    }),
+    strong_features: many(feature_stores_strong_features, {
+            relationName: 'strong_features',
+    }),
+    weak_features: many(feature_stores_weak_features, {
+            relationName: 'weak_features',
+    }),
+      }))
 export const relations_payload_kv = relations(payload_kv, () => ({
   
       }))
@@ -1287,6 +1499,18 @@ export const relations_payload_locked_documents_rels = relations(payload_locked_
     references: [ratings.id],
     relationName: 'ratings',
     }),
+    feature_tagsID: one(feature_tags, {
+    
+    fields: [payload_locked_documents_rels.feature_tagsID],
+    references: [feature_tags.id],
+    relationName: 'feature_tags',
+    }),
+    feature_storesID: one(feature_stores, {
+    
+    fields: [payload_locked_documents_rels.feature_storesID],
+    references: [feature_stores.id],
+    relationName: 'feature_stores',
+    }),
       }))
 export const relations_payload_locked_documents = relations(payload_locked_documents, ({ many }) => ({
   _rels: many(payload_locked_documents_rels, {
@@ -1330,6 +1554,12 @@ type DatabaseSchema = {
   enum_store_opening_hours_day_of_week: typeof enum_store_opening_hours_day_of_week
   enum_seats_type: typeof enum_seats_type
   enum_ratings_type: typeof enum_ratings_type
+  enum_feature_tags_type: typeof enum_feature_tags_type
+  enum_feature_tags_value: typeof enum_feature_tags_value
+  enum_feature_tags_source: typeof enum_feature_tags_source
+  enum_feature_stores_feature_scores_type: typeof enum_feature_stores_feature_scores_type
+  enum_feature_stores_status: typeof enum_feature_stores_status
+  enum_feature_stores_source: typeof enum_feature_stores_source
   tenants: typeof tenants
   stores: typeof stores
   stores_rels: typeof stores_rels
@@ -1357,6 +1587,12 @@ type DatabaseSchema = {
   categories: typeof categories
   location_categories: typeof location_categories
   ratings: typeof ratings
+  feature_tags: typeof feature_tags
+  feature_tags_rels: typeof feature_tags_rels
+  feature_stores_feature_scores: typeof feature_stores_feature_scores
+  feature_stores_strong_features: typeof feature_stores_strong_features
+  feature_stores_weak_features: typeof feature_stores_weak_features
+  feature_stores: typeof feature_stores
   payload_kv: typeof payload_kv
   payload_locked_documents: typeof payload_locked_documents
   payload_locked_documents_rels: typeof payload_locked_documents_rels
@@ -1390,6 +1626,12 @@ type DatabaseSchema = {
   relations_categories: typeof relations_categories
   relations_location_categories: typeof relations_location_categories
   relations_ratings: typeof relations_ratings
+  relations_feature_tags_rels: typeof relations_feature_tags_rels
+  relations_feature_tags: typeof relations_feature_tags
+  relations_feature_stores_feature_scores: typeof relations_feature_stores_feature_scores
+  relations_feature_stores_strong_features: typeof relations_feature_stores_strong_features
+  relations_feature_stores_weak_features: typeof relations_feature_stores_weak_features
+  relations_feature_stores: typeof relations_feature_stores
   relations_payload_kv: typeof relations_payload_kv
   relations_payload_locked_documents_rels: typeof relations_payload_locked_documents_rels
   relations_payload_locked_documents: typeof relations_payload_locked_documents
