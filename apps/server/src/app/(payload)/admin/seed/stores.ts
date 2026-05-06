@@ -503,6 +503,7 @@ async function upsertStoreOpeningHoursForStore(args: {
         food: normalizeText(openingHour.lastOrder.food) ?? '',
       },
       open_time: normalizeText(openingHour.openTime),
+      present_title: buildStoreOpeningHourPresentTitle(dayOfWeek),
       tenant_id: args.tenantId,
     }
     const existingDoc = existingByKey.get(matchKey)
@@ -1025,6 +1026,33 @@ async function cleanupPreparedUploadFile(filePath: string): Promise<void> {
     await unlink(filePath)
   } catch {
     // Ignore temp cleanup failures after the upload has already completed.
+  }
+}
+
+function buildStoreOpeningHourPresentTitle(dayOfWeek: StoreDayOfWeek): string {
+  switch (dayOfWeek) {
+    case '0':
+      return 'Sunday'
+    case '1':
+      return 'Monday'
+    case '2':
+      return 'Tuesday'
+    case '3':
+      return 'Wednesday'
+    case '4':
+      return 'Thursday'
+    case '5':
+      return 'Friday'
+    case '6':
+      return 'Saturday'
+    case '7':
+      return 'Holiday'
+    case '8':
+      return 'Before Holiday'
+    case '9':
+      return 'After Holiday'
+    default:
+      return 'Opening Hour'
   }
 }
 

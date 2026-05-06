@@ -12,7 +12,7 @@ function getRequestTenantId(req: { user?: unknown } | null | undefined) {
 
 export const tenantReadAccess: Access = ({ req }) => {
   const tenantId = getRequestTenantId(req)
-
+  
   if (!tenantId) {
     return false
   }
@@ -20,26 +20,16 @@ export const tenantReadAccess: Access = ({ req }) => {
   return tenantWhere(tenantId)
 }
 
-export const tenantCreateAccess: Access = ({ req, data }) => {
+export const tenantCreateAccess: Access = ({ req }) => {
   const tenantId = getRequestTenantId(req)
-
-  if (!tenantId) {
-    return Boolean(data?.tenant_id)
-  }
-
-  return data?.tenant_id === tenantId
+  return Boolean(tenantId)
 }
 
-export const tenantBootstrapAccess: Access = ({ req, data }) => {
+export const tenantBootstrapAccess: Access = ({ req }) => {
   const tenantId = getRequestTenantId(req)
-
-  if (!tenantId) {
-    return Boolean(data?.tenant_id)
-  }
-
-  return data?.tenant_id === tenantId
+  return Boolean(tenantId)
 }
 
 export const syncTenantField: FieldHook = ({ req, value }) => {
-  return value ?? getRequestTenantId(req)
+  return getRequestTenantId(req) ?? value
 }

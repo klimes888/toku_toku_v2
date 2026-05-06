@@ -39,6 +39,7 @@ function loadLocationCategorySource() {
 function toLocationCategoryData(
   item: LocationCategoryItem,
   parentId: ExistingLocationCategoryDoc['id'] | null,
+  tenantId: string,
 ) {
   return {
     title: item.name,
@@ -49,6 +50,7 @@ function toLocationCategoryData(
     order: item.order,
     is_active: item.is_active,
     icon: item.icon ?? '',
+    tenant_id: tenantId,
   }
 }
 
@@ -60,6 +62,10 @@ export const seedLocationCategories = async ({
   req: PayloadRequest
 }) => {
   const source = loadLocationCategorySource()
+  const tenantId =
+    req.user && typeof req.user === 'object' && 'tenant_id' in req.user && typeof req.user.tenant_id === 'string'
+      ? req.user.tenant_id
+      : 'system'
   const items = buildLocationCategories(source).sort((left, right) => {
     if (left.depth !== right.depth) {
       return left.depth - right.depth
@@ -103,7 +109,7 @@ export const seedLocationCategories = async ({
       throw new Error(`Missing parent location category for slug: ${item.slug}`)
     }
 
-    const data = toLocationCategoryData(item, parentId)
+    const data = toLocationCategoryData(item, parentId, tenantId)
     const existing = existingBySlug.get(item.slug)
 
     if (existing) {
@@ -123,6 +129,7 @@ export const seedLocationCategories = async ({
     const createdDoc = await payload.create({
       collection: LOCATION_CATEGORY_COLLECTION,
       data,
+      draft: false,
       depth: 0,
       overrideAccess: true,
       req,

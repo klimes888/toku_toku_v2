@@ -30,6 +30,12 @@ export const StoreOpeningHours: ExtendCollectType = {
       ]
     },
     {
+      name: 'present_title',
+      type: 'text',
+      required: true,
+      defaultValue: ''
+    },
+    {
       name: 'open_time',
       type: 'date',
     },

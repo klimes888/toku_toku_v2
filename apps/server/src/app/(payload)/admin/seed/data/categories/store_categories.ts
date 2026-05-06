@@ -8,16 +8,15 @@ export const STORE_CATEGORY_SOURCE = `
   1.4. specialty_restaurant
 
 2. izakaya
-  2.1. izakaya_general
-  2.2. tachinomi (立ち飲み)
-  2.3. kakuuchi (角打ち)
-  2.4. yatai (屋台)
-  2.5. yakitori_izakaya
-  2.6. oden_izakaya
-  2.7. seafood_izakaya
-  2.8. sake_izakaya
-  2.9. dining_izakaya
-  2.10. izakaya_chain
+  2.1. tachinomi (立ち飲み)
+  2.2. kakuuchi (角打ち)
+  2.3. yatai (屋台)
+  2.4. yakitori_izakaya
+  2.5. oden_izakaya
+  2.6. seafood_izakaya
+  2.7. sake_izakaya
+  2.8. dining_izakaya
+  2.9. izakaya_chain
 
 3. bar_pub
   3.1. bar

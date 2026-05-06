@@ -24,8 +24,11 @@ import {
   Seats,
   Categories,
   LocationCategories,
-  Rating
+  Rating,
+  FeatureStores
 } from '@/collections/Stores'
+import { FeatureTags } from './collections/System/FeatureTags'
+
 import { Tenants } from '@/collections/System/Tenants'
 
 import onInit from './collections/utils/onInit'
@@ -57,7 +60,9 @@ const Collections = [
   Seats,
   Categories,
   LocationCategories,
-  Rating
+  Rating,
+  FeatureTags,
+  FeatureStores
 ]
 
 export default buildConfig({

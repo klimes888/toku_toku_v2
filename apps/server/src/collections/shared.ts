@@ -29,6 +29,28 @@ function hasFieldName(fields: Field[], name: string): boolean {
   return fields.some((field) => 'name' in field && field.name === name)
 }
 
+function ensureTenantFieldSync(field: Field): Field {
+  if (!('name' in field) || field.name !== 'tenant_id') {
+    return field
+  }
+
+  const tenantField = field as Field & {
+    hooks?: {
+      beforeValidate?: typeof syncTenantField[]
+    }
+  }
+  const beforeValidate = tenantField.hooks?.beforeValidate ?? []
+  const hasSyncHook = beforeValidate.includes(syncTenantField)
+
+  return {
+    ...tenantField,
+    hooks: {
+      ...tenantField.hooks,
+      beforeValidate: hasSyncHook ? beforeValidate : [...beforeValidate, syncTenantField],
+    },
+  } as Field
+}
+
 function composeAccess(base?: Access, extra?: Access): Access {
   return async (args) => {
     const baseResult = base ? await base(args) : true
@@ -62,7 +84,7 @@ export function createTenantCollection(
   }
 
   const collectionFields = hasFieldName(fields, 'tenant_id')
-    ? fields
+    ? fields.map((field) => ensureTenantFieldSync(field))
     : [tenantIdField, ...fields]
 
   return {

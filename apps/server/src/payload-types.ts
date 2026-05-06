@@ -89,6 +89,8 @@ export interface Config {
     categories: Category;
     'location-categories': LocationCategory;
     ratings: Rating;
+    feature_tags: FeatureTag;
+    feature_stores: FeatureStore;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -122,6 +124,8 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'location-categories': LocationCategoriesSelect<false> | LocationCategoriesSelect<true>;
     ratings: RatingsSelect<false> | RatingsSelect<true>;
+    feature_tags: FeatureTagsSelect<false> | FeatureTagsSelect<true>;
+    feature_stores: FeatureStoresSelect<false> | FeatureStoresSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -639,6 +643,7 @@ export interface StoreOpeningHour {
    */
   tenant_id: string;
   day_of_week: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
+  present_title: string;
   open_time?: string | null;
   close_time?: string | null;
   closed?: boolean | null;
@@ -859,6 +864,182 @@ export interface LocationCategory {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_tags".
+ */
+export interface FeatureTag {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  type: 'drink' | 'purpose' | 'store_type' | 'mood' | 'age_group';
+  /**
+   * 선택한 type에 허용된 value만 입력할 수 있습니다. 예: drink=beer/highball, mood=quiet/lively
+   */
+  value: string;
+  score?: number | null;
+  source: 'admin' | 'ai' | 'user' | 'system';
+  reason?: string | null;
+  target:
+    | {
+        relationTo: 'stores';
+        value: number | Store;
+      }
+    | {
+        relationTo: 'users';
+        value: number | User;
+      };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_stores".
+ */
+export interface FeatureStore {
+  id: number;
+  tenant_id: string;
+  store: number | Store;
+  status: 'draft' | 'analyzing' | 'analyzed' | 'approved' | 'rejected' | 'failed';
+  source: 'ai' | 'admin' | 'system';
+  /**
+   * AI 분석에 사용한 모델명
+   */
+  model_name?: string | null;
+  /**
+   * 매장 전체 추천 적합도. 다른 매장과의 순위보다, 이 매장 데이터의 추천 가능성을 표현.
+   */
+  overall_score?: number | null;
+  /**
+   * AI 분석 신뢰도. 리뷰/메뉴/평점 등 근거 데이터가 충분할수록 높음.
+   */
+  confidence_score?: number | null;
+  /**
+   * AI가 생성한 매장 추천 요약 문구
+   */
+  summary?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * 카드/상세페이지에서 보여줄 추천 문구
+   */
+  recommendation_copy?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * AI가 분석한 type/value별 feature 점수. 이 데이터를 기반으로 FeatureTags를 생성/갱신한다.
+   */
+  feature_scores?:
+    | {
+        type: 'drink' | 'purpose' | 'store_type' | 'mood' | 'user_group';
+        value: string;
+        /**
+         * 해당 매장 안에서 이 feature가 얼마나 강한지 나타내는 0~10 점수.
+         */
+        score: number;
+        /**
+         * 리뷰 언급량, 메뉴 노출, 대표성 등을 기반으로 한 인기 점수.
+         */
+        popularity_score?: number | null;
+        /**
+         * 리뷰 감성, 평점, 긍정 표현 등을 기반으로 한 품질/만족도 점수.
+         */
+        quality_score?: number | null;
+        /**
+         * 해당 feature 점수의 신뢰도.
+         */
+        confidence_score?: number | null;
+        reason?: string | null;
+        /**
+         * 리뷰 키워드, 메뉴 매칭, 평점, 좌석, 혼잡도 등 AI 판단 근거.
+         */
+        evidence?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 해당 매장의 대표 강점 feature. UI 추천 배지나 카드 문구에 사용.
+   */
+  strong_features?:
+    | {
+        type: string;
+        value: string;
+        label?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        score?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 추천에서 강조하지 않을 feature. 필터 제외나 관리자 검수 참고용.
+   */
+  weak_features?:
+    | {
+        type: string;
+        value: string;
+        reason?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * AI 분석에 사용한 stores/reviews/ratings/menus/seats/popular_times 요약 데이터.
+   */
+  input_snapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * AI 원본 응답. 디버깅 및 재분석용.
+   */
+  raw_ai_response?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  error_message?: string | null;
+  analyzed_at?: string | null;
+  approved_at?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -968,6 +1149,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ratings';
         value: number | Rating;
+      } | null)
+    | ({
+        relationTo: 'feature_tags';
+        value: number | FeatureTag;
+      } | null)
+    | ({
+        relationTo: 'feature_stores';
+        value: number | FeatureStore;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1342,6 +1531,7 @@ export interface PaymentsSelect<T extends boolean = true> {
 export interface StoreOpeningHoursSelect<T extends boolean = true> {
   tenant_id?: T;
   day_of_week?: T;
+  present_title?: T;
   open_time?: T;
   close_time?: T;
   closed?: T;
@@ -1418,6 +1608,73 @@ export interface RatingsSelect<T extends boolean = true> {
   type?: T;
   ratings?: T;
   section?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_tags_select".
+ */
+export interface FeatureTagsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  type?: T;
+  value?: T;
+  score?: T;
+  source?: T;
+  reason?: T;
+  target?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_stores_select".
+ */
+export interface FeatureStoresSelect<T extends boolean = true> {
+  tenant_id?: T;
+  store?: T;
+  status?: T;
+  source?: T;
+  model_name?: T;
+  overall_score?: T;
+  confidence_score?: T;
+  summary?: T;
+  recommendation_copy?: T;
+  feature_scores?:
+    | T
+    | {
+        type?: T;
+        value?: T;
+        score?: T;
+        popularity_score?: T;
+        quality_score?: T;
+        confidence_score?: T;
+        reason?: T;
+        evidence?: T;
+        id?: T;
+      };
+  strong_features?:
+    | T
+    | {
+        type?: T;
+        value?: T;
+        label?: T;
+        score?: T;
+        id?: T;
+      };
+  weak_features?:
+    | T
+    | {
+        type?: T;
+        value?: T;
+        reason?: T;
+        id?: T;
+      };
+  input_snapshot?: T;
+  raw_ai_response?: T;
+  error_message?: T;
+  analyzed_at?: T;
+  approved_at?: T;
   updatedAt?: T;
   createdAt?: T;
 }
