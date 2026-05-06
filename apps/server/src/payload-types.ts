@@ -998,7 +998,7 @@ export interface FeatureStore {
    */
   feature_scores?:
     | {
-        type: 'drink' | 'purpose' | 'store_type' | 'mood' | 'user_group';
+        type: 'drink' | 'purpose' | 'store_type' | 'mood' | 'age_group';
         value: string;
         /**
          * 해당 매장 안에서 이 feature가 얼마나 강한지 나타내는 0~10 점수.

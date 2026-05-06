@@ -154,7 +154,7 @@ export const FeatureStores: ExtendCollectType = {
             { label: 'purpose', value: 'purpose' },
             { label: 'store_type', value: 'store_type' },
             { label: 'mood', value: 'mood' },
-            { label: 'user_group', value: 'user_group' },
+            { label: 'age_group', value: 'age_group' },
           ],
         },
         {
