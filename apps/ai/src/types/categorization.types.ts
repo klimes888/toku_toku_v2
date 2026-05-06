@@ -12,6 +12,7 @@ export type LocalizedText = {
 export type StorePayload = {
   avg_price?: number | null
   descript?: LocalizedText | null
+  genres?: string[] | null
   name?: LocalizedText | null
   price_avg?: string | null
   sub_descript?: LocalizedText | null

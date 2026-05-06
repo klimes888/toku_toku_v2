@@ -133,6 +133,7 @@ export function buildCompactStoreCategorizationPayload(args: {
   return {
     s: [
       localizedJa(args.store.name),
+      Array.isArray(args.store.genres) ? args.store.genres.filter(Boolean) : [],
       localizedJa(args.store.descript),
       localizedJa(args.store.sub_descript),
       localizedJa(args.store.summary),

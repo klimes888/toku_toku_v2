@@ -276,6 +276,7 @@ def build_store_payload(
         "slug": slug,
         "name": _localized_text(_as_text(store.get("store_name"))),
         "descript": _localized_text(description),
+        "genres": _normalize_string_list(store.get("genres")),
         "sub_descript": _localized_text(sub_description),
         "search_token": {
             "en": [],
@@ -787,6 +788,13 @@ def _localized_text(value: Optional[str]) -> Dict[str, str]:
         "ja": value or "",
         "ko": "",
     }
+
+
+def _normalize_string_list(value: Any) -> List[str]:
+    if not isinstance(value, list):
+        return []
+
+    return _dedupe([text for text in (_as_text(item) for item in value) if text])
 
 
 def _build_address(raw: Any) -> Dict[str, Any]:
