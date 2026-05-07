@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import List, Dict, Any
 
@@ -76,13 +77,17 @@ def crawl_stores(config: Dict[str, Any]):
     """
     Main crawling function
     """
-    # Setup logger
     project_root = Path(__file__).parent.parent.parent.parent
-    log_dir = project_root / config.get("output_dir", "crawler/outputs/google_crawler") / "logs"
+    output_root = project_root / config.get("output_dir", "crawler/outputs/google_crawler")
+    run_dir = output_root / datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    # Setup logger
+    log_dir = run_dir / "logs"
     logger = CrawlerLogger(str(log_dir), log_level=config.get("log_level", "INFO"))
 
     # Log configuration
     logger.set_config(config)
+    logger.info(f"Run output directory: {run_dir}")
 
     # Load stores data
     logger.info(f"Loading stores from {config['input_file']}...")
@@ -169,7 +174,7 @@ def crawl_stores(config: Dict[str, Any]):
                 )
 
                 # Save to file
-                output_path = get_output_path(config["output_dir"], idx, store_name)
+                output_path = get_output_path(str(run_dir.relative_to(project_root)), idx, store_name)
                 save_cleaned_data(cleaned_data, str(output_path))
 
                 # Log success

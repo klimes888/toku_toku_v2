@@ -4,6 +4,7 @@ Extract concise structured data from crawler/outputs/google_crawler DOM JSON fil
 import argparse
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -209,6 +210,19 @@ def process_all(input_dir: Path, output_dir: Path) -> int:
     return count
 
 
+def resolve_latest_google_crawler_dir(input_dir: Path) -> Path:
+    candidates = [
+        path
+        for path in input_dir.iterdir()
+        if path.is_dir() and re.fullmatch(r"\d{8}_\d{6}", path.name)
+    ]
+
+    if not candidates:
+        return input_dir
+
+    return sorted(candidates)[-1]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Extract concise Google crawler data.")
     parser.add_argument(
@@ -225,10 +239,14 @@ def main() -> None:
 
     project_root = Path(__file__).resolve().parents[3]
     input_dir = project_root / args.input_dir
-    output_dir = project_root / args.output_dir
+    output_root = project_root / args.output_dir
 
+    if input_dir.name == "google_crawler":
+        input_dir = resolve_latest_google_crawler_dir(input_dir)
+
+    output_dir = output_root / datetime.now().strftime("%Y%m%d_%H%M%S")
     count = process_all(input_dir, output_dir)
-    print(f"extracted {count} files to {output_dir}")
+    print(f"extracted {count} files from {input_dir} to {output_dir}")
 
 
 if __name__ == "__main__":
