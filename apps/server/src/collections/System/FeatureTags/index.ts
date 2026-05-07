@@ -51,7 +51,12 @@ export const FeatureTags: ExtendCollectType = {
         { label: 'purpose', value: 'purpose' },
         { label: 'store_type', value: 'store_type' },
         { label: 'mood', value: 'mood' },
-        { label: 'age_group', value: 'age_group' }
+        { label: 'age_group', value: 'age_group' },
+        { label: 'budget', value: 'budget' },
+        { label: 'nationality', value: 'nationality' },
+        { label: 'gender_group', value: 'gender_group' },
+        { label: 'companions', value: 'companions' },
+        { label: 'food', value: 'food' },
       ]
     },
     {

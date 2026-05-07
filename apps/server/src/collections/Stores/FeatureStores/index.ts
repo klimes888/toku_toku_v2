@@ -155,6 +155,11 @@ export const FeatureStores: ExtendCollectType = {
             { label: 'store_type', value: 'store_type' },
             { label: 'mood', value: 'mood' },
             { label: 'age_group', value: 'age_group' },
+            { label: 'budget', value: 'budget' },
+            { label: 'nationality', value: 'nationality' },
+            { label: 'gender_group', value: 'gender_group' },
+            { label: 'companions', value: 'companions' },
+            { label: 'food', value: 'food' },
           ],
         },
         {
@@ -327,5 +332,18 @@ export const FeatureStores: ExtendCollectType = {
         condition: (_, siblingData) => siblingData?.status === 'approved',
       },
     },
+    {
+      name: 'review_stats',
+      type: 'json',
+      defaultValue: {
+        total_review_count: 0,
+        analyzed_review_count: 0,
+        language_counts: {},
+        positive_ratio: 0,
+      },
+      admin: {
+        description: 'AI가 몇개의 리뷰를 보고 판단했는가'
+      }
+    }
   ],
 }
