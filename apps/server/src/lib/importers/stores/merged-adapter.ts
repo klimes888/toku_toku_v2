@@ -39,6 +39,8 @@ const DEFAULT_AI_ROOT = path.join(DEFAULT_REPO_ROOT, 'apps/ai/outputs')
 const DEFAULT_TRANSLATION_ROOT = path.join(DEFAULT_AI_ROOT, 'translation')
 const DEFAULT_CATEGORIZATION_ROOT = path.join(DEFAULT_AI_ROOT, 'categorization')
 const DEFAULT_GOOGLE_EXTRACT_ROOT = path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/google_extract')
+const DEFAULT_GOOGLE_IMAGES_ROOT = path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/google_images')
+const DEFAULT_SERVER_INPUTS_ROOT = path.join(DEFAULT_REPO_ROOT, 'apps/server/src/inputs')
 
 export type MergedStoreAdapterPaths = {
   aiCategorizationRoot: string
@@ -47,6 +49,8 @@ export type MergedStoreAdapterPaths = {
   dataizationRoot: string
   extractRoot: string
   googleExtractRoot: string
+  googleImagesRoot: string
+  inputsRoot: string
   repoRoot: string
 }
 
@@ -58,6 +62,8 @@ export function getDefaultMergedStoreAdapterPaths(): MergedStoreAdapterPaths {
     dataizationRoot: DEFAULT_DATAIZATION_ROOT,
     extractRoot: DEFAULT_EXTRACT_ROOT,
     googleExtractRoot: DEFAULT_GOOGLE_EXTRACT_ROOT,
+    googleImagesRoot: DEFAULT_GOOGLE_IMAGES_ROOT,
+    inputsRoot: DEFAULT_SERVER_INPUTS_ROOT,
     repoRoot: DEFAULT_REPO_ROOT,
   }
 }
@@ -74,6 +80,8 @@ export function resolveMergedStoreAdapterPaths(
     dataizationRoot: paths.dataizationRoot ?? defaults.dataizationRoot,
     extractRoot: paths.extractRoot ?? defaults.extractRoot,
     googleExtractRoot: paths.googleExtractRoot ?? defaults.googleExtractRoot,
+    googleImagesRoot: paths.googleImagesRoot ?? defaults.googleImagesRoot,
+    inputsRoot: paths.inputsRoot ?? defaults.inputsRoot,
     repoRoot: paths.repoRoot ?? defaults.repoRoot,
   }
 }
@@ -83,7 +91,7 @@ const googleExtractIndexCache = new Map<string, Promise<Map<string, GoogleExtrac
 export async function listMergedStoreSeedSources(
   paths: Partial<MergedStoreAdapterPaths> = {},
 ): Promise<string[]> {
-  const resolvedPaths = resolveMergedStoreAdapterPaths(paths)
+  const resolvedPaths = await resolveBundledMergedStoreAdapterPaths(resolveMergedStoreAdapterPaths(paths))
   const dataizationRoot = await resolveLatestRunRoot(resolvedPaths.dataizationRoot)
   const entries = await readdir(dataizationRoot, { withFileTypes: true })
 
@@ -97,17 +105,19 @@ export async function loadMergedStoreSeedUnit(
   storeDirName: string,
   paths: Partial<MergedStoreAdapterPaths> = {},
 ): Promise<MergedStoreSeedUnit> {
-  const resolvedPaths = resolveMergedStoreAdapterPaths(paths)
-  const [dataizationRoot, extractRoot, cleanupImagesRoot] = await Promise.all([
+  const resolvedPaths = await resolveBundledMergedStoreAdapterPaths(resolveMergedStoreAdapterPaths(paths))
+  const [dataizationRoot, extractRoot, cleanupImagesRoot, googleImagesRoot] = await Promise.all([
     resolveLatestRunRoot(resolvedPaths.dataizationRoot),
     resolveLatestRunRoot(resolvedPaths.extractRoot),
     resolveLatestRunRoot(resolvedPaths.cleanupImagesRoot),
+    resolveLatestRunRoot(resolvedPaths.googleImagesRoot),
   ])
   const dataDir = path.join(dataizationRoot, storeDirName)
   const extractDir = path.join(extractRoot, storeDirName)
   const translationDir = path.join(resolvedPaths.aiTranslationRoot, storeDirName)
   const categorizationDir = path.join(resolvedPaths.aiCategorizationRoot, storeDirName)
   const cleanupImagesDir = await resolveCleanupImagesDir(storeDirName, cleanupImagesRoot)
+  const googleImagesDir = path.join(googleImagesRoot, storeDirName)
 
   const [
     storePayload,
@@ -127,6 +137,7 @@ export async function loadMergedStoreSeedUnit(
     aiMenuCategories,
     aiSeatCategories,
     cleanupAssets,
+    googleMainImages,
     googleExtractIndex,
   ] = await Promise.all([
     readJsonFile<DataizationStorePayload>(path.join(dataDir, 'store.payload.json'), {}),
@@ -179,6 +190,7 @@ export async function loadMergedStoreSeedUnit(
     readJsonFile<AiMenuCategoriesOutput | null>(path.join(categorizationDir, 'menu_categories.ai.json'), null),
     readJsonFile<AiSeatCategoriesOutput | null>(path.join(categorizationDir, 'seat_categories.json'), null),
     collectCleanupAssets(cleanupImagesDir),
+    collectGoogleMainImages(googleImagesDir),
     loadLatestGoogleExtractIndex(resolvedPaths.googleExtractRoot),
   ])
 
@@ -267,7 +279,7 @@ export async function loadMergedStoreSeedUnit(
       menuContent: aiMenus?.meta ?? aiMenuGroups?.meta ?? null,
       storeContent: aiStoreContent?.meta ?? null,
     },
-    mainImages: cleanupAssets.byCategory.main,
+    mainImages: googleMainImages.length > 0 ? googleMainImages : cleanupAssets.byCategory.main,
     menuGroups,
     menuImagesByMenuKey,
     menus,
@@ -401,6 +413,50 @@ async function resolveLatestRunRoot(rootDir: string): Promise<string> {
   return latestDir ?? rootDir
 }
 
+async function resolveBundledMergedStoreAdapterPaths(
+  paths: MergedStoreAdapterPaths,
+): Promise<MergedStoreAdapterPaths> {
+  const latestBundleDir = await resolveLatestDatedDirectory(paths.inputsRoot)
+  if (!latestBundleDir) {
+    return paths
+  }
+
+  const bundledPaths = {
+    aiCategorizationRoot: path.join(latestBundleDir, 'ai-categorization'),
+    aiTranslationRoot: path.join(latestBundleDir, 'ai-translation'),
+    cleanupImagesRoot: path.join(latestBundleDir, 'cleanup-images'),
+    dataizationRoot: path.join(latestBundleDir, 'dataization'),
+    extractRoot: path.join(latestBundleDir, 'extract'),
+    googleExtractRoot: path.join(latestBundleDir, 'google-extract'),
+    googleImagesRoot: path.join(latestBundleDir, 'google-images'),
+  }
+
+  return {
+    ...paths,
+    aiCategorizationRoot: (await pathExists(bundledPaths.aiCategorizationRoot))
+      ? bundledPaths.aiCategorizationRoot
+      : paths.aiCategorizationRoot,
+    aiTranslationRoot: (await pathExists(bundledPaths.aiTranslationRoot))
+      ? bundledPaths.aiTranslationRoot
+      : paths.aiTranslationRoot,
+    cleanupImagesRoot: (await pathExists(bundledPaths.cleanupImagesRoot))
+      ? bundledPaths.cleanupImagesRoot
+      : paths.cleanupImagesRoot,
+    dataizationRoot: (await pathExists(bundledPaths.dataizationRoot))
+      ? bundledPaths.dataizationRoot
+      : paths.dataizationRoot,
+    extractRoot: (await pathExists(bundledPaths.extractRoot))
+      ? bundledPaths.extractRoot
+      : paths.extractRoot,
+    googleExtractRoot: (await pathExists(bundledPaths.googleExtractRoot))
+      ? bundledPaths.googleExtractRoot
+      : paths.googleExtractRoot,
+    googleImagesRoot: (await pathExists(bundledPaths.googleImagesRoot))
+      ? bundledPaths.googleImagesRoot
+      : paths.googleImagesRoot,
+  }
+}
+
 function toMergedPopularTimes(googleExtract: GoogleExtractOutput | null): Array<{
   dayOfWeek: number
   hour: number
@@ -476,6 +532,25 @@ async function resolveCleanupImagesDir(storeDirName: string, cleanupImagesRoot: 
   }
 
   throw new Error(`Could not find cleanup image directory for ${storeDirName}`)
+}
+
+async function collectGoogleMainImages(googleImagesDir: string): Promise<ImportAssetRef[]> {
+  if (!(await pathExists(googleImagesDir))) {
+    return []
+  }
+
+  const entries = await readdir(googleImagesDir, { withFileTypes: true })
+  return entries
+    .filter((entry: Dirent) => entry.isFile() && !entry.name.endsWith('.json'))
+    .map((entry: Dirent) => ({
+      absolutePath: path.join(googleImagesDir, entry.name),
+      category: 'main' as const,
+      extension: path.extname(entry.name).replace(/^\./, '').toLowerCase(),
+      fileName: entry.name,
+      fileStem: path.basename(entry.name, path.extname(entry.name)),
+      relativePath: path.join('google', entry.name),
+    }))
+    .sort((left: ImportAssetRef, right: ImportAssetRef) => left.fileName.localeCompare(right.fileName))
 }
 
 async function collectCleanupAssets(cleanupImagesDir: string): Promise<{

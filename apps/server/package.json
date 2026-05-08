@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "next dev --port 8000",
     "build": "next build",
+    "build:inputs": "node src/inputs/build.mjs",
+    "seed:crawling-data": "node src/inputs/build.mjs",
     "start": "next start --port 8000",
     "lint": "eslint . --ext .ts,.tsx,.mjs,.js",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
