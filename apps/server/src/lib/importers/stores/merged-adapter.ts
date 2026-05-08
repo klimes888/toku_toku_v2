@@ -87,6 +87,7 @@ export function resolveMergedStoreAdapterPaths(
 }
 
 const googleExtractIndexCache = new Map<string, Promise<Map<string, GoogleExtractOutput>>>()
+const googleImagesIndexCache = new Map<string, Promise<Map<string, string>>>()
 
 export async function listMergedStoreSeedSources(
   paths: Partial<MergedStoreAdapterPaths> = {},
@@ -117,8 +118,6 @@ export async function loadMergedStoreSeedUnit(
   const translationDir = path.join(resolvedPaths.aiTranslationRoot, storeDirName)
   const categorizationDir = path.join(resolvedPaths.aiCategorizationRoot, storeDirName)
   const cleanupImagesDir = await resolveCleanupImagesDir(storeDirName, cleanupImagesRoot)
-  const googleImagesDir = path.join(googleImagesRoot, storeDirName)
-
   const [
     storePayload,
     extractStorePayload,
@@ -137,8 +136,8 @@ export async function loadMergedStoreSeedUnit(
     aiMenuCategories,
     aiSeatCategories,
     cleanupAssets,
-    googleMainImages,
     googleExtractIndex,
+    googleImagesIndex,
   ] = await Promise.all([
     readJsonFile<DataizationStorePayload>(path.join(dataDir, 'store.payload.json'), {}),
     readJsonFile<{ store?: { genres?: string[] | null } | null }>(path.join(extractDir, 'store.json'), {}),
@@ -190,8 +189,8 @@ export async function loadMergedStoreSeedUnit(
     readJsonFile<AiMenuCategoriesOutput | null>(path.join(categorizationDir, 'menu_categories.ai.json'), null),
     readJsonFile<AiSeatCategoriesOutput | null>(path.join(categorizationDir, 'seat_categories.json'), null),
     collectCleanupAssets(cleanupImagesDir),
-    collectGoogleMainImages(googleImagesDir),
     loadLatestGoogleExtractIndex(resolvedPaths.googleExtractRoot),
+    loadLatestGoogleImagesIndex(googleImagesRoot),
   ])
 
   const storeRef =
@@ -274,12 +273,23 @@ export async function loadMergedStoreSeedUnit(
       : null) ??
     null
 
+  const googleImagesDir =
+    (normalizeText(storePayload.tabelog_store_id)
+      ? googleImagesIndex.get(normalizeText(storePayload.tabelog_store_id) as string)
+      : null) ??
+    (normalizeText(storeRef.tabelog_store_id)
+      ? googleImagesIndex.get(normalizeText(storeRef.tabelog_store_id) as string)
+      : null) ??
+    path.join(googleImagesRoot, storeDirName)
+
+  const googleMainImages = await collectGoogleMainImages(googleImagesDir)
+
   return {
     aiMeta: {
       menuContent: aiMenus?.meta ?? aiMenuGroups?.meta ?? null,
       storeContent: aiStoreContent?.meta ?? null,
     },
-    mainImages: googleMainImages.length > 0 ? googleMainImages : cleanupAssets.byCategory.main,
+    mainImages: [...googleMainImages, ...cleanupAssets.byCategory.main],
     menuGroups,
     menuImagesByMenuKey,
     menus,
@@ -383,6 +393,47 @@ async function buildLatestGoogleExtractIndex(googleExtractRoot: string): Promise
       }
 
       index.set(tabelogStoreId, payload)
+    }),
+  )
+
+  return index
+}
+
+async function loadLatestGoogleImagesIndex(googleImagesRoot: string): Promise<Map<string, string>> {
+  const cacheKey = googleImagesRoot
+  if (!googleImagesIndexCache.has(cacheKey)) {
+    googleImagesIndexCache.set(cacheKey, buildLatestGoogleImagesIndex(googleImagesRoot))
+  }
+
+  return googleImagesIndexCache.get(cacheKey) as Promise<Map<string, string>>
+}
+
+async function buildLatestGoogleImagesIndex(googleImagesRoot: string): Promise<Map<string, string>> {
+  const latestDir = await resolveLatestDatedDirectory(googleImagesRoot)
+  const rootDir = latestDir ?? googleImagesRoot
+  if (!(await pathExists(rootDir))) {
+    return new Map()
+  }
+
+  const entries = await readdir(rootDir, { withFileTypes: true })
+  const dirs = entries.filter((entry: Dirent) => entry.isDirectory())
+  const index = new Map<string, string>()
+
+  await Promise.all(
+    dirs.map(async (entry: Dirent) => {
+      const dirPath = path.join(rootDir, entry.name)
+      const meta = await readJsonFile<{ tabelog_store_id?: string | null; store_ref?: StoreRefSeed | null } | null>(
+        path.join(dirPath, 'meta.json'),
+        null,
+      )
+
+      const tabelogStoreId =
+        normalizeText(meta?.tabelog_store_id) ?? normalizeText(meta?.store_ref?.tabelog_store_id)
+      if (!tabelogStoreId) {
+        return
+      }
+
+      index.set(tabelogStoreId, dirPath)
     }),
   )
 
