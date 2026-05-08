@@ -1,6 +1,7 @@
 """
 Google Maps crawler using Playwright with a visible browser by default.
 """
+import re
 import time
 from pathlib import Path
 from typing import Optional, Dict, Any
@@ -18,12 +19,14 @@ class GoogleMapsCrawler:
         headless: bool = False,
         timeout_seconds: int = 30,
         review_scroll_attempts: int = 15,
+        image_max_count: int = 0,
         profile_dir: Optional[str] = None,
         logger=None,
     ):
         self.headless = headless
         self.timeout_ms = timeout_seconds * 1000
         self.review_scroll_attempts = review_scroll_attempts
+        self.image_max_count = max(0, image_max_count)
         self.profile_dir = Path(profile_dir).expanduser() if profile_dir else None
         self.playwright = None
         self.context: Optional[BrowserContext] = None
@@ -283,7 +286,9 @@ class GoogleMapsCrawler:
             "query": None,
             "review_count": 0,
             "popular_times": None,
-            "reviews": []
+            "reviews": [],
+            "image_panel_url": None,
+            "image_urls": [],
         }
 
         try:
@@ -297,6 +302,19 @@ class GoogleMapsCrawler:
             if self.logger:
                 self.logger.debug(f"  Waiting for page to fully load...")
             time.sleep(5)  # Increased from 2 to 5 seconds
+
+            if self.logger:
+                self.logger.debug("  Extracting image panel URL and image URLs...")
+            image_panel_url, image_urls = self._extract_image_panel_and_urls(
+                place_url=place_url,
+                max_images=self.image_max_count,
+            )
+            result["image_panel_url"] = image_panel_url
+            result["image_urls"] = image_urls
+            if self.logger:
+                self.logger.debug(
+                    f"  Image panel URL: {image_panel_url or 'missing'} | image_urls={len(image_urls)}"
+                )
 
             # Extract popular times HTML if available
             if self.logger:
@@ -325,6 +343,199 @@ class GoogleMapsCrawler:
             raise
 
         return result
+
+    def _extract_image_panel_and_urls(
+        self,
+        place_url: str,
+        max_images: int = 0,
+    ) -> tuple[Optional[str], list[str]]:
+        if not self.context:
+            return None, []
+
+        image_page = None
+        try:
+            image_page = self.context.new_page()
+            image_page.set_viewport_size({"width": 1440, "height": 1800})
+            image_page.set_extra_http_headers({"Accept-Language": "ja-JP,ja;q=0.9,en;q=0.8"})
+            image_page.set_default_timeout(self.timeout_ms)
+            image_page.goto(place_url, timeout=self.timeout_ms, wait_until="domcontentloaded")
+            time.sleep(2)
+
+            image_button = self._find_image_button(image_page)
+            if not image_button:
+                if self.logger:
+                    self.logger.debug("  Image panel button not found")
+                return None, []
+
+            before_url = image_page.url
+            image_button.click(timeout=3000)
+            time.sleep(2)
+
+            image_panel_url = self._wait_for_url_change(image_page, before_url)
+            if self.logger:
+                self.logger.debug(f"  Image panel navigated URL: {image_panel_url or image_page.url}")
+
+            image_urls: list[str] = []
+            seen = set()
+            scroll_attempts = max(3, self.review_scroll_attempts)
+
+            for attempt in range(scroll_attempts):
+                current_urls = self._collect_gallery_image_urls(image_page)
+                for url in current_urls:
+                    if url in seen:
+                        continue
+                    seen.add(url)
+                    image_urls.append(url)
+                    if max_images > 0 and len(image_urls) >= max_images:
+                        break
+
+                if self.logger and attempt % 2 == 0:
+                    self.logger.debug(
+                        f"  Image gallery scroll {attempt+1}/{scroll_attempts}: collected={len(image_urls)}"
+                    )
+
+                if max_images > 0 and len(image_urls) >= max_images:
+                    break
+
+                if not self._scroll_image_gallery(image_page):
+                    break
+                time.sleep(1)
+
+            if max_images > 0:
+                image_urls = image_urls[:max_images]
+
+            return image_panel_url or image_page.url, image_urls
+        except Exception as e:
+            if self.logger:
+                self.logger.debug(f"  Error extracting image panel/images: {e}")
+            return None, []
+        finally:
+            if image_page:
+                try:
+                    image_page.close()
+                except Exception:
+                    pass
+
+    def _find_image_button(self, page: Page):
+        selectors = [
+            'button[aria-label^="写真:"]',
+            'button[aria-label*=" 写真:"]',
+            'button[jsaction*="heroHeaderImage"]',
+            'button.aoRNLd.kn2E5e.NMjTrf.lvtCsd',
+        ]
+
+        for selector in selectors:
+            button = page.query_selector(selector)
+            if button:
+                if self.logger:
+                    self.logger.debug(f"  Found image panel button with selector: {selector}")
+                return button
+
+        return None
+
+    def _wait_for_url_change(self, page: Page, before_url: str) -> Optional[str]:
+        for _ in range(15):
+            current_url = page.url
+            if current_url != before_url:
+                return current_url
+            time.sleep(0.5)
+        return None
+
+    def _collect_gallery_image_urls(self, page: Page) -> list[str]:
+        try:
+            urls = page.evaluate(
+                """() => {
+                    const found = []
+                    const seen = new Set()
+
+                    const pushUrl = (value) => {
+                        if (!value || typeof value !== 'string') return
+                        const cleaned = value.trim()
+                        if (!cleaned.includes('lh3.googleusercontent.com')) return
+                        if (seen.has(cleaned)) return
+                        seen.add(cleaned)
+                        found.push(cleaned)
+                    }
+
+                    const styleUrl = (value) => {
+                        if (!value || typeof value !== 'string') return null
+                        const match = value.match(/url\\(["']?(https:\\/\\/[^"')]+)["']?\\)/)
+                        return match ? match[1] : null
+                    }
+
+                    document.querySelectorAll('[style*="lh3.googleusercontent.com"]').forEach((node) => {
+                        pushUrl(styleUrl(node.getAttribute('style')))
+                    })
+
+                    document.querySelectorAll('img[src*="lh3.googleusercontent.com"]').forEach((node) => {
+                        pushUrl(node.getAttribute('src'))
+                    })
+
+                    return found
+                }"""
+            )
+        except Exception:
+            return []
+
+        normalized: list[str] = []
+        seen = set()
+        for url in urls or []:
+            normalized_url = self._normalize_google_image_url(url)
+            if not normalized_url or normalized_url in seen:
+                continue
+            seen.add(normalized_url)
+            normalized.append(normalized_url)
+        return normalized
+
+    def _normalize_google_image_url(self, url: str) -> Optional[str]:
+        if not url:
+            return None
+        cleaned = url.strip()
+        if not cleaned:
+            return None
+        return re.sub(r"=.+$", "", cleaned)
+
+    def _scroll_image_gallery(self, page: Page) -> bool:
+        selectors = [
+            'div.m6QErb.XiKgde',
+            'div.m6QErb[style*="height"]',
+            'div[role="main"] div.m6QErb',
+        ]
+
+        for selector in selectors:
+            panel = page.query_selector(selector)
+            if not panel:
+                continue
+            try:
+                before = panel.evaluate(
+                    """el => ({
+                        top: Math.floor(el.scrollTop || 0),
+                        height: Math.floor(el.scrollHeight || 0),
+                        client: Math.floor(el.clientHeight || 0)
+                    })"""
+                )
+                panel.evaluate(
+                    """el => {
+                        const step = Math.max(800, Math.floor(el.clientHeight * 0.9))
+                        el.scrollBy(0, step)
+                    }"""
+                )
+                after = panel.evaluate(
+                    """el => ({
+                        top: Math.floor(el.scrollTop || 0),
+                        height: Math.floor(el.scrollHeight || 0),
+                        client: Math.floor(el.clientHeight || 0)
+                    })"""
+                )
+                return after["top"] > before["top"] or after["height"] > before["height"]
+            except Exception:
+                continue
+
+        try:
+            page.mouse.wheel(0, 1200)
+            return True
+        except Exception:
+            return False
 
     def _extract_popular_times(self) -> Optional[str]:
         """

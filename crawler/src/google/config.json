@@ -9,5 +9,10 @@
   "profile_dir": "crawler/outputs/google_crawler/profile/google-maps",
   "delay_seconds": 0.3,
   "timeout_seconds": 10,
-  "log_level": "INFO"
+  "log_level": "INFO",
+  "image": {
+    "max_store_images": 1,
+    "w_size": 1920,
+    "h_size": 1080
+  }
 }

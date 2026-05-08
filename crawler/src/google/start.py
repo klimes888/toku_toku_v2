@@ -154,6 +154,8 @@ def crawl_stores(config: Dict[str, Any]):
     headless = config.get("headless", False)
     review_count = config.get("review_count", 10)
     review_scroll_attempts = config.get("review_scroll_attempts", 15)
+    image_config = config.get("image", {}) or {}
+    image_max_count = int(image_config.get("max_store_images", 0) or 0)
     profile_dir = project_root / config.get(
         "profile_dir",
         "crawler/outputs/google_crawler/profile/google-maps",
@@ -166,6 +168,7 @@ def crawl_stores(config: Dict[str, Any]):
         f"headless={headless}, "
         f"review_count={review_count}, "
         f"review_scroll_attempts={review_scroll_attempts}, "
+        f"image_max_count={image_max_count}, "
         f"profile_dir={profile_dir}, "
         f"delay={delay_seconds}s"
     )
@@ -176,6 +179,7 @@ def crawl_stores(config: Dict[str, Any]):
         headless=headless,
         timeout_seconds=timeout_seconds,
         review_scroll_attempts=review_scroll_attempts,
+        image_max_count=image_max_count,
         profile_dir=str(profile_dir),
         logger=logger,
     ) as crawler:
@@ -216,7 +220,8 @@ def crawl_stores(config: Dict[str, Any]):
                 logger.debug(
                     "  Raw extraction summary: "
                     f"popular_times={'found' if raw_data.get('popular_times') else 'missing'}, "
-                    f"review_fragments={len(raw_data.get('reviews', []))}"
+                    f"review_fragments={len(raw_data.get('reviews', []))}, "
+                    f"image_urls={len(raw_data.get('image_urls', []))}"
                 )
 
                 # Parse and clean data
