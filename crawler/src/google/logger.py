@@ -83,9 +83,21 @@ class CrawlerLogger:
 
     def log_store_start(self, index: int, store_name: str, total: int):
         """Log when starting to crawl a store"""
+        started_at = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         msg = f"[{index+1}/{total}] Crawling: {store_name}"
         self.info(msg)
+        self.info(f"  → Started at: {started_at}")
         self.info("-" * 80)
+
+    def log_timing(self, label: str, seconds: float):
+        """Log a timing measurement"""
+        self.debug(f"  [timing] {label}: {seconds:.2f}s")
+
+    def log_store_finished(self, store_name: str, started_at: datetime, seconds: float):
+        """Log store-level elapsed time"""
+        finished_at = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        self.info(f"  → Finished at: {finished_at}")
+        self.info(f"  → Total duration: {seconds:.2f}s")
 
     def log_store_success(self, index: int, store_name: str, url: str,
                           review_count: int, has_popular_times: bool,

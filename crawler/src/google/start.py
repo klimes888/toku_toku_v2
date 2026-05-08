@@ -194,18 +194,22 @@ def crawl_stores(config: Dict[str, Any]):
             google_url = store_data.get("google_url")
             tabelog_store_id = store_data.get("tabelog_store_id")
             list_area_code = store_data.get("list_area_code")
+            store_started_at = datetime.now()
+            store_started_perf = time.perf_counter()
 
             logger.log_store_start(idx, store_name, end)
 
             place_url = None
             try:
                 # Use google_url if available, otherwise search by name
+                lookup_started = time.perf_counter()
                 if google_url:
                     logger.info(f"  → Using provided Google URL: {google_url}")
                     place_url = crawler.navigate_to_url(google_url)
                 else:
                     logger.info(f"  → No Google URL provided, searching by name")
                     place_url = crawler.search_place(store_name)
+                logger.log_timing("store_lookup", time.perf_counter() - lookup_started)
 
                 if not place_url:
                     logger.log_store_not_found(idx, store_name)
@@ -215,7 +219,9 @@ def crawl_stores(config: Dict[str, Any]):
                 logger.info(f"  → Place URL: {place_url}")
 
                 # Crawl place data (already on the page, no need to navigate again)
+                crawl_started = time.perf_counter()
                 raw_data = crawler.crawl_place(place_url, review_count=review_count, already_on_page=True)
+                logger.log_timing("crawl_place_total", time.perf_counter() - crawl_started)
                 raw_data["query"] = store_name
                 raw_data["tabelog_store_id"] = tabelog_store_id
                 raw_data["store_ref"] = {
@@ -231,7 +237,9 @@ def crawl_stores(config: Dict[str, Any]):
                 )
 
                 # Parse and clean data
+                parse_started = time.perf_counter()
                 cleaned_data = clean_google_data(raw_data)
+                logger.log_timing("clean_google_data", time.perf_counter() - parse_started)
                 logger.debug(
                     "  Cleaned parse summary: "
                     f"popular_times={'found' if cleaned_data.get('popular_times') else 'missing'}, "
@@ -239,6 +247,7 @@ def crawl_stores(config: Dict[str, Any]):
                 )
 
                 # Save to file
+                save_started = time.perf_counter()
                 output_path = get_output_path(
                     str(run_dir.relative_to(project_root)),
                     idx,
@@ -247,6 +256,7 @@ def crawl_stores(config: Dict[str, Any]):
                     list_area_code=list_area_code,
                 )
                 save_cleaned_data(cleaned_data, str(output_path))
+                logger.log_timing("save_cleaned_data", time.perf_counter() - save_started)
 
                 # Log success
                 logger.log_store_success(
@@ -263,6 +273,12 @@ def crawl_stores(config: Dict[str, Any]):
                 # Log URL in exception case if available
                 if place_url:
                     logger.debug(f"  Failed URL: {place_url}")
+            finally:
+                logger.log_store_finished(
+                    store_name,
+                    store_started_at,
+                    time.perf_counter() - store_started_perf,
+                )
 
             # Delay between requests
             if idx < end - 1:  # Don't delay after last item

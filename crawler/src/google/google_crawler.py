@@ -94,6 +94,7 @@ class GoogleMapsCrawler:
         Navigate to a Google Maps URL and return the final place URL
         Actively monitors URL changes instead of fixed waiting
         """
+        started = time.perf_counter()
         try:
             if self.logger:
                 self.logger.debug(f"  Navigating to: {url}")
@@ -194,6 +195,9 @@ class GoogleMapsCrawler:
                 import traceback
                 self.logger.debug(f"  Traceback: {traceback.format_exc()}")
             return None
+        finally:
+            if self.logger:
+                self.logger.log_timing("navigate_to_url", time.perf_counter() - started)
 
     def search_place(self, query: str) -> Optional[str]:
         """
@@ -201,6 +205,7 @@ class GoogleMapsCrawler:
         Actively monitors URL changes instead of fixed waiting
         """
         search_url = f"https://www.google.com/maps/search/{query}"
+        started = time.perf_counter()
 
         if self.logger:
             self.logger.log_search_url(query, search_url)
@@ -275,6 +280,9 @@ class GoogleMapsCrawler:
             if self.logger:
                 self.logger.debug(f"  Error searching for place {query}: {e}")
             return None
+        finally:
+            if self.logger:
+                self.logger.log_timing("search_place", time.perf_counter() - started)
 
     def crawl_place(self, place_url: str, review_count: int = 10, already_on_page: bool = False) -> Dict[str, Any]:
         """
@@ -295,6 +303,7 @@ class GoogleMapsCrawler:
             "image_urls": [],
         }
 
+        started = time.perf_counter()
         try:
             # Only navigate if not already on the page
             if not already_on_page:
@@ -309,10 +318,13 @@ class GoogleMapsCrawler:
 
             if self.logger:
                 self.logger.debug("  Extracting image panel URL and image URLs...")
+            image_started = time.perf_counter()
             image_panel_url, image_urls = self._extract_image_panel_and_urls(
                 place_url=place_url,
                 max_images=self.image_max_count,
             )
+            if self.logger:
+                self.logger.log_timing("extract_images", time.perf_counter() - image_started)
             result["image_panel_url"] = image_panel_url
             result["image_urls"] = image_urls
             if self.logger:
@@ -323,7 +335,13 @@ class GoogleMapsCrawler:
             # Extract popular times HTML if available
             if self.logger:
                 self.logger.debug(f"  Extracting popular times...")
+            popular_times_started = time.perf_counter()
             popular_times_html = self._extract_popular_times()
+            if self.logger:
+                self.logger.log_timing(
+                    "extract_popular_times",
+                    time.perf_counter() - popular_times_started,
+                )
             result["popular_times"] = popular_times_html
             if self.logger:
                 self.logger.debug(
@@ -333,7 +351,10 @@ class GoogleMapsCrawler:
             # Extract reviews
             if self.logger:
                 self.logger.debug(f"  Extracting reviews...")
+            reviews_started = time.perf_counter()
             reviews_html = self._extract_reviews(review_count)
+            if self.logger:
+                self.logger.log_timing("extract_reviews", time.perf_counter() - reviews_started)
             result["reviews"] = reviews_html
             result["review_count"] = len(reviews_html)
             if self.logger:
@@ -345,6 +366,9 @@ class GoogleMapsCrawler:
             if self.logger:
                 self.logger.debug(f"  Error crawling place {place_url}: {e}")
             raise
+        finally:
+            if self.logger:
+                self.logger.log_timing("crawl_place_internal", time.perf_counter() - started)
 
         return result
 
