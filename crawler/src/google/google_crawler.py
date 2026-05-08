@@ -19,6 +19,8 @@ class GoogleMapsCrawler:
         headless: bool = False,
         timeout_seconds: int = 30,
         review_scroll_attempts: int = 15,
+        review_min_growth_attempts: int = 2,
+        review_stop_when_stalled: bool = True,
         image_max_count: int = 0,
         profile_dir: Optional[str] = None,
         logger=None,
@@ -26,6 +28,8 @@ class GoogleMapsCrawler:
         self.headless = headless
         self.timeout_ms = timeout_seconds * 1000
         self.review_scroll_attempts = review_scroll_attempts
+        self.review_min_growth_attempts = max(1, review_min_growth_attempts)
+        self.review_stop_when_stalled = review_stop_when_stalled
         self.image_max_count = max(0, image_max_count)
         self.profile_dir = Path(profile_dir).expanduser() if profile_dir else None
         self.playwright = None
@@ -836,15 +840,41 @@ class GoogleMapsCrawler:
                     self.logger.debug(f"  No scrollable container found")
                 return
 
-            last_count = 0
+            initial_count = max(
+                len(self.page.query_selector_all('.jftiEf')),
+                len(self.page.query_selector_all('div[data-review-id]')),
+                len(self.page.query_selector_all('[jsaction*="review"]'))
+            )
+            initial_metrics = self._get_scroll_metrics(scrollable)
+
+            if self.logger:
+                self.logger.debug(
+                    f"  Initial review state: reviews={initial_count}, "
+                    f"scrollHeight={initial_metrics['height']}, "
+                    f"clientHeight={initial_metrics['client']}, "
+                    f"scrollTop={initial_metrics['top']}"
+                )
+
+            if initial_count >= target_reviews:
+                if self.logger:
+                    self.logger.debug(f"  Initial reviews already satisfy target: {initial_count}")
+                return
+
+            if initial_metrics["height"] <= initial_metrics["client"]:
+                if self.logger:
+                    self.logger.debug("  Reviews panel is not scrollable; stopping review scroll")
+                return
+
+            last_count = initial_count
             max_attempts = max(0, self.review_scroll_attempts)
-            same_count_attempts = 0
+            stalled_attempts = 0
 
             for attempt in range(max_attempts):
                 metrics_before = self._get_scroll_metrics(scrollable)
                 self._scroll_reviews_step(scrollable)
                 time.sleep(1.5)  # Increased wait time
-                self._expand_review_text_buttons()
+                if attempt == 0 or attempt % 2 == 1:
+                    self._expand_review_text_buttons()
                 metrics_after = self._get_scroll_metrics(scrollable)
 
                 # Check current review count using multiple selectors
@@ -868,20 +898,33 @@ class GoogleMapsCrawler:
                         self.logger.debug(f"  Reached target review count: {current_count}")
                     break
 
-                if current_count == last_count:
-                    same_count_attempts += 1
+                scroll_moved = metrics_after["top"] > metrics_before["top"]
+                height_grew = metrics_after["height"] > metrics_before["height"]
+                review_grew = current_count > last_count
+
+                if self.review_stop_when_stalled and not scroll_moved and not height_grew:
+                    if self.logger:
+                        self.logger.debug(
+                            "  Review panel did not move or grow after scroll attempt; stopping early"
+                        )
+                    break
+
+                if not review_grew and not height_grew:
+                    stalled_attempts += 1
                     reached_bottom = metrics_after["top"] >= max(
                         0, metrics_after["height"] - metrics_after["client"] - 8
                     )
                     if self.logger:
                         self.logger.debug(
                             f"  No new reviews after scrolling "
-                            f"(same_count_attempts={same_count_attempts}, reached_bottom={reached_bottom})"
+                            f"(stalled_attempts={stalled_attempts}, reached_bottom={reached_bottom})"
                         )
-                    if reached_bottom and same_count_attempts >= 2:
+                    if self.review_stop_when_stalled and (
+                        reached_bottom or stalled_attempts >= self.review_min_growth_attempts
+                    ):
                         break
                 else:
-                    same_count_attempts = 0
+                    stalled_attempts = 0
 
                 last_count = current_count
 

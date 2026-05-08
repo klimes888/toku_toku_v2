@@ -154,6 +154,8 @@ def crawl_stores(config: Dict[str, Any]):
     headless = config.get("headless", False)
     review_count = config.get("review_count", 10)
     review_scroll_attempts = config.get("review_scroll_attempts", 15)
+    review_min_growth_attempts = int(config.get("review_min_growth_attempts", 2) or 2)
+    review_stop_when_stalled = bool(config.get("review_stop_when_stalled", True))
     image_config = config.get("image", {}) or {}
     image_max_count = int(image_config.get("max_store_images", 0) or 0)
     profile_dir = project_root / config.get(
@@ -168,6 +170,8 @@ def crawl_stores(config: Dict[str, Any]):
         f"headless={headless}, "
         f"review_count={review_count}, "
         f"review_scroll_attempts={review_scroll_attempts}, "
+        f"review_min_growth_attempts={review_min_growth_attempts}, "
+        f"review_stop_when_stalled={review_stop_when_stalled}, "
         f"image_max_count={image_max_count}, "
         f"profile_dir={profile_dir}, "
         f"delay={delay_seconds}s"
@@ -179,6 +183,8 @@ def crawl_stores(config: Dict[str, Any]):
         headless=headless,
         timeout_seconds=timeout_seconds,
         review_scroll_attempts=review_scroll_attempts,
+        review_min_growth_attempts=review_min_growth_attempts,
+        review_stop_when_stalled=review_stop_when_stalled,
         image_max_count=image_max_count,
         profile_dir=str(profile_dir),
         logger=logger,
