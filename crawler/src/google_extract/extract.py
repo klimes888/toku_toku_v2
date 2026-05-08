@@ -87,6 +87,56 @@ def compact_text(value: str) -> str:
     return " ".join(value.split()).strip()
 
 
+def load_google_config(project_root: Path) -> Dict[str, Any]:
+    config_path = project_root / "crawler/src/google/config.json"
+    if not config_path.exists():
+        return {}
+    try:
+        return load_json(config_path)
+    except Exception:
+        return {}
+
+
+def normalize_google_image_url(url: Optional[str]) -> Optional[str]:
+    if not url or not isinstance(url, str):
+        return None
+    cleaned = url.strip()
+    if not cleaned:
+        return None
+    return re.sub(r"=.+$", "", cleaned)
+
+
+def build_sized_google_image_url(
+    url: Optional[str],
+    width: int,
+    height: int,
+) -> Optional[str]:
+    normalized = normalize_google_image_url(url)
+    if not normalized:
+        return None
+    return f"{normalized}=w{width}-h{height}-k-no"
+
+
+def extract_image_urls(raw_urls: List[Any], image_config: Dict[str, Any]) -> List[str]:
+    width = int(image_config.get("w_size", 1920) or 1920)
+    height = int(image_config.get("h_size", 1080) or 1080)
+    max_images = int(image_config.get("max_store_images", 0) or 0)
+
+    items: List[str] = []
+    seen = set()
+
+    for raw_url in raw_urls or []:
+        sized_url = build_sized_google_image_url(raw_url, width, height)
+        if not sized_url or sized_url in seen:
+            continue
+        seen.add(sized_url)
+        items.append(sized_url)
+        if max_images > 0 and len(items) >= max_images:
+            break
+
+    return items
+
+
 def parse_popular_time_label(label: Optional[str]) -> Optional[Dict[str, Any]]:
     if not label:
         return None
@@ -189,23 +239,25 @@ def extract_reviews(review_doms: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return [extract_review(review_dom) for review_dom in review_doms if isinstance(review_dom, dict)]
 
 
-def extract_file(source_path: Path) -> Dict[str, Any]:
+def extract_file(source_path: Path, image_config: Dict[str, Any]) -> Dict[str, Any]:
     data = load_json(source_path)
     return {
         "query": data.get("query"),
         "store_ref": data.get("store_ref"),
         "tabelog_store_id": data.get("tabelog_store_id"),
         "url": data.get("url"),
+        "image_panel_url": data.get("image_panel_url"),
+        "image_urls": extract_image_urls(data.get("image_urls", []), image_config),
         "review_count": data.get("review_count", 0),
         "popular_times": extract_popular_times(data.get("popular_times")),
         "reviews": extract_reviews(data.get("reviews", [])),
     }
 
 
-def process_all(input_dir: Path, output_dir: Path) -> int:
+def process_all(input_dir: Path, output_dir: Path, image_config: Dict[str, Any]) -> int:
     count = 0
     for source_path in sorted(input_dir.glob("*_*.json")):
-        extracted = extract_file(source_path)
+        extracted = extract_file(source_path, image_config)
         target_path = output_dir / source_path.name
         save_json(target_path, extracted)
         count += 1
@@ -242,12 +294,14 @@ def main() -> None:
     project_root = Path(__file__).resolve().parents[3]
     input_dir = project_root / args.input_dir
     output_root = project_root / args.output_dir
+    google_config = load_google_config(project_root)
+    image_config = google_config.get("image", {}) if isinstance(google_config.get("image", {}), dict) else {}
 
     if input_dir.name == "google_crawler":
         input_dir = resolve_latest_google_crawler_dir(input_dir)
 
     output_dir = output_root / datetime.now().strftime("%Y%m%d_%H%M%S")
-    count = process_all(input_dir, output_dir)
+    count = process_all(input_dir, output_dir, image_config)
     print(f"extracted {count} files from {input_dir} to {output_dir}")
 
 
