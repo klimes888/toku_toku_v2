@@ -5,10 +5,6 @@ import {
   buildFeatureTagValueOptions,
 } from '@/components/Admin/FeatureTagValueField/options'
 
-const FEATURE_TAG_VALUE_OPTIONS = Object.keys(FEATURE_TAG_VALUES).flatMap((type) =>
-  buildFeatureTagValueOptions(type),
-)
-
 /*
   -- StoreTags는 태그 사전
   매장 목적에 따라 AI에 활용
@@ -67,8 +63,7 @@ export const FeatureTags: ExtendCollectType = {
     },
     {
       name: 'value',
-      type: 'select',
-      options: FEATURE_TAG_VALUE_OPTIONS,
+      type: 'text',
       validate: (value: unknown, args: { siblingData?: { type?: unknown } }) => {
         const type = args.siblingData?.type as FeatureTagType | undefined
         const normalizedValue = typeof value === 'string' ? value : ''

@@ -23,10 +23,9 @@ export const enum_menus_type = pgEnum('enum_menus_type', ['menu', 'party'])
 export const enum_store_opening_hours_day_of_week = pgEnum('enum_store_opening_hours_day_of_week', ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'])
 export const enum_seats_type = pgEnum('enum_seats_type', ['table', 'counter', 'room', 'booking', 'private_room', 'digging_kotatsu', 'stand_bar', 'semi_private_room', 'terrace', 'Separation'])
 export const enum_ratings_type = pgEnum('enum_ratings_type', ['total', 'food', 'sevice', 'mood', 'drink', 'cost_performance'])
-export const enum_feature_tags_type = pgEnum('enum_feature_tags_type', ['drink', 'purpose', 'store_type', 'mood', 'age_group'])
-export const enum_feature_tags_value = pgEnum('enum_feature_tags_value', ['beer', 'wine', 'rice_wine', 'fruit_fermented', 'whiskey', 'vodka', 'gin', 'rum', 'tequila', 'mezcal', 'brandy', 'asian_spirits', 'fruit_liqueur', 'herbal_liqueur', 'cream_liqueur', 'nut_liqueur', 'coffee_liqueur', 'highball', 'sour', 'classic', 'tropical', 'agave_based', 'non_alcoholic', 'drink_alone', 'opposite_sex_talk', 'just_talk', 'meet_people', 'travel_friendly', 'dining_together', 'dining_family', 'exploration', 'tachinomi', 'snack_bar', 'yakitori', 'izakaya', 'bar', 'restaurant', 'ramen', 'yatai', 'quiet', 'lively', 'cozy', 'romantic', 'local', 'casual', 'premium', 'retro', 'hidden', '20s', '30s', '40s', '50s_plus'])
+export const enum_feature_tags_type = pgEnum('enum_feature_tags_type', ['drink', 'purpose', 'store_type', 'mood', 'age_group', 'budget', 'nationality', 'gender_group', 'companions', 'food'])
 export const enum_feature_tags_source = pgEnum('enum_feature_tags_source', ['admin', 'ai', 'user', 'system'])
-export const enum_feature_stores_feature_scores_type = pgEnum('enum_feature_stores_feature_scores_type', ['drink', 'purpose', 'store_type', 'mood', 'user_group'])
+export const enum_feature_stores_feature_scores_type = pgEnum('enum_feature_stores_feature_scores_type', ['drink', 'purpose', 'store_type', 'mood', 'age_group', 'budget', 'nationality', 'gender_group', 'companions', 'food'])
 export const enum_feature_stores_status = pgEnum('enum_feature_stores_status', ['draft', 'analyzing', 'analyzed', 'approved', 'rejected', 'failed'])
 export const enum_feature_stores_source = pgEnum('enum_feature_stores_source', ['ai', 'admin', 'system'])
 
@@ -651,10 +650,14 @@ export const feature_tags = pgTable('feature_tags', {
   id: serial('id').primaryKey(),
   tenant_id: varchar('tenant_id').notNull(),
   type: enum_feature_tags_type('type').notNull(),
-  value: enum_feature_tags_value('value').notNull().default("beer"),
+  value: varchar('value').default("beer"),
   score: numeric('score', {mode: 'number'}).default(0),
+  negative_score: numeric('negative_score', {mode: 'number'}).default(0),
+  confidence_score: numeric('confidence_score', {mode: 'number'}).default(1),
+  weight: numeric('weight', {mode: 'number'}).default(1),
   source: enum_feature_tags_source('source').notNull().default("system"),
   reason: varchar('reason'),
+  evidence: jsonb('evidence'),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
@@ -763,6 +766,7 @@ export const feature_stores = pgTable('feature_stores', {
   error_message: varchar('error_message'),
   analyzed_at: timestamp('analyzed_at', {mode: 'string',withTimezone: true,precision: 3}),
   approved_at: timestamp('approved_at', {mode: 'string',withTimezone: true,precision: 3}),
+  review_stats: jsonb('review_stats').default(sql`'{"total_review_count":0,"analyzed_review_count":0,"language_counts":{},"positive_ratio":0}'::jsonb`),
   updatedAt: timestamp('updated_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
   createdAt: timestamp('created_at', {mode: 'string',withTimezone: true,precision: 3}).defaultNow().notNull(),
 }, (columns) => [
@@ -1555,7 +1559,6 @@ type DatabaseSchema = {
   enum_seats_type: typeof enum_seats_type
   enum_ratings_type: typeof enum_ratings_type
   enum_feature_tags_type: typeof enum_feature_tags_type
-  enum_feature_tags_value: typeof enum_feature_tags_value
   enum_feature_tags_source: typeof enum_feature_tags_source
   enum_feature_stores_feature_scores_type: typeof enum_feature_stores_feature_scores_type
   enum_feature_stores_status: typeof enum_feature_stores_status

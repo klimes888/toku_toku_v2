@@ -872,67 +872,28 @@ export interface FeatureTag {
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
-  type: 'drink' | 'purpose' | 'store_type' | 'mood' | 'age_group';
+  type:
+    | 'drink'
+    | 'purpose'
+    | 'store_type'
+    | 'mood'
+    | 'age_group'
+    | 'budget'
+    | 'nationality'
+    | 'gender_group'
+    | 'companions'
+    | 'food';
   /**
    * 선택한 type에 맞는 value만 표시됩니다.
    */
-  value?:
-    | (
-        | 'beer'
-        | 'wine'
-        | 'rice_wine'
-        | 'fruit_fermented'
-        | 'whiskey'
-        | 'vodka'
-        | 'gin'
-        | 'rum'
-        | 'tequila'
-        | 'mezcal'
-        | 'brandy'
-        | 'asian_spirits'
-        | 'fruit_liqueur'
-        | 'herbal_liqueur'
-        | 'cream_liqueur'
-        | 'nut_liqueur'
-        | 'coffee_liqueur'
-        | 'highball'
-        | 'sour'
-        | 'classic'
-        | 'tropical'
-        | 'agave_based'
-        | 'non_alcoholic'
-        | 'drink_alone'
-        | 'opposite_sex_talk'
-        | 'just_talk'
-        | 'meet_people'
-        | 'travel_friendly'
-        | 'dining_together'
-        | 'dining_family'
-        | 'exploration'
-        | 'tachinomi'
-        | 'snack_bar'
-        | 'yakitori'
-        | 'izakaya'
-        | 'bar'
-        | 'restaurant'
-        | 'ramen'
-        | 'yatai'
-        | 'quiet'
-        | 'lively'
-        | 'cozy'
-        | 'romantic'
-        | 'local'
-        | 'casual'
-        | 'premium'
-        | 'retro'
-        | 'hidden'
-        | '20s'
-        | '30s'
-        | '40s'
-        | '50s_plus'
-      )
-    | null;
+  value?: string | null;
   score?: number | null;
+  negative_score?: number | null;
+  /**
+   * 이 score가 얼마나 신뢰도가 있는가?
+   */
+  confidence_score?: number | null;
+  weight?: number | null;
   source: 'admin' | 'ai' | 'user' | 'system';
   reason?: string | null;
   target:
@@ -944,6 +905,22 @@ export interface FeatureTag {
         relationTo: 'users';
         value: number | User;
       };
+  /**
+   *  ex)
+   *           source: onboarding,
+   *           question: 좋아하는 분위기는?,
+   *           answer: 조용한 곳
+   *
+   */
+  evidence?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -998,7 +975,17 @@ export interface FeatureStore {
    */
   feature_scores?:
     | {
-        type: 'drink' | 'purpose' | 'store_type' | 'mood' | 'age_group';
+        type:
+          | 'drink'
+          | 'purpose'
+          | 'store_type'
+          | 'mood'
+          | 'age_group'
+          | 'budget'
+          | 'nationality'
+          | 'gender_group'
+          | 'companions'
+          | 'food';
         value: string;
         /**
          * 해당 매장 안에서 이 feature가 얼마나 강한지 나타내는 0~10 점수.
@@ -1090,6 +1077,18 @@ export interface FeatureStore {
   error_message?: string | null;
   analyzed_at?: string | null;
   approved_at?: string | null;
+  /**
+   * AI가 몇개의 리뷰를 보고 판단했는가
+   */
+  review_stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1675,9 +1674,13 @@ export interface FeatureTagsSelect<T extends boolean = true> {
   type?: T;
   value?: T;
   score?: T;
+  negative_score?: T;
+  confidence_score?: T;
+  weight?: T;
   source?: T;
   reason?: T;
   target?: T;
+  evidence?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1730,6 +1733,7 @@ export interface FeatureStoresSelect<T extends boolean = true> {
   error_message?: T;
   analyzed_at?: T;
   approved_at?: T;
+  review_stats?: T;
   updatedAt?: T;
   createdAt?: T;
 }

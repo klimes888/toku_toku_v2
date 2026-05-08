@@ -1,7 +1,6 @@
 'use client'
 
 import { SelectInput, useField, useFormFields } from '@payloadcms/ui'
-import type { SelectFieldClientComponent } from 'payload'
 import { useEffect } from 'react'
 
 import { buildFeatureTagValueOptions, FEATURE_TAG_VALUES, type FeatureTagType } from './options'
@@ -12,7 +11,7 @@ function toSiblingPath(path: string, siblingName: string): string {
   return segments.join('.')
 }
 
-const FeatureTagValueField: SelectFieldClientComponent = (props) => {
+const FeatureTagValueField = (props) => {
   const { field, path, readOnly } = props
   const { errorMessage, setValue, showError, value } = useField<string>({ path })
   const typePath = toSiblingPath(path, 'type')
