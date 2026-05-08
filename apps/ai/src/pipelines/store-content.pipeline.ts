@@ -55,8 +55,28 @@ async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
   }
 }
 
+async function resolveLatestRunRoot(rootDir: string): Promise<string> {
+  try {
+    const entries = await readdir(rootDir, { withFileTypes: true })
+    const datedDirs = entries
+      .filter((entry) => entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name))
+      .map((entry) => entry.name)
+      .sort()
+
+    if (datedDirs.length === 0) {
+      return rootDir
+    }
+
+    const latestDir = datedDirs[datedDirs.length - 1]
+    return latestDir ? path.join(rootDir, latestDir) : rootDir
+  } catch {
+    return rootDir
+  }
+}
+
 async function loadUnit(storeDirName: string): Promise<StoreContentUnit> {
-  const dataizationDir = path.join(DEFAULT_DATAIZATION_ROOT, storeDirName)
+  const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
+  const dataizationDir = path.join(dataizationRoot, storeDirName)
   const categorizationDir = path.join(DEFAULT_CATEGORIZATION_ROOT, storeDirName)
 
   const [store, menuGroups, menus, payments, ratings, storeCategories] = await Promise.all([
@@ -190,7 +210,8 @@ export async function runStoreContentPipeline(
   const translationModel =
     ENV.STORE_CONTENT_TRANSLATE_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
 
-  const entries = await readdir(DEFAULT_DATAIZATION_ROOT, { withFileTypes: true })
+  const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
+  const entries = await readdir(dataizationRoot, { withFileTypes: true })
   const allStoreDirNames = entries
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)

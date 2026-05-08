@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urljoin, urlparse, urlunparse, urlencode
 if __package__ is None or __package__ == "":
     sys.path.append(str(Path(__file__).resolve().parents[1]))
 
+from common.fs import ensure_timestamped_run_dir
 from common.http import build_session, utc_now_iso
 from crawler.parser import extract_store_urls, normalize_tabelog_url
 
@@ -302,6 +303,7 @@ def merge_store(
         stores[store_key] = {
             "store_id": item.get("store_id"),
             "store_url": item.get("store_url"),
+            "list_area_code": source.get("base_key"),
             "name": item.get("name"),
             "rating": item.get("rating"),
             "review_count": item.get("review_count"),
@@ -318,9 +320,16 @@ def merge_store(
             continue
         if not existing.get(key):
             existing[key] = value
+    if not existing.get("list_area_code"):
+        existing["list_area_code"] = source.get("base_key")
 
 
-def run_list_up(config: Dict[str, Any], max_pages_override: Optional[int], logger) -> Dict[str, Any]:
+def run_list_up(
+    config: Dict[str, Any],
+    max_pages_override: Optional[int],
+    logger,
+    run_dir: Optional[Path] = None,
+) -> Dict[str, Any]:
     search_conf = config["search"]
     base_urls = _resolve_base_urls(search_conf)
     page_param = search_conf.get("page_param", "PG")
@@ -339,8 +348,9 @@ def run_list_up(config: Dict[str, Any], max_pages_override: Optional[int], logge
     base_dir = Path(output_conf.get("base_dir", "outputs/list-up-store/tabelog"))
     if not base_dir.is_absolute():
         base_dir = _project_root() / base_dir
-    raw_dir = base_dir / "raw"
-    logs_dir = base_dir / "logs"
+    active_run_dir = run_dir or ensure_timestamped_run_dir(base_dir)
+    raw_dir = active_run_dir / "raw"
+    logs_dir = active_run_dir / "logs"
     raw_dir.mkdir(parents=True, exist_ok=True)
     logs_dir.mkdir(parents=True, exist_ok=True)
 
@@ -451,7 +461,7 @@ def run_list_up(config: Dict[str, Any], max_pages_override: Optional[int], logge
         "stores": list(stores.values()),
     }
     output_name = config.get("output", {}).get("output_file", "tabelog_fukuoka_izakaya.json")
-    output_path = base_dir / output_name
+    output_path = active_run_dir / output_name
     write_json(output_path, output_payload)
 
     if stores_by_base:
@@ -531,9 +541,10 @@ def main() -> None:
     base_dir = Path(output_conf.get("base_dir", "outputs/list-up-store/tabelog"))
     if not base_dir.is_absolute():
         base_dir = _project_root() / base_dir
-    logger = build_logger(base_dir / "logs", level=config.get("logging", {}).get("level", "INFO"))
+    run_dir = ensure_timestamped_run_dir(base_dir)
+    logger = build_logger(run_dir / "logs", level=config.get("logging", {}).get("level", "INFO"))
 
-    run_list_up(config, args.max_pages, logger)
+    run_list_up(config, args.max_pages, logger, run_dir)
 
 
 if __name__ == "__main__":

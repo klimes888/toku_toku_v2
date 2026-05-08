@@ -3,10 +3,16 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from datetime import datetime, timezone
 from copy import deepcopy
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+if __package__ is None or __package__ == "":
+    sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+from common.fs import ensure_timestamped_run_dir, resolve_latest_dated_dir
 
 
 RE_JSON_REF = re.compile(r"([\w\.-]+\.json)/([A-Za-z0-9_\.\[\]-]+)")
@@ -33,7 +39,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Extract merged store payloads.")
     parser.add_argument(
         "--cleanup-root",
-        default=str(Path(__file__).resolve().parents[2] / "outputs" / "cleanup" / "tabelog"),
+        default=str(Path(__file__).resolve().parents[2] / "outputs" / "cleanup"),
         help="Cleanup output root (tabelog stores)",
     )
     parser.add_argument(
@@ -51,14 +57,12 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    cleanup_root = Path(args.cleanup_root).resolve()
-    output_root = Path(args.output_root).resolve()
+    cleanup_root = resolve_cleanup_root(Path(args.cleanup_root).resolve())
+    output_root = ensure_timestamped_run_dir(Path(args.output_root).resolve())
     template = _load_template(Path(args.template).resolve())
 
     if not cleanup_root.exists():
         return
-
-    output_root.mkdir(parents=True, exist_ok=True)
 
     for store_dir in sorted(path for path in cleanup_root.iterdir() if path.is_dir()):
         data_by_file = _load_store_jsons(store_dir)
@@ -110,6 +114,21 @@ def main() -> None:
                 json.dumps(menu_payload, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
+
+
+def resolve_cleanup_root(root: Path) -> Path:
+    latest_run_dir = resolve_latest_dated_dir(root)
+    if latest_run_dir is not None:
+        return latest_run_dir
+
+    legacy_tabelog_dir = root / "tabelog"
+    if legacy_tabelog_dir.exists() and legacy_tabelog_dir.is_dir():
+        return legacy_tabelog_dir
+
+    if root.exists() and any(path.is_dir() for path in root.iterdir()):
+        return root
+
+    return root
 
 
 def _resolve_store_id(payload: Dict[str, Any], fallback: str) -> str:

@@ -158,7 +158,7 @@ export const FeatureTags: ExtendCollectType = {
       type: 'json',
       admin: {
         description: 
-        `
+        ` ex)
           source: onboarding,
           question: 좋아하는 분위기는?,
           answer: 조용한 곳

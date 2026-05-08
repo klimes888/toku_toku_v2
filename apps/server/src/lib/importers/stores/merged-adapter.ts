@@ -84,7 +84,8 @@ export async function listMergedStoreSeedSources(
   paths: Partial<MergedStoreAdapterPaths> = {},
 ): Promise<string[]> {
   const resolvedPaths = resolveMergedStoreAdapterPaths(paths)
-  const entries = await readdir(resolvedPaths.dataizationRoot, { withFileTypes: true })
+  const dataizationRoot = await resolveLatestRunRoot(resolvedPaths.dataizationRoot)
+  const entries = await readdir(dataizationRoot, { withFileTypes: true })
 
   return entries
     .filter((entry: Dirent) => entry.isDirectory())
@@ -97,11 +98,16 @@ export async function loadMergedStoreSeedUnit(
   paths: Partial<MergedStoreAdapterPaths> = {},
 ): Promise<MergedStoreSeedUnit> {
   const resolvedPaths = resolveMergedStoreAdapterPaths(paths)
-  const dataDir = path.join(resolvedPaths.dataizationRoot, storeDirName)
-  const extractDir = path.join(resolvedPaths.extractRoot, storeDirName)
+  const [dataizationRoot, extractRoot, cleanupImagesRoot] = await Promise.all([
+    resolveLatestRunRoot(resolvedPaths.dataizationRoot),
+    resolveLatestRunRoot(resolvedPaths.extractRoot),
+    resolveLatestRunRoot(resolvedPaths.cleanupImagesRoot),
+  ])
+  const dataDir = path.join(dataizationRoot, storeDirName)
+  const extractDir = path.join(extractRoot, storeDirName)
   const translationDir = path.join(resolvedPaths.aiTranslationRoot, storeDirName)
   const categorizationDir = path.join(resolvedPaths.aiCategorizationRoot, storeDirName)
-  const cleanupImagesDir = await resolveCleanupImagesDir(storeDirName, resolvedPaths.cleanupImagesRoot)
+  const cleanupImagesDir = await resolveCleanupImagesDir(storeDirName, cleanupImagesRoot)
 
   const [
     storePayload,
@@ -388,6 +394,11 @@ async function resolveLatestDatedDirectory(rootDir: string): Promise<string | nu
 
   const latestDir = datedDirs[datedDirs.length - 1]
   return latestDir ? path.join(rootDir, latestDir) : null
+}
+
+async function resolveLatestRunRoot(rootDir: string): Promise<string> {
+  const latestDir = await resolveLatestDatedDirectory(rootDir)
+  return latestDir ?? rootDir
 }
 
 function toMergedPopularTimes(googleExtract: GoogleExtractOutput | null): Array<{

@@ -10,9 +10,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Dict, Any
 
-# Add parent directory to path for imports
+# Add src directories to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from common.fs import resolve_latest_dated_dir
 from google_crawler import GoogleMapsCrawler
 from parser import clean_google_data, save_cleaned_data
 from logger import CrawlerLogger
@@ -35,7 +37,7 @@ def load_stores_data(input_file: str) -> List[Dict[str, Any]]:
     """
     # Make path relative to project root
     project_root = Path(__file__).parent.parent.parent.parent
-    input_path = project_root / input_file
+    input_path = resolve_latest_listup_file(project_root / input_file)
 
     with open(input_path, "r", encoding="utf-8") as f:
         data = json.load(f)
@@ -46,18 +48,26 @@ def load_stores_data(input_file: str) -> List[Dict[str, Any]]:
         name = store.get("name")
         google_url = store.get("google_url")
         tabelog_store_id = store.get("store_id")
+        list_area_code = resolve_list_area_code(store)
 
         if name:
             stores.append({
                 "name": name,
                 "google_url": google_url,  # May be None
                 "tabelog_store_id": tabelog_store_id,
+                "list_area_code": list_area_code,
             })
 
     return stores
 
 
-def get_output_path(output_dir: str, index: int, store_name: str) -> Path:
+def get_output_path(
+    output_dir: str,
+    index: int,
+    store_name: str,
+    tabelog_store_id: Any = None,
+    list_area_code: Any = None,
+) -> Path:
     """
     Generate output file path for a store
     """
@@ -71,8 +81,42 @@ def get_output_path(output_dir: str, index: int, store_name: str) -> Path:
     safe_name = "".join(c if c.isalnum() or c in (' ', '_', '-') else '_' for c in store_name)
     safe_name = safe_name.strip()[:50]  # Limit length
 
-    filename = f"{index:04d}_{safe_name}.json"
+    if list_area_code and tabelog_store_id:
+        filename = f"{list_area_code}_store_{tabelog_store_id}.json"
+    elif tabelog_store_id:
+        filename = f"store_{tabelog_store_id}.json"
+    else:
+        filename = f"{index:04d}_{safe_name}.json"
     return output_base / filename
+
+
+def resolve_latest_listup_file(input_path: Path) -> Path:
+    if input_path.exists():
+        return input_path
+
+    latest_run_dir = resolve_latest_dated_dir(input_path.parent)
+    if latest_run_dir is None:
+        return input_path
+
+    candidate = latest_run_dir / input_path.name
+    return candidate if candidate.exists() else input_path
+
+
+def resolve_list_area_code(store: Dict[str, Any]) -> Any:
+    value = store.get("list_area_code")
+    if value:
+        return value
+
+    sources = store.get("sources")
+    if isinstance(sources, list):
+        for source in sources:
+            if not isinstance(source, dict):
+                continue
+            base_key = source.get("base_key")
+            if base_key:
+                return base_key
+
+    return None
 
 
 def crawl_stores(config: Dict[str, Any]):
@@ -139,6 +183,7 @@ def crawl_stores(config: Dict[str, Any]):
             store_name = store_data["name"]
             google_url = store_data.get("google_url")
             tabelog_store_id = store_data.get("tabelog_store_id")
+            list_area_code = store_data.get("list_area_code")
 
             logger.log_store_start(idx, store_name, end)
 
@@ -166,6 +211,7 @@ def crawl_stores(config: Dict[str, Any]):
                 raw_data["store_ref"] = {
                     "store_id": tabelog_store_id,
                     "tabelog_store_id": tabelog_store_id,
+                    "list_area_code": list_area_code,
                 }
                 logger.debug(
                     "  Raw extraction summary: "
@@ -182,7 +228,13 @@ def crawl_stores(config: Dict[str, Any]):
                 )
 
                 # Save to file
-                output_path = get_output_path(str(run_dir.relative_to(project_root)), idx, store_name)
+                output_path = get_output_path(
+                    str(run_dir.relative_to(project_root)),
+                    idx,
+                    store_name,
+                    tabelog_store_id=tabelog_store_id,
+                    list_area_code=list_area_code,
+                )
                 save_cleaned_data(cleaned_data, str(output_path))
 
                 # Log success

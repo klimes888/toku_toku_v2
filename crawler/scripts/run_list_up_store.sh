@@ -43,6 +43,7 @@ done
 "$PYTHON_BIN" - "$CONFIG_PATH" <<'PY'
 import json
 import pathlib
+import re
 import shutil
 import sys
 
@@ -62,6 +63,14 @@ if not base_path.is_absolute():
     base_path = config_path.parents[2] / base_dir
 
 raw_dir = base_path / "raw"
+if not raw_dir.exists():
+    dated_dirs = sorted(
+        path
+        for path in base_path.iterdir()
+        if path.is_dir() and re.fullmatch(r"\d{8}_\d{6}", path.name)
+    ) if base_path.exists() else []
+    if dated_dirs:
+        raw_dir = dated_dirs[-1] / "raw"
 if raw_dir.exists():
     shutil.rmtree(raw_dir)
 PY

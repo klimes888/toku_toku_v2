@@ -37,7 +37,8 @@ export async function listStoreImportSources(
   paths: Partial<ImportAdapterPaths> = {},
 ): Promise<string[]> {
   const resolvedPaths = resolveImportAdapterPaths(paths)
-  const entries = await readdir(resolvedPaths.extractRoot, { withFileTypes: true })
+  const extractRoot = await resolveLatestRunRoot(resolvedPaths.extractRoot)
+  const entries = await readdir(extractRoot, { withFileTypes: true })
 
   return entries
     .filter((entry: Dirent) => entry.isDirectory())
@@ -122,9 +123,13 @@ export async function resolveStoreImportSourcePaths(
   paths: Partial<ImportAdapterPaths> = {},
 ): Promise<StoreImportSourcePaths> {
   const resolvedPaths = resolveImportAdapterPaths(paths)
-  const storeDir = path.join(resolvedPaths.extractRoot, storeDirName)
-  const assetDirName = await resolveCleanupAssetDirName(storeDirName, resolvedPaths.cleanupImagesRoot)
-  const cleanupImagesDir = path.join(resolvedPaths.cleanupImagesRoot, assetDirName)
+  const [extractRoot, cleanupImagesRoot] = await Promise.all([
+    resolveLatestRunRoot(resolvedPaths.extractRoot),
+    resolveLatestRunRoot(resolvedPaths.cleanupImagesRoot),
+  ])
+  const storeDir = path.join(extractRoot, storeDirName)
+  const assetDirName = await resolveCleanupAssetDirName(storeDirName, cleanupImagesRoot)
+  const cleanupImagesDir = path.join(cleanupImagesRoot, assetDirName)
 
   await Promise.all([
     ensurePathExists(storeDir, `${storeDirName} extract directory`),
@@ -142,6 +147,25 @@ export async function resolveStoreImportSourcePaths(
     storeDirName,
     storeFile: path.join(storeDir, 'store.json'),
   }
+}
+
+async function resolveLatestRunRoot(rootDir: string): Promise<string> {
+  if (!(await pathExists(rootDir))) {
+    return rootDir
+  }
+
+  const entries = await readdir(rootDir, { withFileTypes: true })
+  const datedDirs = entries
+    .filter((entry: Dirent) => entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name))
+    .map((entry: Dirent) => entry.name)
+    .sort()
+
+  if (datedDirs.length === 0) {
+    return rootDir
+  }
+
+  const latestDir = datedDirs[datedDirs.length - 1]
+  return latestDir ? path.join(rootDir, latestDir) : rootDir
 }
 
 function buildMenuGroups(storeId: string, records: ExtractMenuRecord[]): StoreImportGroupInput[] {

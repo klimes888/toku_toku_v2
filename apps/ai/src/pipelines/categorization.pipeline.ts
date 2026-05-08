@@ -62,6 +62,25 @@ async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
   }
 }
 
+async function resolveLatestRunRoot(rootDir: string): Promise<string> {
+  try {
+    const entries = await readdir(rootDir, { withFileTypes: true })
+    const datedDirs = entries
+      .filter((entry) => entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name))
+      .map((entry) => entry.name)
+      .sort()
+
+    if (datedDirs.length === 0) {
+      return rootDir
+    }
+
+    const latestDir = datedDirs[datedDirs.length - 1]
+    return latestDir ? path.join(rootDir, latestDir) : rootDir
+  } catch {
+    return rootDir
+  }
+}
+
 async function loadUnit(storeDirName: string, dataizationRoot: string): Promise<CategorizationUnit> {
   const dir = path.join(dataizationRoot, storeDirName)
 
@@ -98,7 +117,7 @@ export async function runCategorizationPipeline(
 ): Promise<CategorizationSummary> {
   const provider = options.provider ?? ENV.AI_PROVIDER
   const model = ENV.CATEGORIZE_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
-  const dataizationRoot = DEFAULT_DATAIZATION_ROOT
+  const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
   const outputRoot = DEFAULT_OUTPUT_ROOT
 
   const entries = await readdir(dataizationRoot, { withFileTypes: true })

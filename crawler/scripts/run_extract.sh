@@ -15,7 +15,7 @@ if ! "$PYTHON_BIN" -c "import json" >/dev/null 2>&1; then
   exit 1
 fi
 
-cleanup_root="${1:-${CRAWLER_ROOT}/outputs/cleanup/tabelog}"
+cleanup_root="${1:-${CRAWLER_ROOT}/outputs/cleanup}"
 output_root="${2:-${CRAWLER_ROOT}/outputs/extract}"
 template_path="${3:-${CRAWLER_ROOT}/src/extract/store_standard.ts}"
 

@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List
 
+from common.fs import ensure_timestamped_run_dir, resolve_latest_dated_dir
+
 
 @dataclass(frozen=True)
 class CleanupPaths:
@@ -13,7 +15,7 @@ class CleanupPaths:
     cleanup_output_root: Path
     logs_dir: Path
     tabelog_input_dir: Path
-    tabelog_output_dir: Path
+    cleanup_data_dir: Path
 
 
 def resolve_cleanup_paths(
@@ -22,13 +24,18 @@ def resolve_cleanup_paths(
     logs_dir: str,
 ) -> CleanupPaths:
     crawler_root = Path(crawler_output_root).resolve()
-    cleanup_root = Path(cleanup_output_root).resolve()
-    logs_path = Path(logs_dir).resolve()
+    latest_crawler_root = resolve_latest_dated_dir(crawler_root)
+    if latest_crawler_root is not None:
+        crawler_root = latest_crawler_root
+
+    cleanup_base_root = Path(cleanup_output_root).resolve()
+    cleanup_root = ensure_timestamped_run_dir(cleanup_base_root)
+    logs_path = cleanup_root / "logs"
 
     tabelog_input_dir = crawler_root
-    tabelog_output_dir = cleanup_root / "tabelog"
+    cleanup_data_dir = cleanup_root
 
-    tabelog_output_dir.mkdir(parents=True, exist_ok=True)
+    cleanup_data_dir.mkdir(parents=True, exist_ok=True)
     logs_path.mkdir(parents=True, exist_ok=True)
 
     return CleanupPaths(
@@ -36,7 +43,7 @@ def resolve_cleanup_paths(
         cleanup_output_root=cleanup_root,
         logs_dir=logs_path,
         tabelog_input_dir=tabelog_input_dir,
-        tabelog_output_dir=tabelog_output_dir,
+        cleanup_data_dir=cleanup_data_dir,
     )
 
 

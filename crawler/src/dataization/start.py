@@ -4,10 +4,16 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
+
+if __package__ is None or __package__ == "":
+    sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+from common.fs import ensure_timestamped_run_dir, resolve_latest_dated_dir
 
 
 RE_NON_DIGIT = re.compile(r"[^\d]")
@@ -135,15 +141,14 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    extract_root = Path(args.extract_root).resolve()
-    output_root = Path(args.output_root).resolve()
-    cleanup_images_root = Path(args.cleanup_images_root).resolve()
-    list_up_store_root = Path(args.list_up_store_root).resolve()
+    extract_root = resolve_extract_root(Path(args.extract_root).resolve())
+    output_root = ensure_timestamped_run_dir(Path(args.output_root).resolve())
+    cleanup_images_root = resolve_latest_optional_root(Path(args.cleanup_images_root).resolve())
+    list_up_store_root = resolve_latest_optional_root(Path(args.list_up_store_root).resolve())
 
     if not extract_root.exists():
         return
 
-    output_root.mkdir(parents=True, exist_ok=True)
     google_url_by_tabelog_store_id: Dict[str, str] = {}
 
     for store_dir in sorted(path for path in extract_root.iterdir() if path.is_dir()):
@@ -254,6 +259,16 @@ def main() -> None:
         list_up_store_root=list_up_store_root,
         google_url_by_tabelog_store_id=google_url_by_tabelog_store_id,
     )
+
+
+def resolve_extract_root(root: Path) -> Path:
+    latest_run_dir = resolve_latest_dated_dir(root)
+    return latest_run_dir if latest_run_dir is not None else root
+
+
+def resolve_latest_optional_root(root: Path) -> Path:
+    latest_run_dir = resolve_latest_dated_dir(root)
+    return latest_run_dir if latest_run_dir is not None else root
 
 
 def build_store_payload(

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from datetime import datetime, timezone
@@ -92,13 +93,19 @@ def build_tabelog_output(store_key: str, files: List[Path]) -> Dict[str, Any]:
         if isinstance(store_data, dict) and store_data.get("store_name")
         else slug_to_display_name(store_key)
     )
+    actual_store_id = (
+        store_data.get("tabelog_store_id")
+        if isinstance(store_data, dict) and store_data.get("tabelog_store_id")
+        else None
+    )
 
     return {
         "schema_version": "0.6",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source": "tabelog",
         "store": {
-            "store_id": store_key,
+            "store_id": actual_store_id or store_key,
+            "store_key": store_key,
             "store_name": store_name,
         },
         "inputs": {
@@ -153,7 +160,7 @@ def write_tabelog_store_outputs(
     store_images: Optional[List[Dict[str, Any]]] = None,
 ) -> Tuple[Path, int]:
     store = payload["store"]
-    store_key = store["store_id"]
+    store_key = store.get("store_key") or store["store_id"]
     store_dir = output_dir / store_key
     reviews_dir = store_dir
     reviews_dir.mkdir(parents=True, exist_ok=True)
@@ -518,13 +525,18 @@ def main() -> None:
         cleanup_output_root=args.cleanup_output_root,
         logs_dir=args.logs_dir,
     )
+    os.environ["CRAWLER_CLEANUP_IMAGES_ROOT"] = str(
+        paths.cleanup_output_root.parent.parent / "cleanup-images" / paths.cleanup_output_root.name
+    )
     logger = build_cleanup_logger(paths.logs_dir, level=args.log_level)
 
+    logger.info("[cleanup] input_dir=%s", paths.tabelog_input_dir)
+    logger.info("[cleanup] output_dir=%s", paths.cleanup_data_dir)
     tabelog_grouped = discover_tabelog_store_files(paths.tabelog_input_dir)
     logger.info("[tabelog] discovered stores=%s", len(tabelog_grouped))
     summary = process_tabelog_source(
         grouped_files=tabelog_grouped,
-        output_dir=paths.tabelog_output_dir,
+        output_dir=paths.cleanup_data_dir,
         logger=logger,
     )
 

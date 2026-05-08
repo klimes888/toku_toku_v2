@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import json
+import os
 import re
 from hashlib import sha256
 from pathlib import Path
@@ -306,6 +307,9 @@ def _build_seat_download_items(
 
 def _resolve_images_root() -> Path:
     crawler_root = Path(__file__).resolve().parents[2]
+    configured_root = os.environ.get("CRAWLER_CLEANUP_IMAGES_ROOT")
+    if configured_root:
+        return ensure_dir(Path(configured_root))
     return ensure_dir(crawler_root / "outputs" / "cleanup-images")
 
 
@@ -326,7 +330,11 @@ def _format_download_path(path: Path) -> str:
 
 
 def _resolve_store_image_dir(store_name: str, category: str) -> Path:
-    store_dir_name = slugify(store_name or "store", max_length=120)
+    raw_name = (store_name or "store").strip()
+    if re.fullmatch(r"[A-Za-z0-9_-]+", raw_name):
+        store_dir_name = raw_name
+    else:
+        store_dir_name = slugify(raw_name, max_length=120)
     output_dir = _resolve_images_root() / store_dir_name / category
     return ensure_dir(output_dir)
 

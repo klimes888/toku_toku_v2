@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 if __package__ is None or __package__ == "":
     sys.path.append(str(Path(__file__).resolve().parents[1]))
 
-from common.fs import ensure_dir, slugify
+from common.fs import ensure_dir, ensure_timestamped_run_dir, resolve_latest_dated_dir, slugify
 from common.http import build_session, utc_now_iso
 from crawler.image_crawler import (
     build_store_photo_list_url,
@@ -97,6 +97,19 @@ def resolve_output_dir(base_dir: str) -> Path:
     return ensure_dir(resolve_path(base_dir, base_dir=_crawler_root()))
 
 
+def resolve_latest_listup_file(listup_path: Path) -> Path:
+    if listup_path.exists():
+        return listup_path
+
+    parent_dir = listup_path.parent
+    latest_run_dir = resolve_latest_dated_dir(parent_dir)
+    if latest_run_dir is None:
+        return listup_path
+
+    candidate = latest_run_dir / listup_path.name
+    return candidate if candidate.exists() else listup_path
+
+
 def fetch_html(session: Any, url: str, timeout_sec: int = 25) -> str:
     response = session.get(url, timeout=timeout_sec)
     response.raise_for_status()
@@ -117,13 +130,18 @@ def _resolve_store_key(
     used_keys: set[str],
     fallback_index: int,
 ) -> str:
+    area_code = _resolve_area_code(item)
     name = item.get("name")
     store_id = item.get("store_id")
 
-    if name:
-        base = slugify(name, max_length=80)
+    if area_code and store_id:
+        base = f"{area_code}_store_{store_id}"
     elif store_id:
-        base = str(store_id)
+        base = f"store_{store_id}"
+    elif area_code and name:
+        base = f"{area_code}_store_{slugify(name, max_length=80)}"
+    elif name:
+        base = slugify(name, max_length=80)
     else:
         base = "store"
 
@@ -142,6 +160,23 @@ def _resolve_store_key(
 
     used_keys.add(key)
     return key
+
+
+def _resolve_area_code(item: Dict[str, Any]) -> Optional[str]:
+    value = item.get("list_area_code")
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+
+    sources = item.get("sources")
+    if isinstance(sources, list):
+        for source in sources:
+            if not isinstance(source, dict):
+                continue
+            base_key = source.get("base_key")
+            if isinstance(base_key, str) and base_key.strip():
+                return base_key.strip()
+
+    return None
 
 
 def _dedupe_store_urls(
@@ -285,9 +320,11 @@ def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
         ),
         base_dir=config_dir,
     )
+    listup_path = resolve_latest_listup_file(listup_path)
     listup = load_json(listup_path)
 
-    output_dir = resolve_output_dir(output_conf.get("base_dir", "outputs/tabelog-detail"))
+    output_root = resolve_output_dir(output_conf.get("base_dir", "outputs/tabelog-detail"))
+    output_dir = ensure_timestamped_run_dir(output_root)
     logs_dir = ensure_dir(output_dir / "logs")
     logger = build_logger(logs_dir, level=config.get("logging", {}).get("level", "INFO"))
 
