@@ -79,6 +79,8 @@ def clean_google_data(raw_data: Dict[str, Any]) -> Dict[str, Any]:
 
     result = {
         "query": raw_data.get("query"),
+        "store_ref": raw_data.get("store_ref"),
+        "tabelog_store_id": raw_data.get("tabelog_store_id"),
         "url": raw_data.get("url"),
         "popular_times": popular_times,
         "reviews": cleaned_reviews,

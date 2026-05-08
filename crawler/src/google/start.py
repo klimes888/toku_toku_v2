@@ -45,11 +45,13 @@ def load_stores_data(input_file: str) -> List[Dict[str, Any]]:
     for store in data.get("stores", []):
         name = store.get("name")
         google_url = store.get("google_url")
+        tabelog_store_id = store.get("store_id")
 
         if name:
             stores.append({
                 "name": name,
-                "google_url": google_url  # May be None
+                "google_url": google_url,  # May be None
+                "tabelog_store_id": tabelog_store_id,
             })
 
     return stores
@@ -136,6 +138,7 @@ def crawl_stores(config: Dict[str, Any]):
         for idx, store_data in enumerate(stores_to_crawl, start=start):
             store_name = store_data["name"]
             google_url = store_data.get("google_url")
+            tabelog_store_id = store_data.get("tabelog_store_id")
 
             logger.log_store_start(idx, store_name, end)
 
@@ -159,6 +162,11 @@ def crawl_stores(config: Dict[str, Any]):
                 # Crawl place data (already on the page, no need to navigate again)
                 raw_data = crawler.crawl_place(place_url, review_count=review_count, already_on_page=True)
                 raw_data["query"] = store_name
+                raw_data["tabelog_store_id"] = tabelog_store_id
+                raw_data["store_ref"] = {
+                    "store_id": tabelog_store_id,
+                    "tabelog_store_id": tabelog_store_id,
+                }
                 logger.debug(
                     "  Raw extraction summary: "
                     f"popular_times={'found' if raw_data.get('popular_times') else 'missing'}, "

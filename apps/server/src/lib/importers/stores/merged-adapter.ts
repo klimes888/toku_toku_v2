@@ -19,6 +19,7 @@ import type {
   DataizationStoreOpeningHoursPayload,
   DataizationStorePriceRangePayload,
   DataizationStorePayload,
+  GoogleExtractOutput,
   ImportAssetCategory,
   ImportAssetRef,
   LocalizedTextSeed,
@@ -37,6 +38,7 @@ const DEFAULT_EXTRACT_ROOT = path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/extra
 const DEFAULT_AI_ROOT = path.join(DEFAULT_REPO_ROOT, 'apps/ai/outputs')
 const DEFAULT_TRANSLATION_ROOT = path.join(DEFAULT_AI_ROOT, 'translation')
 const DEFAULT_CATEGORIZATION_ROOT = path.join(DEFAULT_AI_ROOT, 'categorization')
+const DEFAULT_GOOGLE_EXTRACT_ROOT = path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/google_extract')
 
 export type MergedStoreAdapterPaths = {
   aiCategorizationRoot: string
@@ -44,6 +46,7 @@ export type MergedStoreAdapterPaths = {
   cleanupImagesRoot: string
   dataizationRoot: string
   extractRoot: string
+  googleExtractRoot: string
   repoRoot: string
 }
 
@@ -54,6 +57,7 @@ export function getDefaultMergedStoreAdapterPaths(): MergedStoreAdapterPaths {
     cleanupImagesRoot: path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/cleanup-images'),
     dataizationRoot: DEFAULT_DATAIZATION_ROOT,
     extractRoot: DEFAULT_EXTRACT_ROOT,
+    googleExtractRoot: DEFAULT_GOOGLE_EXTRACT_ROOT,
     repoRoot: DEFAULT_REPO_ROOT,
   }
 }
@@ -69,9 +73,12 @@ export function resolveMergedStoreAdapterPaths(
     cleanupImagesRoot: paths.cleanupImagesRoot ?? defaults.cleanupImagesRoot,
     dataizationRoot: paths.dataizationRoot ?? defaults.dataizationRoot,
     extractRoot: paths.extractRoot ?? defaults.extractRoot,
+    googleExtractRoot: paths.googleExtractRoot ?? defaults.googleExtractRoot,
     repoRoot: paths.repoRoot ?? defaults.repoRoot,
   }
 }
+
+const googleExtractIndexCache = new Map<string, Promise<Map<string, GoogleExtractOutput>>>()
 
 export async function listMergedStoreSeedSources(
   paths: Partial<MergedStoreAdapterPaths> = {},
@@ -114,6 +121,7 @@ export async function loadMergedStoreSeedUnit(
     aiMenuCategories,
     aiSeatCategories,
     cleanupAssets,
+    googleExtractIndex,
   ] = await Promise.all([
     readJsonFile<DataizationStorePayload>(path.join(dataDir, 'store.payload.json'), {}),
     readJsonFile<{ store?: { genres?: string[] | null } | null }>(path.join(extractDir, 'store.json'), {}),
@@ -165,6 +173,7 @@ export async function loadMergedStoreSeedUnit(
     readJsonFile<AiMenuCategoriesOutput | null>(path.join(categorizationDir, 'menu_categories.ai.json'), null),
     readJsonFile<AiSeatCategoriesOutput | null>(path.join(categorizationDir, 'seat_categories.json'), null),
     collectCleanupAssets(cleanupImagesDir),
+    loadLatestGoogleExtractIndex(resolvedPaths.googleExtractRoot),
   ])
 
   const storeRef =
@@ -238,6 +247,15 @@ export async function loadMergedStoreSeedUnit(
     }
   })
 
+  const googleExtract =
+    (normalizeText(storePayload.tabelog_store_id)
+      ? googleExtractIndex.get(normalizeText(storePayload.tabelog_store_id) as string)
+      : null) ??
+    (normalizeText(storeRef.tabelog_store_id)
+      ? googleExtractIndex.get(normalizeText(storeRef.tabelog_store_id) as string)
+      : null) ??
+    null
+
   return {
     aiMeta: {
       menuContent: aiMenus?.meta ?? aiMenuGroups?.meta ?? null,
@@ -252,6 +270,7 @@ export async function loadMergedStoreSeedUnit(
       type: normalizeText(payment.type),
       value: normalizeText(payment.value),
     })),
+    popularTimes: toMergedPopularTimes(googleExtract),
     ratings: (ratingsPayload.ratings ?? []).map((rating) => ({
       ratings: typeof rating.ratings === 'number' ? rating.ratings : null,
       section: normalizeText(rating.section),
@@ -313,6 +332,112 @@ export async function loadMergedStoreSeedUnit(
     storeDirName,
     storeRef,
   }
+}
+
+async function loadLatestGoogleExtractIndex(googleExtractRoot: string): Promise<Map<string, GoogleExtractOutput>> {
+  const cacheKey = googleExtractRoot
+  if (!googleExtractIndexCache.has(cacheKey)) {
+    googleExtractIndexCache.set(cacheKey, buildLatestGoogleExtractIndex(googleExtractRoot))
+  }
+
+  return googleExtractIndexCache.get(cacheKey) as Promise<Map<string, GoogleExtractOutput>>
+}
+
+async function buildLatestGoogleExtractIndex(googleExtractRoot: string): Promise<Map<string, GoogleExtractOutput>> {
+  const latestDir = await resolveLatestDatedDirectory(googleExtractRoot)
+  if (!latestDir) {
+    return new Map()
+  }
+
+  const entries = await readdir(latestDir, { withFileTypes: true })
+  const files = entries.filter((entry: Dirent) => entry.isFile() && entry.name.endsWith('.json'))
+
+  const index = new Map<string, GoogleExtractOutput>()
+
+  await Promise.all(
+    files.map(async (entry: Dirent) => {
+      const filePath = path.join(latestDir, entry.name)
+      const payload = await readJsonFile<GoogleExtractOutput | null>(filePath, null)
+      const tabelogStoreId =
+        normalizeText(payload?.tabelog_store_id) ?? normalizeText(payload?.store_ref?.tabelog_store_id)
+      if (!payload || !tabelogStoreId) {
+        return
+      }
+
+      index.set(tabelogStoreId, payload)
+    }),
+  )
+
+  return index
+}
+
+async function resolveLatestDatedDirectory(rootDir: string): Promise<string | null> {
+  if (!(await pathExists(rootDir))) {
+    return null
+  }
+
+  const entries = await readdir(rootDir, { withFileTypes: true })
+  const datedDirs = entries
+    .filter((entry: Dirent) => entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name))
+    .map((entry: Dirent) => entry.name)
+    .sort()
+
+  if (datedDirs.length === 0) {
+    return null
+  }
+
+  const latestDir = datedDirs[datedDirs.length - 1]
+  return latestDir ? path.join(rootDir, latestDir) : null
+}
+
+function toMergedPopularTimes(googleExtract: GoogleExtractOutput | null): Array<{
+  dayOfWeek: number
+  hour: number
+  occupancyPercent: number
+}> {
+  const dayIndexMap: Record<string, number> = {
+    sun: 0,
+    mon: 1,
+    tue: 2,
+    wed: 3,
+    thu: 4,
+    fri: 5,
+    sat: 6,
+  }
+
+  const rows: Array<{
+    dayOfWeek: number
+    hour: number
+    occupancyPercent: number
+  }> = []
+
+  for (const day of googleExtract?.popular_times?.days ?? []) {
+    const dayKey = normalizeText(day?.day)
+    const dayOfWeek = dayKey ? dayIndexMap[dayKey] : undefined
+    if (dayOfWeek == null) {
+      continue
+    }
+
+    for (const entry of day?.entries ?? []) {
+      if (entry?.kind !== 'hour') {
+        continue
+      }
+
+      const hour = typeof entry.hour === 'number' ? entry.hour : null
+      const percent = typeof entry.percent === 'number' ? entry.percent : null
+      if (hour == null || percent == null) {
+        continue
+      }
+
+      rows.push({
+        dayOfWeek,
+        hour,
+        occupancyPercent: percent,
+      })
+    }
+  }
+
+  return rows
 }
 
 export async function loadMergedStoreSeedUnits(input: {

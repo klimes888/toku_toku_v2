@@ -193,6 +193,8 @@ def extract_file(source_path: Path) -> Dict[str, Any]:
     data = load_json(source_path)
     return {
         "query": data.get("query"),
+        "store_ref": data.get("store_ref"),
+        "tabelog_store_id": data.get("tabelog_store_id"),
         "url": data.get("url"),
         "review_count": data.get("review_count", 0),
         "popular_times": extract_popular_times(data.get("popular_times")),

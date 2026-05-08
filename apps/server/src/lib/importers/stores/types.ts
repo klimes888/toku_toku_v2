@@ -157,6 +157,40 @@ export type StoreRefSeed = {
   tabelog_store_id?: string | null
 }
 
+export type GoogleExtractPopularTimeEntry = {
+  current_percent?: number | null
+  day?: string | null
+  hour?: number | null
+  kind?: string | null
+  label?: string | null
+  percent?: number | null
+  usual_percent?: number | null
+}
+
+export type GoogleExtractPopularTimeDay = {
+  day?: string | null
+  entries?: GoogleExtractPopularTimeEntry[] | null
+  label?: string | null
+}
+
+export type GoogleExtractOutput = {
+  popular_times?: {
+    days?: GoogleExtractPopularTimeDay[] | null
+  } | null
+  query?: string | null
+  review_count?: number | null
+  reviews?: Array<{
+    author_meta?: string | null
+    author_name?: string | null
+    rating_aria_label?: string | null
+    review_date?: string | null
+    review_text?: string | null
+  }> | null
+  store_ref?: StoreRefSeed | null
+  tabelog_store_id?: string | null
+  url?: string | null
+}
+
 export type DataizationStorePayload = {
   address?: {
     en?:
@@ -450,6 +484,11 @@ export type MergedStoreSeedUnit = {
     ratings: number | null
     section: string | null
     type: string | null
+  }>
+  popularTimes: Array<{
+    dayOfWeek: number
+    hour: number
+    occupancyPercent: number
   }>
   seatCategorySlugsByKey: Map<string, string[]>
   seats: MergedStoreSeedSeat[]
