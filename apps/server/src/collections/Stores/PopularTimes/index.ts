@@ -31,7 +31,7 @@ export const PopularTimes: ExtendCollectType = {
       type: 'number',
       required: true,
       min: 0,
-      max: 100,
+        max: 100,
     },
   ],
 }

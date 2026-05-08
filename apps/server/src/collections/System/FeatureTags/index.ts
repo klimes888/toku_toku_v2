@@ -16,7 +16,12 @@ const FEATURE_TAG_VALUE_OPTIONS = Object.keys(FEATURE_TAG_VALUES).flatMap((type)
   purpose     = 어떤 목적으로 가기 좋은가
   store_type  = 어떤 형태의 술집인가
   mood        = 어떤 분위기인가
-  age_group  = 어떤 사용자층에게 잘 맞는가
+  age_group   = 어떤 사용자층에게 잘 맞는가
+  budget      = 어떤 예산대인가
+  nationality = 어떤 국가에 선호적인가
+  gender_group= 어떤 성별이 참여하는가
+  companions  = 어떤 사람이 참여하는가
+  food        = 어떤 음식을 선호하는가
 
   === type & value ===
   drink: [beer, wine, rice_wine, fruit_fermented, whiskey,vodka,gin,rum,tequila,mezcal,brandy,asian_spirits,fruit_liqueur,herbal_liqueur,cream_liqueur,nut_liqueur,coffee_liqueur,highball,sour,classic,tropical,agave_based, non_alcoholic]
@@ -24,6 +29,7 @@ const FEATURE_TAG_VALUE_OPTIONS = Object.keys(FEATURE_TAG_VALUES).flatMap((type)
   store_type: ['tachinomi', 'snack_bar', 'yakitori', 'izakaya', 'bar', 'restaurant', 'ramen', 'yatai']
   mood: ['quiet', 'lively', 'cozy', 'romantic', 'local', 'casual', 'premium', 'retro', 'hidden']
   age_group: ['20s', '30s', '40s', '50s_plus']
+  
 
   === score ===
   주관적인 점수
@@ -95,6 +101,35 @@ export const FeatureTags: ExtendCollectType = {
       defaultValue: 0
     },
     {
+      name: 'negative_score',
+      type: 'number',
+      min: 0,
+      max: 10,
+      defaultValue: 0,
+    },
+    {
+      name: 'confidence_score',
+      type: 'number',
+      min: 0,
+      max: 1,
+      defaultValue: 1,
+      admin: {
+        description: '이 score가 얼마나 신뢰도가 있는가?',
+        // ex)
+        // 관리자가 직접 입력한 수치라면 → confidence 1.0
+        // AI가 리뷰 3개만 보고 추정한 수치라면 → confidence 0.3
+        // 유저가 온보딩에서 직접 선택한 수치라면 → confidence 0.9
+        // 유저 행동을 보고 추정한 수치라면 → confidence 0.5
+      }
+    },
+    { // 해당 항목이 얼마나 중요한지 혹은 비중을 많이 차지하는지
+      name: 'weight',
+      type: 'number',
+      min: 0,
+      max: 1,
+      defaultValue: 1,
+    },
+    {
       name: 'source',
       type: 'select',
       required: true,
@@ -118,5 +153,17 @@ export const FeatureTags: ExtendCollectType = {
       relationTo: ['stores', 'users'],
       required: true,
     },
+    {
+      name: 'evidence',
+      type: 'json',
+      admin: {
+        description: 
+        `
+          source: onboarding,
+          question: 좋아하는 분위기는?,
+          answer: 조용한 곳
+        `
+      }
+    }
   ],
 }
