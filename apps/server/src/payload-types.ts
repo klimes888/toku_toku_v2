@@ -286,6 +286,7 @@ export interface Store {
   ratings?: (number | Rating)[] | null;
   'menu-groups'?: (number | MenuGroup)[] | null;
   seats?: (number | Seat)[] | null;
+  'popular-times'?: (number | PopularTime)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -714,6 +715,23 @@ export interface Rating {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "popular-times".
+ */
+export interface PopularTime {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  store: number | Store;
+  day_of_week: number;
+  hour: number;
+  occupancy_percent: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ranking_segments".
  */
 export interface RankingSegment {
@@ -805,23 +823,6 @@ export interface StoreRankingFactor {
   score: number;
   weight?: number | null;
   raw_value?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "popular-times".
- */
-export interface PopularTime {
-  id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
-  store: number | Store;
-  day_of_week: number;
-  hour: number;
-  occupancy_percent: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -1300,6 +1301,7 @@ export interface StoresSelect<T extends boolean = true> {
   ratings?: T;
   'menu-groups'?: T;
   seats?: T;
+  'popular-times'?: T;
   updatedAt?: T;
   createdAt?: T;
 }

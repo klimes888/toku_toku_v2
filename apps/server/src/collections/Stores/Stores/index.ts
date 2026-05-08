@@ -242,6 +242,12 @@ export const Stores: ExtendCollectType = {
       relationTo: 'seats',
       hasMany: true,
     },
+    {
+      name: 'popular-times',
+      type: 'relationship',
+      relationTo: 'popular-times',
+      hasMany: true,
+    },
   ],
 }
 

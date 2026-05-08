@@ -49,6 +49,7 @@ export const seedPopularTimes = async ({
     const storeId = toRequiredNumberId(storeDoc.id, `store:${unit.store.slug}`)
     const existingRows = await loadExistingPopularTimes(payload, storeId)
     const existingByKey = new Map(existingRows.map((row) => [buildPopularTimeKey(row.day_of_week, row.hour), row]))
+    const popularTimeIds: number[] = []
 
     for (const row of unit.popularTimes) {
       const key = buildPopularTimeKey(row.dayOfWeek, row.hour)
@@ -63,7 +64,7 @@ export const seedPopularTimes = async ({
       }
 
       if (existing) {
-        await payload.update({
+        const persisted = await payload.update({
           collection: POPULAR_TIMES_COLLECTION,
           id: existing.id,
           data,
@@ -71,9 +72,10 @@ export const seedPopularTimes = async ({
           overrideAccess: true,
           req,
         })
+        popularTimeIds.push(toRequiredNumberId(persisted.id, `popular-time:${key}`))
         updated += 1
       } else {
-        await payload.create({
+        const persisted = await payload.create({
           collection: POPULAR_TIMES_COLLECTION,
           data,
           draft: false,
@@ -81,9 +83,21 @@ export const seedPopularTimes = async ({
           overrideAccess: true,
           req,
         })
+        popularTimeIds.push(toRequiredNumberId(persisted.id, `popular-time:${key}`))
         created += 1
       }
     }
+
+    await payload.update({
+      collection: STORES_COLLECTION,
+      id: storeId,
+      data: {
+        'popular-times': dedupeNumberIds(popularTimeIds),
+      },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
   }
 
   payload.logger.info({
@@ -192,4 +206,8 @@ function toRequiredNumberId(value: number | string, context: string): number {
 
 function buildPopularTimeKey(dayOfWeek: number | null | undefined, hour: number | null | undefined): string {
   return `${dayOfWeek ?? 'x'}:${hour ?? 'x'}`
+}
+
+function dedupeNumberIds(values: number[]): number[] {
+  return Array.from(new Set(values))
 }
