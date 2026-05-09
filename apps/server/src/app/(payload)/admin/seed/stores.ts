@@ -108,6 +108,7 @@ export const seedStores = async ({
       lng: normalizeText(unit.store.lng) ?? '',
       name: toLocalizedText(unit.store.name),
       opened_date: normalizeText(unit.store.openedDate),
+      present_title: buildStorePresentTitle(unit),
       price_avg: normalizeText(unit.store.priceAvg),
       search_text: toLocalizedText(unit.store.searchText),
       search_token: {
@@ -1054,6 +1055,15 @@ function buildStoreOpeningHourPresentTitle(dayOfWeek: StoreDayOfWeek): string {
     default:
       return 'Opening Hour'
   }
+}
+
+function buildStorePresentTitle(unit: MergedStoreSeedUnit): string {
+  return (
+    normalizeText(unit.store.name.ja) ??
+    normalizeText(unit.store.name.en) ??
+    normalizeText(unit.store.name.ko) ??
+    unit.store.slug
+  )
 }
 
 function normalizeImageStem(value: string | null | undefined): string | null {

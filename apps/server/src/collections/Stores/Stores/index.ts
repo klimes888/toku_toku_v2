@@ -7,13 +7,13 @@ import { buildSearchIndexHook } from './hooks/buildSearchIndex'
 export const Stores: ExtendCollectType = {
   slug: 'stores',
   admin: {
-    useAsTitle: 'slug',
+    useAsTitle: 'present_title',
     defaultColumns: [
-    'name',
-    'tenant_id',
-    'createdAt',
-    'updatedAt',
-  ],
+      'name',
+      'tenant_id',
+      'createdAt',
+      'updatedAt',
+    ],
   },
   access: {
     read: () => true,
@@ -26,6 +26,12 @@ export const Stores: ExtendCollectType = {
     // afterChange: [calculateAverageHook]
   },
   fields: [
+    {
+      name: 'present_title',
+      type: 'text',
+      required: true,
+      defaultValue: ''
+    },
     {
       name: 'slug',
       type: 'text',

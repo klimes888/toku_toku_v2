@@ -9,7 +9,7 @@ import type { PopularTime, Store } from '../../../../payload-types'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
-const REPO_ROOT = path.resolve(dirname, '../../../../../../')
+const REPO_ROOT = path.resolve(dirname, '../../../../../../..')
 const INPUTS_ROOT = path.join(REPO_ROOT, 'apps/server/src/inputs')
 const GOOGLE_EXTRACT_ROOT = path.join(REPO_ROOT, 'crawler/outputs/google_extract')
 
@@ -39,8 +39,43 @@ export const seedPopularTimes = async ({
   payload: Payload
   req: PayloadRequest
 }) => {
-  const stores = await loadGoogleExtractPopularTimes()
+  const { rootDir, stores } = await loadGoogleExtractPopularTimes()
   const storeMap = await loadExistingStores(payload, stores)
+  const storesWithRows = stores.filter((store) => store.rows.length > 0)
+  const matchedStoreCount = storesWithRows.filter((store) => {
+    const tabelogStoreId = normalizeText(store.tabelogStoreId)
+    const slug = normalizeText(store.slug)
+    return (
+      (tabelogStoreId ? storeMap.byTabelogStoreId.has(tabelogStoreId) : false) ||
+      (slug ? storeMap.bySlug.has(slug) : false)
+    )
+  }).length
+  const missingStoresSample = storesWithRows
+    .filter((store) => {
+      const tabelogStoreId = normalizeText(store.tabelogStoreId)
+      const slug = normalizeText(store.slug)
+      return !(
+        (tabelogStoreId ? storeMap.byTabelogStoreId.has(tabelogStoreId) : false) ||
+        (slug ? storeMap.bySlug.has(slug) : false)
+      )
+    })
+    .slice(0, 10)
+    .map((store) => ({
+      rows: store.rows.length,
+      storeDirName: store.storeDirName,
+      tabelog_store_id: store.tabelogStoreId,
+    }))
+
+  payload.logger.info({
+    collection: POPULAR_TIMES_COLLECTION,
+    googleExtractRoot: rootDir,
+    matchedStores: matchedStoreCount,
+    storesInDbBySlug: storeMap.bySlug.size,
+    storesInDbByTabelogStoreId: storeMap.byTabelogStoreId.size,
+    storesWithPopularTimes: storesWithRows.length,
+    storesWithSourceFiles: stores.length,
+    unmatchedStoresSample: missingStoresSample,
+  })
 
   let created = 0
   let updated = 0
@@ -138,10 +173,16 @@ export const seedPopularTimes = async ({
   }
 }
 
-async function loadGoogleExtractPopularTimes(): Promise<PopularTimeSeedStore[]> {
+async function loadGoogleExtractPopularTimes(): Promise<{
+  rootDir: string | null
+  stores: PopularTimeSeedStore[]
+}> {
   const rootDir = await resolveGoogleExtractSeedRoot()
   if (!rootDir) {
-    return []
+    return {
+      rootDir: null,
+      stores: [],
+    }
   }
 
   const entries = await readdir(rootDir, { withFileTypes: true })
@@ -167,7 +208,10 @@ async function loadGoogleExtractPopularTimes(): Promise<PopularTimeSeedStore[]> 
     }),
   )
 
-  return stores.filter((store): store is NonNullable<typeof store> => store != null)
+  return {
+    rootDir,
+    stores: stores.filter((store): store is NonNullable<typeof store> => store != null),
+  }
 }
 
 async function resolveGoogleExtractSeedRoot(): Promise<string | null> {
@@ -212,6 +256,9 @@ function toPopularTimeRows(googleExtract: GoogleExtractOutput): PopularTimeSeedR
       const hour = typeof entry.hour === 'number' ? entry.hour : null
       const percent = typeof entry.percent === 'number' ? entry.percent : null
       if (hour == null || percent == null) {
+        continue
+      }
+      if (percent <= 0) {
         continue
       }
 

@@ -346,7 +346,7 @@ export async function loadMergedStoreSeedUnit(
         ja: normalizeStringArray(storePayload.search_token?.ja),
         ko: normalizeStringArray(storePayload.search_token?.ko),
       },
-      slug: normalizeText(storePayload.slug) ?? buildStoreSlug(storeRef, storeDirName),
+      slug: resolveStoreSlug(storePayload, storeRef, storeDirName),
       sns: {
         instagram: normalizeText(storePayload.sns?.instagram) ?? '',
       },
@@ -761,8 +761,21 @@ function normalizeDayOfWeek(value: unknown): string | null {
   return null
 }
 
-function buildStoreSlug(storeRef: StoreRefSeed, storeDirName: string) {
-  return normalizeText(storeRef.tabelog_store_id)
-    ? `tabelog-${storeRef.tabelog_store_id}`
-    : storeDirName
+function resolveStoreSlug(
+  storePayload: Partial<DataizationStorePayload>,
+  storeRef: StoreRefSeed,
+  storeDirName: string,
+) {
+  const tabelogStoreId =
+    normalizeText(storePayload.tabelog_store_id) ?? normalizeText(storeRef.tabelog_store_id)
+  if (tabelogStoreId) {
+    return tabelogStoreId
+  }
+
+  const payloadSlug = normalizeText(storePayload.slug)
+  if (payloadSlug) {
+    return payloadSlug.replace(/^tabelog-/, '')
+  }
+
+  return storeDirName
 }

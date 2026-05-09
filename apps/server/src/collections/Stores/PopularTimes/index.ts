@@ -4,6 +4,12 @@ export const PopularTimes: ExtendCollectType = {
   slug: 'popular-times',
   admin: {
     useAsTitle: 'store',
+    defaultColumns: [
+      'store',
+      'tenant_id',
+      'createdAt',
+      'updatedAt',
+    ]
   },
   fields: [
     {

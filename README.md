@@ -1,171 +1,48 @@
-# toku_toku_v2
+크롤링 순서
+출력물 (./crawler/outputs)
+사전 실행 pnpm crawler:setup
 
-Minimal SaaS monorepo scaffold built with `pnpm`, `turbo`, `Next.js`, `Payload CMS`, `PostgreSQL`, and `TypeScript`.
+1. crawler/src/list-up-store/config.json에서 base_urls 세팅하기 (원하는 타겟 크롤링하기 위해)
 
-`apps/server` uses the current Payload-compatible stable Next.js line (`15.4.11`) rather than the newest overall Next major, because Payload's official compatibility matrix does not currently target stable Next 16.
+2. 무엇을 타겟으로 해야하는지 궁금하다면 crawler/src/list-up-store/README.md 를 참고할 것
 
-## Structure
+3. /package.json의 crawler:list-up-store으로 리스트업하기
 
-```text
-apps/
-  app/        Next.js frontend
-  ai-worker/  LocalAI embedding worker
-  crawler/    Node.js worker service
-  server/     Payload CMS + admin + API
-packages/
-  ai/         LocalAI client + embedding pipeline
-  config/     shared tsconfig and ESLint presets
-  database/   database helpers
-  types/      shared DTOs
-  ui/         shared React components
-  utils/      common utilities
-docker/
-  app.Dockerfile
-  crawler.Dockerfile
-  server.Dockerfile
-```
+4. root에서 pnpm crawler:google-maps 으로 구글맵 크롤링하면 3번의 list-up을 기준으로 (오래걸리기 때문)
 
-## Commands
+5. pnpm crawler:tabelog-detail로 리스트업 된 목록을 타겟으로 상세페이지 크롤링
 
-- `pnpm install`
-- `pnpm db:up`
-- `pnpm db:down`
-- `pnpm minio:up`
-- `pnpm minio:down`
-- `pnpm minio:logs`
-- `pnpm ai:up`
-- `pnpm ai:logs`
-- `pnpm dev:ai`
-- `pnpm dev`
-- `pnpm dev:crawler`
-- `pnpm build`
-- `pnpm lint`
+6. pnpm crawler:cleanup으로 불필요한 데이터 제거 및 정규화 (이 시점에 타베로그 이미지 다운로드 시작)
 
-## Tailwind CSS
+7. pnpm crawler:extract 의미 데이터만 추출
 
-This repo uses Tailwind CSS v4 with the official PostCSS plugin.
+8. pnpm crawler:dataization 실제로 데이터에 사용할 데이터만 추출
 
-- Root dependencies: `tailwindcss`, `@tailwindcss/postcss`, `postcss`
-- App config files:
-  - [apps/app/postcss.config.mjs](/Users/taeheekim/Desktop/Project/toku_toku_v2/apps/app/postcss.config.mjs)
-  - [apps/server/postcss.config.mjs](/Users/taeheekim/Desktop/Project/toku_toku_v2/apps/server/postcss.config.mjs)
-- Global styles:
-  - [apps/app/src/app/globals.css](/Users/taeheekim/Desktop/Project/toku_toku_v2/apps/app/src/app/globals.css)
-  - [apps/server/src/app/globals.css](/Users/taeheekim/Desktop/Project/toku_toku_v2/apps/server/src/app/globals.css)
+9. pnpm crawler:google-extract 앞서 구글 맵 크롤링이 끝났다면 의미 및 실 데이터만 추출
 
-`packages/ui` classes are explicitly included with `@source` so shared workspace components are scanned correctly.
+10. pnpm download:google-images 로 구글 이미지 다운로드
 
-## Environment
+ai 순서
 
-Copy [.env.example](/Users/taeheekim/Desktop/Project/toku_toku_v2/.env.example) into app-specific `.env.local` files as needed.
+- 카테고리 및 매장 title, desc 등 재작성, 번역, 주소 매핑해야하므로 크롤링 끝난 뒤 실행할 것
 
-- `apps/app/.env.local`
-  - `NEXT_PUBLIC_APP_URL`
-  - `NEXT_PUBLIC_SERVER_URL`
-- `apps/server/.env.local`
-  - `DATABASE_URL`
-  - `PAYLOAD_SECRET`
-  - `NEXT_PUBLIC_SERVER_URL`
-  - `S3_BUCKET`
-  - `S3_REGION`
-  - `S3_ACCESS_KEY`
-  - `S3_SECRET_KEY`
-  - `S3_ENDPOINT`
-  - `S3_FORCE_PATH_STYLE`
-  - `S3_PUBLIC_BASE_URL`
-- `apps/ai-worker/.env.local` or shell env
-  - `LOCALAI_BASE_URL`
-  - `LOCALAI_EMBEDDING_MODEL`
+0. cd apps/ai/package.json 로 이동
+1. pnpm start:trans:categories 카테고리 추가되지 않았다면 실행 후 보관하기 자주 바뀌지 않음
+2. pnpm start:categorize 매장과 카테고리 ai로 연결하기 어떤 매장인지..
+3. pnpm start:menu-content 로 메뉴 리라이트 및 번역 시작
+4. pnpm start:store-content 로 매장 이름 번역, 설명 작성, 주소 번역
 
-For local development with Docker Postgres, use:
+seed 삽입
 
-- `DATABASE_URL=postgres://postgres:postgres@localhost:5434/toku_toku`
+- 향후 해당 데이터를 덤프하여 실데이터로 사용 예정
 
-## PostgreSQL
+1. cd apps/server/package.json 로 진입
 
-Local PostgreSQL and LocalAI are provided through [compose.yaml](/Users/day.kim/Desktop/勉強/toku_toku_v2/compose.yaml).
+2. pnpm seed:crawling-data 실행하면 apps/server/src/inputs에 날짜별 폴더가 생성 됨
 
-- Container: `toku-toku-postgres`
-- Host port: `5434`
-- Container port: `5432`
-- Database: `toku_toku`
-- Username: `postgres`
-- Password: `postgres`
-- `pgvector` extension is enabled on boot from `docker/postgres/init/01-pgvector.sql`
+3. pnpm dev 하여 seed 데이터 삽입
 
-LocalAI settings:
+확인해야 할 것
+local storage는 minio를 이용함 (타베로그와 구글 이미지가 잘 저장되는지 확인)
 
-- Container: `toku-toku-localai`
-- Host port: `8080`
-- Default embedding model: `bge-m3`
-- Default translation model: `qwen2.5`
-- Model configs: `docker/localai/models/*.yaml`
-
-Start and stop commands:
-
-- `pnpm db:up`
-- `pnpm db:ps`
-- `pnpm db:logs`
-- `pnpm db:down`
-- `pnpm ai:up`
-- `pnpm ai:ps`
-- `pnpm ai:logs`
-
-MinIO settings:
-
-- Container: `toku-toku-minio`
-- API endpoint: `http://localhost:9000`
-- Console: `http://localhost:9001`
-- Access key: `minio`
-- Secret key: `minio123`
-
-Start and stop commands:
-
-- `pnpm minio:up`
-- `pnpm minio:ps`
-- `pnpm minio:logs`
-- `pnpm minio:down`
-
-Suggested local S3-compatible env values:
-
-- `S3_ENDPOINT=http://localhost:9000`
-- `S3_REGION=ap-northeast-1`
-- `S3_BUCKET=toku-toku-local`
-- `S3_ACCESS_KEY=minio`
-- `S3_SECRET_KEY=minio123`
-- `S3_FORCE_PATH_STYLE=true`
-- `S3_PUBLIC_BASE_URL=http://localhost:9000/toku-toku-local`
-
-`apps/server` uses the Payload S3 storage plugin for the `images` upload collection.
-If `S3_PUBLIC_BASE_URL` is omitted, Payload keeps serving files through its own file URLs and access control path.
-If `S3_PUBLIC_BASE_URL` is set, uploaded image URLs point directly to the S3-compatible host.
-
-`apps/server` connects to this database via `localhost:5434` when running on the host with `pnpm dev`.
-
-`apps/ai-worker` connects to LocalAI via `http://localhost:8080` by default and sends OpenAI-compatible `/v1/embeddings` requests.
-
-## AI Pipeline
-
-The current recommendation pipeline is split into three responsibilities:
-
-- `apps/crawler`: collect and normalize raw place and review data
-- `apps/ai-worker`: build embedding documents and generate vectors through LocalAI
-- `apps/server`: read vectors from PostgreSQL and expose similarity or recommendation APIs
-
-Current worker flow:
-
-1. Load crawler-owned store and review payloads
-2. Build a compact embedding document per store
-3. Hash document text to skip unchanged records
-4. Request embeddings from LocalAI
-5. Persist vectors into a repository layer
-
-The repository in `apps/ai-worker/src/index.ts` is currently an in-memory example so the pipeline can run end-to-end. Replace it with a PostgreSQL or Payload-backed implementation when the embedding table is introduced.
-
-## Notes
-
-- `apps/server` is a dedicated Next.js app that hosts Payload's admin, REST API, and GraphQL API.
-- `pnpm dev` starts the frontend, Payload server, and shared package watchers.
-- `pnpm dev:crawler` starts the worker separately.
-- Shared packages are built on install so `pnpm dev` can consume them immediately.
-- Multi-tenant isolation is implemented with `tenant_id` access rules in Payload collections.
+tabelog의 흔적 지우기
