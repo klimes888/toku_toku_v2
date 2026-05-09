@@ -8,7 +8,13 @@ export const Stores: ExtendCollectType = {
   slug: 'stores',
   admin: {
     useAsTitle: 'present_title',
-    defaultColumns: ['name', 'tenant_id', 'createdAt', 'updatedAt'],
+    defaultColumns: [
+      'present_title',
+      'name',
+      'tenant_id',
+      'createdAt',
+      'updatedAt',
+    ],
   },
   access: {
     read: () => true,

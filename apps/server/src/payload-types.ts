@@ -59,570 +59,552 @@ export type SupportedTimezones =
   | 'Pacific/Guam'
   | 'Pacific/Noumea'
   | 'Pacific/Auckland'
-  | 'Pacific/Fiji'
+  | 'Pacific/Fiji';
 
 export interface Config {
   auth: {
-    users: UserAuthOperations
-  }
-  blocks: {}
+    users: UserAuthOperations;
+  };
+  blocks: {};
   collections: {
-    tenants: Tenant
-    stores: Store
-    users: User
-    reviews: Review
-    ranking_segments: RankingSegment
-    store_rankings: StoreRanking
-    ranking_factors: RankingFactor
-    store_ranking_factors: StoreRankingFactor
-    'popular-times': PopularTime
-    images: Image
-    profiles: Profile
-    'menu-groups': MenuGroup
-    menus: Menu
-    store_price_range: StorePriceRange
-    genres: Genre
-    payments: Payment
-    store_opening_hours: StoreOpeningHour
-    store_special_hours: StoreSpecialHour
-    seats: Seat
-    categories: Category
-    'location-categories': LocationCategory
-    ratings: Rating
-    feature_tags: FeatureTag
-    feature_stores: FeatureStore
-    'payload-kv': PayloadKv
-    'payload-locked-documents': PayloadLockedDocument
-    'payload-preferences': PayloadPreference
-    'payload-migrations': PayloadMigration
-  }
+    tenants: Tenant;
+    stores: Store;
+    users: User;
+    reviews: Review;
+    ranking_segments: RankingSegment;
+    store_rankings: StoreRanking;
+    ranking_factors: RankingFactor;
+    store_ranking_factors: StoreRankingFactor;
+    'popular-times': PopularTime;
+    images: Image;
+    profiles: Profile;
+    'menu-groups': MenuGroup;
+    menus: Menu;
+    store_price_range: StorePriceRange;
+    genres: Genre;
+    payments: Payment;
+    store_opening_hours: StoreOpeningHour;
+    store_special_hours: StoreSpecialHour;
+    seats: Seat;
+    categories: Category;
+    'location-categories': LocationCategory;
+    ratings: Rating;
+    feature_tags: FeatureTag;
+    feature_stores: FeatureStore;
+    'payload-kv': PayloadKv;
+    'payload-locked-documents': PayloadLockedDocument;
+    'payload-preferences': PayloadPreference;
+    'payload-migrations': PayloadMigration;
+  };
   collectionsJoins: {
     genres: {
-      stores: 'stores'
-    }
-  }
+      stores: 'stores';
+    };
+  };
   collectionsSelect: {
-    tenants: TenantsSelect<false> | TenantsSelect<true>
-    stores: StoresSelect<false> | StoresSelect<true>
-    users: UsersSelect<false> | UsersSelect<true>
-    reviews: ReviewsSelect<false> | ReviewsSelect<true>
-    ranking_segments: RankingSegmentsSelect<false> | RankingSegmentsSelect<true>
-    store_rankings: StoreRankingsSelect<false> | StoreRankingsSelect<true>
-    ranking_factors: RankingFactorsSelect<false> | RankingFactorsSelect<true>
-    store_ranking_factors:
-      | StoreRankingFactorsSelect<false>
-      | StoreRankingFactorsSelect<true>
-    'popular-times': PopularTimesSelect<false> | PopularTimesSelect<true>
-    images: ImagesSelect<false> | ImagesSelect<true>
-    profiles: ProfilesSelect<false> | ProfilesSelect<true>
-    'menu-groups': MenuGroupsSelect<false> | MenuGroupsSelect<true>
-    menus: MenusSelect<false> | MenusSelect<true>
-    store_price_range:
-      | StorePriceRangeSelect<false>
-      | StorePriceRangeSelect<true>
-    genres: GenresSelect<false> | GenresSelect<true>
-    payments: PaymentsSelect<false> | PaymentsSelect<true>
-    store_opening_hours:
-      | StoreOpeningHoursSelect<false>
-      | StoreOpeningHoursSelect<true>
-    store_special_hours:
-      | StoreSpecialHoursSelect<false>
-      | StoreSpecialHoursSelect<true>
-    seats: SeatsSelect<false> | SeatsSelect<true>
-    categories: CategoriesSelect<false> | CategoriesSelect<true>
-    'location-categories':
-      | LocationCategoriesSelect<false>
-      | LocationCategoriesSelect<true>
-    ratings: RatingsSelect<false> | RatingsSelect<true>
-    feature_tags: FeatureTagsSelect<false> | FeatureTagsSelect<true>
-    feature_stores: FeatureStoresSelect<false> | FeatureStoresSelect<true>
-    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>
-    'payload-locked-documents':
-      | PayloadLockedDocumentsSelect<false>
-      | PayloadLockedDocumentsSelect<true>
-    'payload-preferences':
-      | PayloadPreferencesSelect<false>
-      | PayloadPreferencesSelect<true>
-    'payload-migrations':
-      | PayloadMigrationsSelect<false>
-      | PayloadMigrationsSelect<true>
-  }
+    tenants: TenantsSelect<false> | TenantsSelect<true>;
+    stores: StoresSelect<false> | StoresSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    ranking_segments: RankingSegmentsSelect<false> | RankingSegmentsSelect<true>;
+    store_rankings: StoreRankingsSelect<false> | StoreRankingsSelect<true>;
+    ranking_factors: RankingFactorsSelect<false> | RankingFactorsSelect<true>;
+    store_ranking_factors: StoreRankingFactorsSelect<false> | StoreRankingFactorsSelect<true>;
+    'popular-times': PopularTimesSelect<false> | PopularTimesSelect<true>;
+    images: ImagesSelect<false> | ImagesSelect<true>;
+    profiles: ProfilesSelect<false> | ProfilesSelect<true>;
+    'menu-groups': MenuGroupsSelect<false> | MenuGroupsSelect<true>;
+    menus: MenusSelect<false> | MenusSelect<true>;
+    store_price_range: StorePriceRangeSelect<false> | StorePriceRangeSelect<true>;
+    genres: GenresSelect<false> | GenresSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    store_opening_hours: StoreOpeningHoursSelect<false> | StoreOpeningHoursSelect<true>;
+    store_special_hours: StoreSpecialHoursSelect<false> | StoreSpecialHoursSelect<true>;
+    seats: SeatsSelect<false> | SeatsSelect<true>;
+    categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    'location-categories': LocationCategoriesSelect<false> | LocationCategoriesSelect<true>;
+    ratings: RatingsSelect<false> | RatingsSelect<true>;
+    feature_tags: FeatureTagsSelect<false> | FeatureTagsSelect<true>;
+    feature_stores: FeatureStoresSelect<false> | FeatureStoresSelect<true>;
+    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
+    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
+    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
+  };
   db: {
-    defaultIDType: number
-  }
-  fallbackLocale: null
-  globals: {}
-  globalsSelect: {}
-  locale: null
+    defaultIDType: number;
+  };
+  fallbackLocale: null;
+  globals: {};
+  globalsSelect: {};
+  locale: null;
   widgets: {
-    collections: CollectionsWidget
-  }
-  user: User
+    collections: CollectionsWidget;
+  };
+  user: User;
   jobs: {
-    tasks: unknown
-    workflows: unknown
-  }
+    tasks: unknown;
+    workflows: unknown;
+  };
 }
 export interface UserAuthOperations {
   forgotPassword: {
-    username: string
-  }
+    username: string;
+  };
   login: {
-    password: string
-    username: string
-  }
+    password: string;
+    username: string;
+  };
   registerFirstUser: {
-    password: string
-    username: string
-  }
+    password: string;
+    username: string;
+  };
   unlock: {
-    username: string
-  }
+    username: string;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "tenants".
  */
 export interface Tenant {
-  id: number
-  tenant_id: string
+  id: number;
+  tenant_id: string;
   name?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  slug: string
-  descript?: string | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  slug: string;
+  descript?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "stores".
  */
 export interface Store {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  present_title: string
-  slug: string
+  tenant_id: string;
+  present_title: string;
+  slug: string;
   name:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   descript:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   sub_descript:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   search_token:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   search_text:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   summary:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   address:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  lat: string
-  lng: string
-  price_avg?: string | null
-  genres?: (number | Genre)[] | null
-  avg_price?: number | null
-  google_place_id?: string | null
-  tabelog_store_id?: string | null
-  thumbnail?: (number | Image)[] | null
-  telephone?: string | null
-  opened_date?: string | null
-  total_rating?: number | null
+    | null;
+  lat: string;
+  lng: string;
+  price_avg?: string | null;
+  genres?: (number | Genre)[] | null;
+  avg_price?: number | null;
+  google_place_id?: string | null;
+  tabelog_store_id?: string | null;
+  thumbnail?: (number | Image)[] | null;
+  telephone?: string | null;
+  opened_date?: string | null;
+  total_rating?: number | null;
   sns?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  categories?: (number | Category)[] | null
-  payments?: (number | Payment)[] | null
-  store_opening_hours?: (number | StoreOpeningHour)[] | null
-  store_special_hours?: (number | StoreSpecialHour)[] | null
-  store_price_range?: (number | StorePriceRange)[] | null
-  ratings?: (number | Rating)[] | null
-  'menu-groups'?: (number | MenuGroup)[] | null
-  seats?: (number | Seat)[] | null
-  'popular-times'?: (number | PopularTime)[] | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  categories?: (number | Category)[] | null;
+  payments?: (number | Payment)[] | null;
+  store_opening_hours?: (number | StoreOpeningHour)[] | null;
+  store_special_hours?: (number | StoreSpecialHour)[] | null;
+  store_price_range?: (number | StorePriceRange)[] | null;
+  ratings?: (number | Rating)[] | null;
+  'menu-groups'?: (number | MenuGroup)[] | null;
+  seats?: (number | Seat)[] | null;
+  'popular-times'?: (number | PopularTime)[] | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "genres".
  */
 export interface Genre {
-  id: number
+  id: number;
   title:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   descript:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  slug: string
+    | null;
+  slug: string;
   stores?: {
-    docs?: (number | Store)[]
-    hasNextPage?: boolean
-    totalDocs?: number
-  }
-  categories?: (number | null) | Category
-  updatedAt: string
-  createdAt: string
+    docs?: (number | Store)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  categories?: (number | null) | Category;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories".
  */
 export interface Category {
-  id: number
+  id: number;
   title:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   descript?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  slug: string
-  full_path?: string | null
-  parent?: (number | null) | Category
-  order?: number | null
-  is_active?: boolean | null
-  icon?: string | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  slug: string;
+  full_path?: string | null;
+  parent?: (number | null) | Category;
+  order?: number | null;
+  is_active?: boolean | null;
+  icon?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "images".
  */
 export interface Image {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
+  tenant_id: string;
   target:
     | {
-        relationTo: 'stores'
-        value: number | Store
+        relationTo: 'stores';
+        value: number | Store;
       }
     | {
-        relationTo: 'reviews'
-        value: number | Review
+        relationTo: 'reviews';
+        value: number | Review;
       }
     | {
-        relationTo: 'profiles'
-        value: number | Profile
+        relationTo: 'profiles';
+        value: number | Profile;
       }
     | {
-        relationTo: 'menus'
-        value: number | Menu
+        relationTo: 'menus';
+        value: number | Menu;
       }
     | {
-        relationTo: 'seats'
-        value: number | Seat
-      }
-  type: 'thumbnail' | 'gallery' | 'review' | 'menu' | 'profile' | 'seats'
-  order?: number | null
+        relationTo: 'seats';
+        value: number | Seat;
+      };
+  type: 'thumbnail' | 'gallery' | 'review' | 'menu' | 'profile' | 'seats';
+  order?: number | null;
   caption?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  source?: string | null
-  source_type?: ('crawler' | 'user' | 'admin') | null
-  is_tumbnail?: boolean | null
-  prefix?: string | null
-  updatedAt: string
-  createdAt: string
-  url?: string | null
-  thumbnailURL?: string | null
-  filename?: string | null
-  mimeType?: string | null
-  filesize?: number | null
-  width?: number | null
-  height?: number | null
-  focalX?: number | null
-  focalY?: number | null
+    | null;
+  source?: string | null;
+  source_type?: ('crawler' | 'user' | 'admin') | null;
+  is_tumbnail?: boolean | null;
+  prefix?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
   sizes?: {
     thumbnail?: {
-      url?: string | null
-      width?: number | null
-      height?: number | null
-      mimeType?: string | null
-      filesize?: number | null
-      filename?: string | null
-    }
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
     small?: {
-      url?: string | null
-      width?: number | null
-      height?: number | null
-      mimeType?: string | null
-      filesize?: number | null
-      filename?: string | null
-    }
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
     large?: {
-      url?: string | null
-      width?: number | null
-      height?: number | null
-      mimeType?: string | null
-      filesize?: number | null
-      filename?: string | null
-    }
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
     xlarge?: {
-      url?: string | null
-      width?: number | null
-      height?: number | null
-      mimeType?: string | null
-      filesize?: number | null
-      filename?: string | null
-    }
-  }
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reviews".
  */
 export interface Review {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  store: number | Store
-  author_name: string
-  rating: number
-  body: string
-  reviewed_at?: string | null
-  thumbnail?: (number | null) | Image
-  updatedAt: string
-  createdAt: string
+  tenant_id: string;
+  store: number | Store;
+  author_name: string;
+  rating: number;
+  body: string;
+  reviewed_at?: string | null;
+  thumbnail?: (number | null) | Image;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "profiles".
  */
 export interface Profile {
-  id: number
-  user: number | User
-  thumbnail?: (number | null) | Image
-  nickname?: string | null
-  occupation?: ('office' | 'student' | 'search') | null
-  gender?: ('male' | 'female' | 'other') | null
-  age?: number | null
-  country?: ('kr' | 'jp' | 'ch' | 'etc') | null
-  languagePreference?: ('ko' | 'ja' | 'en') | null
-  relationshipStatus?:
-    | ('single' | 'in_relationship' | 'married' | 'unknown')
-    | null
-  visibility?: ('public' | 'private') | null
-  lastActiveAt?: string | null
-  updatedAt: string
-  createdAt: string
+  id: number;
+  user: number | User;
+  thumbnail?: (number | null) | Image;
+  nickname?: string | null;
+  occupation?: ('office' | 'student' | 'search') | null;
+  gender?: ('male' | 'female' | 'other') | null;
+  age?: number | null;
+  country?: ('kr' | 'jp' | 'ch' | 'etc') | null;
+  languagePreference?: ('ko' | 'ja' | 'en') | null;
+  relationshipStatus?: ('single' | 'in_relationship' | 'married' | 'unknown') | null;
+  visibility?: ('public' | 'private') | null;
+  lastActiveAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  updatedAt: string
-  createdAt: string
-  email?: string | null
-  username: string
-  resetPasswordToken?: string | null
-  resetPasswordExpiration?: string | null
-  salt?: string | null
-  hash?: string | null
-  loginAttempts?: number | null
-  lockUntil?: string | null
+  tenant_id: string;
+  updatedAt: string;
+  createdAt: string;
+  email?: string | null;
+  username: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
   sessions?:
     | {
-        id: string
-        createdAt?: string | null
-        expiresAt: string
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
       }[]
-    | null
-  password?: string | null
-  collection: 'users'
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menus".
  */
 export interface Menu {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  store: number | Store
-  group?: (number | null) | MenuGroup
-  type: 'menu' | 'party'
-  slug: string
-  present_title: string
+  tenant_id: string;
+  store: number | Store;
+  group?: (number | null) | MenuGroup;
+  type: 'menu' | 'party';
+  slug: string;
+  present_title: string;
   title:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   description?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  price_amount?: number | null
-  price_text?: string | null
-  currency: string
-  price_note?: string | null
-  is_signature?: boolean | null
-  order?: number | null
-  thumbnail?: (number | Image)[] | null
-  categories?: (number | Category)[] | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  price_amount?: number | null;
+  price_text?: string | null;
+  currency: string;
+  price_note?: string | null;
+  is_signature?: boolean | null;
+  order?: number | null;
+  thumbnail?: (number | Image)[] | null;
+  categories?: (number | Category)[] | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menu-groups".
  */
 export interface MenuGroup {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  store: number | Store
-  slug: string
+  tenant_id: string;
+  store: number | Store;
+  slug: string;
   name:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  present_title: string
+    | null;
+  present_title: string;
   description?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  order?: number | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "seats".
  */
 export interface Seat {
-  id: number
-  present_title: string
+  id: number;
+  present_title: string;
   type:
     | 'table'
     | 'counter'
@@ -633,265 +615,265 @@ export interface Seat {
     | 'stand_bar'
     | 'semi_private_room'
     | 'terrace'
-    | 'Separation'
-  thumbnail?: (number | Image)[] | null
-  categories?: (number | Category)[] | null
-  updatedAt: string
-  createdAt: string
+    | 'Separation';
+  thumbnail?: (number | Image)[] | null;
+  categories?: (number | Category)[] | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payments".
  */
 export interface Payment {
-  id: number
-  type: string
-  descript?: string | null
-  value: string
-  stores?: (number | null) | Store
-  updatedAt: string
-  createdAt: string
+  id: number;
+  type: string;
+  descript?: string | null;
+  value: string;
+  stores?: (number | null) | Store;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_opening_hours".
  */
 export interface StoreOpeningHour {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  day_of_week: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
-  present_title: string
-  open_time?: string | null
-  close_time?: string | null
-  closed?: boolean | null
+  tenant_id: string;
+  day_of_week: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
+  present_title: string;
+  open_time?: string | null;
+  close_time?: string | null;
+  closed?: boolean | null;
   last_order?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_special_hours".
  */
 export interface StoreSpecialHour {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  day_of_week?: number | null
-  open_time?: string | null
-  close_time?: string | null
-  closed?: boolean | null
-  last_order?: string | null
-  store: number | Store
-  updatedAt: string
-  createdAt: string
+  tenant_id: string;
+  day_of_week?: number | null;
+  open_time?: string | null;
+  close_time?: string | null;
+  closed?: boolean | null;
+  last_order?: string | null;
+  store: number | Store;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_price_range".
  */
 export interface StorePriceRange {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  price_level: number
-  min_price?: number | null
-  max_price?: number | null
-  vote?: number | null
-  order?: number | null
-  updatedAt: string
-  createdAt: string
+  tenant_id: string;
+  price_level: number;
+  min_price?: number | null;
+  max_price?: number | null;
+  vote?: number | null;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ratings".
  */
 export interface Rating {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  type: 'total' | 'food' | 'sevice' | 'mood' | 'drink' | 'cost_performance'
-  ratings: number
-  section?: string | null
-  updatedAt: string
-  createdAt: string
+  tenant_id: string;
+  type: 'total' | 'food' | 'sevice' | 'mood' | 'drink' | 'cost_performance';
+  ratings: number;
+  section?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "popular-times".
  */
 export interface PopularTime {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  store: number | Store
-  day_of_week: number
-  hour: number
-  occupancy_percent: number
-  updatedAt: string
-  createdAt: string
+  tenant_id: string;
+  store: number | Store;
+  day_of_week: number;
+  hour: number;
+  occupancy_percent: number;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ranking_segments".
  */
 export interface RankingSegment {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  name: string
+  tenant_id: string;
+  name: string;
   label:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  type: 'gender' | 'taste' | 'global' | 'custom'
-  description?: string | null
-  is_active?: boolean | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  type: 'gender' | 'taste' | 'global' | 'custom';
+  description?: string | null;
+  is_active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_rankings".
  */
 export interface StoreRanking {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  segment: number | RankingSegment
-  store: number | Store
-  score: number
-  rank: number
-  calculated_at?: string | null
+  tenant_id: string;
+  segment: number | RankingSegment;
+  store: number | Store;
+  score: number;
+  rank: number;
+  calculated_at?: string | null;
   meta?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ranking_factors".
  */
 export interface RankingFactor {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  name: string
+  tenant_id: string;
+  name: string;
   label:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  description?: string | null
-  is_active?: boolean | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  description?: string | null;
+  is_active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_ranking_factors".
  */
 export interface StoreRankingFactor {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
-  ranking: number | StoreRanking
-  factor: number | RankingFactor
-  score: number
-  weight?: number | null
-  raw_value?: number | null
-  updatedAt: string
-  createdAt: string
+  tenant_id: string;
+  ranking: number | StoreRanking;
+  factor: number | RankingFactor;
+  score: number;
+  weight?: number | null;
+  raw_value?: number | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "location-categories".
  */
 export interface LocationCategory {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
+  tenant_id: string;
   title:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   descript?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  slug: string
-  full_path?: string | null
-  parent?: (number | null) | LocationCategory
-  order?: number | null
-  is_active?: boolean | null
-  icon?: string | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  slug: string;
+  full_path?: string | null;
+  parent?: (number | null) | LocationCategory;
+  order?: number | null;
+  is_active?: boolean | null;
+  icon?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "feature_tags".
  */
 export interface FeatureTag {
-  id: number
+  id: number;
   /**
    * Tenant ownership boundary for this document.
    */
-  tenant_id: string
+  tenant_id: string;
   type:
     | 'drink'
     | 'purpose'
@@ -902,29 +884,29 @@ export interface FeatureTag {
     | 'nationality'
     | 'gender_group'
     | 'companions'
-    | 'food'
+    | 'food';
   /**
    * 선택한 type에 맞는 value만 표시됩니다.
    */
-  value?: string | null
-  score?: number | null
-  negative_score?: number | null
+  value?: string | null;
+  score?: number | null;
+  negative_score?: number | null;
   /**
    * 이 score가 얼마나 신뢰도가 있는가?
    */
-  confidence_score?: number | null
-  weight?: number | null
-  source: 'admin' | 'ai' | 'user' | 'system'
-  reason?: string | null
+  confidence_score?: number | null;
+  weight?: number | null;
+  source: 'admin' | 'ai' | 'user' | 'system';
+  reason?: string | null;
   target:
     | {
-        relationTo: 'stores'
-        value: number | Store
+        relationTo: 'stores';
+        value: number | Store;
       }
     | {
-        relationTo: 'users'
-        value: number | User
-      }
+        relationTo: 'users';
+        value: number | User;
+      };
   /**
    *  ex)
    *           source: onboarding,
@@ -934,68 +916,62 @@ export interface FeatureTag {
    */
   evidence?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "feature_stores".
  */
 export interface FeatureStore {
-  id: number
-  tenant_id: string
-  store: number | Store
-  status:
-    | 'draft'
-    | 'analyzing'
-    | 'analyzed'
-    | 'approved'
-    | 'rejected'
-    | 'failed'
-  source: 'ai' | 'admin' | 'system'
+  id: number;
+  tenant_id: string;
+  store: number | Store;
+  status: 'draft' | 'analyzing' | 'analyzed' | 'approved' | 'rejected' | 'failed';
+  source: 'ai' | 'admin' | 'system';
   /**
    * AI 분석에 사용한 모델명
    */
-  model_name?: string | null
+  model_name?: string | null;
   /**
    * 매장 전체 추천 적합도. 다른 매장과의 순위보다, 이 매장 데이터의 추천 가능성을 표현.
    */
-  overall_score?: number | null
+  overall_score?: number | null;
   /**
    * AI 분석 신뢰도. 리뷰/메뉴/평점 등 근거 데이터가 충분할수록 높음.
    */
-  confidence_score?: number | null
+  confidence_score?: number | null;
   /**
    * AI가 생성한 매장 추천 요약 문구
    */
   summary?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   /**
    * 카드/상세페이지에서 보여줄 추천 문구
    */
   recommendation_copy?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   /**
    * AI가 분석한 type/value별 feature 점수. 이 데이터를 기반으로 FeatureTags를 생성/갱신한다.
    */
@@ -1011,799 +987,799 @@ export interface FeatureStore {
           | 'nationality'
           | 'gender_group'
           | 'companions'
-          | 'food'
-        value: string
+          | 'food';
+        value: string;
         /**
          * 해당 매장 안에서 이 feature가 얼마나 강한지 나타내는 0~10 점수.
          */
-        score: number
+        score: number;
         /**
          * 리뷰 언급량, 메뉴 노출, 대표성 등을 기반으로 한 인기 점수.
          */
-        popularity_score?: number | null
+        popularity_score?: number | null;
         /**
          * 리뷰 감성, 평점, 긍정 표현 등을 기반으로 한 품질/만족도 점수.
          */
-        quality_score?: number | null
+        quality_score?: number | null;
         /**
          * 해당 feature 점수의 신뢰도.
          */
-        confidence_score?: number | null
-        reason?: string | null
+        confidence_score?: number | null;
+        reason?: string | null;
         /**
          * 리뷰 키워드, 메뉴 매칭, 평점, 좌석, 혼잡도 등 AI 판단 근거.
          */
         evidence?:
           | {
-              [k: string]: unknown
+              [k: string]: unknown;
             }
           | unknown[]
           | string
           | number
           | boolean
-          | null
-        id?: string | null
+          | null;
+        id?: string | null;
       }[]
-    | null
+    | null;
   /**
    * 해당 매장의 대표 강점 feature. UI 추천 배지나 카드 문구에 사용.
    */
   strong_features?:
     | {
-        type: string
-        value: string
+        type: string;
+        value: string;
         label?:
           | {
-              [k: string]: unknown
+              [k: string]: unknown;
             }
           | unknown[]
           | string
           | number
           | boolean
-          | null
-        score?: number | null
-        id?: string | null
+          | null;
+        score?: number | null;
+        id?: string | null;
       }[]
-    | null
+    | null;
   /**
    * 추천에서 강조하지 않을 feature. 필터 제외나 관리자 검수 참고용.
    */
   weak_features?:
     | {
-        type: string
-        value: string
-        reason?: string | null
-        id?: string | null
+        type: string;
+        value: string;
+        reason?: string | null;
+        id?: string | null;
       }[]
-    | null
+    | null;
   /**
    * AI 분석에 사용한 stores/reviews/ratings/menus/seats/popular_times 요약 데이터.
    */
   input_snapshot?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   /**
    * AI 원본 응답. 디버깅 및 재분석용.
    */
   raw_ai_response?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  error_message?: string | null
-  analyzed_at?: string | null
-  approved_at?: string | null
+    | null;
+  error_message?: string | null;
+  analyzed_at?: string | null;
+  approved_at?: string | null;
   /**
    * AI가 몇개의 리뷰를 보고 판단했는가
    */
   review_stats?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: number
-  key: string
+  id: number;
+  key: string;
   data:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: number
+  id: number;
   document?:
     | ({
-        relationTo: 'tenants'
-        value: number | Tenant
+        relationTo: 'tenants';
+        value: number | Tenant;
       } | null)
     | ({
-        relationTo: 'stores'
-        value: number | Store
+        relationTo: 'stores';
+        value: number | Store;
       } | null)
     | ({
-        relationTo: 'users'
-        value: number | User
+        relationTo: 'users';
+        value: number | User;
       } | null)
     | ({
-        relationTo: 'reviews'
-        value: number | Review
+        relationTo: 'reviews';
+        value: number | Review;
       } | null)
     | ({
-        relationTo: 'ranking_segments'
-        value: number | RankingSegment
+        relationTo: 'ranking_segments';
+        value: number | RankingSegment;
       } | null)
     | ({
-        relationTo: 'store_rankings'
-        value: number | StoreRanking
+        relationTo: 'store_rankings';
+        value: number | StoreRanking;
       } | null)
     | ({
-        relationTo: 'ranking_factors'
-        value: number | RankingFactor
+        relationTo: 'ranking_factors';
+        value: number | RankingFactor;
       } | null)
     | ({
-        relationTo: 'store_ranking_factors'
-        value: number | StoreRankingFactor
+        relationTo: 'store_ranking_factors';
+        value: number | StoreRankingFactor;
       } | null)
     | ({
-        relationTo: 'popular-times'
-        value: number | PopularTime
+        relationTo: 'popular-times';
+        value: number | PopularTime;
       } | null)
     | ({
-        relationTo: 'images'
-        value: number | Image
+        relationTo: 'images';
+        value: number | Image;
       } | null)
     | ({
-        relationTo: 'profiles'
-        value: number | Profile
+        relationTo: 'profiles';
+        value: number | Profile;
       } | null)
     | ({
-        relationTo: 'menu-groups'
-        value: number | MenuGroup
+        relationTo: 'menu-groups';
+        value: number | MenuGroup;
       } | null)
     | ({
-        relationTo: 'menus'
-        value: number | Menu
+        relationTo: 'menus';
+        value: number | Menu;
       } | null)
     | ({
-        relationTo: 'store_price_range'
-        value: number | StorePriceRange
+        relationTo: 'store_price_range';
+        value: number | StorePriceRange;
       } | null)
     | ({
-        relationTo: 'genres'
-        value: number | Genre
+        relationTo: 'genres';
+        value: number | Genre;
       } | null)
     | ({
-        relationTo: 'payments'
-        value: number | Payment
+        relationTo: 'payments';
+        value: number | Payment;
       } | null)
     | ({
-        relationTo: 'store_opening_hours'
-        value: number | StoreOpeningHour
+        relationTo: 'store_opening_hours';
+        value: number | StoreOpeningHour;
       } | null)
     | ({
-        relationTo: 'store_special_hours'
-        value: number | StoreSpecialHour
+        relationTo: 'store_special_hours';
+        value: number | StoreSpecialHour;
       } | null)
     | ({
-        relationTo: 'seats'
-        value: number | Seat
+        relationTo: 'seats';
+        value: number | Seat;
       } | null)
     | ({
-        relationTo: 'categories'
-        value: number | Category
+        relationTo: 'categories';
+        value: number | Category;
       } | null)
     | ({
-        relationTo: 'location-categories'
-        value: number | LocationCategory
+        relationTo: 'location-categories';
+        value: number | LocationCategory;
       } | null)
     | ({
-        relationTo: 'ratings'
-        value: number | Rating
+        relationTo: 'ratings';
+        value: number | Rating;
       } | null)
     | ({
-        relationTo: 'feature_tags'
-        value: number | FeatureTag
+        relationTo: 'feature_tags';
+        value: number | FeatureTag;
       } | null)
     | ({
-        relationTo: 'feature_stores'
-        value: number | FeatureStore
-      } | null)
-  globalSlug?: string | null
+        relationTo: 'feature_stores';
+        value: number | FeatureStore;
+      } | null);
+  globalSlug?: string | null;
   user: {
-    relationTo: 'users'
-    value: number | User
-  }
-  updatedAt: string
-  createdAt: string
+    relationTo: 'users';
+    value: number | User;
+  };
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: number
+  id: number;
   user: {
-    relationTo: 'users'
-    value: number | User
-  }
-  key?: string | null
+    relationTo: 'users';
+    value: number | User;
+  };
+  key?: string | null;
   value?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: number
-  name?: string | null
-  batch?: number | null
-  updatedAt: string
-  createdAt: string
+  id: number;
+  name?: string | null;
+  batch?: number | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "tenants_select".
  */
 export interface TenantsSelect<T extends boolean = true> {
-  tenant_id?: T
-  name?: T
-  slug?: T
-  descript?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  name?: T;
+  slug?: T;
+  descript?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "stores_select".
  */
 export interface StoresSelect<T extends boolean = true> {
-  tenant_id?: T
-  present_title?: T
-  slug?: T
-  name?: T
-  descript?: T
-  sub_descript?: T
-  search_token?: T
-  search_text?: T
-  summary?: T
-  address?: T
-  lat?: T
-  lng?: T
-  price_avg?: T
-  genres?: T
-  avg_price?: T
-  google_place_id?: T
-  tabelog_store_id?: T
-  thumbnail?: T
-  telephone?: T
-  opened_date?: T
-  total_rating?: T
-  sns?: T
-  categories?: T
-  payments?: T
-  store_opening_hours?: T
-  store_special_hours?: T
-  store_price_range?: T
-  ratings?: T
-  'menu-groups'?: T
-  seats?: T
-  'popular-times'?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  present_title?: T;
+  slug?: T;
+  name?: T;
+  descript?: T;
+  sub_descript?: T;
+  search_token?: T;
+  search_text?: T;
+  summary?: T;
+  address?: T;
+  lat?: T;
+  lng?: T;
+  price_avg?: T;
+  genres?: T;
+  avg_price?: T;
+  google_place_id?: T;
+  tabelog_store_id?: T;
+  thumbnail?: T;
+  telephone?: T;
+  opened_date?: T;
+  total_rating?: T;
+  sns?: T;
+  categories?: T;
+  payments?: T;
+  store_opening_hours?: T;
+  store_special_hours?: T;
+  store_price_range?: T;
+  ratings?: T;
+  'menu-groups'?: T;
+  seats?: T;
+  'popular-times'?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
-  tenant_id?: T
-  updatedAt?: T
-  createdAt?: T
-  email?: T
-  username?: T
-  resetPasswordToken?: T
-  resetPasswordExpiration?: T
-  salt?: T
-  hash?: T
-  loginAttempts?: T
-  lockUntil?: T
+  tenant_id?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  username?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
   sessions?:
     | T
     | {
-        id?: T
-        createdAt?: T
-        expiresAt?: T
-      }
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reviews_select".
  */
 export interface ReviewsSelect<T extends boolean = true> {
-  tenant_id?: T
-  store?: T
-  author_name?: T
-  rating?: T
-  body?: T
-  reviewed_at?: T
-  thumbnail?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  store?: T;
+  author_name?: T;
+  rating?: T;
+  body?: T;
+  reviewed_at?: T;
+  thumbnail?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ranking_segments_select".
  */
 export interface RankingSegmentsSelect<T extends boolean = true> {
-  tenant_id?: T
-  name?: T
-  label?: T
-  type?: T
-  description?: T
-  is_active?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  name?: T;
+  label?: T;
+  type?: T;
+  description?: T;
+  is_active?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_rankings_select".
  */
 export interface StoreRankingsSelect<T extends boolean = true> {
-  tenant_id?: T
-  segment?: T
-  store?: T
-  score?: T
-  rank?: T
-  calculated_at?: T
-  meta?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  segment?: T;
+  store?: T;
+  score?: T;
+  rank?: T;
+  calculated_at?: T;
+  meta?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ranking_factors_select".
  */
 export interface RankingFactorsSelect<T extends boolean = true> {
-  tenant_id?: T
-  name?: T
-  label?: T
-  description?: T
-  is_active?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  name?: T;
+  label?: T;
+  description?: T;
+  is_active?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_ranking_factors_select".
  */
 export interface StoreRankingFactorsSelect<T extends boolean = true> {
-  tenant_id?: T
-  ranking?: T
-  factor?: T
-  score?: T
-  weight?: T
-  raw_value?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  ranking?: T;
+  factor?: T;
+  score?: T;
+  weight?: T;
+  raw_value?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "popular-times_select".
  */
 export interface PopularTimesSelect<T extends boolean = true> {
-  tenant_id?: T
-  store?: T
-  day_of_week?: T
-  hour?: T
-  occupancy_percent?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  store?: T;
+  day_of_week?: T;
+  hour?: T;
+  occupancy_percent?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "images_select".
  */
 export interface ImagesSelect<T extends boolean = true> {
-  tenant_id?: T
-  target?: T
-  type?: T
-  order?: T
-  caption?: T
-  source?: T
-  source_type?: T
-  is_tumbnail?: T
-  prefix?: T
-  updatedAt?: T
-  createdAt?: T
-  url?: T
-  thumbnailURL?: T
-  filename?: T
-  mimeType?: T
-  filesize?: T
-  width?: T
-  height?: T
-  focalX?: T
-  focalY?: T
+  tenant_id?: T;
+  target?: T;
+  type?: T;
+  order?: T;
+  caption?: T;
+  source?: T;
+  source_type?: T;
+  is_tumbnail?: T;
+  prefix?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
   sizes?:
     | T
     | {
         thumbnail?:
           | T
           | {
-              url?: T
-              width?: T
-              height?: T
-              mimeType?: T
-              filesize?: T
-              filename?: T
-            }
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
         small?:
           | T
           | {
-              url?: T
-              width?: T
-              height?: T
-              mimeType?: T
-              filesize?: T
-              filename?: T
-            }
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
         large?:
           | T
           | {
-              url?: T
-              width?: T
-              height?: T
-              mimeType?: T
-              filesize?: T
-              filename?: T
-            }
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
         xlarge?:
           | T
           | {
-              url?: T
-              width?: T
-              height?: T
-              mimeType?: T
-              filesize?: T
-              filename?: T
-            }
-      }
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "profiles_select".
  */
 export interface ProfilesSelect<T extends boolean = true> {
-  user?: T
-  thumbnail?: T
-  nickname?: T
-  occupation?: T
-  gender?: T
-  age?: T
-  country?: T
-  languagePreference?: T
-  relationshipStatus?: T
-  visibility?: T
-  lastActiveAt?: T
-  updatedAt?: T
-  createdAt?: T
+  user?: T;
+  thumbnail?: T;
+  nickname?: T;
+  occupation?: T;
+  gender?: T;
+  age?: T;
+  country?: T;
+  languagePreference?: T;
+  relationshipStatus?: T;
+  visibility?: T;
+  lastActiveAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menu-groups_select".
  */
 export interface MenuGroupsSelect<T extends boolean = true> {
-  tenant_id?: T
-  store?: T
-  slug?: T
-  name?: T
-  present_title?: T
-  description?: T
-  order?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  store?: T;
+  slug?: T;
+  name?: T;
+  present_title?: T;
+  description?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menus_select".
  */
 export interface MenusSelect<T extends boolean = true> {
-  tenant_id?: T
-  store?: T
-  group?: T
-  type?: T
-  slug?: T
-  present_title?: T
-  title?: T
-  description?: T
-  price_amount?: T
-  price_text?: T
-  currency?: T
-  price_note?: T
-  is_signature?: T
-  order?: T
-  thumbnail?: T
-  categories?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  store?: T;
+  group?: T;
+  type?: T;
+  slug?: T;
+  present_title?: T;
+  title?: T;
+  description?: T;
+  price_amount?: T;
+  price_text?: T;
+  currency?: T;
+  price_note?: T;
+  is_signature?: T;
+  order?: T;
+  thumbnail?: T;
+  categories?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_price_range_select".
  */
 export interface StorePriceRangeSelect<T extends boolean = true> {
-  tenant_id?: T
-  price_level?: T
-  min_price?: T
-  max_price?: T
-  vote?: T
-  order?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  price_level?: T;
+  min_price?: T;
+  max_price?: T;
+  vote?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "genres_select".
  */
 export interface GenresSelect<T extends boolean = true> {
-  title?: T
-  descript?: T
-  slug?: T
-  stores?: T
-  categories?: T
-  updatedAt?: T
-  createdAt?: T
+  title?: T;
+  descript?: T;
+  slug?: T;
+  stores?: T;
+  categories?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payments_select".
  */
 export interface PaymentsSelect<T extends boolean = true> {
-  type?: T
-  descript?: T
-  value?: T
-  stores?: T
-  updatedAt?: T
-  createdAt?: T
+  type?: T;
+  descript?: T;
+  value?: T;
+  stores?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_opening_hours_select".
  */
 export interface StoreOpeningHoursSelect<T extends boolean = true> {
-  tenant_id?: T
-  day_of_week?: T
-  present_title?: T
-  open_time?: T
-  close_time?: T
-  closed?: T
-  last_order?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  day_of_week?: T;
+  present_title?: T;
+  open_time?: T;
+  close_time?: T;
+  closed?: T;
+  last_order?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_special_hours_select".
  */
 export interface StoreSpecialHoursSelect<T extends boolean = true> {
-  tenant_id?: T
-  day_of_week?: T
-  open_time?: T
-  close_time?: T
-  closed?: T
-  last_order?: T
-  store?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  day_of_week?: T;
+  open_time?: T;
+  close_time?: T;
+  closed?: T;
+  last_order?: T;
+  store?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "seats_select".
  */
 export interface SeatsSelect<T extends boolean = true> {
-  present_title?: T
-  type?: T
-  thumbnail?: T
-  categories?: T
-  updatedAt?: T
-  createdAt?: T
+  present_title?: T;
+  type?: T;
+  thumbnail?: T;
+  categories?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories_select".
  */
 export interface CategoriesSelect<T extends boolean = true> {
-  title?: T
-  descript?: T
-  slug?: T
-  full_path?: T
-  parent?: T
-  order?: T
-  is_active?: T
-  icon?: T
-  updatedAt?: T
-  createdAt?: T
+  title?: T;
+  descript?: T;
+  slug?: T;
+  full_path?: T;
+  parent?: T;
+  order?: T;
+  is_active?: T;
+  icon?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "location-categories_select".
  */
 export interface LocationCategoriesSelect<T extends boolean = true> {
-  tenant_id?: T
-  title?: T
-  descript?: T
-  slug?: T
-  full_path?: T
-  parent?: T
-  order?: T
-  is_active?: T
-  icon?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  title?: T;
+  descript?: T;
+  slug?: T;
+  full_path?: T;
+  parent?: T;
+  order?: T;
+  is_active?: T;
+  icon?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ratings_select".
  */
 export interface RatingsSelect<T extends boolean = true> {
-  tenant_id?: T
-  type?: T
-  ratings?: T
-  section?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  type?: T;
+  ratings?: T;
+  section?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "feature_tags_select".
  */
 export interface FeatureTagsSelect<T extends boolean = true> {
-  tenant_id?: T
-  type?: T
-  value?: T
-  score?: T
-  negative_score?: T
-  confidence_score?: T
-  weight?: T
-  source?: T
-  reason?: T
-  target?: T
-  evidence?: T
-  updatedAt?: T
-  createdAt?: T
+  tenant_id?: T;
+  type?: T;
+  value?: T;
+  score?: T;
+  negative_score?: T;
+  confidence_score?: T;
+  weight?: T;
+  source?: T;
+  reason?: T;
+  target?: T;
+  evidence?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "feature_stores_select".
  */
 export interface FeatureStoresSelect<T extends boolean = true> {
-  tenant_id?: T
-  store?: T
-  status?: T
-  source?: T
-  model_name?: T
-  overall_score?: T
-  confidence_score?: T
-  summary?: T
-  recommendation_copy?: T
+  tenant_id?: T;
+  store?: T;
+  status?: T;
+  source?: T;
+  model_name?: T;
+  overall_score?: T;
+  confidence_score?: T;
+  summary?: T;
+  recommendation_copy?: T;
   feature_scores?:
     | T
     | {
-        type?: T
-        value?: T
-        score?: T
-        popularity_score?: T
-        quality_score?: T
-        confidence_score?: T
-        reason?: T
-        evidence?: T
-        id?: T
-      }
+        type?: T;
+        value?: T;
+        score?: T;
+        popularity_score?: T;
+        quality_score?: T;
+        confidence_score?: T;
+        reason?: T;
+        evidence?: T;
+        id?: T;
+      };
   strong_features?:
     | T
     | {
-        type?: T
-        value?: T
-        label?: T
-        score?: T
-        id?: T
-      }
+        type?: T;
+        value?: T;
+        label?: T;
+        score?: T;
+        id?: T;
+      };
   weak_features?:
     | T
     | {
-        type?: T
-        value?: T
-        reason?: T
-        id?: T
-      }
-  input_snapshot?: T
-  raw_ai_response?: T
-  error_message?: T
-  analyzed_at?: T
-  approved_at?: T
-  review_stats?: T
-  updatedAt?: T
-  createdAt?: T
+        type?: T;
+        value?: T;
+        reason?: T;
+        id?: T;
+      };
+  input_snapshot?: T;
+  raw_ai_response?: T;
+  error_message?: T;
+  analyzed_at?: T;
+  approved_at?: T;
+  review_stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
-  key?: T
-  data?: T
+  key?: T;
+  data?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents_select".
  */
 export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
-  document?: T
-  globalSlug?: T
-  user?: T
-  updatedAt?: T
-  createdAt?: T
+  document?: T;
+  globalSlug?: T;
+  user?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences_select".
  */
 export interface PayloadPreferencesSelect<T extends boolean = true> {
-  user?: T
-  key?: T
-  value?: T
-  updatedAt?: T
-  createdAt?: T
+  user?: T;
+  key?: T;
+  value?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-migrations_select".
  */
 export interface PayloadMigrationsSelect<T extends boolean = true> {
-  name?: T
-  batch?: T
-  updatedAt?: T
-  createdAt?: T
+  name?: T;
+  batch?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1811,17 +1787,18 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface CollectionsWidget {
   data?: {
-    [k: string]: unknown
-  }
-  width: 'full'
+    [k: string]: unknown;
+  };
+  width: 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "auth".
  */
 export interface Auth {
-  [k: string]: unknown
+  [k: string]: unknown;
 }
+
 
 declare module 'payload' {
   export interface GeneratedTypes extends Config {}

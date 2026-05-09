@@ -1,4 +1,4 @@
-크롤링 순서
+======= 크롤링 순서 =======
 출력물 (./crawler/outputs)
 사전 실행 pnpm crawler:setup
 
@@ -12,6 +12,8 @@
 
 5. pnpm crawler:tabelog-detail로 리스트업 된 목록을 타겟으로 상세페이지 크롤링
 
+- 만약 특정 페이지 (메뉴, 리뷰) 등이 크롤링 되지 않는다면 crawler/src/crawler/config.json 옵션이 꺼져있는지 확인할 것
+
 6. pnpm crawler:cleanup으로 불필요한 데이터 제거 및 정규화 (이 시점에 타베로그 이미지 다운로드 시작)
 
 7. pnpm crawler:extract 의미 데이터만 추출
@@ -22,7 +24,7 @@
 
 10. pnpm download:google-images 로 구글 이미지 다운로드
 
-ai 순서
+======= ai 순서 =======
 
 - 카테고리 및 매장 title, desc 등 재작성, 번역, 주소 매핑해야하므로 크롤링 끝난 뒤 실행할 것
 
