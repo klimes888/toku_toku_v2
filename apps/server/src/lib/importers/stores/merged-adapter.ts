@@ -135,21 +135,30 @@ export async function loadMergedStoreSeedUnit(
   const resolvedPaths = await resolveBundledMergedStoreAdapterPaths(
     resolveMergedStoreAdapterPaths(paths),
   )
-  const [dataizationRoot, extractRoot, cleanupImagesRoot, googleImagesRoot] =
+  const [
+    dataizationRoot,
+    extractRoot,
+    translationRoot,
+    categorizationRoot,
+    cleanupImagesRoot,
+    googleImagesRoot,
+  ] =
     await Promise.all([
       resolveLatestRunRoot(resolvedPaths.dataizationRoot),
       resolveLatestRunRoot(resolvedPaths.extractRoot),
+      resolveLatestRunRoot(resolvedPaths.aiTranslationRoot),
+      resolveLatestRunRoot(resolvedPaths.aiCategorizationRoot),
       resolveLatestRunRoot(resolvedPaths.cleanupImagesRoot),
       resolveLatestRunRoot(resolvedPaths.googleImagesRoot),
     ])
   const dataDir = path.join(dataizationRoot, storeDirName)
   const extractDir = path.join(extractRoot, storeDirName)
   const translationDir = path.join(
-    resolvedPaths.aiTranslationRoot,
+    translationRoot,
     storeDirName,
   )
   const categorizationDir = path.join(
-    resolvedPaths.aiCategorizationRoot,
+    categorizationRoot,
     storeDirName,
   )
   const cleanupImagesDir = await resolveCleanupImagesDir(

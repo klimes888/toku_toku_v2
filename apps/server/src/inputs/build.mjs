@@ -49,6 +49,11 @@ async function resolveLatestDatedDir(rootDir) {
   return path.join(rootDir, datedDirs[datedDirs.length - 1])
 }
 
+async function resolveLatestDatedDirOrRoot(rootDir) {
+  const latestDir = await resolveLatestDatedDir(rootDir)
+  return latestDir ?? rootDir
+}
+
 async function ensureSymlink(targetPath, linkPath) {
   await fs.mkdir(path.dirname(linkPath), { recursive: true })
 
@@ -80,8 +85,12 @@ async function main() {
     'google-images': await resolveLatestDatedDir(
       path.join(REPO_ROOT, 'crawler/outputs/google_images'),
     ),
-    'ai-translation': path.join(REPO_ROOT, 'apps/ai/outputs/translation'),
-    'ai-categorization': path.join(REPO_ROOT, 'apps/ai/outputs/categorization'),
+    'ai-translation': await resolveLatestDatedDirOrRoot(
+      path.join(REPO_ROOT, 'apps/ai/outputs/translation'),
+    ),
+    'ai-categorization': await resolveLatestDatedDirOrRoot(
+      path.join(REPO_ROOT, 'apps/ai/outputs/categorization'),
+    ),
   }
 
   const manifest = {

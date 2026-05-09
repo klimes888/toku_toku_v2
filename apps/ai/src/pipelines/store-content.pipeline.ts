@@ -74,10 +74,28 @@ async function resolveLatestRunRoot(rootDir: string): Promise<string> {
   }
 }
 
-async function loadUnit(storeDirName: string): Promise<StoreContentUnit> {
-  const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
+function formatTimestamp(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, '0')
+
+  return [
+    date.getFullYear(),
+    pad(date.getMonth() + 1),
+    pad(date.getDate()),
+    '_',
+    pad(date.getHours()),
+    pad(date.getMinutes()),
+    pad(date.getSeconds()),
+  ].join('')
+}
+
+async function loadUnit(args: {
+  categorizationRoot: string
+  dataizationRoot: string
+  storeDirName: string
+}): Promise<StoreContentUnit> {
+  const { categorizationRoot, dataizationRoot, storeDirName } = args
   const dataizationDir = path.join(dataizationRoot, storeDirName)
-  const categorizationDir = path.join(DEFAULT_CATEGORIZATION_ROOT, storeDirName)
+  const categorizationDir = path.join(categorizationRoot, storeDirName)
 
   const [store, menuGroups, menus, payments, ratings, storeCategories] = await Promise.all([
     readJsonFile<StorePayload>(path.join(dataizationDir, 'store.payload.json'), { store_ref: {} }),
@@ -211,6 +229,8 @@ export async function runStoreContentPipeline(
     ENV.STORE_CONTENT_TRANSLATE_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
 
   const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
+  const categorizationRoot = await resolveLatestRunRoot(DEFAULT_CATEGORIZATION_ROOT)
+  const outputRoot = path.join(DEFAULT_OUTPUT_ROOT, formatTimestamp(new Date()))
   const entries = await readdir(dataizationRoot, { withFileTypes: true })
   const allStoreDirNames = entries
     .filter((entry) => entry.isDirectory())
@@ -256,12 +276,16 @@ export async function runStoreContentPipeline(
         })
 
         try {
-          const unit = await loadUnit(storeDirName)
+          const unit = await loadUnit({
+            categorizationRoot,
+            dataizationRoot,
+            storeDirName,
+          })
           const input = buildStoreContentInput(unit)
 
           if (options.dryRun) {
             skipped += 1
-            await writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'store_content.input.json'), input)
+            await writeJson(path.join(outputRoot, storeDirName, 'store_content.input.json'), input)
             console.log('[store-content] store dry-run snapshot written', {
               store: storeDirName,
             })
@@ -309,7 +333,7 @@ export async function runStoreContentPipeline(
             },
           }
 
-          await writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'store_content.ai.json'), output)
+          await writeJson(path.join(outputRoot, storeDirName, 'store_content.ai.json'), output)
           processed += 1
           console.log('[store-content] store completed', {
             descriptJaLength: output.descript.ja.length,
@@ -338,7 +362,7 @@ export async function runStoreContentPipeline(
   return {
     dryRun: options.dryRun === true,
     failed,
-    outputRoot: DEFAULT_OUTPUT_ROOT,
+    outputRoot,
     processed,
     skipped,
     stores: selectedStoreDirNames.length,

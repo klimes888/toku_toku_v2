@@ -77,8 +77,25 @@ async function resolveLatestRunRoot(rootDir: string): Promise<string> {
   }
 }
 
-async function loadUnit(storeDirName: string): Promise<MenuContentUnit> {
-  const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
+function formatTimestamp(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, '0')
+
+  return [
+    date.getFullYear(),
+    pad(date.getMonth() + 1),
+    pad(date.getDate()),
+    '_',
+    pad(date.getHours()),
+    pad(date.getMinutes()),
+    pad(date.getSeconds()),
+  ].join('')
+}
+
+async function loadUnit(args: {
+  dataizationRoot: string
+  storeDirName: string
+}): Promise<MenuContentUnit> {
+  const { dataizationRoot, storeDirName } = args
   const dataizationDir = path.join(dataizationRoot, storeDirName)
 
   const [menuGroups, menus] = await Promise.all([
@@ -397,6 +414,7 @@ export async function runMenuContentPipeline(
     ENV.MENU_CONTENT_TRANSLATE_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
 
   const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
+  const outputRoot = path.join(DEFAULT_OUTPUT_ROOT, formatTimestamp(new Date()))
   const entries = await readdir(dataizationRoot, { withFileTypes: true })
   const allStoreDirNames = entries
     .filter((entry) => entry.isDirectory())
@@ -444,7 +462,10 @@ export async function runMenuContentPipeline(
         })
 
         try {
-          const unit = await loadUnit(storeDirName)
+          const unit = await loadUnit({
+            dataizationRoot,
+            storeDirName,
+          })
 
           if (options.dryRun) {
             skipped += 1
@@ -453,7 +474,7 @@ export async function runMenuContentPipeline(
               menus: unit.menus.menus,
               store_ref: getStoreRef(unit),
             }
-            await writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menus.input.json'), inputSnapshot)
+            await writeJson(path.join(outputRoot, storeDirName, 'menus.input.json'), inputSnapshot)
             console.log('[menu-content] store dry-run snapshot written', {
               store: storeDirName,
             })
@@ -495,9 +516,9 @@ export async function runMenuContentPipeline(
           }
 
           await Promise.all([
-            writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menus.ai.json'), menusOutput),
-            writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menu_groups.ai.json'), menuGroupsOutput),
-            writeJson(path.join(DEFAULT_OUTPUT_ROOT, storeDirName, 'menus.meta.json'), meta),
+            writeJson(path.join(outputRoot, storeDirName, 'menus.ai.json'), menusOutput),
+            writeJson(path.join(outputRoot, storeDirName, 'menu_groups.ai.json'), menuGroupsOutput),
+            writeJson(path.join(outputRoot, storeDirName, 'menus.meta.json'), meta),
           ])
 
           processed += 1
@@ -529,7 +550,7 @@ export async function runMenuContentPipeline(
   return {
     dryRun: options.dryRun === true,
     failed,
-    outputRoot: DEFAULT_OUTPUT_ROOT,
+    outputRoot,
     processed,
     skipped,
     stores: selectedStoreDirNames.length,

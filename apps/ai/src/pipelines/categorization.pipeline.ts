@@ -112,13 +112,27 @@ async function writeJson(filePath: string, payload: unknown) {
   await writeFile(filePath, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
 }
 
+function formatTimestamp(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, '0')
+
+  return [
+    date.getFullYear(),
+    pad(date.getMonth() + 1),
+    pad(date.getDate()),
+    '_',
+    pad(date.getHours()),
+    pad(date.getMinutes()),
+    pad(date.getSeconds()),
+  ].join('')
+}
+
 export async function runCategorizationPipeline(
   options: CategorizationRunOptions = {},
 ): Promise<CategorizationSummary> {
   const provider = options.provider ?? ENV.AI_PROVIDER
   const model = ENV.CATEGORIZE_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
   const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
-  const outputRoot = DEFAULT_OUTPUT_ROOT
+  const outputRoot = path.join(DEFAULT_OUTPUT_ROOT, formatTimestamp(new Date()))
 
   const entries = await readdir(dataizationRoot, { withFileTypes: true })
   const allStoreDirNames = entries
