@@ -33,20 +33,30 @@ export function getS3StorageConfig(): S3StorageConfig {
     accessKeyId: getEnv('S3_ACCESS_KEY'),
     bucket: getEnv('S3_BUCKET'),
     endpoint,
-    forcePathStyle: parseBoolean(process.env.S3_FORCE_PATH_STYLE, Boolean(endpoint)),
+    forcePathStyle: parseBoolean(
+      process.env.S3_FORCE_PATH_STYLE,
+      Boolean(endpoint),
+    ),
     publicBaseUrl,
     region: process.env.S3_REGION?.trim() || 'ap-northeast-1',
     secretAccessKey: getEnv('S3_SECRET_KEY'),
   }
 }
 
-export function buildS3ObjectUrl(config: Pick<S3StorageConfig, 'bucket' | 'endpoint' | 'forcePathStyle' | 'publicBaseUrl'>, key: string): string | undefined {
+export function buildS3ObjectUrl(
+  config: Pick<
+    S3StorageConfig,
+    'bucket' | 'endpoint' | 'forcePathStyle' | 'publicBaseUrl'
+  >,
+  key: string,
+): string | undefined {
   if (config.publicBaseUrl) {
     const url = new URL(config.publicBaseUrl)
     const normalizedBasePath = url.pathname.replace(/\/$/, '')
     const bucketPath = `/${config.bucket}`
     const hasBucketPath =
-      normalizedBasePath === bucketPath || normalizedBasePath.endsWith(bucketPath)
+      normalizedBasePath === bucketPath ||
+      normalizedBasePath.endsWith(bucketPath)
 
     url.pathname = hasBucketPath
       ? `${normalizedBasePath}/${key}`.replace(/\/{2,}/g, '/')

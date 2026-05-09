@@ -1,5 +1,6 @@
 export const FEATURE_TAG_VALUES = {
-  drink: [ // user: 주류를 얼마나 선호하는 | store: 주류가 얼마나 맛있고 인기있는가?
+  drink: [
+    // user: 주류를 얼마나 선호하는 | store: 주류가 얼마나 맛있고 인기있는가?
     'beer',
     'wine',
     'rice_wine',
@@ -55,7 +56,18 @@ export const FEATURE_TAG_VALUES = {
     'retro',
     'hidden',
   ],
-  age_group: ['early_20s', 'mid_20s', 'late_20s', 'early_30s', 'mid_30s', 'late_30s', 'early_40s', 'mid_40s', 'late_40s', '50s_plus'],
+  age_group: [
+    'early_20s',
+    'mid_20s',
+    'late_20s',
+    'early_30s',
+    'mid_30s',
+    'late_30s',
+    'early_40s',
+    'mid_40s',
+    'late_40s',
+    '50s_plus',
+  ],
   budget: [
     'low_price', // user: 무조건 저렴 선호 | store: 저렴한 매장 정도
     'reasonable_price', // user: 가성비 선호  | store: 가성비 매장 정도
@@ -71,10 +83,11 @@ export const FEATURE_TAG_VALUES = {
   gender_group: [
     'women', // user: 여성 많은 매장 선호 | store: 여성이 많은 매장
     'men', // user: 남성 많은 매장 선호 | store: 남성이 많은 매장
-    'mixed' // user: 성비 균형 매장 선호 | store: 성비 균형이 적당한 매장
+    'mixed', // user: 성비 균형 매장 선호 | store: 성비 균형이 적당한 매장
   ],
-  companions: [ // user: 누구와 매장에 가는가 | store: 어떤 그룹이 매장에 많이 오는가
-    'solo', 
+  companions: [
+    // user: 누구와 매장에 가는가 | store: 어떤 그룹이 매장에 많이 오는가
+    'solo',
     'couple',
     'friends',
     'coworkers',
@@ -93,7 +106,7 @@ export const FEATURE_TAG_VALUES = {
     'local_food',
     'small_dishes',
     'meal',
-  ]
+  ],
 } as const
 
 export type FeatureTagType = keyof typeof FEATURE_TAG_VALUES

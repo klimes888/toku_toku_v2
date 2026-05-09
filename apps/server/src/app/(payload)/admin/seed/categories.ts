@@ -12,7 +12,10 @@ import { store_category } from './data/categories/store_categories'
 const CATEGORY_COLLECTION = 'categories'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
-const TRANSLATED_CATEGORIES_ROOT = path.resolve(dirname, '../../../../../../ai/outputs/tran_categories')
+const TRANSLATED_CATEGORIES_ROOT = path.resolve(
+  dirname,
+  '../../../../../../ai/outputs/tran_categories',
+)
 
 const EMPTY_CATEGORY_DESCRIPTION: CategoryName = {
   en: '',
@@ -45,7 +48,10 @@ function toCategoryData(
 ) {
   return {
     title: mergeCategoryName(item.name, translated?.title),
-    descript: mergeCategoryName(EMPTY_CATEGORY_DESCRIPTION, translated?.descript),
+    descript: mergeCategoryName(
+      EMPTY_CATEGORY_DESCRIPTION,
+      translated?.descript,
+    ),
     slug: item.slug,
     full_path: item.path,
     parent: parentId ? Number(parentId) : null,
@@ -84,10 +90,12 @@ export const seedCategories = async ({
   })
 
   const existingBySlug = new Map<string, ExistingCategoryDoc>(
-    existingCategories.docs.map((doc) => ({
-      id: String(doc.id),
-      slug: String(doc.slug),
-    })).map((doc) => [doc.slug, doc]),
+    existingCategories.docs
+      .map((doc) => ({
+        id: String(doc.id),
+        slug: String(doc.slug),
+      }))
+      .map((doc) => [doc.slug, doc]),
   )
   const idBySlug = new Map<string, ExistingCategoryDoc['id']>(
     Array.from(existingBySlug.values()).map((doc) => [doc.slug, doc.id]),
@@ -97,7 +105,7 @@ export const seedCategories = async ({
   let updated = 0
 
   for (const item of items) {
-    const parentId = item.parent ? idBySlug.get(item.parent) ?? null : null
+    const parentId = item.parent ? (idBySlug.get(item.parent) ?? null) : null
 
     if (item.parent && !parentId) {
       throw new Error(`Missing parent category for slug: ${item.slug}`)
@@ -154,7 +162,9 @@ export const seedCategories = async ({
   }
 }
 
-async function loadTranslatedCategory(slug: string): Promise<CategoryTranslationOutput | null> {
+async function loadTranslatedCategory(
+  slug: string,
+): Promise<CategoryTranslationOutput | null> {
   const filePath = path.join(TRANSLATED_CATEGORIES_ROOT, `${slug}.ai.json`)
 
   try {
@@ -190,5 +200,10 @@ function normalizeCategoryValue(value: unknown): string | null {
 }
 
 function isMissingFileError(error: unknown): error is NodeJS.ErrnoException {
-  return Boolean(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')
+  return Boolean(
+    error &&
+    typeof error === 'object' &&
+    'code' in error &&
+    error.code === 'ENOENT',
+  )
 }

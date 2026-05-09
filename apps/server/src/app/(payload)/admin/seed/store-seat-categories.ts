@@ -19,29 +19,25 @@ const SEAT_CATEGORY_SLUG_BY_TYPE = {
 
 type ExistingStoreDoc = {
   id: number | string
-  seats?:
-    | Array<
-        | number
-        | string
-        | {
-            id?: number | string | null
-          }
-      >
-    | null
+  seats?: Array<
+    | number
+    | string
+    | {
+        id?: number | string | null
+      }
+  > | null
 }
 
 type ExistingSeatDoc = {
   id: number | string
   type?: string | null
-  categories?:
-    | Array<
-        | number
-        | string
-        | {
-            id?: number | string | null
-          }
-      >
-    | null
+  categories?: Array<
+    | number
+    | string
+    | {
+        id?: number | string | null
+      }
+  > | null
 }
 
 type ExistingCategoryDoc = {
@@ -91,7 +87,10 @@ export const seedSeatCategories = async ({
       continue
     }
 
-    const categorySlug = SEAT_CATEGORY_SLUG_BY_TYPE[seatType as keyof typeof SEAT_CATEGORY_SLUG_BY_TYPE] ?? null
+    const categorySlug =
+      SEAT_CATEGORY_SLUG_BY_TYPE[
+        seatType as keyof typeof SEAT_CATEGORY_SLUG_BY_TYPE
+      ] ?? null
     if (!categorySlug) {
       unsupported += 1
       payload.logger.warn({
@@ -107,7 +106,8 @@ export const seedSeatCategories = async ({
       skipped += 1
       payload.logger.warn({
         categorySlug,
-        message: 'Skipping seat category assignment because category was not seeded',
+        message:
+          'Skipping seat category assignment because category was not seeded',
         seatId: seat.id,
         type: seatType,
       })
@@ -145,8 +145,12 @@ export const seedSeatCategories = async ({
   }
 }
 
-async function loadSeatCategoryMap(payload: Payload): Promise<Map<string, number>> {
-  const slugs = Array.from(new Set(Object.values(SEAT_CATEGORY_SLUG_BY_TYPE).filter(Boolean)))
+async function loadSeatCategoryMap(
+  payload: Payload,
+): Promise<Map<string, number>> {
+  const slugs = Array.from(
+    new Set(Object.values(SEAT_CATEGORY_SLUG_BY_TYPE).filter(Boolean)),
+  )
 
   const result = await payload.find({
     collection: CATEGORIES_COLLECTION,
@@ -163,12 +167,23 @@ async function loadSeatCategoryMap(payload: Payload): Promise<Map<string, number
 
   return new Map(
     result.docs
-      .map((doc) => [normalizeText((doc as ExistingCategoryDoc).slug) ?? '', toNumberId(doc.id)] as const)
-      .filter((entry): entry is [string, number] => Boolean(entry[0]) && entry[1] != null),
+      .map(
+        (doc) =>
+          [
+            normalizeText((doc as ExistingCategoryDoc).slug) ?? '',
+            toNumberId(doc.id),
+          ] as const,
+      )
+      .filter(
+        (entry): entry is [string, number] =>
+          Boolean(entry[0]) && entry[1] != null,
+      ),
   )
 }
 
-async function loadStoresWithSeats(payload: Payload): Promise<ExistingStoreDoc[]> {
+async function loadStoresWithSeats(
+  payload: Payload,
+): Promise<ExistingStoreDoc[]> {
   const result = await payload.find({
     collection: STORES_COLLECTION,
     depth: 0,
@@ -245,7 +260,10 @@ function extractRelationId(
     return relation
   }
 
-  if (relation && (typeof relation.id === 'number' || typeof relation.id === 'string')) {
+  if (
+    relation &&
+    (typeof relation.id === 'number' || typeof relation.id === 'string')
+  ) {
     return relation.id
   }
 

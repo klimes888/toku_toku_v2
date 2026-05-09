@@ -27,13 +27,13 @@ export const StoreOpeningHours: ExtendCollectType = {
         { label: 'holidays', value: '7' },
         { label: 'holidays_before', value: '8' },
         { label: 'holidays_after', value: '9' },
-      ]
+      ],
     },
     {
       name: 'present_title',
       type: 'text',
       required: true,
-      defaultValue: ''
+      defaultValue: '',
     },
     {
       name: 'open_time',
@@ -51,8 +51,9 @@ export const StoreOpeningHours: ExtendCollectType = {
       name: 'last_order',
       type: 'json',
       defaultValue: {
-        food: '', drink: ''
-      }
+        food: '',
+        drink: '',
+      },
     },
     // {
     //   name: 'store',

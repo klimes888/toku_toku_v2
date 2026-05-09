@@ -1,4 +1,4 @@
-import { CollectionBeforeChangeHook } from "payload"
+import { CollectionBeforeChangeHook } from 'payload'
 
 const parsePriceNumber = (value: unknown): number | null => {
   if (typeof value === 'number' && Number.isFinite(value)) return value
@@ -94,7 +94,13 @@ const getPricePointFromRangeDoc = (doc: PriceRangeLike): number | null => {
     return Math.round((min + max) / 2)
   }
 
-  const textCandidates = [doc.label, doc.title, doc.name, doc.range, doc.descript]
+  const textCandidates = [
+    doc.label,
+    doc.title,
+    doc.name,
+    doc.range,
+    doc.descript,
+  ]
 
   for (const candidate of textCandidates) {
     const parsed = parseRangeAverageFromText(candidate)
@@ -104,54 +110,53 @@ const getPricePointFromRangeDoc = (doc: PriceRangeLike): number | null => {
   return null
 }
 
-export const calculateAvgPriceFromRangesHook: CollectionBeforeChangeHook = async ({
-  data,
-  req,
-}) => {
-  const relationIds = Array.isArray(data?.store_price_range)
-    ? data.store_price_range
-    : []
+export const calculateAvgPriceFromRangesHook: CollectionBeforeChangeHook =
+  async ({ data, req }) => {
+    const relationIds = Array.isArray(data?.store_price_range)
+      ? data.store_price_range
+      : []
 
-  if (relationIds.length === 0) {
-    data.avg_price = null
+    if (relationIds.length === 0) {
+      data.avg_price = null
+      return data
+    }
+
+    const docs = await Promise.all(
+      relationIds.map(async (item) => {
+        const id =
+          typeof item === 'string' || typeof item === 'number'
+            ? item
+            : item && typeof item === 'object' && 'id' in item
+              ? item.id
+              : null
+
+        if (!id) return null
+
+        try {
+          return await req.payload.findByID({
+            collection: 'store_price_range',
+            id: String(id),
+            depth: 0,
+          })
+        } catch {
+          return null
+        }
+      }),
+    )
+
+    const values = docs
+      .filter((doc): doc is NonNullable<(typeof docs)[number]> => doc != null)
+      .map((doc) => getPricePointFromRangeDoc(doc as PriceRangeLike))
+      .filter((value): value is number => value != null)
+
+    if (values.length === 0) {
+      data.avg_price = null
+      return data
+    }
+
+    data.avg_price = Math.round(
+      values.reduce((sum, value) => sum + value, 0) / values.length,
+    )
+
     return data
   }
-
-  const docs = await Promise.all(
-    relationIds.map(async (item) => {
-      const id =
-        typeof item === 'string' || typeof item === 'number'
-          ? item
-          : item && typeof item === 'object' && 'id' in item
-            ? item.id
-            : null
-
-      if (!id) return null
-
-      try {
-        return await req.payload.findByID({
-          collection: 'store_price_range',
-          id: String(id),
-          depth: 0,
-        })
-      } catch {
-        return null
-      }
-    }),
-  )
-
-  const values = docs
-    .filter((doc): doc is NonNullable<(typeof docs)[number]> => doc != null)
-    .map((doc) => getPricePointFromRangeDoc(doc as PriceRangeLike))
-    .filter((value): value is number => value != null)
-
-  if (values.length === 0) {
-    data.avg_price = null
-    return data
-  }
-
-  data.avg_price =
-    Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
-
-  return data
-}

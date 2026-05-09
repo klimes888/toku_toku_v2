@@ -65,11 +65,21 @@ async function main() {
   await fs.mkdir(runDir, { recursive: true })
 
   const sources = {
-    dataization: await resolveLatestDatedDir(path.join(REPO_ROOT, 'crawler/outputs/dataization')),
-    extract: await resolveLatestDatedDir(path.join(REPO_ROOT, 'crawler/outputs/extract')),
-    'cleanup-images': await resolveLatestDatedDir(path.join(REPO_ROOT, 'crawler/outputs/cleanup-images')),
-    'google-extract': await resolveLatestDatedDir(path.join(REPO_ROOT, 'crawler/outputs/google_extract')),
-    'google-images': await resolveLatestDatedDir(path.join(REPO_ROOT, 'crawler/outputs/google_images')),
+    dataization: await resolveLatestDatedDir(
+      path.join(REPO_ROOT, 'crawler/outputs/dataization'),
+    ),
+    extract: await resolveLatestDatedDir(
+      path.join(REPO_ROOT, 'crawler/outputs/extract'),
+    ),
+    'cleanup-images': await resolveLatestDatedDir(
+      path.join(REPO_ROOT, 'crawler/outputs/cleanup-images'),
+    ),
+    'google-extract': await resolveLatestDatedDir(
+      path.join(REPO_ROOT, 'crawler/outputs/google_extract'),
+    ),
+    'google-images': await resolveLatestDatedDir(
+      path.join(REPO_ROOT, 'crawler/outputs/google_images'),
+    ),
     'ai-translation': path.join(REPO_ROOT, 'apps/ai/outputs/translation'),
     'ai-categorization': path.join(REPO_ROOT, 'apps/ai/outputs/categorization'),
   }

@@ -1,8 +1,8 @@
-@import "tailwindcss";
-@source "../../../../../packages/ui/src";
+@import 'tailwindcss';
+@source '../../../../../packages/ui/src';
 
 @theme {
-  --font-sans: "IBM Plex Sans", sans-serif;
+  --font-sans: 'IBM Plex Sans', sans-serif;
   --color-server-950: #101828;
   --color-server-900: #0f172a;
   --color-server-700: #334155;
@@ -22,4 +22,3 @@
     @apply text-inherit;
   }
 }
-

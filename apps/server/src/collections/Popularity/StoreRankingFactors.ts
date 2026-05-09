@@ -9,7 +9,14 @@ export const StoreRankingFactors: ExtendCollectType = {
   admin: {
     group: 'Popularity',
     useAsTitle: 'factor',
-    defaultColumns: ['ranking', 'factor', 'score', 'weight', 'raw_value', 'tenant_id'],
+    defaultColumns: [
+      'ranking',
+      'factor',
+      'score',
+      'weight',
+      'raw_value',
+      'tenant_id',
+    ],
   },
   indexes: [
     {

@@ -63,7 +63,10 @@ export const seedLocationCategories = async ({
 }) => {
   const source = loadLocationCategorySource()
   const tenantId =
-    req.user && typeof req.user === 'object' && 'tenant_id' in req.user && typeof req.user.tenant_id === 'string'
+    req.user &&
+    typeof req.user === 'object' &&
+    'tenant_id' in req.user &&
+    typeof req.user.tenant_id === 'string'
       ? req.user.tenant_id
       : 'system'
   const items = buildLocationCategories(source).sort((left, right) => {
@@ -103,7 +106,7 @@ export const seedLocationCategories = async ({
   let updated = 0
 
   for (const item of items) {
-    const parentId = item.parent ? idBySlug.get(item.parent) ?? null : null
+    const parentId = item.parent ? (idBySlug.get(item.parent) ?? null) : null
 
     if (item.parent && !parentId) {
       throw new Error(`Missing parent location category for slug: ${item.slug}`)

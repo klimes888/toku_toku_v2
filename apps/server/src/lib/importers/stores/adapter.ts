@@ -27,7 +27,10 @@ const DEFAULT_REPO_ROOT = path.resolve(dirname, '../../../../../../')
 
 export function getDefaultImportAdapterPaths(): ImportAdapterPaths {
   return {
-    cleanupImagesRoot: path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/cleanup-images'),
+    cleanupImagesRoot: path.join(
+      DEFAULT_REPO_ROOT,
+      'crawler/outputs/cleanup-images',
+    ),
     extractRoot: path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/extract'),
     repoRoot: DEFAULT_REPO_ROOT,
   }
@@ -51,18 +54,30 @@ export async function loadStoreImportUnit(
   paths: Partial<ImportAdapterPaths> = {},
 ): Promise<StoreImportUnit> {
   const resolvedPaths = resolveImportAdapterPaths(paths)
-  const sourcePaths = await resolveStoreImportSourcePaths(storeDirName, resolvedPaths)
+  const sourcePaths = await resolveStoreImportSourcePaths(
+    storeDirName,
+    resolvedPaths,
+  )
 
-  const [storePayload, menuPayload, reviewsPayload, assets] = await Promise.all([
-    readJsonFile<ExtractStorePayload>(sourcePaths.storeFile),
-    readJsonFile<ExtractMenuPayload>(sourcePaths.menuFile),
-    readJsonFile<ExtractReviewsPayload>(sourcePaths.reviewsFile),
-    collectAssets(sourcePaths.cleanupImagesDir),
-  ])
+  const [storePayload, menuPayload, reviewsPayload, assets] = await Promise.all(
+    [
+      readJsonFile<ExtractStorePayload>(sourcePaths.storeFile),
+      readJsonFile<ExtractMenuPayload>(sourcePaths.menuFile),
+      readJsonFile<ExtractReviewsPayload>(sourcePaths.reviewsFile),
+      collectAssets(sourcePaths.cleanupImagesDir),
+    ],
+  )
 
   const groups = buildMenuGroups(storePayload.store.store_id, menuPayload.menu)
-  const menus = buildMenus(storePayload.store.store_id, menuPayload.menu, assets.byStem)
-  const reviews = buildReviews(storePayload.store.store_id, reviewsPayload.comments)
+  const menus = buildMenus(
+    storePayload.store.store_id,
+    menuPayload.menu,
+    assets.byStem,
+  )
+  const reviews = buildReviews(
+    storePayload.store.store_id,
+    reviewsPayload.comments,
+  )
   const crawledAt =
     menuPayload.crawl?.crawled_at ??
     reviewsPayload.crawl?.crawled_at ??
@@ -97,12 +112,17 @@ export async function loadStoreImportUnits(
     storeDirNames?: string[]
   } = {},
 ): Promise<StoreImportUnit[]> {
-  const storeDirNames = input.storeDirNames ?? (await listStoreImportSources(input.paths))
+  const storeDirNames =
+    input.storeDirNames ?? (await listStoreImportSources(input.paths))
   const limitedStoreDirNames =
-    typeof input.limit === 'number' ? storeDirNames.slice(0, input.limit) : storeDirNames
+    typeof input.limit === 'number'
+      ? storeDirNames.slice(0, input.limit)
+      : storeDirNames
 
   return Promise.all(
-    limitedStoreDirNames.map((storeDirName) => loadStoreImportUnit(storeDirName, input.paths)),
+    limitedStoreDirNames.map((storeDirName) =>
+      loadStoreImportUnit(storeDirName, input.paths),
+    ),
   )
 }
 
@@ -128,15 +148,30 @@ export async function resolveStoreImportSourcePaths(
     resolveLatestRunRoot(resolvedPaths.cleanupImagesRoot),
   ])
   const storeDir = path.join(extractRoot, storeDirName)
-  const assetDirName = await resolveCleanupAssetDirName(storeDirName, cleanupImagesRoot)
+  const assetDirName = await resolveCleanupAssetDirName(
+    storeDirName,
+    cleanupImagesRoot,
+  )
   const cleanupImagesDir = path.join(cleanupImagesRoot, assetDirName)
 
   await Promise.all([
     ensurePathExists(storeDir, `${storeDirName} extract directory`),
-    ensurePathExists(cleanupImagesDir, `${storeDirName} cleanup image directory`),
-    ensurePathExists(path.join(storeDir, 'store.json'), `${storeDirName} store.json`),
-    ensurePathExists(path.join(storeDir, 'menu.json'), `${storeDirName} menu.json`),
-    ensurePathExists(path.join(storeDir, 'reviews.json'), `${storeDirName} reviews.json`),
+    ensurePathExists(
+      cleanupImagesDir,
+      `${storeDirName} cleanup image directory`,
+    ),
+    ensurePathExists(
+      path.join(storeDir, 'store.json'),
+      `${storeDirName} store.json`,
+    ),
+    ensurePathExists(
+      path.join(storeDir, 'menu.json'),
+      `${storeDirName} menu.json`,
+    ),
+    ensurePathExists(
+      path.join(storeDir, 'reviews.json'),
+      `${storeDirName} reviews.json`,
+    ),
   ])
 
   return {
@@ -156,7 +191,10 @@ async function resolveLatestRunRoot(rootDir: string): Promise<string> {
 
   const entries = await readdir(rootDir, { withFileTypes: true })
   const datedDirs = entries
-    .filter((entry: Dirent) => entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name))
+    .filter(
+      (entry: Dirent) =>
+        entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name),
+    )
     .map((entry: Dirent) => entry.name)
     .sort()
 
@@ -168,7 +206,10 @@ async function resolveLatestRunRoot(rootDir: string): Promise<string> {
   return latestDir ? path.join(rootDir, latestDir) : rootDir
 }
 
-function buildMenuGroups(storeId: string, records: ExtractMenuRecord[]): StoreImportGroupInput[] {
+function buildMenuGroups(
+  storeId: string,
+  records: ExtractMenuRecord[],
+): StoreImportGroupInput[] {
   const groups = new Map<string, StoreImportGroupInput>()
 
   records.forEach((record, index) => {
@@ -178,7 +219,11 @@ function buildMenuGroups(storeId: string, records: ExtractMenuRecord[]): StoreIm
     }
 
     const description = normalizeRichText(record.group_description)
-    const key = buildStableId(storeId, groupName, stringifyRichText(description))
+    const key = buildStableId(
+      storeId,
+      groupName,
+      stringifyRichText(description),
+    )
     if (groups.has(key)) {
       return
     }
@@ -207,14 +252,18 @@ function buildMenus(
     const priceText = normalizeText(record.price)
     const imageStem = normalizeImageStem(record.image_url)
     const groupKey = groupName
-      ? buildStableId(storeId, groupName, stringifyRichText(normalizeRichText(record.group_description)))
+      ? buildStableId(
+          storeId,
+          groupName,
+          stringifyRichText(normalizeRichText(record.group_description)),
+        )
       : null
 
     return {
       currency: 'JPY',
       description,
       groupKey,
-      image: imageStem ? assetsByStem[imageStem]?.[0] ?? null : null,
+      image: imageStem ? (assetsByStem[imageStem]?.[0] ?? null) : null,
       imageStem,
       isSignature: Boolean(record.is_signature),
       key: buildStableId(
@@ -236,7 +285,10 @@ function buildMenus(
   })
 }
 
-function buildReviews(storeId: string, records: ExtractReviewRecord[]): StoreImportReviewInput[] {
+function buildReviews(
+  storeId: string,
+  records: ExtractReviewRecord[],
+): StoreImportReviewInput[] {
   return records.map((record, index) => ({
     key: buildStableId(
       storeId,
@@ -250,7 +302,9 @@ function buildReviews(storeId: string, records: ExtractReviewRecord[]): StoreImp
   }))
 }
 
-async function collectAssets(cleanupImagesDir: string): Promise<StoreImportUnit['assets']> {
+async function collectAssets(
+  cleanupImagesDir: string,
+): Promise<StoreImportUnit['assets']> {
   const categories: ImportAssetCategory[] = ['main', 'menu', 'seat']
   const byCategory: Record<ImportAssetCategory, ImportAssetRef[]> = {
     main: [],
@@ -270,8 +324,12 @@ async function collectAssets(cleanupImagesDir: string): Promise<StoreImportUnit[
       const entries = await readdir(categoryDir, { withFileTypes: true })
       const files = entries
         .filter((entry: Dirent) => entry.isFile())
-        .map((entry: Dirent) => buildAssetRef(cleanupImagesDir, category, entry.name))
-        .sort((left: ImportAssetRef, right: ImportAssetRef) => left.fileName.localeCompare(right.fileName))
+        .map((entry: Dirent) =>
+          buildAssetRef(cleanupImagesDir, category, entry.name),
+        )
+        .sort((left: ImportAssetRef, right: ImportAssetRef) =>
+          left.fileName.localeCompare(right.fileName),
+        )
 
       byCategory[category] = files
 
@@ -327,7 +385,10 @@ async function readJsonFile<T>(filePath: string): Promise<T> {
   return JSON.parse(raw) as T
 }
 
-async function ensurePathExists(targetPath: string, label: string): Promise<void> {
+async function ensurePathExists(
+  targetPath: string,
+  label: string,
+): Promise<void> {
   if (!(await pathExists(targetPath))) {
     throw new Error(`Missing ${label}: ${targetPath}`)
   }
@@ -351,8 +412,12 @@ function normalizeText(value: string | null | undefined): string | null {
   return normalized ? normalized : null
 }
 
-function normalizeRichText(value: RichTextSegment[] | null | undefined): RichTextSegment[] {
-  return Array.isArray(value) ? value.filter((segment) => segment && typeof segment === 'object') : []
+function normalizeRichText(
+  value: RichTextSegment[] | null | undefined,
+): RichTextSegment[] {
+  return Array.isArray(value)
+    ? value.filter((segment) => segment && typeof segment === 'object')
+    : []
 }
 
 function normalizeImageStem(value: string | null | undefined): string | null {
@@ -381,8 +446,5 @@ function stringifyRichText(value: RichTextSegment[]): string {
 }
 
 function buildStableId(...parts: string[]): string {
-  return createHash('sha1')
-    .update(parts.join('::'))
-    .digest('hex')
-    .slice(0, 16)
+  return createHash('sha1').update(parts.join('::')).digest('hex').slice(0, 16)
 }

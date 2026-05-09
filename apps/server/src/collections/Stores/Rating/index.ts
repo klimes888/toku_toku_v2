@@ -1,6 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
 
-
 // 리뷰와 크롤링 데이터의 총합을 기준으로 평균 점수를 계산하는 컬렉션
 export const Rating: ExtendCollectType = {
   slug: 'ratings',
@@ -24,14 +23,17 @@ export const Rating: ExtendCollectType = {
         { label: { en: 'sevice', ko: '서비스' }, value: 'sevice' },
         { label: { en: 'mood', ko: '분위기' }, value: 'mood' },
         { label: { en: 'drink', ko: '술/음료' }, value: 'drink' },
-        { label: { en: 'cost performance', ko: '가심비' }, value: 'cost_performance' },
+        {
+          label: { en: 'cost performance', ko: '가심비' },
+          value: 'cost_performance',
+        },
       ],
     },
     {
       name: 'ratings',
       type: 'number',
       required: true,
-      defaultValue: 0 // maximum 5
+      defaultValue: 0, // maximum 5
     },
     {
       name: 'section', // 어디에서 사용할 것인지

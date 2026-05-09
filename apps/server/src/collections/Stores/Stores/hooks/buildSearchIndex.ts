@@ -77,7 +77,9 @@ export const buildSearchIndexHook: CollectionBeforeChangeHook = async ({
     ])
 
     nextSearchText[locale] = parts.join(' ')
-    nextSearchToken[locale] = [...new Set(parts.flatMap((part) => tokenize(part)))]
+    nextSearchToken[locale] = [
+      ...new Set(parts.flatMap((part) => tokenize(part))),
+    ]
   }
 
   data.search_text = nextSearchText

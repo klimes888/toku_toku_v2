@@ -59,12 +59,15 @@ export const FeatureTags: ExtendCollectType = {
         { label: 'gender_group', value: 'gender_group' },
         { label: 'companions', value: 'companions' },
         { label: 'food', value: 'food' },
-      ]
+      ],
     },
     {
       name: 'value',
       type: 'text',
-      validate: (value: unknown, args: { siblingData?: { type?: unknown } }) => {
+      validate: (
+        value: unknown,
+        args: { siblingData?: { type?: unknown } },
+      ) => {
         const type = args.siblingData?.type as FeatureTagType | undefined
         const normalizedValue = typeof value === 'string' ? value : ''
 
@@ -85,15 +88,14 @@ export const FeatureTags: ExtendCollectType = {
         components: {
           Field: '@/components/Admin/FeatureTagValueField#default',
         },
-        description:
-          '선택한 type에 맞는 value만 표시됩니다.',
+        description: '선택한 type에 맞는 value만 표시됩니다.',
       },
     },
     {
       name: 'score',
       type: 'number',
       max: 10,
-      defaultValue: 0
+      defaultValue: 0,
     },
     {
       name: 'negative_score',
@@ -115,9 +117,10 @@ export const FeatureTags: ExtendCollectType = {
         // AI가 리뷰 3개만 보고 추정한 수치라면 → confidence 0.3
         // 유저가 온보딩에서 직접 선택한 수치라면 → confidence 0.9
         // 유저 행동을 보고 추정한 수치라면 → confidence 0.5
-      }
+      },
     },
-    { // 해당 항목이 얼마나 중요한지 혹은 비중을 많이 차지하는지
+    {
+      // 해당 항목이 얼마나 중요한지 혹은 비중을 많이 차지하는지
       name: 'weight',
       type: 'number',
       min: 0,
@@ -152,13 +155,12 @@ export const FeatureTags: ExtendCollectType = {
       name: 'evidence',
       type: 'json',
       admin: {
-        description: 
-        ` ex)
+        description: ` ex)
           source: onboarding,
           question: 좋아하는 분위기는?,
           answer: 조용한 곳
-        `
-      }
-    }
+        `,
+      },
+    },
   ],
 }

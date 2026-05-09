@@ -50,8 +50,8 @@ export const Menus: ExtendCollectType = {
       type: 'text',
       required: true,
       hooks: {
-            beforeValidate: [generateSlug],
-      }
+        beforeValidate: [generateSlug],
+      },
     },
     {
       name: 'present_title',
@@ -65,8 +65,8 @@ export const Menus: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'description',
@@ -74,8 +74,8 @@ export const Menus: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'price_amount',

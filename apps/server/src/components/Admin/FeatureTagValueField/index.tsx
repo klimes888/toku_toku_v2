@@ -3,7 +3,11 @@
 import { SelectInput, useField, useFormFields } from '@payloadcms/ui'
 import { useEffect } from 'react'
 
-import { buildFeatureTagValueOptions, FEATURE_TAG_VALUES, type FeatureTagType } from './options'
+import {
+  buildFeatureTagValueOptions,
+  FEATURE_TAG_VALUES,
+  type FeatureTagType,
+} from './options'
 
 function toSiblingPath(path: string, siblingName: string): string {
   const segments = path.split('.')
@@ -13,7 +17,9 @@ function toSiblingPath(path: string, siblingName: string): string {
 
 const FeatureTagValueField = (props: any) => {
   const { field, path, readOnly } = props
-  const { errorMessage, setValue, showError, value } = useField<string>({ path })
+  const { errorMessage, setValue, showError, value } = useField<string>({
+    path,
+  })
   const typePath = toSiblingPath(path, 'type')
   const selectedType = useFormFields(([fields]) => {
     const sibling = fields[typePath]
@@ -31,7 +37,9 @@ const FeatureTagValueField = (props: any) => {
       return
     }
 
-    const allowedValues = FEATURE_TAG_VALUES[selectedType as FeatureTagType] as readonly string[]
+    const allowedValues = FEATURE_TAG_VALUES[
+      selectedType as FeatureTagType
+    ] as readonly string[]
     if (!allowedValues.includes(value)) {
       setValue('')
     }
@@ -40,7 +48,11 @@ const FeatureTagValueField = (props: any) => {
   return (
     <SelectInput
       description={field.admin?.description}
-      Error={showError && errorMessage ? <div className="field-error">{errorMessage}</div> : undefined}
+      Error={
+        showError && errorMessage ? (
+          <div className="field-error">{errorMessage}</div>
+        ) : undefined
+      }
       hasMany={false}
       isClearable
       label={field.label ?? field.name}

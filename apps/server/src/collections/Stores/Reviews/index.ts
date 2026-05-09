@@ -1,5 +1,4 @@
-import { ExtendCollectType } from "@/collections/shared";
-
+import { ExtendCollectType } from '@/collections/shared'
 
 export const Reviews: ExtendCollectType = {
   slug: 'reviews',

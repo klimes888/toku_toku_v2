@@ -342,8 +342,8 @@ export const FeatureStores: ExtendCollectType = {
         positive_ratio: 0,
       },
       admin: {
-        description: 'AI가 몇개의 리뷰를 보고 판단했는가'
-      }
-    }
+        description: 'AI가 몇개의 리뷰를 보고 판단했는가',
+      },
+    },
   ],
 }

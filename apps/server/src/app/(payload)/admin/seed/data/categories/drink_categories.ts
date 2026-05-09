@@ -1,4 +1,4 @@
-import { buildDrinkCategories } from "."
+import { buildDrinkCategories } from '.'
 
 export const DRINK_CATEGORY_SOURCE = `
   1. alcoholic

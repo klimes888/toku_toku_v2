@@ -33,14 +33,29 @@ import type {
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 const DEFAULT_REPO_ROOT = path.resolve(dirname, '../../../../../../')
-const DEFAULT_DATAIZATION_ROOT = path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/dataization')
-const DEFAULT_EXTRACT_ROOT = path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/extract')
+const DEFAULT_DATAIZATION_ROOT = path.join(
+  DEFAULT_REPO_ROOT,
+  'crawler/outputs/dataization',
+)
+const DEFAULT_EXTRACT_ROOT = path.join(
+  DEFAULT_REPO_ROOT,
+  'crawler/outputs/extract',
+)
 const DEFAULT_AI_ROOT = path.join(DEFAULT_REPO_ROOT, 'apps/ai/outputs')
 const DEFAULT_TRANSLATION_ROOT = path.join(DEFAULT_AI_ROOT, 'translation')
 const DEFAULT_CATEGORIZATION_ROOT = path.join(DEFAULT_AI_ROOT, 'categorization')
-const DEFAULT_GOOGLE_EXTRACT_ROOT = path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/google_extract')
-const DEFAULT_GOOGLE_IMAGES_ROOT = path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/google_images')
-const DEFAULT_SERVER_INPUTS_ROOT = path.join(DEFAULT_REPO_ROOT, 'apps/server/src/inputs')
+const DEFAULT_GOOGLE_EXTRACT_ROOT = path.join(
+  DEFAULT_REPO_ROOT,
+  'crawler/outputs/google_extract',
+)
+const DEFAULT_GOOGLE_IMAGES_ROOT = path.join(
+  DEFAULT_REPO_ROOT,
+  'crawler/outputs/google_images',
+)
+const DEFAULT_SERVER_INPUTS_ROOT = path.join(
+  DEFAULT_REPO_ROOT,
+  'apps/server/src/inputs',
+)
 
 export type MergedStoreAdapterPaths = {
   aiCategorizationRoot: string
@@ -58,7 +73,10 @@ export function getDefaultMergedStoreAdapterPaths(): MergedStoreAdapterPaths {
   return {
     aiCategorizationRoot: DEFAULT_CATEGORIZATION_ROOT,
     aiTranslationRoot: DEFAULT_TRANSLATION_ROOT,
-    cleanupImagesRoot: path.join(DEFAULT_REPO_ROOT, 'crawler/outputs/cleanup-images'),
+    cleanupImagesRoot: path.join(
+      DEFAULT_REPO_ROOT,
+      'crawler/outputs/cleanup-images',
+    ),
     dataizationRoot: DEFAULT_DATAIZATION_ROOT,
     extractRoot: DEFAULT_EXTRACT_ROOT,
     googleExtractRoot: DEFAULT_GOOGLE_EXTRACT_ROOT,
@@ -74,7 +92,8 @@ export function resolveMergedStoreAdapterPaths(
   const defaults = getDefaultMergedStoreAdapterPaths()
 
   return {
-    aiCategorizationRoot: paths.aiCategorizationRoot ?? defaults.aiCategorizationRoot,
+    aiCategorizationRoot:
+      paths.aiCategorizationRoot ?? defaults.aiCategorizationRoot,
     aiTranslationRoot: paths.aiTranslationRoot ?? defaults.aiTranslationRoot,
     cleanupImagesRoot: paths.cleanupImagesRoot ?? defaults.cleanupImagesRoot,
     dataizationRoot: paths.dataizationRoot ?? defaults.dataizationRoot,
@@ -86,14 +105,21 @@ export function resolveMergedStoreAdapterPaths(
   }
 }
 
-const googleExtractIndexCache = new Map<string, Promise<Map<string, GoogleExtractOutput>>>()
+const googleExtractIndexCache = new Map<
+  string,
+  Promise<Map<string, GoogleExtractOutput>>
+>()
 const googleImagesIndexCache = new Map<string, Promise<Map<string, string>>>()
 
 export async function listMergedStoreSeedSources(
   paths: Partial<MergedStoreAdapterPaths> = {},
 ): Promise<string[]> {
-  const resolvedPaths = await resolveBundledMergedStoreAdapterPaths(resolveMergedStoreAdapterPaths(paths))
-  const dataizationRoot = await resolveLatestRunRoot(resolvedPaths.dataizationRoot)
+  const resolvedPaths = await resolveBundledMergedStoreAdapterPaths(
+    resolveMergedStoreAdapterPaths(paths),
+  )
+  const dataizationRoot = await resolveLatestRunRoot(
+    resolvedPaths.dataizationRoot,
+  )
   const entries = await readdir(dataizationRoot, { withFileTypes: true })
 
   return entries
@@ -106,18 +132,30 @@ export async function loadMergedStoreSeedUnit(
   storeDirName: string,
   paths: Partial<MergedStoreAdapterPaths> = {},
 ): Promise<MergedStoreSeedUnit> {
-  const resolvedPaths = await resolveBundledMergedStoreAdapterPaths(resolveMergedStoreAdapterPaths(paths))
-  const [dataizationRoot, extractRoot, cleanupImagesRoot, googleImagesRoot] = await Promise.all([
-    resolveLatestRunRoot(resolvedPaths.dataizationRoot),
-    resolveLatestRunRoot(resolvedPaths.extractRoot),
-    resolveLatestRunRoot(resolvedPaths.cleanupImagesRoot),
-    resolveLatestRunRoot(resolvedPaths.googleImagesRoot),
-  ])
+  const resolvedPaths = await resolveBundledMergedStoreAdapterPaths(
+    resolveMergedStoreAdapterPaths(paths),
+  )
+  const [dataizationRoot, extractRoot, cleanupImagesRoot, googleImagesRoot] =
+    await Promise.all([
+      resolveLatestRunRoot(resolvedPaths.dataizationRoot),
+      resolveLatestRunRoot(resolvedPaths.extractRoot),
+      resolveLatestRunRoot(resolvedPaths.cleanupImagesRoot),
+      resolveLatestRunRoot(resolvedPaths.googleImagesRoot),
+    ])
   const dataDir = path.join(dataizationRoot, storeDirName)
   const extractDir = path.join(extractRoot, storeDirName)
-  const translationDir = path.join(resolvedPaths.aiTranslationRoot, storeDirName)
-  const categorizationDir = path.join(resolvedPaths.aiCategorizationRoot, storeDirName)
-  const cleanupImagesDir = await resolveCleanupImagesDir(storeDirName, cleanupImagesRoot)
+  const translationDir = path.join(
+    resolvedPaths.aiTranslationRoot,
+    storeDirName,
+  )
+  const categorizationDir = path.join(
+    resolvedPaths.aiCategorizationRoot,
+    storeDirName,
+  )
+  const cleanupImagesDir = await resolveCleanupImagesDir(
+    storeDirName,
+    cleanupImagesRoot,
+  )
   const [
     storePayload,
     extractStorePayload,
@@ -139,28 +177,46 @@ export async function loadMergedStoreSeedUnit(
     googleExtractIndex,
     googleImagesIndex,
   ] = await Promise.all([
-    readJsonFile<DataizationStorePayload>(path.join(dataDir, 'store.payload.json'), {}),
-    readJsonFile<{ store?: { genres?: string[] | null } | null }>(path.join(extractDir, 'store.json'), {}),
-    readJsonFile<{ menu_groups: DataizationMenuGroup[]; store_ref?: StoreRefSeed }>(
-      path.join(dataDir, 'menu_groups.payload.json'),
-      { menu_groups: [], store_ref: {} },
+    readJsonFile<DataizationStorePayload>(
+      path.join(dataDir, 'store.payload.json'),
+      {},
     ),
+    readJsonFile<{ store?: { genres?: string[] | null } | null }>(
+      path.join(extractDir, 'store.json'),
+      {},
+    ),
+    readJsonFile<{
+      menu_groups: DataizationMenuGroup[]
+      store_ref?: StoreRefSeed
+    }>(path.join(dataDir, 'menu_groups.payload.json'), {
+      menu_groups: [],
+      store_ref: {},
+    }),
     readJsonFile<{ menus: DataizationMenu[]; store_ref?: StoreRefSeed }>(
       path.join(dataDir, 'menus.payload.json'),
       { menus: [], store_ref: {} },
     ),
-    readJsonFile<DataizationSeatsPayload>(path.join(dataDir, 'seats.payload.json'), {
-      seats: [],
-      store_ref: {},
-    }),
-    readJsonFile<DataizationMenuImagesPayload>(path.join(dataDir, 'menu_images.payload.json'), {
-      menu_images: [],
-      store_ref: {},
-    }),
-    readJsonFile<DataizationPaymentsPayload>(path.join(dataDir, 'payments.payload.json'), {
-      payments: [],
-      store_ref: {},
-    }),
+    readJsonFile<DataizationSeatsPayload>(
+      path.join(dataDir, 'seats.payload.json'),
+      {
+        seats: [],
+        store_ref: {},
+      },
+    ),
+    readJsonFile<DataizationMenuImagesPayload>(
+      path.join(dataDir, 'menu_images.payload.json'),
+      {
+        menu_images: [],
+        store_ref: {},
+      },
+    ),
+    readJsonFile<DataizationPaymentsPayload>(
+      path.join(dataDir, 'payments.payload.json'),
+      {
+        payments: [],
+        store_ref: {},
+      },
+    ),
     readJsonFile<DataizationStoreOpeningHoursPayload>(
       path.join(dataDir, 'store_opening_hours.payload.json'),
       {
@@ -175,19 +231,37 @@ export async function loadMergedStoreSeedUnit(
         store_ref: {},
       },
     ),
-    readJsonFile<DataizationRatingsPayload>(path.join(dataDir, 'ratings.payload.json'), {
-      ratings: [],
-      store_ref: {},
-    }),
-    readJsonFile<AiStoreContentOutput | null>(path.join(translationDir, 'store_content.ai.json'), null),
-    readJsonFile<AiMenusOutput | null>(path.join(translationDir, 'menus.ai.json'), null),
-    readJsonFile<AiMenuGroupsOutput | null>(path.join(translationDir, 'menu_groups.ai.json'), null),
+    readJsonFile<DataizationRatingsPayload>(
+      path.join(dataDir, 'ratings.payload.json'),
+      {
+        ratings: [],
+        store_ref: {},
+      },
+    ),
+    readJsonFile<AiStoreContentOutput | null>(
+      path.join(translationDir, 'store_content.ai.json'),
+      null,
+    ),
+    readJsonFile<AiMenusOutput | null>(
+      path.join(translationDir, 'menus.ai.json'),
+      null,
+    ),
+    readJsonFile<AiMenuGroupsOutput | null>(
+      path.join(translationDir, 'menu_groups.ai.json'),
+      null,
+    ),
     readJsonFile<AiStoreCategoriesOutput | null>(
       path.join(categorizationDir, 'store_categories.ai.json'),
       null,
     ),
-    readJsonFile<AiMenuCategoriesOutput | null>(path.join(categorizationDir, 'menu_categories.ai.json'), null),
-    readJsonFile<AiSeatCategoriesOutput | null>(path.join(categorizationDir, 'seat_categories.json'), null),
+    readJsonFile<AiMenuCategoriesOutput | null>(
+      path.join(categorizationDir, 'menu_categories.ai.json'),
+      null,
+    ),
+    readJsonFile<AiSeatCategoriesOutput | null>(
+      path.join(categorizationDir, 'seat_categories.json'),
+      null,
+    ),
     collectCleanupAssets(cleanupImagesDir),
     loadLatestGoogleExtractIndex(resolvedPaths.googleExtractRoot),
     loadLatestGoogleImagesIndex(googleImagesRoot),
@@ -206,22 +280,42 @@ export async function loadMergedStoreSeedUnit(
     aiSeatCategories?.store_ref ??
     {}
 
-  const aiMenuByKey = new Map((aiMenus?.menus ?? []).map((menu) => [menu.key, menu]))
-  const aiMenuGroupByKey = new Map((aiMenuGroups?.menu_groups ?? []).map((group) => [group.key, group]))
+  const aiMenuByKey = new Map(
+    (aiMenus?.menus ?? []).map((menu) => [menu.key, menu]),
+  )
+  const aiMenuGroupByKey = new Map(
+    (aiMenuGroups?.menu_groups ?? []).map((group) => [group.key, group]),
+  )
   const menuCategorySlugsByKey = new Map(
-    (aiMenuCategories?.menu_categories ?? []).map((item) => [item.menu_key, normalizeSlugList(item.categories)]),
+    (aiMenuCategories?.menu_categories ?? []).map((item) => [
+      item.menu_key,
+      normalizeSlugList(item.categories),
+    ]),
   )
   const seatCategorySlugsByKey = new Map(
-    (aiSeatCategories?.seat_categories ?? []).map((item) => [item.seat_key, normalizeSlugList(item.categories)]),
+    (aiSeatCategories?.seat_categories ?? []).map((item) => [
+      item.seat_key,
+      normalizeSlugList(item.categories),
+    ]),
   )
-  const menuImagesByMenuKey = new Map<string, DataizationMenuImagesPayload['menu_images']>()
-  const seatAssetsByStem = new Map(cleanupAssets.byCategory.seat.map((asset) => [asset.fileStem, asset]))
+  const menuImagesByMenuKey = new Map<
+    string,
+    DataizationMenuImagesPayload['menu_images']
+  >()
+  const seatAssetsByStem = new Map(
+    cleanupAssets.byCategory.seat.map((asset) => [asset.fileStem, asset]),
+  )
 
   for (const image of menuImagesPayload.menu_images ?? []) {
-    menuImagesByMenuKey.set(image.menu_key, [...(menuImagesByMenuKey.get(image.menu_key) ?? []), image])
+    menuImagesByMenuKey.set(image.menu_key, [
+      ...(menuImagesByMenuKey.get(image.menu_key) ?? []),
+      image,
+    ])
   }
 
-  const menuGroups: MergedStoreSeedGroup[] = (menuGroupsPayload.menu_groups ?? []).map((group) => {
+  const menuGroups: MergedStoreSeedGroup[] = (
+    menuGroupsPayload.menu_groups ?? []
+  ).map((group) => {
     const aiGroup = aiMenuGroupByKey.get(group.key)
     return {
       description: mergeLocalizedText(group.description, aiGroup?.description),
@@ -232,53 +326,73 @@ export async function loadMergedStoreSeedUnit(
     }
   })
 
-  const menus: MergedStoreSeedMenu[] = (menusPayload.menus ?? []).map((menu) => {
-    const aiMenu = aiMenuByKey.get(menu.key)
-    return {
-      categorySlugs: menuCategorySlugsByKey.get(menu.key) ?? [],
-      currency: normalizeText(aiMenu?.currency) ?? normalizeText(menu.currency) ?? 'JPY',
-      description: mergeLocalizedText(menu.description, aiMenu?.description),
-      groupKey: normalizeText(aiMenu?.group_key) ?? normalizeText(menu.group_key),
-      isSignature: Boolean(aiMenu?.is_signature ?? menu.is_signature),
-      key: menu.key,
-      order: aiMenu?.order ?? menu.order,
-      priceAmount: aiMenu?.price_amount ?? menu.price_amount ?? null,
-      priceNote: normalizeText(aiMenu?.price_note) ?? normalizeText(menu.price_note),
-      priceText: normalizeText(aiMenu?.price_text) ?? normalizeText(menu.price_text),
-      thumbnailUrl: normalizeText(aiMenu?.thumbnail_url) ?? normalizeText(menu.thumbnail_url),
-      title: mergeLocalizedText(menu.title, aiMenu?.title),
-      type: aiMenu?.type ?? menu.type,
-    }
-  })
+  const menus: MergedStoreSeedMenu[] = (menusPayload.menus ?? []).map(
+    (menu) => {
+      const aiMenu = aiMenuByKey.get(menu.key)
+      return {
+        categorySlugs: menuCategorySlugsByKey.get(menu.key) ?? [],
+        currency:
+          normalizeText(aiMenu?.currency) ??
+          normalizeText(menu.currency) ??
+          'JPY',
+        description: mergeLocalizedText(menu.description, aiMenu?.description),
+        groupKey:
+          normalizeText(aiMenu?.group_key) ?? normalizeText(menu.group_key),
+        isSignature: Boolean(aiMenu?.is_signature ?? menu.is_signature),
+        key: menu.key,
+        order: aiMenu?.order ?? menu.order,
+        priceAmount: aiMenu?.price_amount ?? menu.price_amount ?? null,
+        priceNote:
+          normalizeText(aiMenu?.price_note) ?? normalizeText(menu.price_note),
+        priceText:
+          normalizeText(aiMenu?.price_text) ?? normalizeText(menu.price_text),
+        thumbnailUrl:
+          normalizeText(aiMenu?.thumbnail_url) ??
+          normalizeText(menu.thumbnail_url),
+        title: mergeLocalizedText(menu.title, aiMenu?.title),
+        type: aiMenu?.type ?? menu.type,
+      }
+    },
+  )
 
-  const seats: MergedStoreSeedSeat[] = (seatsPayload.seats ?? []).map((seat) => {
-    const thumbnailUrl = normalizeText(seat.thumbnail_url)
-    const imageStem = normalizeImageStem(thumbnailUrl)
+  const seats: MergedStoreSeedSeat[] = (seatsPayload.seats ?? []).map(
+    (seat) => {
+      const thumbnailUrl = normalizeText(seat.thumbnail_url)
+      const imageStem = normalizeImageStem(thumbnailUrl)
 
-    return {
-      categorySlugs: seatCategorySlugsByKey.get(seat.key) ?? [],
-      image: imageStem ? seatAssetsByStem.get(imageStem) ?? null : null,
-      key: seat.key,
-      thumbnailUrl,
-      type: normalizeText(seat.type),
-    }
-  })
+      return {
+        categorySlugs: seatCategorySlugsByKey.get(seat.key) ?? [],
+        image: imageStem ? (seatAssetsByStem.get(imageStem) ?? null) : null,
+        key: seat.key,
+        thumbnailUrl,
+        type: normalizeText(seat.type),
+      }
+    },
+  )
 
   const googleExtract =
     (normalizeText(storePayload.tabelog_store_id)
-      ? googleExtractIndex.get(normalizeText(storePayload.tabelog_store_id) as string)
+      ? googleExtractIndex.get(
+          normalizeText(storePayload.tabelog_store_id) as string,
+        )
       : null) ??
     (normalizeText(storeRef.tabelog_store_id)
-      ? googleExtractIndex.get(normalizeText(storeRef.tabelog_store_id) as string)
+      ? googleExtractIndex.get(
+          normalizeText(storeRef.tabelog_store_id) as string,
+        )
       : null) ??
     null
 
   const googleImagesDir =
     (normalizeText(storePayload.tabelog_store_id)
-      ? googleImagesIndex.get(normalizeText(storePayload.tabelog_store_id) as string)
+      ? googleImagesIndex.get(
+          normalizeText(storePayload.tabelog_store_id) as string,
+        )
       : null) ??
     (normalizeText(storeRef.tabelog_store_id)
-      ? googleImagesIndex.get(normalizeText(storeRef.tabelog_store_id) as string)
+      ? googleImagesIndex.get(
+          normalizeText(storeRef.tabelog_store_id) as string,
+        )
       : null) ??
     path.join(googleImagesRoot, storeDirName)
 
@@ -306,34 +420,53 @@ export async function loadMergedStoreSeedUnit(
     })),
     seatCategorySlugsByKey,
     seats,
-    storeOpeningHours: (storeOpeningHoursPayload.store_opening_hours ?? []).map((item) => ({
-      closed: Boolean(item.closed),
-      closeTime: normalizeText(item.close_time),
-      dayOfWeek: normalizeDayOfWeek(item.day_of_week),
-      lastOrder: {
-        drink: normalizeText(item.last_order?.drink),
-        food: normalizeText(item.last_order?.food),
-      },
-      openTime: normalizeText(item.open_time),
-    })),
-    storePriceRange: (storePriceRangePayload.store_price_range ?? []).map((item) => ({
-      maxPrice: typeof item.max_price === 'number' ? item.max_price : null,
-      minPrice: typeof item.min_price === 'number' ? item.min_price : null,
-      order: typeof item.order === 'number' ? item.order : null,
-      priceLevel: typeof item.price_level === 'number' ? item.price_level : null,
-      vote: typeof item.vote === 'number' ? item.vote : null,
-    })),
+    storeOpeningHours: (storeOpeningHoursPayload.store_opening_hours ?? []).map(
+      (item) => ({
+        closed: Boolean(item.closed),
+        closeTime: normalizeText(item.close_time),
+        dayOfWeek: normalizeDayOfWeek(item.day_of_week),
+        lastOrder: {
+          drink: normalizeText(item.last_order?.drink),
+          food: normalizeText(item.last_order?.food),
+        },
+        openTime: normalizeText(item.open_time),
+      }),
+    ),
+    storePriceRange: (storePriceRangePayload.store_price_range ?? []).map(
+      (item) => ({
+        maxPrice: typeof item.max_price === 'number' ? item.max_price : null,
+        minPrice: typeof item.min_price === 'number' ? item.min_price : null,
+        order: typeof item.order === 'number' ? item.order : null,
+        priceLevel:
+          typeof item.price_level === 'number' ? item.price_level : null,
+        vote: typeof item.vote === 'number' ? item.vote : null,
+      }),
+    ),
     storeSpecialHours: [],
     store: {
       address: {
-        en: normalizeAddress(aiStoreContent?.address?.en) ?? normalizeAddress(storePayload.address?.en) ?? {},
-        ja: normalizeAddress(aiStoreContent?.address?.ja) ?? normalizeAddress(storePayload.address?.ja) ?? {},
-        ko: normalizeAddress(aiStoreContent?.address?.ko) ?? normalizeAddress(storePayload.address?.ko) ?? {},
+        en:
+          normalizeAddress(aiStoreContent?.address?.en) ??
+          normalizeAddress(storePayload.address?.en) ??
+          {},
+        ja:
+          normalizeAddress(aiStoreContent?.address?.ja) ??
+          normalizeAddress(storePayload.address?.ja) ??
+          {},
+        ko:
+          normalizeAddress(aiStoreContent?.address?.ko) ??
+          normalizeAddress(storePayload.address?.ko) ??
+          {},
       },
       avgPrice: storePayload.avg_price ?? null,
       categories: normalizeSlugList(aiStoreCategories?.categories),
-      descript: mergeLocalizedText(storePayload.descript, aiStoreContent?.descript),
-      genres: normalizeStringArray(storePayload.genres ?? extractStorePayload.store?.genres),
+      descript: mergeLocalizedText(
+        storePayload.descript,
+        aiStoreContent?.descript,
+      ),
+      genres: normalizeStringArray(
+        storePayload.genres ?? extractStorePayload.store?.genres,
+      ),
       googlePlaceId: normalizeText(storePayload.google_place_id),
       lat: normalizeText(storePayload.lat) ?? '',
       lng: normalizeText(storePayload.lng) ?? '',
@@ -351,8 +484,13 @@ export async function loadMergedStoreSeedUnit(
         instagram: normalizeText(storePayload.sns?.instagram) ?? '',
       },
       subDescript: ensureLocalizedText(storePayload.sub_descript),
-      summary: mergeLocalizedText(storePayload.summary, aiStoreContent?.summary),
-      tabelogStoreId: normalizeText(storePayload.tabelog_store_id) ?? normalizeText(storeRef.tabelog_store_id),
+      summary: mergeLocalizedText(
+        storePayload.summary,
+        aiStoreContent?.summary,
+      ),
+      tabelogStoreId:
+        normalizeText(storePayload.tabelog_store_id) ??
+        normalizeText(storeRef.tabelog_store_id),
       telephone: normalizeText(storePayload.telephone),
       thumbnailUrl: normalizeText(storePayload.thumbnail_url),
       totalRating: storePayload.total_rating ?? null,
@@ -362,32 +500,47 @@ export async function loadMergedStoreSeedUnit(
   }
 }
 
-async function loadLatestGoogleExtractIndex(googleExtractRoot: string): Promise<Map<string, GoogleExtractOutput>> {
+async function loadLatestGoogleExtractIndex(
+  googleExtractRoot: string,
+): Promise<Map<string, GoogleExtractOutput>> {
   const cacheKey = googleExtractRoot
   if (!googleExtractIndexCache.has(cacheKey)) {
-    googleExtractIndexCache.set(cacheKey, buildLatestGoogleExtractIndex(googleExtractRoot))
+    googleExtractIndexCache.set(
+      cacheKey,
+      buildLatestGoogleExtractIndex(googleExtractRoot),
+    )
   }
 
-  return googleExtractIndexCache.get(cacheKey) as Promise<Map<string, GoogleExtractOutput>>
+  return googleExtractIndexCache.get(cacheKey) as Promise<
+    Map<string, GoogleExtractOutput>
+  >
 }
 
-async function buildLatestGoogleExtractIndex(googleExtractRoot: string): Promise<Map<string, GoogleExtractOutput>> {
+async function buildLatestGoogleExtractIndex(
+  googleExtractRoot: string,
+): Promise<Map<string, GoogleExtractOutput>> {
   const latestDir = await resolveLatestDatedDirectory(googleExtractRoot)
   if (!latestDir) {
     return new Map()
   }
 
   const entries = await readdir(latestDir, { withFileTypes: true })
-  const files = entries.filter((entry: Dirent) => entry.isFile() && entry.name.endsWith('.json'))
+  const files = entries.filter(
+    (entry: Dirent) => entry.isFile() && entry.name.endsWith('.json'),
+  )
 
   const index = new Map<string, GoogleExtractOutput>()
 
   await Promise.all(
     files.map(async (entry: Dirent) => {
       const filePath = path.join(latestDir, entry.name)
-      const payload = await readJsonFile<GoogleExtractOutput | null>(filePath, null)
+      const payload = await readJsonFile<GoogleExtractOutput | null>(
+        filePath,
+        null,
+      )
       const tabelogStoreId =
-        normalizeText(payload?.tabelog_store_id) ?? normalizeText(payload?.store_ref?.tabelog_store_id)
+        normalizeText(payload?.tabelog_store_id) ??
+        normalizeText(payload?.store_ref?.tabelog_store_id)
       if (!payload || !tabelogStoreId) {
         return
       }
@@ -399,16 +552,23 @@ async function buildLatestGoogleExtractIndex(googleExtractRoot: string): Promise
   return index
 }
 
-async function loadLatestGoogleImagesIndex(googleImagesRoot: string): Promise<Map<string, string>> {
+async function loadLatestGoogleImagesIndex(
+  googleImagesRoot: string,
+): Promise<Map<string, string>> {
   const cacheKey = googleImagesRoot
   if (!googleImagesIndexCache.has(cacheKey)) {
-    googleImagesIndexCache.set(cacheKey, buildLatestGoogleImagesIndex(googleImagesRoot))
+    googleImagesIndexCache.set(
+      cacheKey,
+      buildLatestGoogleImagesIndex(googleImagesRoot),
+    )
   }
 
   return googleImagesIndexCache.get(cacheKey) as Promise<Map<string, string>>
 }
 
-async function buildLatestGoogleImagesIndex(googleImagesRoot: string): Promise<Map<string, string>> {
+async function buildLatestGoogleImagesIndex(
+  googleImagesRoot: string,
+): Promise<Map<string, string>> {
   const latestDir = await resolveLatestDatedDirectory(googleImagesRoot)
   const rootDir = latestDir ?? googleImagesRoot
   if (!(await pathExists(rootDir))) {
@@ -422,13 +582,14 @@ async function buildLatestGoogleImagesIndex(googleImagesRoot: string): Promise<M
   await Promise.all(
     dirs.map(async (entry: Dirent) => {
       const dirPath = path.join(rootDir, entry.name)
-      const meta = await readJsonFile<{ tabelog_store_id?: string | null; store_ref?: StoreRefSeed | null } | null>(
-        path.join(dirPath, 'meta.json'),
-        null,
-      )
+      const meta = await readJsonFile<{
+        tabelog_store_id?: string | null
+        store_ref?: StoreRefSeed | null
+      } | null>(path.join(dirPath, 'meta.json'), null)
 
       const tabelogStoreId =
-        normalizeText(meta?.tabelog_store_id) ?? normalizeText(meta?.store_ref?.tabelog_store_id)
+        normalizeText(meta?.tabelog_store_id) ??
+        normalizeText(meta?.store_ref?.tabelog_store_id)
       if (!tabelogStoreId) {
         return
       }
@@ -440,14 +601,19 @@ async function buildLatestGoogleImagesIndex(googleImagesRoot: string): Promise<M
   return index
 }
 
-async function resolveLatestDatedDirectory(rootDir: string): Promise<string | null> {
+async function resolveLatestDatedDirectory(
+  rootDir: string,
+): Promise<string | null> {
   if (!(await pathExists(rootDir))) {
     return null
   }
 
   const entries = await readdir(rootDir, { withFileTypes: true })
   const datedDirs = entries
-    .filter((entry: Dirent) => entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name))
+    .filter(
+      (entry: Dirent) =>
+        entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name),
+    )
     .map((entry: Dirent) => entry.name)
     .sort()
 
@@ -508,7 +674,9 @@ async function resolveBundledMergedStoreAdapterPaths(
   }
 }
 
-function toMergedPopularTimes(googleExtract: GoogleExtractOutput | null): Array<{
+function toMergedPopularTimes(
+  googleExtract: GoogleExtractOutput | null,
+): Array<{
   dayOfWeek: number
   hour: number
   occupancyPercent: number
@@ -558,22 +726,34 @@ function toMergedPopularTimes(googleExtract: GoogleExtractOutput | null): Array<
   return rows
 }
 
-export async function loadMergedStoreSeedUnits(input: {
-  limit?: number
-  paths?: Partial<MergedStoreAdapterPaths>
-  storeDirNames?: string[]
-} = {}): Promise<MergedStoreSeedUnit[]> {
-  const storeDirNames = input.storeDirNames ?? (await listMergedStoreSeedSources(input.paths))
+export async function loadMergedStoreSeedUnits(
+  input: {
+    limit?: number
+    paths?: Partial<MergedStoreAdapterPaths>
+    storeDirNames?: string[]
+  } = {},
+): Promise<MergedStoreSeedUnit[]> {
+  const storeDirNames =
+    input.storeDirNames ?? (await listMergedStoreSeedSources(input.paths))
   const limitedStoreDirNames =
-    typeof input.limit === 'number' ? storeDirNames.slice(0, input.limit) : storeDirNames
+    typeof input.limit === 'number'
+      ? storeDirNames.slice(0, input.limit)
+      : storeDirNames
 
   return Promise.all(
-    limitedStoreDirNames.map((storeDirName) => loadMergedStoreSeedUnit(storeDirName, input.paths)),
+    limitedStoreDirNames.map((storeDirName) =>
+      loadMergedStoreSeedUnit(storeDirName, input.paths),
+    ),
   )
 }
 
-async function resolveCleanupImagesDir(storeDirName: string, cleanupImagesRoot: string): Promise<string> {
-  const candidates = Array.from(new Set([storeDirName, storeDirName.replaceAll('_', '-')]))
+async function resolveCleanupImagesDir(
+  storeDirName: string,
+  cleanupImagesRoot: string,
+): Promise<string> {
+  const candidates = Array.from(
+    new Set([storeDirName, storeDirName.replaceAll('_', '-')]),
+  )
 
   for (const candidate of candidates) {
     const dirPath = path.join(cleanupImagesRoot, candidate)
@@ -585,7 +765,9 @@ async function resolveCleanupImagesDir(storeDirName: string, cleanupImagesRoot: 
   throw new Error(`Could not find cleanup image directory for ${storeDirName}`)
 }
 
-async function collectGoogleMainImages(googleImagesDir: string): Promise<ImportAssetRef[]> {
+async function collectGoogleMainImages(
+  googleImagesDir: string,
+): Promise<ImportAssetRef[]> {
   if (!(await pathExists(googleImagesDir))) {
     return []
   }
@@ -601,7 +783,9 @@ async function collectGoogleMainImages(googleImagesDir: string): Promise<ImportA
       fileStem: path.basename(entry.name, path.extname(entry.name)),
       relativePath: path.join('google', entry.name),
     }))
-    .sort((left: ImportAssetRef, right: ImportAssetRef) => left.fileName.localeCompare(right.fileName))
+    .sort((left: ImportAssetRef, right: ImportAssetRef) =>
+      left.fileName.localeCompare(right.fileName),
+    )
 }
 
 async function collectCleanupAssets(cleanupImagesDir: string): Promise<{
@@ -625,8 +809,12 @@ async function collectCleanupAssets(cleanupImagesDir: string): Promise<{
       const entries = await readdir(categoryDir, { withFileTypes: true })
       byCategory[category] = entries
         .filter((entry: Dirent) => entry.isFile())
-        .map((entry: Dirent) => buildAssetRef(cleanupImagesDir, category, entry.name))
-        .sort((left: ImportAssetRef, right: ImportAssetRef) => left.fileName.localeCompare(right.fileName))
+        .map((entry: Dirent) =>
+          buildAssetRef(cleanupImagesDir, category, entry.name),
+        )
+        .sort((left: ImportAssetRef, right: ImportAssetRef) =>
+          left.fileName.localeCompare(right.fileName),
+        )
     }),
   )
 
@@ -683,15 +871,13 @@ function normalizeImageStem(value: string | null | undefined): string | null {
   return normalized.replace(/\.[a-z0-9]+$/i, '')
 }
 
-function normalizeAddress(value: unknown):
-  | {
-      address_country?: string | null
-      address_locality?: string | null
-      address_region?: string | null
-      postal_code?: string | null
-      street_address?: string | null
-    }
-  | null {
+function normalizeAddress(value: unknown): {
+  address_country?: string | null
+  address_locality?: string | null
+  address_region?: string | null
+  postal_code?: string | null
+  street_address?: string | null
+} | null {
   if (!value || typeof value !== 'object') {
     return null
   }
@@ -706,7 +892,9 @@ function normalizeAddress(value: unknown):
   }
 }
 
-function ensureLocalizedText(value?: LocalizedTextSeed | null): LocalizedTextSeed {
+function ensureLocalizedText(
+  value?: LocalizedTextSeed | null,
+): LocalizedTextSeed {
   return {
     en: normalizeText(value?.en) ?? '',
     ja: normalizeText(value?.ja) ?? '',
@@ -767,7 +955,8 @@ function resolveStoreSlug(
   storeDirName: string,
 ) {
   const tabelogStoreId =
-    normalizeText(storePayload.tabelog_store_id) ?? normalizeText(storeRef.tabelog_store_id)
+    normalizeText(storePayload.tabelog_store_id) ??
+    normalizeText(storeRef.tabelog_store_id)
   if (tabelogStoreId) {
     return tabelogStoreId
   }

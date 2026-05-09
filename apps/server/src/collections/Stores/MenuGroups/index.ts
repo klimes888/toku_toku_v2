@@ -25,8 +25,8 @@ export const MenuGroups: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'present_title',
@@ -39,8 +39,8 @@ export const MenuGroups: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'order',

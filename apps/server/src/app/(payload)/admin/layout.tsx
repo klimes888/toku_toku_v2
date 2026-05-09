@@ -17,9 +17,16 @@ const notoSansJp = Noto_Sans_JP({
   fallback: ['Lexend', 'sans-serif'],
 })
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
   return (
-    <div data-slot="admin-layout" className={`w-full ${lexend.variable} ${notoSansJp.variable}`}>
+    <div
+      data-slot="admin-layout"
+      className={`w-full ${lexend.variable} ${notoSansJp.variable}`}
+    >
       <>{children}</>
     </div>
   )

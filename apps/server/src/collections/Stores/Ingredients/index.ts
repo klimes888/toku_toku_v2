@@ -8,7 +8,10 @@ const options = [
   { label: { en: 'shellfish', ko: '조개류' }, value: 'shellfish' },
   { label: { en: 'crustaceans', ko: '갑각류' }, value: 'crustaceans' },
   { label: { en: 'cephalopods', ko: '두족류' }, value: 'cephalopods' },
-  { label: { en: 'echinoderms_and_others', ko: '극피동물/기타' }, value: 'echinoderms_and_others' },
+  {
+    label: { en: 'echinoderms_and_others', ko: '극피동물/기타' },
+    value: 'echinoderms_and_others',
+  },
   { label: { en: 'roe_and_eggs', ko: '알/달걀' }, value: 'roe_and_eggs' },
   // 채소 / 과일
   { label: { en: 'vegetables', ko: '채소/야채' }, value: 'vegetables' },
@@ -49,14 +52,14 @@ export const Ingredients: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'slug',
       type: 'text',
       required: true,
-      unique: true
+      unique: true,
     },
     {
       name: 'order',
@@ -65,24 +68,26 @@ export const Ingredients: ExtendCollectType = {
     },
     {
       name: 'is_active',
-      type: 'checkbox'
+      type: 'checkbox',
     },
     {
       name: 'icon',
-      type: 'text'
+      type: 'text',
     },
-    { // 재료 or 부위
+    {
+      // 재료 or 부위
       name: 'type',
       type: 'text',
     },
-    { // 재료/부위 이름
+    {
+      // 재료/부위 이름
       name: 'value',
       type: 'text',
     },
     {
       name: 'categories',
       type: 'select',
-      options
-    }
+      options,
+    },
   ],
 }

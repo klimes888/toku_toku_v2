@@ -6,7 +6,7 @@ export const Profiles: ExtendCollectType = {
     read: () => true,
     update: () => true,
     create: () => false,
-    delete: () => false
+    delete: () => false,
   },
   admin: {
     useAsTitle: 'nickname',

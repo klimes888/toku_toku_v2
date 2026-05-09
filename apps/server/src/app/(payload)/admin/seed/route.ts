@@ -3,9 +3,7 @@ import config from '@payload-config'
 import { headers } from 'next/headers'
 import { seedData } from '.'
 
-
 export async function POST(): Promise<Response> {
-
   const payload = await getPayload({ config })
   const requestHeaders = await headers()
 

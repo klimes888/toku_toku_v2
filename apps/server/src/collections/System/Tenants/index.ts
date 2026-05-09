@@ -7,14 +7,14 @@ export const Tenants: ExtendCollectType = {
   },
   bootstrap: true,
   access: {
-    read: () => true
+    read: () => true,
   },
   fields: [
     {
       name: 'tenant_id',
       type: 'text',
       required: true,
-      unique: true
+      unique: true,
     },
     {
       name: 'name',
@@ -22,8 +22,8 @@ export const Tenants: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'slug',
@@ -32,8 +32,7 @@ export const Tenants: ExtendCollectType = {
     },
     {
       name: 'descript',
-      type: 'text'
-    }
+      type: 'text',
+    },
   ],
 }
-

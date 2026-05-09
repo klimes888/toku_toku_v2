@@ -1,23 +1,23 @@
 ingredients는 부위/재료로 조합한다.
 요리와 관련된 내용은 categories.list.md에서 매핑
 
-type: animal, 
+type: animal,
 
 🥩 ingredient
-    1.1. meat (육고기)
-        1.1.1. beef
-        1.1.2. pork
-        1.1.3. lamb
-        1.1.4. goat
-        1.1.5. rabbit
-        1.1.6. venison
-        1.1.7. horse
-        1.1.8. boar
-        1.1.9. bear
-        1.1.10. bison
-        1.1.11. elk
-        1.1.12. camel
-        1.1.13. kangaroo
+1.1. meat (육고기)
+1.1.1. beef
+1.1.2. pork
+1.1.3. lamb
+1.1.4. goat
+1.1.5. rabbit
+1.1.6. venison
+1.1.7. horse
+1.1.8. boar
+1.1.9. bear
+1.1.10. bison
+1.1.11. elk
+1.1.12. camel
+1.1.13. kangaroo
 
     1.2. poultry (새고기)
         1.2.1. chicken
@@ -120,19 +120,19 @@ type: animal,
         1.3.6.2. cod_roe (mentaiko)
         1.3.6.3. herring_roe (kazunoko)
         1.3.6.4. flying_fish_roe (tobiko)
-🥬
-  2. plant
-    2.1. cabbage
-    2.2. napa_cabbage
-    2.3. lettuce
-    2.4. romaine
-    2.5. iceberg_lettuce
-    2.6. spinach
-    2.7. arugula
-    2.8. kale
-    2.9. bok_choy
-    2.10. mustard_greens
-    2.11. perilla_leaf
+
+🥬 2. plant
+2.1. cabbage
+2.2. napa_cabbage
+2.3. lettuce
+2.4. romaine
+2.5. iceberg_lettuce
+2.6. spinach
+2.7. arugula
+2.8. kale
+2.9. bok_choy
+2.10. mustard_greens
+2.11. perilla_leaf
 
     2.12. onion
     2.13. green_onion
@@ -184,233 +184,209 @@ type: animal,
     2.54. okra
     2.55. avocado
 
- 3. fruits
+3.  fruits
 
-    3.1. apple
-    3.2. pear
-    3.3. peach
-    3.4. nectarine
-    3.5. plum
-    3.6. apricot
-    3.7. cherry
+        3.1. apple
+        3.2. pear
+        3.3. peach
+        3.4. nectarine
+        3.5. plum
+        3.6. apricot
+        3.7. cherry
 
-    3.8. strawberry
-    3.9. blueberry
-    3.10. raspberry
-    3.11. blackberry
-    3.12. cranberry
+        3.8. strawberry
+        3.9. blueberry
+        3.10. raspberry
+        3.11. blackberry
+        3.12. cranberry
 
-    3.13. banana
-    3.14. plantain
+        3.13. banana
+        3.14. plantain
 
-    3.15. orange
-    3.16. mandarin
-    3.17. tangerine
-    3.18. lemon
-    3.19. lime
-    3.20. grapefruit
-    3.21. pomelo
+        3.15. orange
+        3.16. mandarin
+        3.17. tangerine
+        3.18. lemon
+        3.19. lime
+        3.20. grapefruit
+        3.21. pomelo
 
-    3.22. grape
-    3.23. raisin
+        3.22. grape
+        3.23. raisin
 
-    3.24. mango
-    3.25. papaya
-    3.26. pineapple
-    3.27. kiwi
-    3.28. dragon_fruit
-    3.29. passion_fruit
+        3.24. mango
+        3.25. papaya
+        3.26. pineapple
+        3.27. kiwi
+        3.28. dragon_fruit
+        3.29. passion_fruit
 
-    3.30. watermelon
-    3.31. melon
-    3.32. cantaloupe
-    3.33. honeydew
+        3.30. watermelon
+        3.31. melon
+        3.32. cantaloupe
+        3.33. honeydew
 
-    3.34. pomegranate
-    3.35. fig
-    3.36. persimmon
-    3.37. date
+        3.34. pomegranate
+        3.35. fig
+        3.36. persimmon
+        3.37. date
 
-    3.38. coconut
-    3.39. avocado
+        3.38. coconut
+        3.39. avocado
 
-    3.40. lychee
-    3.41. longan
-    3.42. rambutan
-🧀
-  5.1.1. soy_based
-        5.1.1.1. soy_sauce
-        5.1.1.2. miso
-        5.1.1.3. doenjang
-        5.1.1.4. gochujang
-        5.1.1.5. doubanjiang
-        5.1.1.6. natto
-        5.1.1.7. tempeh
+        3.40. lychee
+        3.41. longan
+        3.42. rambutan
 
-      5.1.2. vegetable_fermented
-        5.1.2.1. kimchi
-        5.1.2.2. sauerkraut
-        5.1.2.3. pickled_cabbage
-        5.1.2.4. pickled_cucumber
-        5.1.2.5. tsukemono
+    🧀
+    5.1.1. soy_based
+    5.1.1.1. soy_sauce
+    5.1.1.2. miso
+    5.1.1.3. doenjang
+    5.1.1.4. gochujang
+    5.1.1.5. doubanjiang
+    5.1.1.6. natto
+    5.1.1.7. tempeh
 
-      5.1.3. seafood_fermented
-        5.1.3.1. fish_sauce
-        5.1.3.2. shrimp_paste
-        5.1.3.3. anchovy_paste
-        5.1.3.4. shiokara
+          5.1.2. vegetable_fermented
+            5.1.2.1. kimchi
+            5.1.2.2. sauerkraut
+            5.1.2.3. pickled_cabbage
+            5.1.2.4. pickled_cucumber
+            5.1.2.5. tsukemono
 
-      5.1.4. dairy_fermented
-        5.1.4.1. yogurt
-        5.1.4.2. kefir
-        5.1.4.3. sour_cream
+          5.1.3. seafood_fermented
+            5.1.3.1. fish_sauce
+            5.1.3.2. shrimp_paste
+            5.1.3.3. anchovy_paste
+            5.1.3.4. shiokara
 
-      5.1.5. grain_fermented
-        5.1.5.1. vinegar
-        5.1.5.2. rice_vinegar
-        5.1.5.3. malt_vinegar
+          5.1.4. dairy_fermented
+            5.1.4.1. yogurt
+            5.1.4.2. kefir
+            5.1.4.3. sour_cream
 
-    5.2. cheese
+          5.1.5. grain_fermented
+            5.1.5.1. vinegar
+            5.1.5.2. rice_vinegar
+            5.1.5.3. malt_vinegar
 
-      5.2.1. fresh_cheese
-        5.2.1.1. mozzarella
-        5.2.1.2. ricotta
-        5.2.1.3. burrata
-        5.2.1.4. cottage_cheese
+        5.2. cheese
 
-      5.2.2. soft_cheese
-        5.2.2.1. brie
-        5.2.2.2. camembert
+          5.2.1. fresh_cheese
+            5.2.1.1. mozzarella
+            5.2.1.2. ricotta
+            5.2.1.3. burrata
+            5.2.1.4. cottage_cheese
 
-      5.2.3. semi_hard_cheese
-        5.2.3.1. gouda
-        5.2.3.2. edam
+          5.2.2. soft_cheese
+            5.2.2.1. brie
+            5.2.2.2. camembert
 
-      5.2.4. hard_cheese
-        5.2.4.1. parmesan
-        5.2.4.2. pecorino
+          5.2.3. semi_hard_cheese
+            5.2.3.1. gouda
+            5.2.3.2. edam
 
-      5.2.5. blue_cheese
-        5.2.5.1. gorgonzola
-        5.2.5.2. roquefort
+          5.2.4. hard_cheese
+            5.2.4.1. parmesan
+            5.2.4.2. pecorino
 
-    5.3. processed_base
+          5.2.5. blue_cheese
+            5.2.5.1. gorgonzola
+            5.2.5.2. roquefort
 
-      5.3.1. broth
-        5.3.1.1. dashi
-        5.3.1.2. chicken_stock
-        5.3.1.3. beef_stock
-        5.3.1.4. vegetable_stock
+        5.3. processed_base
 
-      5.3.2. paste
-        5.3.2.1. tomato_paste
-        5.3.2.2. curry_paste
+          5.3.1. broth
+            5.3.1.1. dashi
+            5.3.1.2. chicken_stock
+            5.3.1.3. beef_stock
+            5.3.1.4. vegetable_stock
 
-      5.3.3. sauce
-        5.3.3.1. ketchup
-        5.3.3.2. mayonnaise
-        5.3.3.3. mustard
+          5.3.2. paste
+            5.3.2.1. tomato_paste
+            5.3.2.2. curry_paste
 
-
-
+          5.3.3. sauce
+            5.3.3.1. ketchup
+            5.3.3.2. mayonnaise
+            5.3.3.3. mustard
 
 ✂️
- 1. primary_cuts
-      1.1. loin
-      1.2. rib
-      1.3. chuck (shoulder)
-      1.4. shoulder
-      1.5. leg
-      1.6. round
-      1.7. shank
-      1.8. flank
-      1.9. plate
-      1.10. brisket
-      1.11. belly
-      1.12. neck
-      1.13. back
-      1.14. rack
 
+1.  primary_cuts
+    1.1. loin
+    1.2. rib
+    1.3. chuck (shoulder)
+    1.4. shoulder
+    1.5. leg
+    1.6. round
+    1.7. shank
+    1.8. flank
+    1.9. plate
+    1.10. brisket
+    1.11. belly
+    1.12. neck
+    1.13. back
+    1.14. rack
     2. secondary_cuts
-      2.1. tenderloin
-      2.2. striploin
-      2.3. sirloin
-      2.4. ribeye
-      2.5. short_rib
-      2.6. spare_ribs
-      2.7. baby_back_ribs
-      2.8. skirt
-      2.9. hanger (harami)
-      2.10. flap_meat
-      2.11. oyster_cut (soriresu)
+       2.1. tenderloin
+       2.2. striploin
+       2.3. sirloin
+       2.4. ribeye
+       2.5. short_rib
+       2.6. spare_ribs
+       2.7. baby_back_ribs
+       2.8. skirt
+       2.9. hanger (harami)
+       2.10. flap_meat
+       2.11. oyster_cut (soriresu)
 
     3. poultry_cuts
-      3.1. breast
-      3.2. tenderloin (sasami)
-      3.3. thigh
-      3.4. drumstick
-      3.5. wing
-      3.6. drumette
-      3.7. wingette
-      3.8. wing_tip
-      3.9. tail (bonjiri)
-      3.10. skin (kawa)
-      3.11. cartilage (nankotsu)
+       3.1. breast
+       3.2. tenderloin (sasami)
+       3.3. thigh
+       3.4. drumstick
+       3.5. wing
+       3.6. drumette
+       3.7. wingette
+       3.8. wing_tip
+       3.9. tail (bonjiri)
+       3.10. skin (kawa)
+       3.11. cartilage (nankotsu)
 
     4. seafood_cuts
-      4.1. fillet
-      4.2. steak_cut
-      4.3. whole
-      4.4. collar (kama)
-      4.5. belly_cut (harasu)
-      4.6. loin_block
-      4.7. tentacle
-      4.8. mantle
-      4.9. roe
+       4.1. fillet
+       4.2. steak_cut
+       4.3. whole
+       4.4. collar (kama)
+       4.5. belly_cut (harasu)
+       4.6. loin_block
+       4.7. tentacle
+       4.8. mantle
+       4.9. roe
 
     5. offal
-      5.1. liver
-      5.2. heart
-      5.3. kidney
-      5.4. tripe
-      5.5. intestine
-      5.6. stomach
-      5.7. gizzard
-      5.8. spleen
-      5.9. tongue
-      5.10. brain
+       5.1. liver
+       5.2. heart
+       5.3. kidney
+       5.4. tripe
+       5.5. intestine
+       5.6. stomach
+       5.7. gizzard
+       5.8. spleen
+       5.9. tongue
+       5.10. brain
 
     6. fat_and_skin
-      6.1. back_fat
-      6.2. leaf_lard
-      6.3. subcutaneous_fat
-      6.4. skin
+       6.1. back_fat
+       6.2. leaf_lard
+       6.3. subcutaneous_fat
+       6.4. skin
 
     7. special_parts
-      7.1. ovary (chochin)
-      7.2. egg_yolk
-      7.3. blood
+       7.1. ovary (chochin)
+       7.2. egg_yolk
+       7.3. blood
 
-
-plant cut
-    1. leaf
-    2. stem
-    3. stalk
-    4. root
-    5. tuber
-    6. bulb
-    7. flower
-    8. floret
-    9. shoot
-    0. pod
-    1. seed
-    2. kernel
-    3. peel
-    4. skin
-    5. flesh
-    6. rind
-    7. core
-    8. sprout
-    9. head
-    0. crown
-
+plant cut 1. leaf 2. stem 3. stalk 4. root 5. tuber 6. bulb 7. flower 8. floret 9. shoot 0. pod 1. seed 2. kernel 3. peel 4. skin 5. flesh 6. rind 7. core 8. sprout 9. head 0. crown

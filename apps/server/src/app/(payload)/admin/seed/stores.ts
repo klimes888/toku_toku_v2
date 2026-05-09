@@ -5,7 +5,10 @@ import path from 'node:path'
 import type { Payload, PayloadRequest } from 'payload'
 
 import { loadMergedStoreSeedUnits } from '@/lib/importers/stores'
-import type { ImportAssetRef, MergedStoreSeedUnit } from '@/lib/importers/stores'
+import type {
+  ImportAssetRef,
+  MergedStoreSeedUnit,
+} from '@/lib/importers/stores'
 import type {
   Genre,
   Image,
@@ -86,7 +89,9 @@ export const seedStores = async ({
   for (const unit of units) {
     const tabelogStoreId = normalizeText(unit.store.tabelogStoreId)
     const existing =
-      (tabelogStoreId ? existingStoreMaps.byTabelogStoreId.get(tabelogStoreId) : null) ??
+      (tabelogStoreId
+        ? existingStoreMaps.byTabelogStoreId.get(tabelogStoreId)
+        : null) ??
       existingStoreMaps.bySlug.get(unit.store.slug) ??
       null
 
@@ -128,23 +133,25 @@ export const seedStores = async ({
       total_rating: unit.store.totalRating ?? null,
     }
 
-    const persisted = (existing
-      ? await payload.update({
-        collection: STORES_COLLECTION,
-        id: existing.id,
-        data,
-        depth: 0,
-        overrideAccess: true,
-        req,
-      })
-      : await payload.create({
-        collection: STORES_COLLECTION,
-        data,
-        draft: false,
-        depth: 0,
-        overrideAccess: true,
-        req,
-      })) as Store
+    const persisted = (
+      existing
+        ? await payload.update({
+            collection: STORES_COLLECTION,
+            id: existing.id,
+            data,
+            depth: 0,
+            overrideAccess: true,
+            req,
+          })
+        : await payload.create({
+            collection: STORES_COLLECTION,
+            data,
+            draft: false,
+            depth: 0,
+            overrideAccess: true,
+            req,
+          })
+    ) as Store
 
     if (existing) {
       updated += 1
@@ -158,7 +165,10 @@ export const seedStores = async ({
       req,
       store: unit,
       storeId: toRequiredNumberId(persisted.id, `store:${unit.store.slug}`),
-      tenantId: normalizeText(persisted.tenant_id) ?? normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
+      tenantId:
+        normalizeText(persisted.tenant_id) ??
+        normalizeText(existing?.tenant_id) ??
+        SYSTEM_TENANT_ID,
     })
     const storeId = toRequiredNumberId(persisted.id, `store:${unit.store.slug}`)
     const genreIds = await upsertGenresForStore({
@@ -175,33 +185,51 @@ export const seedStores = async ({
       storeId,
     })
     const openingHourIds = await upsertStoreOpeningHoursForStore({
-      currentIds: getRelationshipIDs(existing?.store_opening_hours ?? persisted.store_opening_hours),
+      currentIds: getRelationshipIDs(
+        existing?.store_opening_hours ?? persisted.store_opening_hours,
+      ),
       openingHours: unit.storeOpeningHours,
       payload,
       req,
-      tenantId: normalizeText(persisted.tenant_id) ?? normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
+      tenantId:
+        normalizeText(persisted.tenant_id) ??
+        normalizeText(existing?.tenant_id) ??
+        SYSTEM_TENANT_ID,
     })
     const specialHourIds = await upsertStoreSpecialHoursForStore({
-      currentIds: getRelationshipIDs(existing?.store_special_hours ?? persisted.store_special_hours),
+      currentIds: getRelationshipIDs(
+        existing?.store_special_hours ?? persisted.store_special_hours,
+      ),
       payload,
       req,
       specialHours: unit.storeSpecialHours,
       storeId,
-      tenantId: normalizeText(persisted.tenant_id) ?? normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
+      tenantId:
+        normalizeText(persisted.tenant_id) ??
+        normalizeText(existing?.tenant_id) ??
+        SYSTEM_TENANT_ID,
     })
     const priceRangeIds = await upsertStorePriceRangesForStore({
-      currentIds: getRelationshipIDs(existing?.store_price_range ?? persisted.store_price_range),
+      currentIds: getRelationshipIDs(
+        existing?.store_price_range ?? persisted.store_price_range,
+      ),
       payload,
       priceRanges: unit.storePriceRange,
       req,
-      tenantId: normalizeText(persisted.tenant_id) ?? normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
+      tenantId:
+        normalizeText(persisted.tenant_id) ??
+        normalizeText(existing?.tenant_id) ??
+        SYSTEM_TENANT_ID,
     })
     const ratingIds = await upsertRatingsForStore({
       currentIds: getRelationshipIDs(existing?.ratings ?? persisted.ratings),
       payload,
       ratings: unit.ratings,
       req,
-      tenantId: normalizeText(persisted.tenant_id) ?? normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
+      tenantId:
+        normalizeText(persisted.tenant_id) ??
+        normalizeText(existing?.tenant_id) ??
+        SYSTEM_TENANT_ID,
     })
 
     await payload.update({
@@ -247,7 +275,9 @@ async function loadExistingStoreMaps(
   const tabelogStoreIds = units
     .map((unit) => normalizeText(unit.store.tabelogStoreId))
     .filter((value): value is string => Boolean(value))
-  const slugs = units.map((unit) => normalizeText(unit.store.slug)).filter((value): value is string => Boolean(value))
+  const slugs = units
+    .map((unit) => normalizeText(unit.store.slug))
+    .filter((value): value is string => Boolean(value))
 
   const result = await payload.find({
     collection: STORES_COLLECTION,
@@ -305,7 +335,9 @@ async function loadCategoryMap(
   payload: Payload,
   units: MergedStoreSeedUnit[],
 ): Promise<Map<string, number>> {
-  const slugs = Array.from(new Set(units.flatMap((unit) => unit.store.categories)))
+  const slugs = Array.from(
+    new Set(units.flatMap((unit) => unit.store.categories)),
+  )
 
   if (slugs.length === 0) {
     return new Map()
@@ -330,7 +362,10 @@ async function loadCategoryMap(
         id: toNumberId(doc.id),
         slug: normalizeText((doc as ExistingCategoryDoc).slug),
       }))
-      .filter((doc): doc is { id: number; slug: string } => doc.id != null && Boolean(doc.slug))
+      .filter(
+        (doc): doc is { id: number; slug: string } =>
+          doc.id != null && Boolean(doc.slug),
+      )
       .map((doc) => [doc.slug, doc.id]),
   )
 }
@@ -370,7 +405,10 @@ async function loadGenreMap(
         id: toNumberId(doc.id),
         slug: normalizeText((doc as ExistingGenreDoc).slug),
       }))
-      .filter((doc): doc is { id: number; slug: string } => doc.id != null && Boolean(doc.slug))
+      .filter(
+        (doc): doc is { id: number; slug: string } =>
+          doc.id != null && Boolean(doc.slug),
+      )
       .map((doc) => [doc.slug, doc.id]),
   )
 }
@@ -434,8 +472,13 @@ async function upsertPaymentsForStore(args: {
   })
 
   const existingByKey = new Map(
-    existing.docs
-      .map((doc) => [buildPaymentMatchKey(doc as ExistingPaymentDoc), doc as ExistingPaymentDoc] as const),
+    existing.docs.map(
+      (doc) =>
+        [
+          buildPaymentMatchKey(doc as ExistingPaymentDoc),
+          doc as ExistingPaymentDoc,
+        ] as const,
+    ),
   )
   const nextIds: number[] = []
 
@@ -488,7 +531,9 @@ async function upsertStoreOpeningHoursForStore(args: {
     STORE_OPENING_HOURS_COLLECTION,
     args.currentIds,
   )
-  const existingByKey = new Map(existingDocs.map((doc) => [buildOpeningHourMatchKey(doc), doc]))
+  const existingByKey = new Map(
+    existingDocs.map((doc) => [buildOpeningHourMatchKey(doc), doc]),
+  )
   const nextIds: number[] = []
 
   for (const openingHour of args.openingHours) {
@@ -508,23 +553,25 @@ async function upsertStoreOpeningHoursForStore(args: {
       tenant_id: args.tenantId,
     }
     const existingDoc = existingByKey.get(matchKey)
-    const persisted = (existingDoc
-      ? await args.payload.update({
-          collection: STORE_OPENING_HOURS_COLLECTION,
-          id: existingDoc.id,
-          data,
-          depth: 0,
-          overrideAccess: true,
-          req: args.req,
-        })
-      : await args.payload.create({
-          collection: STORE_OPENING_HOURS_COLLECTION,
-          data,
-        draft: false,
-        depth: 0,
-        overrideAccess: true,
-        req: args.req,
-        })) as StoreOpeningHour
+    const persisted = (
+      existingDoc
+        ? await args.payload.update({
+            collection: STORE_OPENING_HOURS_COLLECTION,
+            id: existingDoc.id,
+            data,
+            depth: 0,
+            overrideAccess: true,
+            req: args.req,
+          })
+        : await args.payload.create({
+            collection: STORE_OPENING_HOURS_COLLECTION,
+            data,
+            draft: false,
+            depth: 0,
+            overrideAccess: true,
+            req: args.req,
+          })
+    ) as StoreOpeningHour
 
     nextIds.push(toRequiredNumberId(persisted.id, `opening-hour:${matchKey}`))
   }
@@ -545,7 +592,9 @@ async function upsertStoreSpecialHoursForStore(args: {
     STORE_SPECIAL_HOURS_COLLECTION,
     args.currentIds,
   )
-  const existingByKey = new Map(existingDocs.map((doc) => [buildSpecialHourMatchKey(doc), doc]))
+  const existingByKey = new Map(
+    existingDocs.map((doc) => [buildSpecialHourMatchKey(doc), doc]),
+  )
   const nextIds: number[] = []
 
   for (const specialHour of args.specialHours) {
@@ -560,23 +609,25 @@ async function upsertStoreSpecialHoursForStore(args: {
       tenant_id: args.tenantId,
     }
     const existingDoc = existingByKey.get(matchKey)
-    const persisted = (existingDoc
-      ? await args.payload.update({
-          collection: STORE_SPECIAL_HOURS_COLLECTION,
-          id: existingDoc.id,
-          data,
-          depth: 0,
-          overrideAccess: true,
-          req: args.req,
-        })
-      : await args.payload.create({
-          collection: STORE_SPECIAL_HOURS_COLLECTION,
-          data,
-        draft: false,
-        depth: 0,
-        overrideAccess: true,
-        req: args.req,
-        })) as StoreSpecialHour
+    const persisted = (
+      existingDoc
+        ? await args.payload.update({
+            collection: STORE_SPECIAL_HOURS_COLLECTION,
+            id: existingDoc.id,
+            data,
+            depth: 0,
+            overrideAccess: true,
+            req: args.req,
+          })
+        : await args.payload.create({
+            collection: STORE_SPECIAL_HOURS_COLLECTION,
+            data,
+            draft: false,
+            depth: 0,
+            overrideAccess: true,
+            req: args.req,
+          })
+    ) as StoreSpecialHour
 
     nextIds.push(toRequiredNumberId(persisted.id, `special-hour:${matchKey}`))
   }
@@ -596,7 +647,9 @@ async function upsertStorePriceRangesForStore(args: {
     STORE_PRICE_RANGE_COLLECTION,
     args.currentIds,
   )
-  const existingByKey = new Map(existingDocs.map((doc) => [buildPriceRangeMatchKey(doc), doc]))
+  const existingByKey = new Map(
+    existingDocs.map((doc) => [buildPriceRangeMatchKey(doc), doc]),
+  )
   const nextIds: number[] = []
 
   for (const priceRange of args.priceRanges) {
@@ -611,23 +664,25 @@ async function upsertStorePriceRangesForStore(args: {
       vote: priceRange.vote ?? 0,
     }
     const existingDoc = existingByKey.get(matchKey)
-    const persisted = (existingDoc
-      ? await args.payload.update({
-          collection: STORE_PRICE_RANGE_COLLECTION,
-          id: existingDoc.id,
-          data,
-          depth: 0,
-          overrideAccess: true,
-          req: args.req,
-        })
-      : await args.payload.create({
-          collection: STORE_PRICE_RANGE_COLLECTION,
-          data,
-        draft: false,
-        depth: 0,
-        overrideAccess: true,
-        req: args.req,
-        })) as StorePriceRange
+    const persisted = (
+      existingDoc
+        ? await args.payload.update({
+            collection: STORE_PRICE_RANGE_COLLECTION,
+            id: existingDoc.id,
+            data,
+            depth: 0,
+            overrideAccess: true,
+            req: args.req,
+          })
+        : await args.payload.create({
+            collection: STORE_PRICE_RANGE_COLLECTION,
+            data,
+            draft: false,
+            depth: 0,
+            overrideAccess: true,
+            req: args.req,
+          })
+    ) as StorePriceRange
 
     nextIds.push(toRequiredNumberId(persisted.id, `price-range:${matchKey}`))
   }
@@ -647,7 +702,9 @@ async function upsertRatingsForStore(args: {
     RATINGS_COLLECTION,
     args.currentIds,
   )
-  const existingByKey = new Map(existingDocs.map((doc) => [buildRatingMatchKey(doc), doc]))
+  const existingByKey = new Map(
+    existingDocs.map((doc) => [buildRatingMatchKey(doc), doc]),
+  )
   const nextIds: number[] = []
 
   for (const rating of args.ratings) {
@@ -662,23 +719,25 @@ async function upsertRatingsForStore(args: {
       type,
     }
     const existingDoc = existingByKey.get(matchKey)
-    const persisted = (existingDoc
-      ? await args.payload.update({
-          collection: RATINGS_COLLECTION,
-          id: existingDoc.id,
-          data,
-          depth: 0,
-          overrideAccess: true,
-          req: args.req,
-        })
-      : await args.payload.create({
-          collection: RATINGS_COLLECTION,
-          data,
-        draft: false,
-        depth: 0,
-        overrideAccess: true,
-        req: args.req,
-        })) as Rating
+    const persisted = (
+      existingDoc
+        ? await args.payload.update({
+            collection: RATINGS_COLLECTION,
+            id: existingDoc.id,
+            data,
+            depth: 0,
+            overrideAccess: true,
+            req: args.req,
+          })
+        : await args.payload.create({
+            collection: RATINGS_COLLECTION,
+            data,
+            draft: false,
+            depth: 0,
+            overrideAccess: true,
+            req: args.req,
+          })
+    ) as Rating
 
     nextIds.push(toRequiredNumberId(persisted.id, `rating:${matchKey}`))
   }
@@ -711,11 +770,13 @@ async function loadExistingDocsByIds<T extends { id?: number | string | null }>(
   return result.docs as unknown as T[]
 }
 
-function toLocalizedText(value?: {
-  en?: string | null
-  ja?: string | null
-  ko?: string | null
-} | null) {
+function toLocalizedText(
+  value?: {
+    en?: string | null
+    ja?: string | null
+    ko?: string | null
+  } | null,
+) {
   return {
     en: normalizeText(value?.en) ?? '',
     ja: normalizeText(value?.ja) ?? '',
@@ -759,7 +820,9 @@ function buildPaymentMatchKey(payment: ExistingPaymentDoc) {
   ].join('::')
 }
 
-function buildPaymentSeedMatchKey(payment: MergedStoreSeedUnit['payments'][number]) {
+function buildPaymentSeedMatchKey(
+  payment: MergedStoreSeedUnit['payments'][number],
+) {
   return [
     normalizeText(payment.type) ?? '',
     normalizeText(payment.value) ?? '',
@@ -778,7 +841,9 @@ function buildOpeningHourMatchKey(hour: ExistingStoreOpeningHourDoc) {
   ].join('::')
 }
 
-function buildOpeningHourSeedMatchKey(hour: MergedStoreSeedUnit['storeOpeningHours'][number]) {
+function buildOpeningHourSeedMatchKey(
+  hour: MergedStoreSeedUnit['storeOpeningHours'][number],
+) {
   return [
     normalizeText(hour.dayOfWeek) ?? '',
     normalizeText(hour.openTime) ?? '',
@@ -799,7 +864,9 @@ function buildSpecialHourMatchKey(hour: ExistingStoreSpecialHourDoc) {
   ].join('::')
 }
 
-function buildSpecialHourSeedMatchKey(hour: MergedStoreSeedUnit['storeSpecialHours'][number]) {
+function buildSpecialHourSeedMatchKey(
+  hour: MergedStoreSeedUnit['storeSpecialHours'][number],
+) {
   return [
     hour.dayOfWeek == null ? '' : String(hour.dayOfWeek),
     normalizeText(hour.openTime) ?? '',
@@ -818,7 +885,9 @@ function buildPriceRangeMatchKey(range: ExistingStorePriceRangeDoc) {
   ].join('::')
 }
 
-function buildPriceRangeSeedMatchKey(range: MergedStoreSeedUnit['storePriceRange'][number]) {
+function buildPriceRangeSeedMatchKey(
+  range: MergedStoreSeedUnit['storePriceRange'][number],
+) {
   return [
     range.priceLevel == null ? '' : String(range.priceLevel),
     range.minPrice == null ? '' : String(range.minPrice),
@@ -834,7 +903,9 @@ function buildRatingMatchKey(rating: ExistingRatingDoc) {
   ].join('::')
 }
 
-function buildRatingSeedMatchKey(rating: MergedStoreSeedUnit['ratings'][number]) {
+function buildRatingSeedMatchKey(
+  rating: MergedStoreSeedUnit['ratings'][number],
+) {
   return [
     normalizeText(rating.type) ?? '',
     normalizeText(rating.section) ?? '',
@@ -903,7 +974,9 @@ async function upsertStoreImages(args: {
     }
   }
 
-  const sources = args.images.map((image, index) => buildStoreImageSource(args.store.storeDirName, image, index))
+  const sources = args.images.map((image, index) =>
+    buildStoreImageSource(args.store.storeDirName, image, index),
+  )
   const existing = await args.payload.find({
     collection: IMAGES_COLLECTION,
     depth: 0,
@@ -939,8 +1012,10 @@ async function upsertStoreImages(args: {
 
   for (const [index, image] of args.images.entries()) {
     const source = buildStoreImageSource(args.store.storeDirName, image, index)
-    const isPrimary = primaryImageStem ? image.fileStem === primaryImageStem : index === 0
-    const imageType = isPrimary ? 'thumbnail' as const : 'gallery' as const
+    const isPrimary = primaryImageStem
+      ? image.fileStem === primaryImageStem
+      : index === 0
+    const imageType = isPrimary ? ('thumbnail' as const) : ('gallery' as const)
     const data = {
       caption: toLocalizedText(args.store.store.name),
       is_tumbnail: isPrimary,
@@ -959,33 +1034,41 @@ async function upsertStoreImages(args: {
       type: imageType,
     }
 
-    const uploadFilePath = await createUniqueSeedUploadFilePath(image.absolutePath, source)
+    const uploadFilePath = await createUniqueSeedUploadFilePath(
+      image.absolutePath,
+      source,
+    )
     const existingDoc = existingBySource.get(source)
 
     try {
-      const persisted = (existingDoc
-        ? await args.payload.update({
-            collection: IMAGES_COLLECTION,
-            data,
-            depth: 0,
-            filePath: uploadFilePath,
-            id: existingDoc.id,
-            overrideAccess: true,
-            overwriteExistingFiles: true,
-            req: args.req,
-          })
-        : await args.payload.create({
-            collection: IMAGES_COLLECTION,
-            data,
-            draft: false,
-            depth: 0,
-            filePath: uploadFilePath,
-            overrideAccess: true,
-            overwriteExistingFiles: true,
-            req: args.req,
-          })) as Image
+      const persisted = (
+        existingDoc
+          ? await args.payload.update({
+              collection: IMAGES_COLLECTION,
+              data,
+              depth: 0,
+              filePath: uploadFilePath,
+              id: existingDoc.id,
+              overrideAccess: true,
+              overwriteExistingFiles: true,
+              req: args.req,
+            })
+          : await args.payload.create({
+              collection: IMAGES_COLLECTION,
+              data,
+              draft: false,
+              depth: 0,
+              filePath: uploadFilePath,
+              overrideAccess: true,
+              overwriteExistingFiles: true,
+              req: args.req,
+            })
+      ) as Image
 
-      const persistedId = toRequiredNumberId(persisted.id, `store-image:${source}`)
+      const persistedId = toRequiredNumberId(
+        persisted.id,
+        `store-image:${source}`,
+      )
       imageIds.push(persistedId)
     } finally {
       await cleanupPreparedUploadFile(uploadFilePath)
@@ -997,20 +1080,24 @@ async function upsertStoreImages(args: {
   }
 }
 
-function buildStoreImageSource(storeDirName: string, image: ImportAssetRef, index: number) {
+function buildStoreImageSource(
+  storeDirName: string,
+  image: ImportAssetRef,
+  index: number,
+) {
   return `crawler::${storeDirName}::main::${image.relativePath}::${index}`
 }
 
-function buildImagePrefix(args: {
-  relationTo: string
-  type?: string | null
-}) {
+function buildImagePrefix(args: { relationTo: string; type?: string | null }) {
   return [args.relationTo, normalizeText(args.type) ?? null]
     .filter((value): value is string => Boolean(value))
     .join('/')
 }
 
-async function createUniqueSeedUploadFilePath(filePath: string, source: string): Promise<string> {
+async function createUniqueSeedUploadFilePath(
+  filePath: string,
+  source: string,
+): Promise<string> {
   const extension = path.extname(filePath)
   const fileName = `${createHash('sha1').update(source).digest('hex')}${extension}`
   const dirPath = path.join(tmpdir(), 'toku-toku-seed-images')
@@ -1099,7 +1186,10 @@ function getRelationshipIDs(value: unknown): number[] {
     .filter((id): id is number => id != null)
 }
 
-function areRelationshipIdArraysEqual(left: number[], right: number[]): boolean {
+function areRelationshipIdArraysEqual(
+  left: number[],
+  right: number[],
+): boolean {
   if (left.length !== right.length) {
     return false
   }
@@ -1108,7 +1198,9 @@ function areRelationshipIdArraysEqual(left: number[], right: number[]): boolean 
 }
 
 function dedupeNumberIds(values: number[]): number[] {
-  return Array.from(new Set(values.map((value) => Number(value)))).filter((value) => Number.isFinite(value))
+  return Array.from(new Set(values.map((value) => Number(value)))).filter(
+    (value) => Number.isFinite(value),
+  )
 }
 
 function toRequiredNumberId(value: unknown, label: string): number {

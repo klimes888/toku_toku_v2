@@ -8,12 +8,7 @@ export const Stores: ExtendCollectType = {
   slug: 'stores',
   admin: {
     useAsTitle: 'present_title',
-    defaultColumns: [
-      'name',
-      'tenant_id',
-      'createdAt',
-      'updatedAt',
-    ],
+    defaultColumns: ['name', 'tenant_id', 'createdAt', 'updatedAt'],
   },
   access: {
     read: () => true,
@@ -30,7 +25,7 @@ export const Stores: ExtendCollectType = {
       name: 'present_title',
       type: 'text',
       required: true,
-      defaultValue: ''
+      defaultValue: '',
     },
     {
       name: 'slug',
@@ -45,8 +40,8 @@ export const Stores: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'descript',
@@ -55,8 +50,8 @@ export const Stores: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'sub_descript',
@@ -65,8 +60,8 @@ export const Stores: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'search_token',
@@ -75,7 +70,7 @@ export const Stores: ExtendCollectType = {
       defaultValue: {
         en: [],
         ja: [],
-        ko: []
+        ko: [],
       },
     },
     {
@@ -85,8 +80,8 @@ export const Stores: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'summary', // ai 용
@@ -95,8 +90,8 @@ export const Stores: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'address',
@@ -124,7 +119,7 @@ export const Stores: ExtendCollectType = {
           postal_code: '',
           address_country: '',
         },
-      }
+      },
     },
     {
       name: 'lat',
@@ -168,7 +163,7 @@ export const Stores: ExtendCollectType = {
       name: 'thumbnail',
       type: 'relationship',
       relationTo: 'images',
-      hasMany: true
+      hasMany: true,
     },
     {
       name: 'thumbnail_preview',
@@ -198,7 +193,7 @@ export const Stores: ExtendCollectType = {
       type: 'json',
       defaultValue: {
         instagram: '',
-      }
+      },
     },
     {
       name: 'categories',

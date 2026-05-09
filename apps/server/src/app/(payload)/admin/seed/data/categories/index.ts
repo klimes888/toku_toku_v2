@@ -130,12 +130,11 @@ export function buildCategoryTree({
         parent: parent.slug,
         depth,
         path,
-        name:
-          translateLabel?.(rawValue) ?? {
-            en: defaultLabel,
-            ko: defaultLabel,
-            ja: defaultLabel,
-          },
+        name: translateLabel?.(rawValue) ?? {
+          en: defaultLabel,
+          ko: defaultLabel,
+          ja: defaultLabel,
+        },
         slug,
         order: ++order,
         is_active: true,

@@ -25,16 +25,15 @@ export const Payments: ExtendCollectType = {
       name: 'value',
       type: 'text',
       required: true,
-      index: true
+      index: true,
     },
     {
       name: 'stores',
       type: 'relationship',
       relationTo: 'stores',
-    }
+    },
   ],
 }
-
 
 // type: card
 // value: VISA

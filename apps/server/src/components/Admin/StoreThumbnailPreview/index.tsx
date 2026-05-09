@@ -1,4 +1,8 @@
-import { buildS3ObjectKey, buildS3ObjectUrl, getS3StorageConfig } from '@/lib/storage'
+import {
+  buildS3ObjectKey,
+  buildS3ObjectUrl,
+  getS3StorageConfig,
+} from '@/lib/storage'
 import type { Image } from '@/payload-types'
 import type { UIFieldServerComponent } from 'payload'
 
@@ -88,7 +92,11 @@ function toImageUrl(image: ImageDoc): { key: string; url: string } | null {
   }
 }
 
-const StoreThumbnailPreview: UIFieldServerComponent = async ({ data, payload, req }) => {
+const StoreThumbnailPreview: UIFieldServerComponent = async ({
+  data,
+  payload,
+  req,
+}) => {
   const imageId = getFirstRelationshipId(data?.thumbnail)
 
   if (imageId == null) {
@@ -117,7 +125,9 @@ const StoreThumbnailPreview: UIFieldServerComponent = async ({ data, payload, re
       <div style={previewStyles.wrapper}>
         <div style={previewStyles.label}>Thumbnail Preview</div>
         <div style={previewStyles.frame}>
-          <div style={previewStyles.muted}>이미지 URL 또는 파일명을 찾을 수 없습니다.</div>
+          <div style={previewStyles.muted}>
+            이미지 URL 또는 파일명을 찾을 수 없습니다.
+          </div>
         </div>
       </div>
     )
@@ -127,7 +137,11 @@ const StoreThumbnailPreview: UIFieldServerComponent = async ({ data, payload, re
     <div style={previewStyles.wrapper}>
       <div style={previewStyles.label}>Thumbnail Preview</div>
       <div style={previewStyles.frame}>
-        <img alt={`Store thumbnail ${image.id}`} src={preview.url} style={previewStyles.image} />
+        <img
+          alt={`Store thumbnail ${image.id}`}
+          src={preview.url}
+          style={previewStyles.image}
+        />
       </div>
       {/* <div style={previewStyles.key}>{preview.key}</div> */}
     </div>

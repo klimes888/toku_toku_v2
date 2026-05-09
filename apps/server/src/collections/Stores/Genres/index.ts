@@ -19,8 +19,8 @@ export const Genres: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'descript',
@@ -29,14 +29,14 @@ export const Genres: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'slug',
       type: 'text',
       required: true,
-      unique: true
+      unique: true,
     },
     {
       name: 'stores',
@@ -48,6 +48,6 @@ export const Genres: ExtendCollectType = {
       name: 'categories',
       type: 'relationship',
       relationTo: 'categories',
-    }
+    },
   ],
 }

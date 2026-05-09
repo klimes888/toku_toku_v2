@@ -1,34 +1,33 @@
 {
-            parent: 'feature_drink_strength',
-            name: { en: 'Cocktails are strong', ko: '칵테일 강점', ja: 'カクテルが得意' },
-            slug: 'feature_drink_cocktail_strong,
-            order: 24,
-            is_active: true,
-        },
+parent: 'feature_drink_strength',
+name: { en: 'Cocktails are strong', ko: '칵테일 강점', ja: 'カクテルが得意' },
+slug: 'feature_drink_cocktail_strong,
+order: 24,
+is_active: true,
+},
 
-
-1. japanese
+1.  japanese
     1.1. grilled
-        1.1.1. skewers
-            1.1.1.1. chicken
-                1.1.1.1.1. momo
-                1.1.1.1.2. negima
-                1.1.1.1.3. tsukune
-                1.1.1.1.4. kawa
-                1.1.1.1.5. seseri
-                1.1.1.1.6. bonjiri
-                1.1.1.1.7. sunagimo
-                1.1.1.1.8. reba
-                1.1.1.1.9. heart
-                1.1.1.1.10. nankotsu
-                1.1.1.1.11. teba
-                1.1.1.1.12. sasami
-                1.1.1.1.13. chochin
-                1.1.1.1.14. torinegi
-                1.1.1.1.15. harami
-                1.1.1.1.16. soriresu
-                1.1.1.1.17. shiro
-                1.1.1.1.18. sekimo
+    1.1.1. skewers
+    1.1.1.1. chicken
+    1.1.1.1.1. momo
+    1.1.1.1.2. negima
+    1.1.1.1.3. tsukune
+    1.1.1.1.4. kawa
+    1.1.1.1.5. seseri
+    1.1.1.1.6. bonjiri
+    1.1.1.1.7. sunagimo
+    1.1.1.1.8. reba
+    1.1.1.1.9. heart
+    1.1.1.1.10. nankotsu
+    1.1.1.1.11. teba
+    1.1.1.1.12. sasami
+    1.1.1.1.13. chochin
+    1.1.1.1.14. torinegi
+    1.1.1.1.15. harami
+    1.1.1.1.16. soriresu
+    1.1.1.1.17. shiro
+    1.1.1.1.18. sekimo
 
         1.1.1.2. pork
             1.1.1.2.1. buta_kushi
@@ -79,11 +78,11 @@
             1.1.7.2. shioyaki
 
     1.2. fried
-        1.2.1. tempura
-            1.2.1.1. shrimp
-            1.2.1.2. fish
-            1.2.1.3. vegetable
-            1.2.1.4. mixed
+    1.2.1. tempura
+    1.2.1.1. shrimp
+    1.2.1.2. fish
+    1.2.1.3. vegetable
+    1.2.1.4. mixed
 
         1.2.2. karaage
             1.2.2.1. chicken
@@ -117,11 +116,11 @@
             1.2.7.3. kushikatsu_vegetable
 
     1.3. simmered
-        1.3.1. nimono
-            1.3.1.1. nikujaga
-            1.3.1.2. kabocha
-            1.3.1.3. daikon
-            1.3.1.4. chikuzenni
+    1.3.1. nimono
+    1.3.1.1. nikujaga
+    1.3.1.2. kabocha
+    1.3.1.3. daikon
+    1.3.1.4. chikuzenni
 
         1.3.2. oden
             1.3.2.1. daikon
@@ -147,11 +146,11 @@
             1.3.6.2. yose_nabe
 
     1.4. boiled_hotpot
-         1.4.1. nabe
-            1.4.1.1. yose_nabe
-            1.4.1.2. chanko_nabe
-            1.4.1.3. mizutaki
-            1.4.1.4. yudofu
+    1.4.1. nabe
+    1.4.1.1. yose_nabe
+    1.4.1.2. chanko_nabe
+    1.4.1.3. mizutaki
+    1.4.1.4. yudofu
 
         1.4.2. sukiyaki
             1.4.2.1. beef_sukiyaki
@@ -174,11 +173,11 @@
             1.4.6.1. daikon
             1.4.6.2. egg
             1.4.6.3. fishcake
-        
+
     1.5. steamed
-        1.5.1. egg_custard
-            1.5.1.1. chawanmushi
-            1.5.1.2. seafood_chawanmushi
+    1.5.1. egg_custard
+    1.5.1.1. chawanmushi
+    1.5.1.2. seafood_chawanmushi
 
         1.5.2. seafood
             1.5.2.1. steamed_fish
@@ -196,11 +195,12 @@
         1.5.5. vegetables
             1.5.5.1. steamed_vegetables
             1.5.5.2. steamed_tofu
+
     1.6. stir_fried
-        1.6.1. noodles
-            1.6.1.1. yakisoba
-            1.6.1.2. yakiudon
-            1.6.1.3. ramen_stir_fried
+    1.6.1. noodles
+    1.6.1.1. yakisoba
+    1.6.1.2. yakiudon
+    1.6.1.3. ramen_stir_fried
 
         1.6.2. rice
             1.6.2.1. chahan
@@ -225,14 +225,15 @@
         1.6.6. tofu
             1.6.6.1. tofu_stir_fry
             1.6.6.2. mapo_tofu_jp
+
     1.7. raw
-        1.7.1. sashimi
-            1.7.1.1. tuna
-            1.7.1.2. salmon
-            1.7.1.3. yellowtail
-            1.7.1.4. squid
-            1.7.1.5. octopus
-            1.7.1.6. scallop
+    1.7.1. sashimi
+    1.7.1.1. tuna
+    1.7.1.2. salmon
+    1.7.1.3. yellowtail
+    1.7.1.4. squid
+    1.7.1.5. octopus
+    1.7.1.6. scallop
 
         1.7.2. sushi
             1.7.2.1. nigiri
@@ -253,11 +254,11 @@
             1.7.5.2. gyu_sashi
 
     1.8. cold_dishes
-        1.8.1. appetizers
-            1.8.1.1. edamame
-            1.8.1.2. hiyayakko
-            1.8.1.3. takowasa
-            1.8.1.4. shiokara
+    1.8.1. appetizers
+    1.8.1.1. edamame
+    1.8.1.2. hiyayakko
+    1.8.1.3. takowasa
+    1.8.1.4. shiokara
 
         1.8.2. pickles
             1.8.2.1. tsukemono
@@ -278,17 +279,17 @@
             1.8.5.1. cold_tofu
             1.8.5.2. sesame_tofu
 
-2. korean
+2.  korean
     2.1. grilled
-        2.1.1. beef
-            2.1.1.1. galbi
-            2.1.1.2. galbi_sal
-            2.1.1.3. la_galbi
-            2.1.1.4. harami
-            2.1.1.5. rosu
-            2.1.1.6. ansim
-            2.1.1.7. dungsim
-            2.1.1.8. chadolbagi
+    2.1.1. beef
+    2.1.1.1. galbi
+    2.1.1.2. galbi_sal
+    2.1.1.3. la_galbi
+    2.1.1.4. harami
+    2.1.1.5. rosu
+    2.1.1.6. ansim
+    2.1.1.7. dungsim
+    2.1.1.8. chadolbagi
 
         2.1.2. pork
             2.1.2.1. samgyeopsal
@@ -345,11 +346,11 @@
             2.1.9.3. ricecake_kkochi
 
     2.2. fried
-        2.2.1. chicken
-            2.2.1.1. fried_chicken
-            2.2.1.2. spicy_chicken
-            2.2.1.3. soy_chicken
-            2.2.1.4. garlic_chicken
+    2.2.1. chicken
+    2.2.1.1. fried_chicken
+    2.2.1.2. spicy_chicken
+    2.2.1.3. soy_chicken
+    2.2.1.4. garlic_chicken
 
         2.2.2. jeon
             2.2.2.1. kimchi_jeon
@@ -406,10 +407,10 @@
             2.3.5.2. spicy_fish_stew
 
     2.4. boiled_hotpot
-        2.4.1. jeongol
-            2.4.1.1. bulgogi_jeongol
-            2.4.1.2. seafood_jeongol
-            2.4.1.3. gopchang_jeongol
+    2.4.1. jeongol
+    2.4.1.1. bulgogi_jeongol
+    2.4.1.2. seafood_jeongol
+    2.4.1.3. gopchang_jeongol
 
         2.4.2. jjigae
             2.4.2.1. kimchi_jjigae
@@ -429,11 +430,12 @@
         2.4.5. seafood_hotpot
             2.4.5.1. haemul_tang
             2.4.5.2. maeuntang
+
     2.5. steamed
-        2.5.1. jjim
-            2.5.1.1. galbijjim
-            2.5.1.2. dakjjim
-            2.5.1.3. haemuljjim
+    2.5.1. jjim
+    2.5.1.1. galbijjim
+    2.5.1.2. dakjjim
+    2.5.1.3. haemuljjim
 
         2.5.2. mandu
             2.5.2.1. steamed_mandu
@@ -450,11 +452,12 @@
         2.5.5. vegetables
             2.5.5.1. steamed_cabbage
             2.5.5.2. steamed_pumpkin
+
     2.6. stir_fried
-        2.6.1. meat
-            2.6.1.1. jeyuk_bokkeum
-            2.6.1.2. dak_bokkeum
-            2.6.1.3. bulgogi_stir_fry
+    2.6.1. meat
+    2.6.1.1. jeyuk_bokkeum
+    2.6.1.2. dak_bokkeum
+    2.6.1.3. bulgogi_stir_fry
 
         2.6.2. seafood
             2.6.2.1. ojingeo_bokkeum
@@ -478,11 +481,12 @@
         2.6.6. tofu
             2.6.6.1. dubu_bokkeum
             2.6.6.2. mapo_tofu_korean
+
     2.7. raw
-        2.7.1. hoe
-            2.7.1.1. flatfish
-            2.7.1.2. salmon
-            2.7.1.3. tuna
+    2.7.1. hoe
+    2.7.1.1. flatfish
+    2.7.1.2. salmon
+    2.7.1.3. tuna
 
         2.7.2. yukhoe
             2.7.2.1. beef_yukhoe
@@ -500,12 +504,13 @@
         2.7.5. mixed_raw
             2.7.5.1. hoe_mix
             2.7.5.2. seafood_mix
+
     2.8. cold_dishes
-        2.8.1. banchan
-            2.8.1.1. kimchi
-            2.8.1.2. kkakdugi
-            2.8.1.3. kongnamul
-            2.8.1.4. spinach_namul
+    2.8.1. banchan
+    2.8.1.1. kimchi
+    2.8.1.2. kkakdugi
+    2.8.1.3. kongnamul
+    2.8.1.4. spinach_namul
 
         2.8.2. namul
             2.8.2.1. bean_sprout
@@ -526,7 +531,7 @@
             2.8.5.2. spicy_crab
             2.8.5.3. marinated_shrimp
 
-3. chinese
+3.  chinese
     3.1. grilled
 
         3.1.1. skewers
@@ -602,8 +607,9 @@
             3.1.7.1. xinjiang_style (cumin / lamb)
             3.1.7.2. sichuan_style
             3.1.7.3. cantonese_roast
+
     3.2. fried
-    
+
         3.2.1. chicken
             3.2.1.1. fried_chicken
             3.2.1.2. spicy_chicken
@@ -637,10 +643,10 @@
             3.2.7.3. dumpling_fried
 
     3.3. simmered
-        3.3.1. red_braised
-            3.3.1.1. hongshao_rou
-            3.3.1.2. red_braised_fish
-            3.3.1.3. red_braised_chicken
+    3.3.1. red_braised
+    3.3.1.1. hongshao_rou
+    3.3.1.2. red_braised_fish
+    3.3.1.3. red_braised_chicken
 
         3.3.2. soy_simmered
             3.3.2.1. soy_chicken
@@ -663,11 +669,11 @@
             3.3.5.3. vegetable_stew
 
     3.4. boiled_hotpot
-        3.4.1. hotpot
-            3.4.1.1. sichuan_hotpot
-            3.4.1.2. chongqing_hotpot
-            3.4.1.3. mushroom_hotpot
-            3.4.1.4. herbal_hotpot
+    3.4.1. hotpot
+    3.4.1.1. sichuan_hotpot
+    3.4.1.2. chongqing_hotpot
+    3.4.1.3. mushroom_hotpot
+    3.4.1.4. herbal_hotpot
 
         3.4.2. soup_hotpot
             3.4.2.1. bone_broth
@@ -684,11 +690,12 @@
         3.4.5. dry_hotpot
             3.4.5.1. mala_dry_hotpot
             3.4.5.2. mixed_dry_hotpot
+
     3.5. steamed
-        3.5.1. dim_sum
-            3.5.1.1. shumai
-            3.5.1.2. har_gow
-            3.5.1.3. char_siu_bao
+    3.5.1. dim_sum
+    3.5.1.1. shumai
+    3.5.1.2. har_gow
+    3.5.1.3. char_siu_bao
 
         3.5.2. seafood
             3.5.2.1. steamed_fish
@@ -708,10 +715,10 @@
             3.5.5.2. mantou
 
     3.6. stir_fried
-        3.6.1. meat
-            3.6.1.1. beef_stir_fry
-            3.6.1.2. kung_pao_chicken
-            3.6.1.3. twice_cooked_pork
+    3.6.1. meat
+    3.6.1.1. beef_stir_fry
+    3.6.1.2. kung_pao_chicken
+    3.6.1.3. twice_cooked_pork
 
         3.6.2. seafood
             3.6.2.1. shrimp_stir_fry
@@ -734,11 +741,12 @@
         3.6.6. tofu
             3.6.6.1. mapo_tofu
             3.6.6.2. fried_tofu
+
     3.7. raw
-        3.7.1. seafood_raw
-            3.7.1.1. raw_fish
-            3.7.1.2. raw_shrimp
-            3.7.1.3. raw_crab
+    3.7.1. seafood_raw
+    3.7.1.1. raw_fish
+    3.7.1.2. raw_shrimp
+    3.7.1.3. raw_crab
 
         3.7.2. marinated_raw
             3.7.2.1. drunken_shrimp
@@ -755,11 +763,12 @@
         3.7.5. mixed_raw
             3.7.5.1. seafood_mix
             3.7.5.2. raw_platter
+
     3.8. cold_dishes
-        3.8.1. cold_appetizers
-            3.8.1.1. century_egg
-            3.8.1.2. cold_chicken
-            3.8.1.3. sliced_beef
+    3.8.1. cold_appetizers
+    3.8.1.1. century_egg
+    3.8.1.2. cold_chicken
+    3.8.1.3. sliced_beef
 
         3.8.2. marinated
             3.8.2.1. drunken_chicken
@@ -779,7 +788,7 @@
             3.8.5.1. cold_shrimp
             3.8.5.2. cold_crab
 
-4. western
+4.  western
     4.1. grilled
 
         4.1.1. beef
@@ -827,11 +836,12 @@
             4.1.8.1. texas_bbq
             4.1.8.2. american_bbq
             4.1.8.3. smoked_meat
+
     4.2. fried
-        4.2.1. chicken
-            4.2.1.1. fried_chicken
-            4.2.1.2. chicken_wings
-            4.2.1.3. chicken_nuggets
+    4.2.1. chicken
+    4.2.1.1. fried_chicken
+    4.2.1.2. chicken_wings
+    4.2.1.3. chicken_nuggets
 
         4.2.2. beef
             4.2.2.1. chicken_fried_steak
@@ -881,10 +891,10 @@
             4.3.5.2. ragu
 
     4.4. boiled_hotpot
-        4.4.1. soup
-            4.4.1.1. chicken_soup
-            4.4.1.2. beef_soup
-            4.4.1.3. vegetable_soup
+    4.4.1. soup
+    4.4.1.1. chicken_soup
+    4.4.1.2. beef_soup
+    4.4.1.3. vegetable_soup
 
         4.4.2. stew_hotpot
             4.4.2.1. beef_stew
@@ -901,11 +911,12 @@
         4.4.5. specialty
             4.4.5.1. fondue
             4.4.5.2. pot_au_feu
+
     4.5. steamed
-        4.5.1. seafood
-            4.5.1.1. steamed_fish
-            4.5.1.2. mussels
-            4.5.1.3. clams
+    4.5.1. seafood
+    4.5.1.1. steamed_fish
+    4.5.1.2. mussels
+    4.5.1.3. clams
 
         4.5.2. vegetables
             4.5.2.1. broccoli
@@ -925,10 +936,10 @@
             4.5.5.2. dumplings
 
     4.6. stir_fried
-        4.6.1. meat
-            4.6.1.1. beef_stir_fry
-            4.6.1.2. chicken_stir_fry
-            4.6.1.3. pork_stir_fry
+    4.6.1. meat
+    4.6.1.1. beef_stir_fry
+    4.6.1.2. chicken_stir_fry
+    4.6.1.3. pork_stir_fry
 
         4.6.2. seafood
             4.6.2.1. shrimp_stir_fry
@@ -952,9 +963,9 @@
             4.6.6.2. garlic_butter_mix
 
     4.7. raw
-        4.7.1. carpaccio
-            4.7.1.1. beef_carpaccio
-            4.7.1.2. fish_carpaccio
+    4.7.1. carpaccio
+    4.7.1.1. beef_carpaccio
+    4.7.1.2. fish_carpaccio
 
         4.7.2. tartare
             4.7.2.1. steak_tartare
@@ -974,10 +985,10 @@
             4.7.5.2. raw_mix_salad
 
     4.8. cold_dishes
-        4.8.1. salads
-            4.8.1.1. caesar_salad
-            4.8.1.2. garden_salad
-            4.8.1.3. seafood_salad
+    4.8.1. salads
+    4.8.1.1. caesar_salad
+    4.8.1.2. garden_salad
+    4.8.1.3. seafood_salad
 
         4.8.2. cold_appetizers
             4.8.2.1. cold_cut

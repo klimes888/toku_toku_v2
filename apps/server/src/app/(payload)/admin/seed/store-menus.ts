@@ -172,7 +172,11 @@ async function loadCategoryMap(
   payload: Payload,
   units: MergedStoreSeedUnit[],
 ): Promise<Map<string, number>> {
-  const slugs = Array.from(new Set(units.flatMap((unit) => unit.menus.flatMap((menu) => menu.categorySlugs))))
+  const slugs = Array.from(
+    new Set(
+      units.flatMap((unit) => unit.menus.flatMap((menu) => menu.categorySlugs)),
+    ),
+  )
 
   if (slugs.length === 0) {
     return new Map()
@@ -197,7 +201,10 @@ async function loadCategoryMap(
         id: toNumberId(doc.id),
         slug: normalizeText((doc as ExistingCategoryDoc).slug),
       }))
-      .filter((doc): doc is { id: number; slug: string } => doc.id != null && Boolean(doc.slug))
+      .filter(
+        (doc): doc is { id: number; slug: string } =>
+          doc.id != null && Boolean(doc.slug),
+      )
       .map((doc) => [doc.slug, doc.id]),
   )
 }
@@ -234,7 +241,9 @@ async function upsertMenuGroupsForStore({
         id: doc.id,
         slug: normalizeText(doc.slug),
       }))
-      .filter((doc): doc is ExistingMenuGroupDoc & { slug: string } => Boolean(doc.slug))
+      .filter((doc): doc is ExistingMenuGroupDoc & { slug: string } =>
+        Boolean(doc.slug),
+      )
       .map((doc) => [doc.slug, doc]),
   )
 
@@ -256,23 +265,25 @@ async function upsertMenuGroupsForStore({
     }
 
     const existingDoc = existingBySlug.get(group.slug)
-    const persisted = (existingDoc
-      ? await payload.update({
-          collection: MENU_GROUPS_COLLECTION,
-          id: existingDoc.id,
-          data,
-          depth: 0,
-          overrideAccess: true,
-          req,
-        })
-      : await payload.create({
-          collection: MENU_GROUPS_COLLECTION,
-          data,
-          draft: false,
-          depth: 0,
-          overrideAccess: true,
-          req,
-        })) as MenuGroup
+    const persisted = (
+      existingDoc
+        ? await payload.update({
+            collection: MENU_GROUPS_COLLECTION,
+            id: existingDoc.id,
+            data,
+            depth: 0,
+            overrideAccess: true,
+            req,
+          })
+        : await payload.create({
+            collection: MENU_GROUPS_COLLECTION,
+            data,
+            draft: false,
+            depth: 0,
+            overrideAccess: true,
+            req,
+          })
+    ) as MenuGroup
 
     if (existingDoc) {
       updated += 1
@@ -348,7 +359,9 @@ async function upsertMenusForStore({
   let imageUpdated = 0
 
   for (const menu of menus) {
-    const groupId = menu.groupKey ? (groupIdByKey.get(menu.groupKey) ?? null) : null
+    const groupId = menu.groupKey
+      ? (groupIdByKey.get(menu.groupKey) ?? null)
+      : null
     const categoryIds = menu.categorySlugs
       .map((slug) => categoryMap.get(slug))
       .filter((id): id is number => id != null)
@@ -379,23 +392,25 @@ async function upsertMenusForStore({
       type: normalizeMenuType(menu.type),
     })
     const existingDoc = shiftExistingMenu(existingBuckets, matchKey)
-    const persisted = (existingDoc
-      ? await payload.update({
-          collection: MENUS_COLLECTION,
-          id: existingDoc.id,
-          data,
-          depth: 0,
-          overrideAccess: true,
-          req,
-        })
-      : await payload.create({
-          collection: MENUS_COLLECTION,
-          data,
-          draft: false,
-          depth: 0,
-          overrideAccess: true,
-          req,
-        })) as Menu
+    const persisted = (
+      existingDoc
+        ? await payload.update({
+            collection: MENUS_COLLECTION,
+            id: existingDoc.id,
+            data,
+            depth: 0,
+            overrideAccess: true,
+            req,
+          })
+        : await payload.create({
+            collection: MENUS_COLLECTION,
+            data,
+            draft: false,
+            depth: 0,
+            overrideAccess: true,
+            req,
+          })
+    ) as Menu
 
     if (existingDoc) {
       updated += 1
@@ -406,7 +421,10 @@ async function upsertMenusForStore({
     const imageResult = await upsertMenuImages({
       images: menuImagesByMenuKey.get(menu.key) ?? [],
       menu,
-      menuId: toRequiredNumberId(persisted.id, `menu:${getLocalizedJaText(menu.title) ?? menu.key}`),
+      menuId: toRequiredNumberId(
+        persisted.id,
+        `menu:${getLocalizedJaText(menu.title) ?? menu.key}`,
+      ),
       payload,
       req,
       tenantId,
@@ -415,13 +433,18 @@ async function upsertMenusForStore({
     imageCreated += imageResult.created
     imageUpdated += imageResult.updated
 
-    const currentThumbnailIds = getRelationshipIDs(existingDoc?.thumbnail ?? persisted.thumbnail)
+    const currentThumbnailIds = getRelationshipIDs(
+      existingDoc?.thumbnail ?? persisted.thumbnail,
+    )
     const nextThumbnailIds = imageResult.imageIds
 
     if (!areRelationshipIdArraysEqual(nextThumbnailIds, currentThumbnailIds)) {
       await payload.update({
         collection: MENUS_COLLECTION,
-        id: toRequiredNumberId(persisted.id, `menu:${getLocalizedJaText(menu.title) ?? menu.key}`),
+        id: toRequiredNumberId(
+          persisted.id,
+          `menu:${getLocalizedJaText(menu.title) ?? menu.key}`,
+        ),
         data: {
           thumbnail: nextThumbnailIds,
         },
@@ -529,27 +552,29 @@ async function upsertMenuImages({
     const uploadFilePath = await createUniqueSeedUploadFilePath(image)
 
     try {
-      const persisted = (existingDoc
-        ? await payload.update({
-            collection: IMAGES_COLLECTION,
-            data,
-            depth: 0,
-            filePath: uploadFilePath,
-            id: existingDoc.id,
-            overrideAccess: true,
-            overwriteExistingFiles: true,
-            req,
-          })
-        : await payload.create({
-            collection: IMAGES_COLLECTION,
-            data,
-            draft: false,
-            depth: 0,
-            filePath: uploadFilePath,
-            overrideAccess: true,
-            overwriteExistingFiles: true,
-            req,
-          })) as Image
+      const persisted = (
+        existingDoc
+          ? await payload.update({
+              collection: IMAGES_COLLECTION,
+              data,
+              depth: 0,
+              filePath: uploadFilePath,
+              id: existingDoc.id,
+              overrideAccess: true,
+              overwriteExistingFiles: true,
+              req,
+            })
+          : await payload.create({
+              collection: IMAGES_COLLECTION,
+              data,
+              draft: false,
+              depth: 0,
+              filePath: uploadFilePath,
+              overrideAccess: true,
+              overwriteExistingFiles: true,
+              req,
+            })
+      ) as Image
 
       if (existingDoc) {
         updated += 1
@@ -557,7 +582,10 @@ async function upsertMenuImages({
         created += 1
       }
 
-      const persistedId = toRequiredNumberId(persisted.id, `image:${image.source}`)
+      const persistedId = toRequiredNumberId(
+        persisted.id,
+        `image:${image.source}`,
+      )
       imageIds.push(persistedId)
 
       if (Boolean(image.is_tumbnail)) {
@@ -598,16 +626,13 @@ async function cleanupPreparedUploadFile(filePath: string): Promise<void> {
   }
 }
 
-function buildSeedImageFilename(image: DataizationMenuImagesPayload['menu_images'][number]) {
-  return createHash('sha1')
-    .update(image.source)
-    .digest('hex')
+function buildSeedImageFilename(
+  image: DataizationMenuImagesPayload['menu_images'][number],
+) {
+  return createHash('sha1').update(image.source).digest('hex')
 }
 
-function buildImagePrefix(args: {
-  relationTo: string
-  type?: string | null
-}) {
+function buildImagePrefix(args: { relationTo: string; type?: string | null }) {
   return [args.relationTo, normalizeText(args.type) ?? null]
     .filter((value): value is string => Boolean(value))
     .join('/')
@@ -637,7 +662,13 @@ function buildMenuMatchKey({
   title: string | null
   type: 'menu' | 'party'
 }): string {
-  return [type, title ?? '', priceText ?? '', String(order ?? ''), String(groupId ?? '')].join('::')
+  return [
+    type,
+    title ?? '',
+    priceText ?? '',
+    String(order ?? ''),
+    String(groupId ?? ''),
+  ].join('::')
 }
 
 function shiftExistingMenu(
@@ -654,7 +685,11 @@ function shiftExistingMenu(
   return current ?? null
 }
 
-function ensureLocalizedText(value: LocalizedTextSeed | null | undefined): { en: string; ja: string; ko: string } {
+function ensureLocalizedText(value: LocalizedTextSeed | null | undefined): {
+  en: string
+  ja: string
+  ko: string
+} {
   return {
     en: normalizeText(value?.en) ?? '',
     ja: normalizeText(value?.ja) ?? '',

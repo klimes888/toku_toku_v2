@@ -19,8 +19,8 @@ export const Categories: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'descript',
@@ -28,19 +28,19 @@ export const Categories: ExtendCollectType = {
       defaultValue: {
         en: '',
         ja: '',
-        ko: ''
-      }
+        ko: '',
+      },
     },
     {
       name: 'slug',
       type: 'text',
       required: true,
-      unique: true
+      unique: true,
     },
     {
       name: 'full_path',
       type: 'text',
-      unique: true
+      unique: true,
     },
     {
       name: 'parent',
@@ -54,11 +54,11 @@ export const Categories: ExtendCollectType = {
     },
     {
       name: 'is_active',
-      type: 'checkbox'
+      type: 'checkbox',
     },
     {
       name: 'icon',
-      type: 'text'
+      type: 'text',
     },
   ],
 }

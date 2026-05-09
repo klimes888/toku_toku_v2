@@ -5,7 +5,10 @@ import path from 'node:path'
 import type { Payload, PayloadRequest } from 'payload'
 
 import { loadMergedStoreSeedUnits } from '@/lib/importers/stores'
-import type { ImportAssetRef, MergedStoreSeedSeat } from '@/lib/importers/stores'
+import type {
+  ImportAssetRef,
+  MergedStoreSeedSeat,
+} from '@/lib/importers/stores'
 import type { Image, Seat, Store } from '../../../../payload-types'
 
 const STORES_COLLECTION = 'stores'
@@ -13,7 +16,10 @@ const SEATS_COLLECTION = 'seats'
 const IMAGES_COLLECTION = 'images'
 const SYSTEM_TENANT_ID = 'system'
 
-type ExistingStoreDoc = Pick<Store, 'id' | 'seats' | 'slug' | 'tabelog_store_id' | 'tenant_id'>
+type ExistingStoreDoc = Pick<
+  Store,
+  'id' | 'seats' | 'slug' | 'tabelog_store_id' | 'tenant_id'
+>
 type ExistingSeatDoc = Pick<Seat, 'id' | 'type' | 'thumbnail'>
 type ExistingImageDoc = Pick<Image, 'id' | 'source' | 'url'>
 
@@ -56,7 +62,9 @@ export const seedStoreSeats = async ({
     }
 
     const existingSeats = await loadExistingSeatsForStore(payload, storeDoc)
-    const seatsByMatchKey = new Map(existingSeats.map((seat) => [buildSeatMatchKey(seat), seat]))
+    const seatsByMatchKey = new Map(
+      existingSeats.map((seat) => [buildSeatMatchKey(seat), seat]),
+    )
     const nextSeatIds: number[] = []
 
     for (const seat of unit.seats) {
@@ -66,24 +74,27 @@ export const seedStoreSeats = async ({
         type: seatType,
       }
 
-      const existingSeat = seatsByMatchKey.get(buildSeatSeedMatchKey(seat)) ?? null
-      const persisted = (existingSeat
-        ? await payload.update({
-            collection: SEATS_COLLECTION,
-            id: existingSeat.id,
-            data,
-            depth: 0,
-            overrideAccess: true,
-            req,
-          })
-        : await payload.create({
-            collection: SEATS_COLLECTION,
-            data,
-            draft: false,
-            depth: 0,
-            overrideAccess: true,
-            req,
-          })) as Seat
+      const existingSeat =
+        seatsByMatchKey.get(buildSeatSeedMatchKey(seat)) ?? null
+      const persisted = (
+        existingSeat
+          ? await payload.update({
+              collection: SEATS_COLLECTION,
+              id: existingSeat.id,
+              data,
+              depth: 0,
+              overrideAccess: true,
+              req,
+            })
+          : await payload.create({
+              collection: SEATS_COLLECTION,
+              data,
+              draft: false,
+              depth: 0,
+              overrideAccess: true,
+              req,
+            })
+      ) as Seat
 
       if (existingSeat) {
         updated += 1
@@ -107,9 +118,16 @@ export const seedStoreSeats = async ({
         imageCreated += imageResult.created
         imageUpdated += imageResult.updated
 
-        const currentThumbnailIds = getRelationshipIDs(existingSeat?.thumbnail ?? persisted.thumbnail)
+        const currentThumbnailIds = getRelationshipIDs(
+          existingSeat?.thumbnail ?? persisted.thumbnail,
+        )
 
-        if (!areRelationshipIdArraysEqual(imageResult.imageIds, currentThumbnailIds)) {
+        if (
+          !areRelationshipIdArraysEqual(
+            imageResult.imageIds,
+            currentThumbnailIds,
+          )
+        ) {
           await payload.update({
             collection: SEATS_COLLECTION,
             id: seatId,
@@ -170,7 +188,9 @@ async function loadExistingStores(
   const tabelogStoreIds = units
     .map((unit) => normalizeText(unit.storeRef.tabelog_store_id))
     .filter((value): value is string => Boolean(value))
-  const slugs = units.map((unit) => normalizeText(unit.store.slug)).filter((value): value is string => Boolean(value))
+  const slugs = units
+    .map((unit) => normalizeText(unit.store.slug))
+    .filter((value): value is string => Boolean(value))
 
   const result = await payload.find({
     collection: STORES_COLLECTION,
@@ -199,20 +219,25 @@ async function loadExistingStores(
   return {
     bySlug: new Map(
       docs
-        .filter((doc): doc is ExistingStoreDoc & { slug: string } => Boolean(normalizeText(doc.slug)))
+        .filter((doc): doc is ExistingStoreDoc & { slug: string } =>
+          Boolean(normalizeText(doc.slug)),
+        )
         .map((doc) => [normalizeText(doc.slug) as string, doc]),
     ),
     byTabelogStoreId: new Map(
       docs
-        .filter(
-          (doc): doc is ExistingStoreDoc & { tabelog_store_id: string } => Boolean(normalizeText(doc.tabelog_store_id)),
+        .filter((doc): doc is ExistingStoreDoc & { tabelog_store_id: string } =>
+          Boolean(normalizeText(doc.tabelog_store_id)),
         )
         .map((doc) => [normalizeText(doc.tabelog_store_id) as string, doc]),
     ),
   }
 }
 
-async function loadExistingSeatsForStore(payload: Payload, store: ExistingStoreDoc): Promise<ExistingSeatDoc[]> {
+async function loadExistingSeatsForStore(
+  payload: Payload,
+  store: ExistingStoreDoc,
+): Promise<ExistingSeatDoc[]> {
   const seatIds = getRelationshipIDs(store.seats)
   if (seatIds.length === 0) {
     return []
@@ -290,30 +315,35 @@ async function upsertSeatImages(args: {
     type: 'thumbnail' as const,
   }
 
-  const uploadFilePath = await createUniqueSeedUploadFilePath(args.image.absolutePath, source)
+  const uploadFilePath = await createUniqueSeedUploadFilePath(
+    args.image.absolutePath,
+    source,
+  )
 
   try {
-    const persisted = (existingDoc
-      ? await args.payload.update({
-          collection: IMAGES_COLLECTION,
-          data,
-          depth: 0,
-          filePath: uploadFilePath,
-          id: existingDoc.id,
-          overrideAccess: true,
-          overwriteExistingFiles: true,
-          req: args.req,
-        })
-      : await args.payload.create({
-          collection: IMAGES_COLLECTION,
-          data,
-          draft: false,
-          depth: 0,
-          filePath: uploadFilePath,
-          overrideAccess: true,
-          overwriteExistingFiles: true,
-          req: args.req,
-        })) as Image
+    const persisted = (
+      existingDoc
+        ? await args.payload.update({
+            collection: IMAGES_COLLECTION,
+            data,
+            depth: 0,
+            filePath: uploadFilePath,
+            id: existingDoc.id,
+            overrideAccess: true,
+            overwriteExistingFiles: true,
+            req: args.req,
+          })
+        : await args.payload.create({
+            collection: IMAGES_COLLECTION,
+            data,
+            draft: false,
+            depth: 0,
+            filePath: uploadFilePath,
+            overrideAccess: true,
+            overwriteExistingFiles: true,
+            req: args.req,
+          })
+    ) as Image
 
     return {
       created: existingDoc ? 0 : 1,
@@ -333,20 +363,23 @@ function buildSeatSeedMatchKey(seat: MergedStoreSeedSeat) {
   return normalizeText(seat.type) ?? ''
 }
 
-function buildSeatImageSource(seat: MergedStoreSeedSeat, image: ImportAssetRef) {
+function buildSeatImageSource(
+  seat: MergedStoreSeedSeat,
+  image: ImportAssetRef,
+) {
   return `crawler::seat::${seat.key}::${image.relativePath}`
 }
 
-function buildImagePrefix(args: {
-  relationTo: string
-  type?: string | null
-}) {
+function buildImagePrefix(args: { relationTo: string; type?: string | null }) {
   return [args.relationTo, normalizeText(args.type) ?? null]
     .filter((value): value is string => Boolean(value))
     .join('/')
 }
 
-async function createUniqueSeedUploadFilePath(filePath: string, source: string): Promise<string> {
+async function createUniqueSeedUploadFilePath(
+  filePath: string,
+  source: string,
+): Promise<string> {
   const extension = path.extname(filePath)
   const fileName = `${createHash('sha1').update(source).digest('hex')}${extension}`
   const dirPath = path.join(tmpdir(), 'toku-toku-seed-images')
@@ -443,7 +476,10 @@ function getRelationshipIDs(value: unknown): number[] {
     .filter((id): id is number => id != null)
 }
 
-function areRelationshipIdArraysEqual(left: number[], right: number[]): boolean {
+function areRelationshipIdArraysEqual(
+  left: number[],
+  right: number[],
+): boolean {
   if (left.length !== right.length) {
     return false
   }

@@ -4,20 +4,32 @@ import { fileURLToPath } from 'node:url'
 
 import type { Payload, PayloadRequest } from 'payload'
 
-import type { GoogleExtractOutput, StoreRefSeed } from '@/lib/importers/stores/types'
+import type {
+  GoogleExtractOutput,
+  StoreRefSeed,
+} from '@/lib/importers/stores/types'
 import type { PopularTime, Store } from '../../../../payload-types'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 const REPO_ROOT = path.resolve(dirname, '../../../../../../..')
 const INPUTS_ROOT = path.join(REPO_ROOT, 'apps/server/src/inputs')
-const GOOGLE_EXTRACT_ROOT = path.join(REPO_ROOT, 'crawler/outputs/google_extract')
+const GOOGLE_EXTRACT_ROOT = path.join(
+  REPO_ROOT,
+  'crawler/outputs/google_extract',
+)
 
 const STORES_COLLECTION = 'stores'
 const POPULAR_TIMES_COLLECTION = 'popular-times'
 
-type ExistingStoreDoc = Pick<Store, 'id' | 'slug' | 'tabelog_store_id' | 'tenant_id'>
-type ExistingPopularTimeDoc = Pick<PopularTime, 'day_of_week' | 'hour' | 'id' | 'occupancy_percent' | 'store'>
+type ExistingStoreDoc = Pick<
+  Store,
+  'id' | 'slug' | 'tabelog_store_id' | 'tenant_id'
+>
+type ExistingPopularTimeDoc = Pick<
+  PopularTime,
+  'day_of_week' | 'hour' | 'id' | 'occupancy_percent' | 'store'
+>
 
 type PopularTimeSeedRow = {
   dayOfWeek: number
@@ -46,8 +58,9 @@ export const seedPopularTimes = async ({
     const tabelogStoreId = normalizeText(store.tabelogStoreId)
     const slug = normalizeText(store.slug)
     return (
-      (tabelogStoreId ? storeMap.byTabelogStoreId.has(tabelogStoreId) : false) ||
-      (slug ? storeMap.bySlug.has(slug) : false)
+      (tabelogStoreId
+        ? storeMap.byTabelogStoreId.has(tabelogStoreId)
+        : false) || (slug ? storeMap.bySlug.has(slug) : false)
     )
   }).length
   const missingStoresSample = storesWithRows
@@ -55,8 +68,9 @@ export const seedPopularTimes = async ({
       const tabelogStoreId = normalizeText(store.tabelogStoreId)
       const slug = normalizeText(store.slug)
       return !(
-        (tabelogStoreId ? storeMap.byTabelogStoreId.has(tabelogStoreId) : false) ||
-        (slug ? storeMap.bySlug.has(slug) : false)
+        (tabelogStoreId
+          ? storeMap.byTabelogStoreId.has(tabelogStoreId)
+          : false) || (slug ? storeMap.bySlug.has(slug) : false)
       )
     })
     .slice(0, 10)
@@ -88,7 +102,9 @@ export const seedPopularTimes = async ({
     }
 
     const storeDoc =
-      (store.tabelogStoreId ? storeMap.byTabelogStoreId.get(store.tabelogStoreId) : null) ??
+      (store.tabelogStoreId
+        ? storeMap.byTabelogStoreId.get(store.tabelogStoreId)
+        : null) ??
       (store.slug ? storeMap.bySlug.get(store.slug) : null) ??
       null
 
@@ -102,9 +118,17 @@ export const seedPopularTimes = async ({
       continue
     }
 
-    const storeId = toRequiredNumberId(storeDoc.id, `store:${store.slug ?? store.storeDirName}`)
+    const storeId = toRequiredNumberId(
+      storeDoc.id,
+      `store:${store.slug ?? store.storeDirName}`,
+    )
     const existingRows = await loadExistingPopularTimes(payload, storeId)
-    const existingByKey = new Map(existingRows.map((row) => [buildPopularTimeKey(row.day_of_week, row.hour), row]))
+    const existingByKey = new Map(
+      existingRows.map((row) => [
+        buildPopularTimeKey(row.day_of_week, row.hour),
+        row,
+      ]),
+    )
     const popularTimeIds: number[] = []
 
     for (const row of store.rows) {
@@ -128,7 +152,9 @@ export const seedPopularTimes = async ({
           overrideAccess: true,
           req,
         })
-        popularTimeIds.push(toRequiredNumberId(persisted.id, `popular-time:${key}`))
+        popularTimeIds.push(
+          toRequiredNumberId(persisted.id, `popular-time:${key}`),
+        )
         updated += 1
       } else {
         const persisted = await payload.create({
@@ -139,7 +165,9 @@ export const seedPopularTimes = async ({
           overrideAccess: true,
           req,
         })
-        popularTimeIds.push(toRequiredNumberId(persisted.id, `popular-time:${key}`))
+        popularTimeIds.push(
+          toRequiredNumberId(persisted.id, `popular-time:${key}`),
+        )
         created += 1
       }
     }
@@ -186,18 +214,24 @@ async function loadGoogleExtractPopularTimes(): Promise<{
   }
 
   const entries = await readdir(rootDir, { withFileTypes: true })
-  const files = entries.filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+  const files = entries.filter(
+    (entry) => entry.isFile() && entry.name.endsWith('.json'),
+  )
 
   const stores = await Promise.all(
     files.map(async (entry) => {
       const filePath = path.join(rootDir, entry.name)
-      const payload = await readJsonFile<GoogleExtractOutput | null>(filePath, null)
+      const payload = await readJsonFile<GoogleExtractOutput | null>(
+        filePath,
+        null,
+      )
       if (!payload) {
         return null
       }
 
       const tabelogStoreId =
-        normalizeText(payload.tabelog_store_id) ?? normalizeText(payload.store_ref?.tabelog_store_id)
+        normalizeText(payload.tabelog_store_id) ??
+        normalizeText(payload.store_ref?.tabelog_store_id)
 
       return {
         rows: toPopularTimeRows(payload),
@@ -210,7 +244,9 @@ async function loadGoogleExtractPopularTimes(): Promise<{
 
   return {
     rootDir,
-    stores: stores.filter((store): store is NonNullable<typeof store> => store != null),
+    stores: stores.filter(
+      (store): store is NonNullable<typeof store> => store != null,
+    ),
   }
 }
 
@@ -219,16 +255,20 @@ async function resolveGoogleExtractSeedRoot(): Promise<string | null> {
   if (latestBundleDir) {
     const bundledGoogleExtract = path.join(latestBundleDir, 'google-extract')
     if (await pathExists(bundledGoogleExtract)) {
-      const latestBundledRun = await resolveLatestDatedDirectory(bundledGoogleExtract)
+      const latestBundledRun =
+        await resolveLatestDatedDirectory(bundledGoogleExtract)
       return latestBundledRun ?? bundledGoogleExtract
     }
   }
 
-  const latestCrawlerRun = await resolveLatestDatedDirectory(GOOGLE_EXTRACT_ROOT)
+  const latestCrawlerRun =
+    await resolveLatestDatedDirectory(GOOGLE_EXTRACT_ROOT)
   return latestCrawlerRun ?? null
 }
 
-function toPopularTimeRows(googleExtract: GoogleExtractOutput): PopularTimeSeedRow[] {
+function toPopularTimeRows(
+  googleExtract: GoogleExtractOutput,
+): PopularTimeSeedRow[] {
   const dayIndexMap: Record<string, number> = {
     sun: 0,
     mon: 1,
@@ -283,7 +323,9 @@ async function loadExistingStores(
   const tabelogStoreIds = stores
     .map((store) => normalizeText(store.tabelogStoreId))
     .filter((value): value is string => Boolean(value))
-  const slugs = stores.map((store) => normalizeText(store.slug)).filter((value): value is string => Boolean(value))
+  const slugs = stores
+    .map((store) => normalizeText(store.slug))
+    .filter((value): value is string => Boolean(value))
 
   const result = await payload.find({
     collection: STORES_COLLECTION,
@@ -312,21 +354,25 @@ async function loadExistingStores(
   return {
     bySlug: new Map(
       docs
-        .filter((doc): doc is ExistingStoreDoc & { slug: string } => Boolean(normalizeText(doc.slug)))
+        .filter((doc): doc is ExistingStoreDoc & { slug: string } =>
+          Boolean(normalizeText(doc.slug)),
+        )
         .map((doc) => [normalizeText(doc.slug) as string, doc]),
     ),
     byTabelogStoreId: new Map(
       docs
-        .filter(
-          (doc): doc is ExistingStoreDoc & { tabelog_store_id: string } =>
-            Boolean(normalizeText(doc.tabelog_store_id)),
+        .filter((doc): doc is ExistingStoreDoc & { tabelog_store_id: string } =>
+          Boolean(normalizeText(doc.tabelog_store_id)),
         )
         .map((doc) => [normalizeText(doc.tabelog_store_id) as string, doc]),
     ),
   }
 }
 
-async function loadExistingPopularTimes(payload: Payload, storeId: number): Promise<ExistingPopularTimeDoc[]> {
+async function loadExistingPopularTimes(
+  payload: Payload,
+  storeId: number,
+): Promise<ExistingPopularTimeDoc[]> {
   const result = await payload.find({
     collection: POPULAR_TIMES_COLLECTION,
     depth: 0,
@@ -343,7 +389,9 @@ async function loadExistingPopularTimes(payload: Payload, storeId: number): Prom
   return result.docs as ExistingPopularTimeDoc[]
 }
 
-async function resolveLatestDatedDirectory(rootDir: string): Promise<string | null> {
+async function resolveLatestDatedDirectory(
+  rootDir: string,
+): Promise<string | null> {
   if (!(await pathExists(rootDir))) {
     return null
   }
@@ -396,7 +444,10 @@ function toRequiredNumberId(value: number | string, context: string): number {
   return numeric
 }
 
-function buildPopularTimeKey(dayOfWeek: number | null | undefined, hour: number | null | undefined): string {
+function buildPopularTimeKey(
+  dayOfWeek: number | null | undefined,
+  hour: number | null | undefined,
+): string {
   return `${dayOfWeek ?? 'x'}:${hour ?? 'x'}`
 }
 

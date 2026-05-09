@@ -88,7 +88,11 @@ export class S3StorageService implements StorageService {
     }
   }
 
-  async uploadFile(key: string, filePath: string, contentType?: string): Promise<StorageObjectMetadata> {
+  async uploadFile(
+    key: string,
+    filePath: string,
+    contentType?: string,
+  ): Promise<StorageObjectMetadata> {
     const body = await readFile(filePath)
     const checksum = createSha256(body)
     const filename = path.basename(filePath)
@@ -152,14 +156,20 @@ function isMissingBucketError(error: unknown): boolean {
   const errorName = getErrorName(error)
   const statusCode = getStatusCode(error)
 
-  return statusCode === 404 || errorName === 'NotFound' || errorName === 'NoSuchBucket'
+  return (
+    statusCode === 404 ||
+    errorName === 'NotFound' ||
+    errorName === 'NoSuchBucket'
+  )
 }
 
 function isMissingObjectError(error: unknown): boolean {
   const errorName = getErrorName(error)
   const statusCode = getStatusCode(error)
 
-  return statusCode === 404 || errorName === 'NotFound' || errorName === 'NoSuchKey'
+  return (
+    statusCode === 404 || errorName === 'NotFound' || errorName === 'NoSuchKey'
+  )
 }
 
 function getErrorName(error: unknown): string | undefined {
@@ -176,7 +186,11 @@ function getStatusCode(error: unknown): number | undefined {
   }
 
   const metadata = error.$metadata
-  if (!metadata || typeof metadata !== 'object' || !('httpStatusCode' in metadata)) {
+  if (
+    !metadata ||
+    typeof metadata !== 'object' ||
+    !('httpStatusCode' in metadata)
+  ) {
     return undefined
   }
 

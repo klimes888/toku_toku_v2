@@ -27,5 +27,9 @@ export type StorageService = {
   ensureBucketExists(): Promise<void>
   objectExists(key: string): Promise<boolean>
   uploadBuffer(input: UploadObjectInput): Promise<StorageObjectMetadata>
-  uploadFile(key: string, filePath: string, contentType?: string): Promise<StorageObjectMetadata>
+  uploadFile(
+    key: string,
+    filePath: string,
+    contentType?: string,
+  ): Promise<StorageObjectMetadata>
 }

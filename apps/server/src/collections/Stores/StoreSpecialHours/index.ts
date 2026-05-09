@@ -41,6 +41,6 @@ export const StoreSpecialHours: ExtendCollectType = {
       type: 'relationship',
       relationTo: 'stores',
       required: true,
-    }
+    },
   ],
 }

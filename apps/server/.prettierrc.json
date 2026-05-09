@@ -4,7 +4,5 @@
   "printWidth": 80,
   "semi": false,
   "tailwindStylesheet": "./src/app/(site)/globals.css",
-  "plugins": [
-    "prettier-plugin-tailwindcss"
-  ]
+  "plugins": ["prettier-plugin-tailwindcss"]
 }

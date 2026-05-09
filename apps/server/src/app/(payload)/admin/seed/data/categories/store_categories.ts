@@ -1,4 +1,4 @@
-import { buildStoreCategories } from "."
+import { buildStoreCategories } from '.'
 
 export const STORE_CATEGORY_SOURCE = `
 1. restaurant

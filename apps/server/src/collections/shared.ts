@@ -8,7 +8,13 @@ import type { Access, CollectionConfig, Field } from 'payload'
 
 export type ExtendCollectType = CollectionConfig & { bootstrap?: boolean }
 
-const IgnoreCollections = ['genres', 'profiles', 'seats', 'categories', 'payments']
+const IgnoreCollections = [
+  'genres',
+  'profiles',
+  'seats',
+  'categories',
+  'payments',
+]
 const ignoredCollectionSlugs = new Set(IgnoreCollections)
 
 export const tenantIdField: Field = {
@@ -36,7 +42,7 @@ function ensureTenantFieldSync(field: Field): Field {
 
   const tenantField = field as Field & {
     hooks?: {
-      beforeValidate?: typeof syncTenantField[]
+      beforeValidate?: (typeof syncTenantField)[]
     }
   }
   const beforeValidate = tenantField.hooks?.beforeValidate ?? []
@@ -46,7 +52,9 @@ function ensureTenantFieldSync(field: Field): Field {
     ...tenantField,
     hooks: {
       ...tenantField.hooks,
-      beforeValidate: hasSyncHook ? beforeValidate : [...beforeValidate, syncTenantField],
+      beforeValidate: hasSyncHook
+        ? beforeValidate
+        : [...beforeValidate, syncTenantField],
     },
   } as Field
 }

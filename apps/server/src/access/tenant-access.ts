@@ -12,7 +12,7 @@ function getRequestTenantId(req: { user?: unknown } | null | undefined) {
 
 export const tenantReadAccess: Access = ({ req }) => {
   const tenantId = getRequestTenantId(req)
-  
+
   if (!tenantId) {
     return false
   }

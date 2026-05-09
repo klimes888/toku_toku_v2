@@ -1,6 +1,12 @@
 'use client'
 
-import { Button, Card, ConfirmationModal, toast, useModal } from '@payloadcms/ui'
+import {
+  Button,
+  Card,
+  ConfirmationModal,
+  toast,
+  useModal,
+} from '@payloadcms/ui'
 import { useState } from 'react'
 
 const modalSlug = 'seed-data-confirmation'
@@ -27,7 +33,10 @@ export default function SeedAdminAction() {
 
       toast.success('Seed 작업을 시작했습니다.')
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Seed 실행 중 오류가 발생했습니다.'
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Seed 실행 중 오류가 발생했습니다.'
       toast.error(message)
     } finally {
       setIsSubmitting(false)
@@ -63,7 +72,8 @@ export default function SeedAdminAction() {
             marginTop: '0.75rem',
           }}
         >
-          저장된 seed 데이터를 삽입합니다. 실행 후 작업은 서버에서 비동기로 진행됩니다.
+          저장된 seed 데이터를 삽입합니다. 실행 후 작업은 서버에서 비동기로
+          진행됩니다.
         </div>
       </div>
 

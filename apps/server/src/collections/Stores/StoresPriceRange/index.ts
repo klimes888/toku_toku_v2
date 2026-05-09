@@ -1,5 +1,4 @@
-import { ExtendCollectType } from "@/collections/shared";
-
+import { ExtendCollectType } from '@/collections/shared'
 
 export const StorePriceRange: ExtendCollectType = {
   slug: 'store_price_range',
@@ -29,7 +28,7 @@ export const StorePriceRange: ExtendCollectType = {
     {
       name: 'vote',
       type: 'number',
-      defaultValue: 0
+      defaultValue: 0,
     },
     {
       name: 'order',
@@ -45,6 +44,5 @@ export const StorePriceRange: ExtendCollectType = {
     //   relationTo: 'stores',
     //   required: true,
     // }
-  ]
-
+  ],
 }

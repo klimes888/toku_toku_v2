@@ -193,33 +193,27 @@ export type GoogleExtractOutput = {
 
 export type DataizationStorePayload = {
   address?: {
-    en?:
-      | {
-          address_country?: string | null
-          address_locality?: string | null
-          address_region?: string | null
-          postal_code?: string | null
-          street_address?: string | null
-        }
-      | null
-    ja?:
-      | {
-          address_country?: string | null
-          address_locality?: string | null
-          address_region?: string | null
-          postal_code?: string | null
-          street_address?: string | null
-        }
-      | null
-    ko?:
-      | {
-          address_country?: string | null
-          address_locality?: string | null
-          address_region?: string | null
-          postal_code?: string | null
-          street_address?: string | null
-        }
-      | null
+    en?: {
+      address_country?: string | null
+      address_locality?: string | null
+      address_region?: string | null
+      postal_code?: string | null
+      street_address?: string | null
+    } | null
+    ja?: {
+      address_country?: string | null
+      address_locality?: string | null
+      address_region?: string | null
+      postal_code?: string | null
+      street_address?: string | null
+    } | null
+    ko?: {
+      address_country?: string | null
+      address_locality?: string | null
+      address_region?: string | null
+      postal_code?: string | null
+      street_address?: string | null
+    } | null
   } | null
   avg_price?: number | null
   descript?: LocalizedTextSeed | null
@@ -261,12 +255,10 @@ export type DataizationStoreOpeningHoursPayload = {
   store_opening_hours: Array<{
     closed?: boolean | null
     day_of_week?: string | number | null
-    last_order?:
-      | {
-          drink?: string | null
-          food?: string | null
-        }
-      | null
+    last_order?: {
+      drink?: string | null
+      food?: string | null
+    } | null
     close_time?: string | null
     open_time?: string | null
   }>
@@ -343,33 +335,27 @@ export type DataizationMenuImagesPayload = {
 
 export type AiStoreContentOutput = {
   address?: {
-    en?:
-      | {
-          address_country?: string | null
-          address_locality?: string | null
-          address_region?: string | null
-          postal_code?: string | null
-          street_address?: string | null
-        }
-      | null
-    ja?:
-      | {
-          address_country?: string | null
-          address_locality?: string | null
-          address_region?: string | null
-          postal_code?: string | null
-          street_address?: string | null
-        }
-      | null
-    ko?:
-      | {
-          address_country?: string | null
-          address_locality?: string | null
-          address_region?: string | null
-          postal_code?: string | null
-          street_address?: string | null
-        }
-      | null
+    en?: {
+      address_country?: string | null
+      address_locality?: string | null
+      address_region?: string | null
+      postal_code?: string | null
+      street_address?: string | null
+    } | null
+    ja?: {
+      address_country?: string | null
+      address_locality?: string | null
+      address_region?: string | null
+      postal_code?: string | null
+      street_address?: string | null
+    } | null
+    ko?: {
+      address_country?: string | null
+      address_locality?: string | null
+      address_region?: string | null
+      postal_code?: string | null
+      street_address?: string | null
+    } | null
   } | null
   descript?: LocalizedTextSeed | null
   meta?: Record<string, unknown> | null

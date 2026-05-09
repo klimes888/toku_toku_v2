@@ -2,12 +2,8 @@
   "extends": "../../packages/config/tsconfig/next.json",
   "compilerOptions": {
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@payload-config": [
-        "./src/payload.config.ts"
-      ]
+      "@/*": ["./src/*"],
+      "@payload-config": ["./src/payload.config.ts"]
     },
     "noEmit": true,
     "jsx": "preserve"
@@ -18,8 +14,5 @@
     "src/**/*.tsx",
     ".next/types/**/*.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "src/payload-generated-schema.ts"
-  ]
+  "exclude": ["node_modules", "src/payload-generated-schema.ts"]
 }

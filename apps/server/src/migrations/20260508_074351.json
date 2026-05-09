@@ -643,12 +643,8 @@
           "name": "stores_rels_parent_fk",
           "tableFrom": "stores_rels",
           "tableTo": "stores",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -656,12 +652,8 @@
           "name": "stores_rels_genres_fk",
           "tableFrom": "stores_rels",
           "tableTo": "genres",
-          "columnsFrom": [
-            "genres_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["genres_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -669,12 +661,8 @@
           "name": "stores_rels_images_fk",
           "tableFrom": "stores_rels",
           "tableTo": "images",
-          "columnsFrom": [
-            "images_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["images_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -682,12 +670,8 @@
           "name": "stores_rels_categories_fk",
           "tableFrom": "stores_rels",
           "tableTo": "categories",
-          "columnsFrom": [
-            "categories_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["categories_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -695,12 +679,8 @@
           "name": "stores_rels_payments_fk",
           "tableFrom": "stores_rels",
           "tableTo": "payments",
-          "columnsFrom": [
-            "payments_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payments_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -708,12 +688,8 @@
           "name": "stores_rels_store_opening_hours_fk",
           "tableFrom": "stores_rels",
           "tableTo": "store_opening_hours",
-          "columnsFrom": [
-            "store_opening_hours_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_opening_hours_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -721,12 +697,8 @@
           "name": "stores_rels_store_special_hours_fk",
           "tableFrom": "stores_rels",
           "tableTo": "store_special_hours",
-          "columnsFrom": [
-            "store_special_hours_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_special_hours_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -734,12 +706,8 @@
           "name": "stores_rels_store_price_range_fk",
           "tableFrom": "stores_rels",
           "tableTo": "store_price_range",
-          "columnsFrom": [
-            "store_price_range_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_price_range_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -747,12 +715,8 @@
           "name": "stores_rels_ratings_fk",
           "tableFrom": "stores_rels",
           "tableTo": "ratings",
-          "columnsFrom": [
-            "ratings_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ratings_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -760,12 +724,8 @@
           "name": "stores_rels_menu_groups_fk",
           "tableFrom": "stores_rels",
           "tableTo": "menu_groups",
-          "columnsFrom": [
-            "menu_groups_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["menu_groups_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -773,12 +733,8 @@
           "name": "stores_rels_seats_fk",
           "tableFrom": "stores_rels",
           "tableTo": "seats",
-          "columnsFrom": [
-            "seats_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["seats_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -861,12 +817,8 @@
           "name": "users_sessions_parent_id_fk",
           "tableFrom": "users_sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1175,12 +1127,8 @@
           "name": "reviews_store_id_stores_id_fk",
           "tableFrom": "reviews",
           "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1188,12 +1136,8 @@
           "name": "reviews_thumbnail_id_images_id_fk",
           "tableFrom": "reviews",
           "tableTo": "images",
-          "columnsFrom": [
-            "thumbnail_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["thumbnail_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1549,12 +1493,8 @@
           "name": "store_rankings_segment_id_ranking_segments_id_fk",
           "tableFrom": "store_rankings",
           "tableTo": "ranking_segments",
-          "columnsFrom": [
-            "segment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["segment_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1562,12 +1502,8 @@
           "name": "store_rankings_store_id_stores_id_fk",
           "tableFrom": "store_rankings",
           "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1874,12 +1810,8 @@
           "name": "store_ranking_factors_ranking_id_store_rankings_id_fk",
           "tableFrom": "store_ranking_factors",
           "tableTo": "store_rankings",
-          "columnsFrom": [
-            "ranking_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ranking_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1887,12 +1819,8 @@
           "name": "store_ranking_factors_factor_id_ranking_factors_id_fk",
           "tableFrom": "store_ranking_factors",
           "tableTo": "ranking_factors",
-          "columnsFrom": [
-            "factor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["factor_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2025,12 +1953,8 @@
           "name": "popular_times_store_id_stores_id_fk",
           "tableFrom": "popular_times",
           "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2632,12 +2556,8 @@
           "name": "images_rels_parent_fk",
           "tableFrom": "images_rels",
           "tableTo": "images",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2645,12 +2565,8 @@
           "name": "images_rels_stores_fk",
           "tableFrom": "images_rels",
           "tableTo": "stores",
-          "columnsFrom": [
-            "stores_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["stores_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2658,12 +2574,8 @@
           "name": "images_rels_reviews_fk",
           "tableFrom": "images_rels",
           "tableTo": "reviews",
-          "columnsFrom": [
-            "reviews_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reviews_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2671,12 +2583,8 @@
           "name": "images_rels_profiles_fk",
           "tableFrom": "images_rels",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profiles_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profiles_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2684,12 +2592,8 @@
           "name": "images_rels_menus_fk",
           "tableFrom": "images_rels",
           "tableTo": "menus",
-          "columnsFrom": [
-            "menus_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["menus_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2697,12 +2601,8 @@
           "name": "images_rels_seats_fk",
           "tableFrom": "images_rels",
           "tableTo": "seats",
-          "columnsFrom": [
-            "seats_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["seats_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2881,12 +2781,8 @@
           "name": "profiles_user_id_users_id_fk",
           "tableFrom": "profiles",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2894,12 +2790,8 @@
           "name": "profiles_thumbnail_id_images_id_fk",
           "tableFrom": "profiles",
           "tableTo": "images",
-          "columnsFrom": [
-            "thumbnail_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["thumbnail_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3047,12 +2939,8 @@
           "name": "menu_groups_store_id_stores_id_fk",
           "tableFrom": "menu_groups",
           "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3261,12 +3149,8 @@
           "name": "menus_store_id_stores_id_fk",
           "tableFrom": "menus",
           "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3274,12 +3158,8 @@
           "name": "menus_group_id_menu_groups_id_fk",
           "tableFrom": "menus",
           "tableTo": "menu_groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3413,12 +3293,8 @@
           "name": "menus_rels_parent_fk",
           "tableFrom": "menus_rels",
           "tableTo": "menus",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3426,12 +3302,8 @@
           "name": "menus_rels_images_fk",
           "tableFrom": "menus_rels",
           "tableTo": "images",
-          "columnsFrom": [
-            "images_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["images_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3439,12 +3311,8 @@
           "name": "menus_rels_categories_fk",
           "tableFrom": "menus_rels",
           "tableTo": "categories",
-          "columnsFrom": [
-            "categories_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["categories_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3689,12 +3557,8 @@
           "name": "genres_categories_id_categories_id_fk",
           "tableFrom": "genres",
           "tableTo": "categories",
-          "columnsFrom": [
-            "categories_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["categories_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3821,12 +3685,8 @@
           "name": "payments_stores_id_stores_id_fk",
           "tableFrom": "payments",
           "tableTo": "stores",
-          "columnsFrom": [
-            "stores_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["stores_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4095,12 +3955,8 @@
           "name": "store_special_hours_store_id_stores_id_fk",
           "tableFrom": "store_special_hours",
           "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4311,12 +4167,8 @@
           "name": "seats_rels_parent_fk",
           "tableFrom": "seats_rels",
           "tableTo": "seats",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4324,12 +4176,8 @@
           "name": "seats_rels_images_fk",
           "tableFrom": "seats_rels",
           "tableTo": "images",
-          "columnsFrom": [
-            "images_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["images_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4337,12 +4185,8 @@
           "name": "seats_rels_categories_fk",
           "tableFrom": "seats_rels",
           "tableTo": "categories",
-          "columnsFrom": [
-            "categories_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["categories_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4511,12 +4355,8 @@
           "name": "categories_parent_id_categories_id_fk",
           "tableFrom": "categories",
           "tableTo": "categories",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4706,12 +4546,8 @@
           "name": "location_categories_parent_id_location_categories_id_fk",
           "tableFrom": "location_categories",
           "tableTo": "location_categories",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5097,12 +4933,8 @@
           "name": "feature_tags_rels_parent_fk",
           "tableFrom": "feature_tags_rels",
           "tableTo": "feature_tags",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5110,12 +4942,8 @@
           "name": "feature_tags_rels_stores_fk",
           "tableFrom": "feature_tags_rels",
           "tableTo": "stores",
-          "columnsFrom": [
-            "stores_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["stores_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5123,12 +4951,8 @@
           "name": "feature_tags_rels_users_fk",
           "tableFrom": "feature_tags_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5252,12 +5076,8 @@
           "name": "feature_stores_feature_scores_parent_id_fk",
           "tableFrom": "feature_stores_feature_scores",
           "tableTo": "feature_stores",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5354,12 +5174,8 @@
           "name": "feature_stores_strong_features_parent_id_fk",
           "tableFrom": "feature_stores_strong_features",
           "tableTo": "feature_stores",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5448,12 +5264,8 @@
           "name": "feature_stores_weak_features_parent_id_fk",
           "tableFrom": "feature_stores_weak_features",
           "tableTo": "feature_stores",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5670,12 +5482,8 @@
           "name": "feature_stores_store_id_stores_id_fk",
           "tableFrom": "feature_stores",
           "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6403,12 +6211,8 @@
           "name": "payload_locked_documents_rels_parent_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "payload_locked_documents",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6416,12 +6220,8 @@
           "name": "payload_locked_documents_rels_tenants_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "tenants",
-          "columnsFrom": [
-            "tenants_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenants_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6429,12 +6229,8 @@
           "name": "payload_locked_documents_rels_stores_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "stores",
-          "columnsFrom": [
-            "stores_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["stores_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6442,12 +6238,8 @@
           "name": "payload_locked_documents_rels_users_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6455,12 +6247,8 @@
           "name": "payload_locked_documents_rels_reviews_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "reviews",
-          "columnsFrom": [
-            "reviews_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reviews_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6468,12 +6256,8 @@
           "name": "payload_locked_documents_rels_ranking_segments_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "ranking_segments",
-          "columnsFrom": [
-            "ranking_segments_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ranking_segments_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6481,12 +6265,8 @@
           "name": "payload_locked_documents_rels_store_rankings_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "store_rankings",
-          "columnsFrom": [
-            "store_rankings_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_rankings_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6494,12 +6274,8 @@
           "name": "payload_locked_documents_rels_ranking_factors_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "ranking_factors",
-          "columnsFrom": [
-            "ranking_factors_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ranking_factors_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6507,12 +6283,8 @@
           "name": "payload_locked_documents_rels_store_ranking_factors_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "store_ranking_factors",
-          "columnsFrom": [
-            "store_ranking_factors_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_ranking_factors_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6520,12 +6292,8 @@
           "name": "payload_locked_documents_rels_popular_times_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "popular_times",
-          "columnsFrom": [
-            "popular_times_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["popular_times_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6533,12 +6301,8 @@
           "name": "payload_locked_documents_rels_images_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "images",
-          "columnsFrom": [
-            "images_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["images_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6546,12 +6310,8 @@
           "name": "payload_locked_documents_rels_profiles_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profiles_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profiles_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6559,12 +6319,8 @@
           "name": "payload_locked_documents_rels_menu_groups_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "menu_groups",
-          "columnsFrom": [
-            "menu_groups_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["menu_groups_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6572,12 +6328,8 @@
           "name": "payload_locked_documents_rels_menus_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "menus",
-          "columnsFrom": [
-            "menus_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["menus_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6585,12 +6337,8 @@
           "name": "payload_locked_documents_rels_store_price_range_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "store_price_range",
-          "columnsFrom": [
-            "store_price_range_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_price_range_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6598,12 +6346,8 @@
           "name": "payload_locked_documents_rels_genres_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "genres",
-          "columnsFrom": [
-            "genres_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["genres_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6611,12 +6355,8 @@
           "name": "payload_locked_documents_rels_payments_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "payments",
-          "columnsFrom": [
-            "payments_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payments_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6624,12 +6364,8 @@
           "name": "payload_locked_documents_rels_store_opening_hours_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "store_opening_hours",
-          "columnsFrom": [
-            "store_opening_hours_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_opening_hours_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6637,12 +6373,8 @@
           "name": "payload_locked_documents_rels_store_special_hours_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "store_special_hours",
-          "columnsFrom": [
-            "store_special_hours_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_special_hours_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6650,12 +6382,8 @@
           "name": "payload_locked_documents_rels_seats_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "seats",
-          "columnsFrom": [
-            "seats_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["seats_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6663,12 +6391,8 @@
           "name": "payload_locked_documents_rels_categories_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "categories",
-          "columnsFrom": [
-            "categories_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["categories_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6676,12 +6400,8 @@
           "name": "payload_locked_documents_rels_location_categories_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "location_categories",
-          "columnsFrom": [
-            "location_categories_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["location_categories_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6689,12 +6409,8 @@
           "name": "payload_locked_documents_rels_ratings_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "ratings",
-          "columnsFrom": [
-            "ratings_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ratings_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6702,12 +6418,8 @@
           "name": "payload_locked_documents_rels_feature_tags_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "feature_tags",
-          "columnsFrom": [
-            "feature_tags_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["feature_tags_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6715,12 +6427,8 @@
           "name": "payload_locked_documents_rels_feature_stores_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "feature_stores",
-          "columnsFrom": [
-            "feature_stores_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["feature_stores_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6924,12 +6632,8 @@
           "name": "payload_preferences_rels_parent_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "payload_preferences",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6937,12 +6641,8 @@
           "name": "payload_preferences_rels_users_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7034,112 +6734,57 @@
     "public.enum_ranking_segments_type": {
       "name": "enum_ranking_segments_type",
       "schema": "public",
-      "values": [
-        "gender",
-        "taste",
-        "global",
-        "custom"
-      ]
+      "values": ["gender", "taste", "global", "custom"]
     },
     "public.enum_images_type": {
       "name": "enum_images_type",
       "schema": "public",
-      "values": [
-        "thumbnail",
-        "gallery",
-        "review",
-        "menu",
-        "profile",
-        "seats"
-      ]
+      "values": ["thumbnail", "gallery", "review", "menu", "profile", "seats"]
     },
     "public.enum_images_source_type": {
       "name": "enum_images_source_type",
       "schema": "public",
-      "values": [
-        "crawler",
-        "user",
-        "admin"
-      ]
+      "values": ["crawler", "user", "admin"]
     },
     "public.enum_profiles_occupation": {
       "name": "enum_profiles_occupation",
       "schema": "public",
-      "values": [
-        "office",
-        "student",
-        "search"
-      ]
+      "values": ["office", "student", "search"]
     },
     "public.enum_profiles_gender": {
       "name": "enum_profiles_gender",
       "schema": "public",
-      "values": [
-        "male",
-        "female",
-        "other"
-      ]
+      "values": ["male", "female", "other"]
     },
     "public.enum_profiles_country": {
       "name": "enum_profiles_country",
       "schema": "public",
-      "values": [
-        "kr",
-        "jp",
-        "ch",
-        "etc"
-      ]
+      "values": ["kr", "jp", "ch", "etc"]
     },
     "public.enum_profiles_language_preference": {
       "name": "enum_profiles_language_preference",
       "schema": "public",
-      "values": [
-        "ko",
-        "ja",
-        "en"
-      ]
+      "values": ["ko", "ja", "en"]
     },
     "public.enum_profiles_relationship_status": {
       "name": "enum_profiles_relationship_status",
       "schema": "public",
-      "values": [
-        "single",
-        "in_relationship",
-        "married",
-        "unknown"
-      ]
+      "values": ["single", "in_relationship", "married", "unknown"]
     },
     "public.enum_profiles_visibility": {
       "name": "enum_profiles_visibility",
       "schema": "public",
-      "values": [
-        "public",
-        "private"
-      ]
+      "values": ["public", "private"]
     },
     "public.enum_menus_type": {
       "name": "enum_menus_type",
       "schema": "public",
-      "values": [
-        "menu",
-        "party"
-      ]
+      "values": ["menu", "party"]
     },
     "public.enum_store_opening_hours_day_of_week": {
       "name": "enum_store_opening_hours_day_of_week",
       "schema": "public",
-      "values": [
-        "0",
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "7",
-        "8",
-        "9"
-      ]
+      "values": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
     },
     "public.enum_seats_type": {
       "name": "enum_seats_type",
@@ -7160,14 +6805,7 @@
     "public.enum_ratings_type": {
       "name": "enum_ratings_type",
       "schema": "public",
-      "values": [
-        "total",
-        "food",
-        "sevice",
-        "mood",
-        "drink",
-        "cost_performance"
-      ]
+      "values": ["total", "food", "sevice", "mood", "drink", "cost_performance"]
     },
     "public.enum_feature_tags_type": {
       "name": "enum_feature_tags_type",
@@ -7188,12 +6826,7 @@
     "public.enum_feature_tags_source": {
       "name": "enum_feature_tags_source",
       "schema": "public",
-      "values": [
-        "admin",
-        "ai",
-        "user",
-        "system"
-      ]
+      "values": ["admin", "ai", "user", "system"]
     },
     "public.enum_feature_stores_feature_scores_type": {
       "name": "enum_feature_stores_feature_scores_type",
@@ -7226,11 +6859,7 @@
     "public.enum_feature_stores_source": {
       "name": "enum_feature_stores_source",
       "schema": "public",
-      "values": [
-        "ai",
-        "admin",
-        "system"
-      ]
+      "values": ["ai", "admin", "system"]
     }
   },
   "schemas": {},
