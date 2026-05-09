@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "turbo run dev --parallel --filter=@repo/app --filter=@repo/server --filter=@repo/types --filter=@repo/ui --filter=@repo/utils --filter=@repo/database",
     "dev:ai": "turbo run dev --parallel --filter=@repo/ai --filter=@repo/ai-worker",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "crawler:google-maps": "crawler/scripts/run_google_maps_crawl.sh",
     "crawler:google-extract": "bash crawler/scripts/run_google_extract.sh",
     "download:google-images": "bash crawler/scripts/run_google_images.sh",
@@ -44,6 +46,8 @@
     "eslint": "8.57.1",
     "eslint-config-next": "15.4.11",
     "postcss": "latest",
+    "prettier": "^3.8.3",
+    "prettier-plugin-tailwindcss": "^0.8.0",
     "tailwindcss": "latest",
     "turbo": "latest",
     "typescript": "latest"

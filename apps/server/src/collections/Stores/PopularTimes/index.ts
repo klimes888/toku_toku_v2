@@ -1,15 +1,10 @@
-import { ExtendCollectType } from "@/collections/shared";
+import { ExtendCollectType } from '@/collections/shared'
 
 export const PopularTimes: ExtendCollectType = {
   slug: 'popular-times',
   admin: {
     useAsTitle: 'store',
-    defaultColumns: [
-      'store',
-      'tenant_id',
-      'createdAt',
-      'updatedAt',
-    ]
+    defaultColumns: ['store', 'tenant_id', 'createdAt', 'updatedAt'],
   },
   fields: [
     {
@@ -37,8 +32,7 @@ export const PopularTimes: ExtendCollectType = {
       type: 'number',
       required: true,
       min: 0,
-        max: 100,
+      max: 100,
     },
   ],
 }
-

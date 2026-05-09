@@ -25,7 +25,7 @@ import {
   Categories,
   LocationCategories,
   Rating,
-  FeatureStores
+  FeatureStores,
 } from '@/collections/Stores'
 import { FeatureTags } from './collections/System/FeatureTags'
 
@@ -62,15 +62,15 @@ const Collections = [
   LocationCategories,
   Rating,
   FeatureTags,
-  FeatureStores
+  FeatureStores,
 ]
 
 export default buildConfig({
   admin: {
     user: Users.slug,
     components: {
-      beforeDashboard: ['@/components/MainAdmin/Seed#default']
-    }
+      beforeDashboard: ['@/components/MainAdmin/Seed#default'],
+    },
   },
 
   collections: Collections.map((collection) => {

@@ -46,6 +46,7 @@ export const tenants = pgTable('tenants', {
 export const stores = pgTable('stores', {
   id: serial('id').primaryKey(),
   tenant_id: varchar('tenant_id').notNull(),
+  present_title: varchar('present_title').notNull().default(""),
   slug: varchar('slug').notNull(),
   name: jsonb('name').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
   descript: jsonb('descript').notNull().default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
@@ -87,8 +88,9 @@ export const stores_rels = pgTable('stores_rels', {
   ratingsID: integer('ratings_id'),
   'menu-groupsID': integer('menu_groups_id'),
   seatsID: integer('seats_id'),
+  'popular-timesID': integer('popular_times_id'),
 }, (columns) => [
-    index('stores_rels_order_idx').on(columns.order), index('stores_rels_parent_idx').on(columns.parent), index('stores_rels_path_idx').on(columns.path), index('stores_rels_genres_id_idx').on(columns.genresID), index('stores_rels_images_id_idx').on(columns.imagesID), index('stores_rels_categories_id_idx').on(columns.categoriesID), index('stores_rels_payments_id_idx').on(columns.paymentsID), index('stores_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('stores_rels_store_special_hours_id_idx').on(columns.store_special_hoursID), index('stores_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('stores_rels_ratings_id_idx').on(columns.ratingsID), index('stores_rels_menu_groups_id_idx').on(columns['menu-groupsID']), index('stores_rels_seats_id_idx').on(columns.seatsID), foreignKey({
+    index('stores_rels_order_idx').on(columns.order), index('stores_rels_parent_idx').on(columns.parent), index('stores_rels_path_idx').on(columns.path), index('stores_rels_genres_id_idx').on(columns.genresID), index('stores_rels_images_id_idx').on(columns.imagesID), index('stores_rels_categories_id_idx').on(columns.categoriesID), index('stores_rels_payments_id_idx').on(columns.paymentsID), index('stores_rels_store_opening_hours_id_idx').on(columns.store_opening_hoursID), index('stores_rels_store_special_hours_id_idx').on(columns.store_special_hoursID), index('stores_rels_store_price_range_id_idx').on(columns.store_price_rangeID), index('stores_rels_ratings_id_idx').on(columns.ratingsID), index('stores_rels_menu_groups_id_idx').on(columns['menu-groupsID']), index('stores_rels_seats_id_idx').on(columns.seatsID), index('stores_rels_popular_times_id_idx').on(columns['popular-timesID']), foreignKey({
       columns: [columns['parent']],
       foreignColumns: [stores.id],
       name: 'stores_rels_parent_fk'
@@ -132,6 +134,10 @@ export const stores_rels = pgTable('stores_rels', {
       columns: [columns['seatsID']],
       foreignColumns: [seats.id],
       name: 'stores_rels_seats_fk'
+    }).onDelete('cascade'), foreignKey({
+      columns: [columns['popular-timesID']],
+      foreignColumns: [popular_times.id],
+      name: 'stores_rels_popular_times_fk'
     }).onDelete('cascade'),
 ]
 )
@@ -1043,6 +1049,12 @@ export const relations_stores_rels = relations(stores_rels, ({ one }) => ({
     fields: [stores_rels.seatsID],
     references: [seats.id],
     relationName: 'seats',
+    }),
+    'popular-timesID': one(popular_times, {
+    
+    fields: [stores_rels['popular-timesID']],
+    references: [popular_times.id],
+    relationName: 'popular-times',
     }),
       }))
 export const relations_stores = relations(stores, ({ many }) => ({
