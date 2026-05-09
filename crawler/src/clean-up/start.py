@@ -453,6 +453,7 @@ def _attach_menu_images(menu_data: Dict[str, Any], menu_image_downloads: Dict[st
 
     _attach(menu_data.get("menu"))
     _attach(menu_data.get("party_menu"))
+    _attach(menu_data.get("drink_menu"))
 
 
 def _purge_tabelog_review_files(reviews_dir: Path) -> None:

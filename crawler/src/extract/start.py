@@ -467,7 +467,7 @@ def _resolve_value(
         if list_root and list_root[1] and list_root[1][-1] == "drink_menu":
             return "drink"
         if list_root and list_root[1] and list_root[1][-1] == "menu":
-            return "menu"
+            return "food"
         return None
 
     file_name, path = refs[0]

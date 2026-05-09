@@ -32,6 +32,8 @@ const DATAIZATION_ROOT = path.join(REPO_ROOT, 'crawler/outputs/dataization')
 const EXTRACT_ROOT = path.join(REPO_ROOT, 'crawler/outputs/extract')
 const GOOGLE_EXTRACT_ROOT = path.join(REPO_ROOT, 'crawler/outputs/google_extract')
 const INPUTS_ROOT = path.join(REPO_ROOT, 'apps/ai/inputs')
+const INPUT_DATA_ROOT = path.join(INPUTS_ROOT, 'input_data')
+const SNAPSHOT_ROOT = path.join(INPUTS_ROOT, 'snapshot')
 
 export async function runInputDataWorker(options: InputDataRunOptions = {}) {
   const startedAt = new Date().toISOString()
@@ -47,7 +49,8 @@ export async function runInputDataWorker(options: InputDataRunOptions = {}) {
     throw new Error(`Missing extract run under ${EXTRACT_ROOT}`)
   }
 
-  const runDir = await createRunDir(INPUTS_ROOT)
+  await mkdir(SNAPSHOT_ROOT, { recursive: true })
+  const runDir = await createRunDir(INPUT_DATA_ROOT)
   const googleExtractIndex = googleExtractRoot
     ? await buildGoogleExtractIndex(googleExtractRoot)
     : new Map<string, string>()
@@ -63,6 +66,7 @@ export async function runInputDataWorker(options: InputDataRunOptions = {}) {
     extractRoot,
     googleExtractRoot,
     outputRoot: runDir,
+    snapshotRoot: SNAPSHOT_ROOT,
     selectedStores: stores.length,
     start: options.start ?? 0,
     end: options.end ?? null,

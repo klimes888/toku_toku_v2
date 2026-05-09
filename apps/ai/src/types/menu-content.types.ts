@@ -17,7 +17,7 @@ export type MenuPayload = {
   price_text?: string | null;
   thumbnail_url?: string | null;
   title?: LocalizedText | null;
-  type: "menu" | "party";
+  type: "food" | "party" | "drink";
 };
 
 export type MenuGroupPayload = {
@@ -43,7 +43,7 @@ export type MenuRewriteInput = {
   group_name_ja: string;
   price_text: string;
   title_ja: string;
-  type: "menu" | "party";
+  type: "food" | "party" | "drink";
 };
 
 export type MenuGroupRewriteInput = {
@@ -82,7 +82,7 @@ export type MenuOutputItem = {
   price_text?: string | null;
   thumbnail_url?: string | null;
   title: RewrittenLocalizedField;
-  type: "menu" | "party";
+  type: "food" | "party" | "drink";
 };
 
 export type MenuGroupOutputItem = {

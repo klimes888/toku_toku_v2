@@ -38,6 +38,7 @@ type MenuUpsertResult = {
   created: number
   imageCreated: number
   imageUpdated: number
+  menuIds: number[]
   updated: number
 }
 
@@ -95,6 +96,7 @@ export const seedStoreMenus = async ({
       id: storeDoc.id,
       data: {
         ['menu-groups']: groupResult.groupIds,
+        menus: menuResult.menuIds,
       },
       depth: 0,
       overrideAccess: true,
@@ -357,6 +359,7 @@ async function upsertMenusForStore({
   let updated = 0
   let imageCreated = 0
   let imageUpdated = 0
+  const menuIds: number[] = []
 
   for (const menu of menus) {
     const groupId = menu.groupKey
@@ -418,6 +421,13 @@ async function upsertMenusForStore({
       created += 1
     }
 
+    menuIds.push(
+      toRequiredNumberId(
+        persisted.id,
+        `menu:${getLocalizedJaText(menu.title) ?? menu.key}`,
+      ),
+    )
+
     const imageResult = await upsertMenuImages({
       images: menuImagesByMenuKey.get(menu.key) ?? [],
       menu,
@@ -459,6 +469,7 @@ async function upsertMenusForStore({
     created,
     imageCreated,
     imageUpdated,
+    menuIds,
     updated,
   }
 }
@@ -531,13 +542,14 @@ async function upsertMenuImages({
   let primaryImageId: number | null = null
 
   for (const image of images) {
+    const imageType = 'menu' as const
     const data = {
       caption: ensureLocalizedText(image.caption ?? menu.title),
       is_tumbnail: Boolean(image.is_tumbnail),
       order: image.order,
       prefix: buildImagePrefix({
         relationTo: 'menus',
-        type: image.type,
+        type: imageType,
       }),
       source: image.source,
       source_type: 'crawler' as const,
@@ -546,7 +558,7 @@ async function upsertMenuImages({
         relationTo: 'menus' as const,
         value: menuId,
       },
-      type: image.type,
+      type: imageType,
     }
     const existingDoc = existingBySource.get(image.source)
     const uploadFilePath = await createUniqueSeedUploadFilePath(image)
@@ -660,7 +672,7 @@ function buildMenuMatchKey({
   order: number | null
   priceText: string | null
   title: string | null
-  type: 'menu' | 'party'
+  type: 'food' | 'party' | 'drink'
 }): string {
   return [
     type,
@@ -766,8 +778,16 @@ function areRelationshipIdArraysEqual(
   return left.every((value, index) => String(value) === String(right[index]))
 }
 
-function normalizeMenuType(value: unknown): 'menu' | 'party' {
-  return value === 'party' ? 'party' : 'menu'
+function normalizeMenuType(value: unknown): 'food' | 'party' | 'drink' {
+  if (value === 'party') {
+    return 'party'
+  }
+
+  if (value === 'drink') {
+    return 'drink'
+  }
+
+  return 'food'
 }
 
 function toNumberId(value: unknown): number | null {

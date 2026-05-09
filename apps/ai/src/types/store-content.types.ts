@@ -37,7 +37,7 @@ export type MenuPayload = {
   price_amount?: number | null
   price_text?: string | null
   title?: LocalizedText | null
-  type: 'menu' | 'party'
+  type: 'food' | 'party' | 'drink'
 }
 
 export type MenuGroup = {
@@ -88,7 +88,7 @@ export type RepresentativeMenu = {
   key: string
   price_text: string
   title_ja: string
-  type: 'menu' | 'party'
+  type: 'food' | 'party' | 'drink'
 }
 
 export type StoreContentInput = {

@@ -2,6 +2,7 @@
   "name": "@toku/ai",
   "scripts": {
     "start:input-data": "tsx src/index.ts input-data",
+    "start:snapshot-data": "tsx src/index.ts snapshot-data",
     "start:trans:categories": "tsx src/index.ts categories",
     "start:categorize": "tsx src/index.ts categorize",
     "start:menu-content": "tsx src/index.ts menu-content",

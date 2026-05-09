@@ -40,10 +40,11 @@ export const Menus: ExtendCollectType = {
       type: 'select',
       required: true,
       options: [
-        { label: 'Menu', value: 'menu' },
+        { label: 'Food', value: 'food' },
         { label: 'Party', value: 'party' },
+        { label: 'Drink', value: 'drink' },
       ],
-      defaultValue: 'menu',
+      defaultValue: 'food',
     },
     {
       name: 'slug',

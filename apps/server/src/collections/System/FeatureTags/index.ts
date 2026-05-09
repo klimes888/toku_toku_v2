@@ -2,7 +2,6 @@ import { ExtendCollectType } from '@/collections/shared'
 import {
   FEATURE_TAG_VALUES,
   type FeatureTagType,
-  buildFeatureTagValueOptions,
 } from '@/components/Admin/FeatureTagValueField/options'
 
 /*

@@ -114,7 +114,7 @@ export type StoreImportMenuInput = {
   priceText: string | null
   raw: ExtractMenuRecord
   title: string
-  type: 'menu' | 'party'
+  type: 'food' | 'party' | 'drink'
 }
 
 export type StoreImportReviewInput = {
@@ -305,7 +305,7 @@ export type DataizationMenu = {
   price_text?: string | null
   thumbnail_url?: string | null
   title?: LocalizedTextSeed | null
-  type: 'menu' | 'party'
+  type: 'food' | 'party' | 'drink'
 }
 
 export type DataizationSeatsPayload = {
@@ -381,7 +381,7 @@ export type AiMenusOutput = {
     price_text?: string | null
     thumbnail_url?: string | null
     title?: AiMenuFieldOutput | null
-    type: 'menu' | 'party'
+    type: 'food' | 'party' | 'drink'
   }>
   meta?: Record<string, unknown> | null
   store_ref?: StoreRefSeed
@@ -441,7 +441,7 @@ export type MergedStoreSeedMenu = {
   priceText: string | null
   thumbnailUrl: string | null
   title: LocalizedTextSeed
-  type: 'menu' | 'party'
+  type: 'food' | 'party' | 'drink'
 }
 
 export type MergedStoreSeedSeat = {

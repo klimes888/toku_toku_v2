@@ -303,7 +303,7 @@ async function upsertSeatImages(args: {
     order: 0,
     prefix: buildImagePrefix({
       relationTo: 'seats',
-      type: 'thumbnail',
+      type: 'seats',
     }),
     source,
     source_type: 'crawler' as const,
@@ -312,7 +312,7 @@ async function upsertSeatImages(args: {
       value: args.seatId,
     },
     tenant_id: args.tenantId,
-    type: 'thumbnail' as const,
+    type: 'seats' as const,
   }
 
   const uploadFilePath = await createUniqueSeedUploadFilePath(

@@ -30,7 +30,7 @@ export const Images: ExtendCollectType = {
     useAsTitle: 'id',
     group: 'System',
     groupBy: true,
-    defaultColumns: ['source', 'type', 'createdAt', 'updatedAt'],
+    defaultColumns: ['target', 'source', 'type', 'createdAt', 'updatedAt'],
   },
   hooks: {
     beforeValidate: [assignImagePrefix],

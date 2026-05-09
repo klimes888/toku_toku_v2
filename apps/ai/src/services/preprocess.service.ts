@@ -42,6 +42,12 @@ function classifyMenuPoolFromText(value: string): CompactMenuPool {
   return 'f'
 }
 
+function encodeMenuType(value: 'food' | 'party' | 'drink') {
+  if (value === 'party') return 'p'
+  if (value === 'drink') return 'd'
+  return 'f'
+}
+
 export function stringifyCompactAddress(address: StoreAddress) {
   return [
     asText(address.postal_code),
@@ -73,7 +79,7 @@ export function buildCompactStoreContentPayload(input: StoreContentInput) {
       menu.description_ja,
       menu.price_text,
       menu.is_signature ? 1 : 0,
-      menu.type === 'party' ? 'p' : 'm',
+      encodeMenuType(menu.type),
     ]),
     r: input.ratings.map((rating) => [rating.type, rating.score]),
     p: input.payments.map((payment) => [payment.type, payment.label, payment.value]),
@@ -87,7 +93,7 @@ export function buildCompactMenuRewritePayload(input: MenuRewriteInput) {
       input.description_ja,
       input.group_name_ja,
       input.price_text,
-      input.type === 'party' ? 'p' : 'm',
+      encodeMenuType(input.type),
     ],
   }
 }
@@ -122,7 +128,7 @@ export function buildCompactStoreCategorizationPayload(args: {
     localizedJa(menu.title),
     localizedJa(menu.description),
     asText(menu.price_text),
-    menu.type === 'party' ? 'p' : 'm',
+    encodeMenuType(menu.type),
   ])
 
   const menuGroups = args.menuGroups
@@ -159,7 +165,7 @@ export function buildCompactMenuCategorizationPayload(args: {
     return {
       groupName,
       pool,
-      row: [menu.key, pool, groupName, title, description, asText(menu.price_text), menu.type === 'party' ? 'p' : 'm'],
+      row: [menu.key, pool, groupName, title, description, asText(menu.price_text), encodeMenuType(menu.type)],
     }
   })
 

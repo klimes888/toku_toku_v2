@@ -1040,7 +1040,12 @@ def _normalize_image_stem(value: Any) -> Optional[str]:
 
 
 def _normalize_menu_type(value: Any) -> str:
-    return "party" if _as_text(value) == "party" else "menu"
+    normalized = _as_text(value)
+    if normalized == "party":
+        return "party"
+    if normalized == "drink":
+        return "drink"
+    return "food"
 
 
 def _dedupe(items: List[str]) -> List[str]:

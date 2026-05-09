@@ -74,7 +74,7 @@ function buildMenuFieldRewritePrompt(args: {
     '- Preserve dish identity, ingredients, counts, and cooking methods when present.',
     '- If the source is a title, keep it short like structured menu data.',
     '- If the source is a description, normalize broken phrasing into compact natural Japanese.',
-    '- Compact payload schema: m=[title_ja, description_ja, group_name_ja, price_text, type(m|p)]',
+    '- Compact payload schema: m=[title_ja, description_ja, group_name_ja, price_text, type(f|d|p)]',
     ...titleSpecificRules,
     '',
     `Input JSON: ${JSON.stringify(compact)}`,

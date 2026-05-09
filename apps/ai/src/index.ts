@@ -3,6 +3,7 @@ import { runCategorizationWorker } from "./workers/categorization.worker";
 import { runEmbeddingWorker } from "./workers/embedding.worker";
 import { runInputDataWorker } from "./workers/input-data.worker";
 import { runMenuContentWorker } from "./workers/menu-content.worker";
+import { runSnapshotDataWorker } from "./workers/snapshot-data.worker";
 import { runStoreContentWorker } from "./workers/store-content.worker";
 import { runTranslateWorker } from "./workers/translate.worker";
 import type { LLMProvider, TranslationRunOptions } from "@repo/ai";
@@ -16,6 +17,7 @@ type WorkerName =
   | "categorize"
   | "embed"
   | "input-data"
+  | "snapshot-data"
   | "menu-content"
   | "store-content"
   | "trans";
@@ -24,6 +26,7 @@ const workerNames: WorkerName[] = [
   "trans",
   "embed",
   "input-data",
+  "snapshot-data",
   "categories",
   "categorize",
   "store-content",
@@ -172,6 +175,9 @@ async function runWorker(
 
     case "input-data":
       return runInputDataWorker(options);
+
+    case "snapshot-data":
+      return runSnapshotDataWorker(options);
 
     case "categories":
       return runCategoriesWorker(options);

@@ -55,7 +55,7 @@ function buildGenerationPrompt(input: StoreContentInput) {
     '- Compact payload schema:',
     '  s=[name_ja, descript_ja, sub_descript_ja, summary_ja, price_avg, total_rating, categories[], address_ja]',
     '  g=[[name_ja, description_ja], ...]',
-    '  m=[[group_name_ja, title_ja, description_ja, price_text, is_signature(0|1), type(m|p)], ...]',
+    '  m=[[group_name_ja, title_ja, description_ja, price_text, is_signature(0|1), type(f|d|p)], ...]',
     '  r=[[type, score], ...]',
     '  p=[[type, label, value], ...]',
     '',

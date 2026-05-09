@@ -403,8 +403,18 @@ async function pathExists(targetPath: string): Promise<boolean> {
   }
 }
 
-function normalizeMenuType(value: string | null | undefined): 'menu' | 'party' {
-  return value === 'party' ? 'party' : 'menu'
+function normalizeMenuType(
+  value: string | null | undefined,
+): 'food' | 'party' | 'drink' {
+  if (value === 'party') {
+    return 'party'
+  }
+
+  if (value === 'drink') {
+    return 'drink'
+  }
+
+  return 'food'
 }
 
 function normalizeText(value: string | null | undefined): string | null {

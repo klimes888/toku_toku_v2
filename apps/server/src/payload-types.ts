@@ -286,6 +286,7 @@ export interface Store {
   store_price_range?: (number | StorePriceRange)[] | null;
   ratings?: (number | Rating)[] | null;
   'menu-groups'?: (number | MenuGroup)[] | null;
+  menus?: (number | Menu)[] | null;
   seats?: (number | Seat)[] | null;
   'popular-times'?: (number | PopularTime)[] | null;
   updatedAt: string;
@@ -531,7 +532,7 @@ export interface Menu {
   tenant_id: string;
   store: number | Store;
   group?: (number | null) | MenuGroup;
-  type: 'menu' | 'party';
+  type: 'food' | 'party' | 'drink';
   slug: string;
   present_title: string;
   title:
@@ -1302,6 +1303,7 @@ export interface StoresSelect<T extends boolean = true> {
   store_price_range?: T;
   ratings?: T;
   'menu-groups'?: T;
+  menus?: T;
   seats?: T;
   'popular-times'?: T;
   updatedAt?: T;

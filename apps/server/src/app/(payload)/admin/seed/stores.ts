@@ -1015,7 +1015,7 @@ async function upsertStoreImages(args: {
     const isPrimary = primaryImageStem
       ? image.fileStem === primaryImageStem
       : index === 0
-    const imageType = isPrimary ? ('thumbnail' as const) : ('gallery' as const)
+    const imageType = 'gallery' as const
     const data = {
       caption: toLocalizedText(args.store.store.name),
       is_tumbnail: isPrimary,
