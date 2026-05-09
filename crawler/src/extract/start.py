@@ -464,6 +464,8 @@ def _resolve_value(
     if "menu_pages.party_menu" in text and "menu_pages.menu" in text:
         if list_root and list_root[1] and list_root[1][-1] == "party_menu":
             return "party"
+        if list_root and list_root[1] and list_root[1][-1] == "drink_menu":
+            return "drink"
         if list_root and list_root[1] and list_root[1][-1] == "menu":
             return "menu"
         return None
@@ -478,6 +480,8 @@ def _resolve_value(
             path = path.replace("menu_pages.party_menu", "menu_pages.menu")
         elif list_root[1] and list_root[1][-1] == "party_menu" and "menu_pages.menu" in path:
             path = path.replace("menu_pages.menu", "menu_pages.party_menu")
+        elif list_root[1] and list_root[1][-1] == "drink_menu" and "menu_pages.menu" in path:
+            path = path.replace("menu_pages.menu", "menu_pages.drink_menu")
 
     segments = _split_path(path)
     if list_root and list_root[0] == file_name:

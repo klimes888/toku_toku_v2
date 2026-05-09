@@ -24,7 +24,7 @@ const storeStandard = {
   },
   menu: [
     {
-      type: "tabelog.menu.json/menu_pages.party_menu|tabelog.menu.json/menu_pages.menu",
+      type: "tabelog.menu.json/menu_pages.party_menu|tabelog.menu.json/menu_pages.menu|tabelog.menu.json/menu_pages.drink_menu",
       title: "tabelog.menu.json/menu_pages.menu.title",
       group: "tabelog.menu.json/menu_pages.menu.group",
       group_description: "tabelog.menu.json/menu_pages.menu.group_desc",

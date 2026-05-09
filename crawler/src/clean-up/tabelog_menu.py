@@ -35,12 +35,16 @@ def extract_tabelog_menu(files: List[Path]) -> Dict[str, Any]:
     drink_payload, drink_used = _extract_first(drink_files)
     party_menu_items: List[Dict[str, Any]] = []
     menu_items: List[Dict[str, Any]] = []
+    drink_menu_items: List[Dict[str, Any]] = []
     if party_used:
         party_html = _read_text(party_used)
         party_menu_items = _extract_party_menu_items(party_html)
     if food_used:
         food_html = _read_text(food_used)
         menu_items = _extract_general_menu_items(food_html)
+    if drink_used:
+        drink_html = _read_text(drink_used)
+        drink_menu_items = _extract_general_menu_items(drink_html)
 
     party_detail_payloads: List[Dict[str, Any]] = []
     for file_path in party_detail_files:
@@ -68,6 +72,7 @@ def extract_tabelog_menu(files: List[Path]) -> Dict[str, Any]:
             "party_details": party_detail_payloads,
             "party_menu": party_menu_items,
             "menu": menu_items,
+            "drink_menu": drink_menu_items,
         },
         "stats": {
             "input_pages": len(food_files)
@@ -81,6 +86,7 @@ def extract_tabelog_menu(files: List[Path]) -> Dict[str, Any]:
             "from_html": 1 if any([food_payload, party_payload, drink_payload]) else 0,
             "party_menu_items": len(party_menu_items),
             "menu_items": len(menu_items),
+            "drink_menu_items": len(drink_menu_items),
             "counts": counts,
         },
         "inputs": {
