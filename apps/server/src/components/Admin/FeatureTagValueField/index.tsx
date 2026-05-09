@@ -11,7 +11,7 @@ function toSiblingPath(path: string, siblingName: string): string {
   return segments.join('.')
 }
 
-const FeatureTagValueField = (props) => {
+const FeatureTagValueField = (props: any) => {
   const { field, path, readOnly } = props
   const { errorMessage, setValue, showError, value } = useField<string>({ path })
   const typePath = toSiblingPath(path, 'type')
