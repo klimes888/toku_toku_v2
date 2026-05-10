@@ -99,6 +99,40 @@ async function loadEvalLimits() {
   }
 }
 
+function compactText(value: unknown) {
+  return normalizeText(value)
+}
+
+function pruneForAi<T>(value: T): T | undefined {
+  if (value == null) return undefined
+  if (typeof value === 'string') {
+    const text = value.trim()
+    return (text.length > 0 ? text : undefined) as T | undefined
+  }
+  if (typeof value === 'number') {
+    return (value === 0 ? undefined : value) as T | undefined
+  }
+  if (typeof value === 'boolean') {
+    return (value ? value : undefined) as T | undefined
+  }
+  if (Array.isArray(value)) {
+    const next = value
+      .map((item) => pruneForAi(item))
+      .filter((item) => item != null)
+    return (next.length > 0 ? next : undefined) as T | undefined
+  }
+  if (typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .map(([key, entry]) => [key, pruneForAi(entry)] as const)
+      .filter(([, entry]) => entry != null)
+    return (entries.length > 0 ? Object.fromEntries(entries) : undefined) as
+      | T
+      | undefined
+  }
+
+  return undefined
+}
+
 function selectMenusByType(
   menus: Array<Record<string, unknown>>,
   type: 'drink' | 'food' | 'party',
@@ -109,9 +143,60 @@ function selectMenusByType(
     .slice(0, limit)
 }
 
-function buildEvalInput(
+function compactMenuRows(menus: Array<Record<string, unknown>>) {
+  return menus
+    .map((menu) => {
+      const title = compactText(menu.title_ja)
+      const description = compactText(menu.description_ja)
+      const priceText = compactText(menu.price_text)
+      const signature = menu.is_signature === true ? 1 : undefined
+
+      return pruneForAi([title, description, priceText, signature])
+    })
+    .filter(Array.isArray)
+}
+
+function compactReviewRows(
+  reviews: Array<Record<string, unknown>>,
+  type: 'google' | 'tabelog',
+) {
+  return reviews
+    .map((review) => {
+      if (type === 'google') {
+        return pruneForAi([
+          compactText(review.author_meta),
+          compactText(review.rating_aria_label),
+          compactText(review.review_date),
+          compactText(review.review_text),
+        ])
+      }
+
+      return pruneForAi([
+        review.rating,
+        compactText(review.title),
+        compactText(review.comment),
+        compactText(review.meal_type),
+        compactText(review.price_range),
+      ])
+    })
+    .filter(Array.isArray)
+}
+
+function compactPeakHourRows(peakHours: Array<Record<string, unknown>>) {
+  return peakHours
+    .map((entry) =>
+      pruneForAi([
+        compactText(entry.day),
+        typeof entry.hour === 'number' ? entry.hour : undefined,
+        typeof entry.percent === 'number' ? entry.percent : undefined,
+      ]),
+    )
+    .filter(Array.isArray)
+}
+
+function buildCoreEvalInput(
   snapshot: Record<string, unknown>,
-  limits: ReturnType<typeof Object.assign> extends infer _ ? typeof DEFAULT_EVAL_LIMITS : typeof DEFAULT_EVAL_LIMITS,
+  limits: typeof DEFAULT_EVAL_LIMITS,
 ) {
   const representativeMenus = Array.isArray(snapshot.representative_menus)
     ? (snapshot.representative_menus as Array<Record<string, unknown>>)
@@ -132,28 +217,127 @@ function buildEvalInput(
     ? (((snapshot.popular_times as Record<string, unknown>).peak_hours as Array<Record<string, unknown>>))
     : []
 
-  return {
+  return pruneForAi({
     store_ref: snapshot.store_ref ?? {},
-    store_profile: snapshot.store_profile ?? {},
-    ratings: ratings.slice(0, limits.ratings_limit),
-    seats: snapshot.seats ?? {},
-    menu_groups: menuGroups.slice(0, limits.menu_groups_limit),
-    drink_menus: selectMenusByType(representativeMenus, 'drink', limits.drink_menus_limit),
-    food_menus: selectMenusByType(representativeMenus, 'food', limits.food_menus_limit),
-    party_menus: selectMenusByType(representativeMenus, 'party', limits.party_menus_limit),
-    tabelog_reviews: tabelogReviews.slice(0, limits.tabelog_reviews_limit),
-    google_reviews: googleReviews.slice(0, limits.google_reviews_limit),
-    nationality_google_reviews: googleReviews.slice(0, limits.nationality_google_reviews_limit),
-    popular_times: {
-      peak_hours: peakHours.slice(0, limits.popular_time_peak_hours_limit),
-      review_count:
-        typeof (snapshot.popular_times as Record<string, unknown> | undefined)?.review_count === 'number'
-          ? (snapshot.popular_times as Record<string, unknown>).review_count
-          : null,
+    s: {
+      avg_price:
+        typeof (snapshot.store_profile as Record<string, unknown> | undefined)
+          ?.avg_price === 'number'
+          ? (snapshot.store_profile as Record<string, unknown>).avg_price
+          : undefined,
+      genres: Array.isArray(
+        (snapshot.store_profile as Record<string, unknown> | undefined)?.genres,
+      )
+        ? (snapshot.store_profile as Record<string, unknown>).genres
+        : undefined,
+      name_ja: compactText(
+        (snapshot.store_profile as Record<string, unknown> | undefined)?.name_ja,
+      ),
+      price_avg: compactText(
+        (snapshot.store_profile as Record<string, unknown> | undefined)
+          ?.price_avg,
+      ),
+      summary_ja: compactText(
+        (snapshot.store_profile as Record<string, unknown> | undefined)
+          ?.summary_ja,
+      ),
+      total_rating:
+        typeof (snapshot.store_profile as Record<string, unknown> | undefined)
+          ?.total_rating === 'number'
+          ? (snapshot.store_profile as Record<string, unknown>).total_rating
+          : undefined,
     },
+    r: ratings
+      .slice(0, limits.ratings_limit)
+      .map((item) =>
+        pruneForAi([compactText(item.type), item.score]),
+      )
+      .filter((row): row is unknown[] => Array.isArray(row)),
+    st: pruneForAi({
+      counts:
+        (snapshot.seats as Record<string, unknown> | undefined)?.counts ??
+        undefined,
+      types:
+        (snapshot.seats as Record<string, unknown> | undefined)?.types ??
+        undefined,
+    }),
+    g: menuGroups
+      .slice(0, limits.menu_groups_limit)
+      .map((group) =>
+        pruneForAi([
+          compactText(group.name_ja),
+          compactText(group.description_ja),
+        ]),
+      )
+      .filter(Array.isArray),
+    md: compactMenuRows(
+      selectMenusByType(
+        representativeMenus,
+        'drink',
+        limits.drink_menus_limit,
+      ),
+    ),
+    mf: compactMenuRows(
+      selectMenusByType(representativeMenus, 'food', limits.food_menus_limit),
+    ),
+    mp: compactMenuRows(
+      selectMenusByType(representativeMenus, 'party', limits.party_menus_limit),
+    ),
+    rt: compactReviewRows(
+      tabelogReviews.slice(0, limits.tabelog_reviews_limit),
+      'tabelog',
+    ),
+    rg: compactReviewRows(
+      googleReviews.slice(0, limits.google_reviews_limit),
+      'google',
+    ),
+    pt: compactPeakHourRows(
+      peakHours.slice(0, limits.popular_time_peak_hours_limit),
+    ),
+  }) as Record<string, unknown>
+}
+
+function buildNationalityEvalInput(
+  snapshot: Record<string, unknown>,
+  limits: typeof DEFAULT_EVAL_LIMITS,
+) {
+  const representativeMenus = Array.isArray(snapshot.representative_menus)
+    ? (snapshot.representative_menus as Array<Record<string, unknown>>)
+    : []
+  const googleReviews = Array.isArray(snapshot.google_reviews)
+    ? (snapshot.google_reviews as Array<Record<string, unknown>>)
+    : []
+
+  return pruneForAi({
+    store_ref: snapshot.store_ref ?? {},
+    s: {
+      genres: Array.isArray(
+        (snapshot.store_profile as Record<string, unknown> | undefined)?.genres,
+      )
+        ? (snapshot.store_profile as Record<string, unknown>).genres
+        : undefined,
+      price_avg: compactText(
+        (snapshot.store_profile as Record<string, unknown> | undefined)
+          ?.price_avg,
+      ),
+      summary_ja: compactText(
+        (snapshot.store_profile as Record<string, unknown> | undefined)
+          ?.summary_ja,
+      ),
+    },
+    md: compactMenuRows(
+      selectMenusByType(
+        representativeMenus,
+        'drink',
+        Math.min(limits.drink_menus_limit, 6),
+      ),
+    ),
+    rg: compactReviewRows(
+      googleReviews.slice(0, limits.nationality_google_reviews_limit),
+      'google',
+    ),
     total_google_review_count: googleReviews.length,
-    total_tabelog_review_count: tabelogReviews.length,
-  }
+  }) as Record<string, unknown>
 }
 
 function deriveFeatureTags(output: StoreEvalOutput, limit: number) {
@@ -265,16 +449,86 @@ export async function runStoreEvalPipeline(
             path.join(snapshotRoot, storeDirName, 'feature_input.json'),
             {},
           )
-          const evalInput = buildEvalInput(snapshot, limits)
+          const coreEvalInput = buildCoreEvalInput(snapshot, limits)
+          const nationalityEvalInput = buildNationalityEvalInput(
+            snapshot,
+            limits,
+          )
 
           if (options.dryRun) {
             skipped += 1
-            await writeJson(path.join(outputRoot, storeDirName, 'feature_eval.input.json'), evalInput)
+            await Promise.all([
+              writeJson(
+                path.join(outputRoot, storeDirName, 'feature_eval.core.input.json'),
+                coreEvalInput,
+              ),
+              writeJson(
+                path.join(
+                  outputRoot,
+                  storeDirName,
+                  'feature_eval.nationality.input.json',
+                ),
+                nationalityEvalInput,
+              ),
+            ])
             return
           }
 
-          const output = await service.evaluate(evalInput)
-          const featureTagsOutput = deriveFeatureTags(output, limits.total_filter_tags_limit)
+          const [coreResult, nationalityResult] = await Promise.all([
+            service.evaluateCore(coreEvalInput),
+            service.evaluateNationality(nationalityEvalInput),
+          ])
+
+          const output: StoreEvalOutput = {
+            age_group_popularity: coreResult.age_group_popularity,
+            core_scores: coreResult.core_scores,
+            filter_tags: coreResult.filter_tags,
+            gender_group_popularity: coreResult.gender_group_popularity,
+            generated_at: new Date().toISOString(),
+            input_snapshot: {
+              core: coreEvalInput,
+              nationality: nationalityEvalInput,
+            },
+            model_name: model,
+            nationality_popularity: nationalityResult.nationality_popularity,
+            overall_confidence_score: coreResult.overall_confidence_score,
+            raw_ai_response: {
+              core: coreResult.raw,
+              nationality: nationalityResult.raw,
+            },
+            review_stats: {
+              analyzed_google_review_count: Array.isArray(
+                (coreEvalInput.rg as unknown[]) ?? [],
+              )
+                ? (((coreEvalInput.rg as unknown[]) ?? []).length)
+                : 0,
+              analyzed_tabelog_review_count: Array.isArray(
+                (coreEvalInput.rt as unknown[]) ?? [],
+              )
+                ? (((coreEvalInput.rt as unknown[]) ?? []).length)
+                : 0,
+              total_google_review_count:
+                typeof nationalityEvalInput.total_google_review_count === 'number'
+                  ? nationalityEvalInput.total_google_review_count
+                  : 0,
+              total_tabelog_review_count: Array.isArray(
+                (snapshot.tabelog_reviews as unknown[]) ?? [],
+              )
+                ? ((snapshot.tabelog_reviews as unknown[]).length)
+                : 0,
+            },
+            store_ref:
+              (coreEvalInput.store_ref as StoreEvalOutput['store_ref']) ?? {
+                store_dir_name: storeDirName,
+                tabelog_store_id: null,
+              },
+            summary: coreResult.summary,
+          }
+
+          const featureTagsOutput = deriveFeatureTags(
+            output,
+            limits.total_filter_tags_limit,
+          )
 
           await Promise.all([
             writeJson(path.join(outputRoot, storeDirName, 'feature_store.ai.json'), output),
