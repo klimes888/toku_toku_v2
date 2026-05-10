@@ -128,7 +128,10 @@ range 관련:
   - 출력 토큰 절약을 위해 현재 기본값은 `false`입니다.
 - `reason_max_chars`
   - `reason` 최대 길이입니다.
-  - 현재는 짧은 영어 키워드 조합을 유도하고, 이 길이로 후처리에서도 잘립니다.
+  - 현재는 프롬프트에서 짧은 영어 키워드 조합을 유도할 때 사용합니다.
+- `summary_max_chars`
+  - `summary.ja`, `summary.ko`, `summary.en` 각각의 최대 길이입니다.
+  - 현재는 프롬프트에서 각 summary 길이를 유도할 때 사용합니다.
 
 ### `limits`
 

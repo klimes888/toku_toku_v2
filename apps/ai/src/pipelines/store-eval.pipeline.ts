@@ -577,6 +577,7 @@ export async function runStoreEvalPipeline(
       evidenceEnabled: STORE_EVAL_CONFIG.evidence_enabled,
       parseRetryAttempts: STORE_EVAL_CONFIG.parse_retry_attempts,
       reasonMaxChars: STORE_EVAL_CONFIG.reason_max_chars,
+      summaryMaxChars: STORE_EVAL_CONFIG.summary_max_chars,
     },
   )
   const batchSize = Math.max(1, options.batchSize ?? ENV.BATCH_SIZE)
@@ -627,6 +628,7 @@ export async function runStoreEvalPipeline(
               input_snapshot_root: snapshotRoot,
               model_name: model,
               quality,
+              summary_max_chars: STORE_EVAL_CONFIG.summary_max_chars,
               skip_reason:
                 'Insufficient review text and weak non-review signals for meaningful evaluation.',
               store_dir_name: storeDirName,
@@ -725,6 +727,7 @@ export async function runStoreEvalPipeline(
               parse_retry_attempts: STORE_EVAL_CONFIG.parse_retry_attempts,
               quality,
               reason_max_chars: STORE_EVAL_CONFIG.reason_max_chars,
+              summary_max_chars: STORE_EVAL_CONFIG.summary_max_chars,
               store_dir_name: storeDirName,
             }),
           ])

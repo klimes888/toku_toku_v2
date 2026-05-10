@@ -50,6 +50,8 @@ export type StoreEvalOutput = {
   input_snapshot: Record<string, unknown>
   model_name: string
   nationality_popularity: FeatureTagEvalItem[]
+  overall_score?: number | null
+  confidence_score?: number | null
   overall_confidence_score: number
   raw_ai_response: unknown
   review_stats: {
@@ -68,6 +70,8 @@ export type StoreEvalOutput = {
     ja: string
     ko: string
   }
+  strong_features?: string[] | null
+  weak_features?: string[] | null
   age_group_popularity: FeatureTagEvalItem[]
 }
 

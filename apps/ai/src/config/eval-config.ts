@@ -2,6 +2,7 @@ export const STORE_EVAL_CONFIG = {
   parse_retry_attempts: 1,
   evidence_enabled: false,
   reason_max_chars: 80,
+  summary_max_chars: 220,
   quality: {
     conversational_confidence_cap: 0.35,
     demographic_confidence_cap: 0.4,

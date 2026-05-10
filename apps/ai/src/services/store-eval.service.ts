@@ -54,6 +54,7 @@ type StoreEvalServiceOptions = {
   evidenceEnabled?: boolean
   parseRetryAttempts?: number
   reasonMaxChars?: number
+  summaryMaxChars?: number
 }
 
 function clampScore(value: unknown, max: number) {
@@ -69,11 +70,6 @@ function clampScore(value: unknown, max: number) {
 function cleanText(value: unknown) {
   if (typeof value !== 'string') return ''
   return value.trim()
-}
-
-function truncateText(value: string, maxChars: number) {
-  if (maxChars <= 0) return ''
-  return value.length <= maxChars ? value : value.slice(0, maxChars).trim()
 }
 
 function normalizeEvidence(value: unknown, enabled: boolean) {
@@ -103,26 +99,24 @@ function normalizeEvidence(value: unknown, enabled: boolean) {
 
 function normalizeScalarScore(args: {
   evidenceEnabled: boolean
-  reasonMaxChars: number
   value: unknown
 }): ScalarScore {
-  const { evidenceEnabled, reasonMaxChars, value } = args
+  const { evidenceEnabled, value } = args
   const source =
     value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   return {
     confidence_score: clampScore(source.confidence_score, 1),
     evidence: normalizeEvidence(source.evidence, evidenceEnabled),
-    reason: truncateText(cleanText(source.reason), reasonMaxChars),
+    reason: cleanText(source.reason),
     score: clampScore(source.score, 10),
   }
 }
 
 function normalizeFeatureTagEvalItem(args: {
   evidenceEnabled: boolean
-  reasonMaxChars: number
   value: unknown
 }): FeatureTagEvalItem | null {
-  const { evidenceEnabled, reasonMaxChars, value } = args
+  const { evidenceEnabled, value } = args
   const source =
     value && typeof value === 'object'
       ? (value as Record<string, unknown>)
@@ -137,7 +131,7 @@ function normalizeFeatureTagEvalItem(args: {
     confidence_score: clampScore(source.confidence_score, 1),
     evidence: normalizeEvidence(source.evidence, evidenceEnabled),
     negative_score: clampScore(source.negative_score, 10),
-    reason: truncateText(cleanText(source.reason), reasonMaxChars),
+    reason: cleanText(source.reason),
     score: clampScore(source.score, 10),
     source: 'ai',
     type,
@@ -148,23 +142,26 @@ function normalizeFeatureTagEvalItem(args: {
 
 function normalizeFeatureTagEvalItems(args: {
   evidenceEnabled: boolean
-  reasonMaxChars: number
   value: unknown
 }) {
-  const { evidenceEnabled, reasonMaxChars, value } = args
+  const { evidenceEnabled, value } = args
   if (!Array.isArray(value)) return []
   return value
     .map((item) =>
       normalizeFeatureTagEvalItem({
         evidenceEnabled,
-        reasonMaxChars,
         value: item,
       }),
     )
     .filter((item): item is FeatureTagEvalItem => item != null)
 }
 
-function buildCorePrompt(input: EvalInput) {
+function buildCorePrompt(args: {
+  input: EvalInput
+  reasonMaxChars: number
+  summaryMaxChars: number
+}) {
+  const { input, reasonMaxChars, summaryMaxChars } = args
   return [
     'You evaluate a Japanese drinking venue for casual recommendation and matching.',
     'Return JSON only.',
@@ -180,11 +177,15 @@ function buildCorePrompt(input: EvalInput) {
     'Use the compact input only. Do not infer from missing data.',
     'Do not use payments, images, detailed address, google_url, or generic unused metadata.',
     'Use low confidence when evidence is sparse, especially for age and gender.',
-    'Keep every reason in simple English, keyword-like, max 50 characters.',
-    'Write summary in a friendly, natural, easy-to-read tone.',
-    'Do not force a speech style mechanically.',
-    'Avoid awkward suffixes, exaggerated friendliness, or repeated phrasing.',
-    'Keep summary short: 1 natural sentence per language.',
+    `Keep every reason in simple English, keyword-like, within ${reasonMaxChars} characters.`,
+    'Write summary like a friendly local recommendation, not a professional audit.',
+    'Use 2 short natural sentences per language when helpful.',
+    'Do not mention sparse data, limited information, uncertainty, or that something merely appears/seems suitable.',
+    'Use available signals creatively but reasonably, including store name, genre, menu, ratings, seats, and reviews.',
+    'If the store name is Japanese, localize it naturally for ko/en summaries; keep English names as-is.',
+    'For Korean, use a warm casual style such as "~에요", "~할 수 있어요", or "~좋을지도요" when natural.',
+    'Avoid stiff AI phrasing, awkward suffixes, exaggerated friendliness, and repeated phrasing.',
+    `Keep each summary field within about ${summaryMaxChars} characters without being cut off mid-sentence.`,
     'Return this strict JSON shape:',
     '{"summary":{"ja":string,"ko":string,"en":string},"overall_confidence_score":number,"core_scores":{"drink_quality":Score,"quiet_drinking":Score,"small_talk":Score,"solo_drinking":Score,"opposite_sex_talk":Score,"value_for_money":Score},"age_group_popularity":[TagItem],"gender_group_popularity":[TagItem],"filter_tags":[TagItem]}',
     'Score = {"score":0-10,"confidence_score":0-1,"reason":string,"evidence":{}}',
@@ -200,13 +201,17 @@ function buildCorePrompt(input: EvalInput) {
   ].join('\n')
 }
 
-function buildNationalityPrompt(input: EvalInput) {
+function buildNationalityPrompt(args: {
+  input: EvalInput
+  reasonMaxChars: number
+}) {
+  const { input, reasonMaxChars } = args
   return [
     'You estimate which national groups are most likely to favor or visibly appear in a Japanese drinking venue.',
     'Return JSON only.',
     'Use only the provided Google review evidence and compact venue context.',
     'Do not overclaim. If evidence is weak, return low confidence and fewer tags.',
-    'Keep every reason in simple English, keyword-like, max 50 characters.',
+    `Keep every reason in simple English, keyword-like, within ${reasonMaxChars} characters.`,
     'Return this strict JSON shape:',
     '{"nationality_popularity":[TagItem]}',
     'TagItem = {"type":"nationality","value":string,"score":0-10,"negative_score":0-10,"confidence_score":0-1,"weight":0-1,"reason":string,"evidence":{}}',
@@ -220,6 +225,7 @@ export class StoreEvalService {
   private readonly parseRetryAttempts: number
   private readonly evidenceEnabled: boolean
   private readonly reasonMaxChars: number
+  private readonly summaryMaxChars: number
 
   constructor(
     private readonly client: LLMClient,
@@ -229,6 +235,7 @@ export class StoreEvalService {
     this.parseRetryAttempts = options.parseRetryAttempts ?? 1
     this.evidenceEnabled = options.evidenceEnabled ?? false
     this.reasonMaxChars = options.reasonMaxChars ?? 50
+    this.summaryMaxChars = options.summaryMaxChars ?? 220
   }
 
   private async requestJsonWithRetry(args: {
@@ -279,7 +286,11 @@ export class StoreEvalService {
           role: 'system',
         },
         {
-          content: buildCorePrompt(input),
+          content: buildCorePrompt({
+            input,
+            reasonMaxChars: this.reasonMaxChars,
+            summaryMaxChars: this.summaryMaxChars,
+          }),
           role: 'user',
         },
       ],
@@ -293,55 +304,46 @@ export class StoreEvalService {
     return {
       age_group_popularity: normalizeFeatureTagEvalItems({
         evidenceEnabled: this.evidenceEnabled,
-        reasonMaxChars: this.reasonMaxChars,
         value: parsed.age_group_popularity,
       }),
       core_scores: {
         drink_quality: normalizeScalarScore({
           evidenceEnabled: this.evidenceEnabled,
-          reasonMaxChars: this.reasonMaxChars,
           value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.drink_quality,
         }),
         opposite_sex_talk: normalizeScalarScore({
           evidenceEnabled: this.evidenceEnabled,
-          reasonMaxChars: this.reasonMaxChars,
           value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.opposite_sex_talk,
         }),
         quiet_drinking: normalizeScalarScore({
           evidenceEnabled: this.evidenceEnabled,
-          reasonMaxChars: this.reasonMaxChars,
           value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.quiet_drinking,
         }),
         small_talk: normalizeScalarScore({
           evidenceEnabled: this.evidenceEnabled,
-          reasonMaxChars: this.reasonMaxChars,
           value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.small_talk,
         }),
         solo_drinking: normalizeScalarScore({
           evidenceEnabled: this.evidenceEnabled,
-          reasonMaxChars: this.reasonMaxChars,
           value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.solo_drinking,
         }),
         value_for_money: normalizeScalarScore({
           evidenceEnabled: this.evidenceEnabled,
-          reasonMaxChars: this.reasonMaxChars,
           value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.value_for_money,
         }),
       },
       filter_tags: normalizeFeatureTagEvalItems({
         evidenceEnabled: this.evidenceEnabled,
-        reasonMaxChars: this.reasonMaxChars,
         value: parsed.filter_tags,
       }),
       gender_group_popularity: normalizeFeatureTagEvalItems({
         evidenceEnabled: this.evidenceEnabled,
-        reasonMaxChars: this.reasonMaxChars,
         value: parsed.gender_group_popularity,
       }),
       overall_confidence_score: clampScore(
@@ -351,9 +353,9 @@ export class StoreEvalService {
       raw: parsed,
       raw_text: rawText,
       summary: {
-        en: truncateText(cleanText(summary.en), 120),
-        ja: truncateText(cleanText(summary.ja), 120),
-        ko: truncateText(cleanText(summary.ko), 120),
+        en: cleanText(summary.en),
+        ja: cleanText(summary.ja),
+        ko: cleanText(summary.ko),
       },
     }
   }
@@ -369,7 +371,10 @@ export class StoreEvalService {
           role: 'system',
         },
         {
-          content: buildNationalityPrompt(input),
+          content: buildNationalityPrompt({
+            input,
+            reasonMaxChars: this.reasonMaxChars,
+          }),
           role: 'user',
         },
       ],
@@ -379,7 +384,6 @@ export class StoreEvalService {
     return {
       nationality_popularity: normalizeFeatureTagEvalItems({
         evidenceEnabled: this.evidenceEnabled,
-        reasonMaxChars: this.reasonMaxChars,
         value: parsed.nationality_popularity,
       }),
       raw: parsed,
