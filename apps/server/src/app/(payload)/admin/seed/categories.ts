@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Payload, PayloadRequest } from 'payload'
@@ -165,7 +165,10 @@ export const seedCategories = async ({
 async function loadTranslatedCategory(
   slug: string,
 ): Promise<CategoryTranslationOutput | null> {
-  const filePath = path.join(TRANSLATED_CATEGORIES_ROOT, `${slug}.ai.json`)
+  const translatedRoot = await resolveLatestDatedDirectory(
+    TRANSLATED_CATEGORIES_ROOT,
+  )
+  const filePath = path.join(translatedRoot ?? TRANSLATED_CATEGORIES_ROOT, `${slug}.ai.json`)
 
   try {
     const raw = await readFile(filePath, 'utf-8')
@@ -206,4 +209,25 @@ function isMissingFileError(error: unknown): error is NodeJS.ErrnoException {
     'code' in error &&
     error.code === 'ENOENT',
   )
+}
+
+async function resolveLatestDatedDirectory(
+  rootDir: string,
+): Promise<string | null> {
+  try {
+    const entries = await readdir(rootDir, { withFileTypes: true })
+    const datedDirs = entries
+      .filter((entry) => entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name))
+      .map((entry) => entry.name)
+      .sort()
+
+    if (datedDirs.length === 0) {
+      return null
+    }
+
+    const latestDir = datedDirs[datedDirs.length - 1]
+    return latestDir ? path.join(rootDir, latestDir) : null
+  } catch {
+    return null
+  }
 }

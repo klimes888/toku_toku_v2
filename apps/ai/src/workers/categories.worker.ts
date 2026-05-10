@@ -2,7 +2,6 @@ import { TranslationRunner, TranslationService } from '@repo/ai'
 import type { LLMProvider, TranslationRunOptions } from '@repo/ai'
 
 import { createLLMClient } from '../clients/create-llm-client'
-import { PayloadDataClient } from '../clients/db.client'
 import ENV from '../config/env'
 import { createCategoriesTranslationJob } from '../jobs/categories.job'
 
@@ -26,13 +25,12 @@ export const runCategoriesWorker = async (options: TranslationRunOptions = {}) =
   })
 
   const aiClient = createLLMClient(provider as LLMProvider)
-  const dataClient = new PayloadDataClient()
   const service = new TranslationService({
     client: aiClient,
     model,
   })
   const runner = new TranslationRunner({ service })
-  const config = createCategoriesTranslationJob(dataClient)
+  const config = createCategoriesTranslationJob()
 
   const summary = await runner.run({
     config,
