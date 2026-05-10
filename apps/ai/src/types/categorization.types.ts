@@ -9,7 +9,22 @@ export type LocalizedText = {
   ko?: string | null
 }
 
+export type StoreAddress = {
+  address_country?: string | null
+  address_locality?: string | null
+  address_region?: string | null
+  postal_code?: string | null
+  street_address?: string | null
+}
+
 export type StorePayload = {
+  address?:
+    | {
+        en?: StoreAddress | null
+        ja?: StoreAddress | null
+        ko?: StoreAddress | null
+      }
+    | null
   avg_price?: number | null
   descript?: LocalizedText | null
   genres?: string[] | null
@@ -78,6 +93,14 @@ export type CategoryCandidate = {
 }
 
 export type StoreCategorizationOutput = {
+  categories: string[]
+  confidence?: number | null
+  model?: string | null
+  reasoning_summary?: string | null
+  store_ref: StoreRef
+}
+
+export type StoreLocationCategorizationOutput = {
   categories: string[]
   confidence?: number | null
   model?: string | null

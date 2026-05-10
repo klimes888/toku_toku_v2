@@ -16,8 +16,10 @@ import type {
   SeatsSeedPayload,
   SeatCategorizationOutput,
   StoreCategorizationOutput,
+  StoreLocationCategorizationOutput,
   StoreSeedPayload,
 } from '../types/categorization.types'
+import { buildLocationCategories } from '../../../server/src/app/(payload)/admin/seed/data/LocationCategories'
 import { drink_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/drink_categories'
 import { food_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/food_categories'
 import { seat_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/seat_categories'
@@ -30,6 +32,10 @@ const AI_ROOT = path.resolve(dirname, '../..')
 const REPO_ROOT = path.resolve(AI_ROOT, '../..')
 const DEFAULT_DATAIZATION_ROOT = path.join(REPO_ROOT, 'crawler/outputs/dataization')
 const DEFAULT_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/categorization')
+const LOCATION_CATEGORY_SOURCE_PATH = path.join(
+  REPO_ROOT,
+  'apps/server/src/app/(payload)/admin/seed/data/LocationCategories/location.categories.list.md',
+)
 
 type CategorizationUnit = {
   menuGroups: MenuGroupsSeedPayload
@@ -60,6 +66,12 @@ async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
   } catch {
     return fallback
   }
+}
+
+async function loadLocationCategoryCandidates() {
+  const source = await readFile(LOCATION_CATEGORY_SOURCE_PATH, 'utf-8')
+  const locationCategories = buildLocationCategories(source)
+  return toCategoryCandidates(locationCategories)
 }
 
 async function resolveLatestRunRoot(rootDir: string): Promise<string> {
@@ -152,6 +164,7 @@ export async function runCategorizationPipeline(
   const aiClient = createLLMClient(provider)
   const service = new CategorizationService(aiClient, model)
   const storeCandidates = toCategoryCandidates(store_category.store)
+  const locationCandidates = await loadLocationCategoryCandidates()
   const menuCandidates = [
     ...toCategoryCandidates(food_category.food),
     ...toCategoryCandidates(drink_category.drink),
@@ -203,11 +216,15 @@ export async function runCategorizationPipeline(
             return
           }
 
-          const [storeResult, menuResults] = await Promise.all([
+          const [storeResult, storeLocationResult, menuResults] = await Promise.all([
             service.categorizeStore({
               categories: storeCandidates,
               menuGroups: unit.menuGroups.menu_groups ?? [],
               menus: unit.menus.menus ?? [],
+              store: unit.store,
+            }),
+            service.categorizeStoreLocations({
+              categories: locationCandidates,
               store: unit.store,
             }),
             service.categorizeMenus({
@@ -226,6 +243,14 @@ export async function runCategorizationPipeline(
             store_ref: storeRef,
           }
 
+          const storeLocationOutput: StoreLocationCategorizationOutput = {
+            categories: storeLocationResult.categories,
+            confidence: storeLocationResult.confidence,
+            model,
+            reasoning_summary: storeLocationResult.reasoning_summary,
+            store_ref: storeRef,
+          }
+
           const menuOutput: MenuCategorizationOutput = {
             menu_categories: menuResults,
             model,
@@ -234,11 +259,16 @@ export async function runCategorizationPipeline(
 
           await Promise.all([
             writeJson(path.join(outDir, 'store_categories.ai.json'), storeOutput),
+            writeJson(
+              path.join(outDir, 'store_location_categories.ai.json'),
+              storeLocationOutput,
+            ),
             writeJson(path.join(outDir, 'menu_categories.ai.json'), menuOutput),
             writeJson(
               path.join(outDir, 'categorization.meta.json'),
               {
                 generated_at: new Date().toISOString(),
+                location_candidate_count: locationCandidates.length,
                 menu_candidate_count: menuCandidates.length,
                 provider,
                 seat_candidate_count: seatCandidates.length,
@@ -249,6 +279,7 @@ export async function runCategorizationPipeline(
 
           processed += 1
           console.log('[categorization] store completed', {
+            locationCategories: storeLocationOutput.categories.length,
             menuCategories: menuResults.length,
             seatCategories: seatOutput.seat_categories.length,
             store: storeDirName,

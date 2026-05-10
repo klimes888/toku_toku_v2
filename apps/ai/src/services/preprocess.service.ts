@@ -3,13 +3,17 @@ import type {
   LocalizedText,
   MenuGroupPayload as CategorizationMenuGroupPayload,
   MenuPayload as CategorizationMenuPayload,
+  StoreAddress,
   StorePayload as CategorizationStorePayload,
 } from '../types/categorization.types'
 import type {
   MenuGroupRewriteInput,
   MenuRewriteInput,
 } from '../types/menu-content.types'
-import type { StoreAddress, StoreContentInput } from '../types/store-content.types'
+import type {
+  StoreAddress as StoreContentAddress,
+  StoreContentInput,
+} from '../types/store-content.types'
 
 type CompactCategoryEntry = {
   index: number
@@ -32,6 +36,20 @@ function localizedJa(value?: LocalizedText | null) {
   return asText(value?.ja)
 }
 
+function stringifyAddress(value?: StoreAddress | null) {
+  if (!value) return ''
+
+  return [
+    asText(value.postal_code),
+    asText(value.address_region),
+    asText(value.address_locality),
+    asText(value.street_address),
+    asText(value.address_country),
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
 function shortPath(path?: string) {
   return asText(path).replace(/^food\//, '').replace(/^drink\//, '').replace(/^store\//, '')
 }
@@ -48,7 +66,7 @@ function encodeMenuType(value: 'food' | 'party' | 'drink') {
   return 'f'
 }
 
-export function stringifyCompactAddress(address: StoreAddress) {
+export function stringifyCompactAddress(address: StoreContentAddress) {
   return [
     asText(address.postal_code),
     asText(address.address_region),
@@ -148,6 +166,21 @@ export function buildCompactStoreCategorizationPayload(args: {
     ],
     g: menuGroups,
     m: representativeMenus,
+  }
+}
+
+export function buildCompactStoreLocationCategorizationPayload(args: {
+  store: CategorizationStorePayload
+}) {
+  return {
+    s: [
+      localizedJa(args.store.name),
+      stringifyAddress(args.store.address?.ja),
+      localizedJa(args.store.descript),
+      localizedJa(args.store.sub_descript),
+      localizedJa(args.store.summary),
+      Array.isArray(args.store.genres) ? args.store.genres.filter(Boolean) : [],
+    ],
   }
 }
 

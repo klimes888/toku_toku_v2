@@ -3,6 +3,7 @@ import type { LLMClient } from '@repo/ai'
 import {
   buildCompactCategoryIndex,
   buildCompactMenuCategorizationPayload,
+  buildCompactStoreLocationCategorizationPayload,
   buildCompactStoreCategorizationPayload,
   normalizeCategorySelection,
 } from './preprocess.service'
@@ -66,6 +67,32 @@ function buildStorePrompt(args: {
     '  s=[store_name, genres, descript, sub_descript, summary, price_range, avg_price]',
     '  g=[menu_group_name, ...]',
     '  m=[[title, description, price_text, type(f|d|p)], ...]',
+    '',
+    `Input JSON: ${JSON.stringify(compact)}`,
+    `Candidates:\n${categoryIndex.lines}`,
+  ].join('\n')
+}
+
+function buildStoreLocationPrompt(args: {
+  categories: CategoryCandidate[]
+  store: StorePayload
+}) {
+  const compact = buildCompactStoreLocationCategorizationPayload({
+    store: args.store,
+  })
+  const categoryIndex = buildCompactCategoryIndex(args.categories)
+
+  return [
+    'You classify a Japanese venue into location taxonomy slugs.',
+    'Return strict JSON with shape: {"category_indexes": number[], "confidence": number, "reasoning_summary": string}.',
+    'Select 1 to 6 slugs only.',
+    'Use the address as the primary signal. Use store description or summary only as weak supporting context.',
+    'Prefer the most specific valid location slug that is directly supported by the address.',
+    'If a specific neighborhood slug is selected, broader parent area slugs may also be included when helpful.',
+    'Do not invent indexes outside the candidate list.',
+    'Candidate list format: index|slug|label|path_without_root.',
+    'Compact input schema:',
+    '  s=[store_name, address_ja_compact, descript, sub_descript, summary, genres[]]',
     '',
     `Input JSON: ${JSON.stringify(compact)}`,
     `Candidates:\n${categoryIndex.lines}`,
@@ -222,6 +249,47 @@ export class CategorizationService {
     }
 
     return results
+  }
+
+  async categorizeStoreLocations(args: {
+    categories: CategoryCandidate[]
+    store: StorePayload
+  }) {
+    const categoryIndex = buildCompactCategoryIndex(args.categories)
+    const content = await this.client.createChatCompletion({
+      messages: [
+        {
+          content: 'You are a precise location taxonomy classifier. Output JSON only.',
+          role: 'system',
+        },
+        {
+          content: buildStoreLocationPrompt(args),
+          role: 'user',
+        },
+      ],
+      model: this.model,
+      temperature: 0,
+    })
+
+    const allowedSlugs = new Set(args.categories.map((category) => category.slug))
+    const parsed = extractJsonObject<{
+      categories?: unknown
+      category_indexes?: unknown
+      confidence?: unknown
+      reasoning_summary?: unknown
+    }>(content)
+
+    return {
+      categories: normalizeCategorySelection({
+        allowedSlugs,
+        maxCount: 6,
+        slugByIndex: categoryIndex.slugByIndex,
+        value: parsed.category_indexes ?? parsed.categories,
+      }),
+      confidence: typeof parsed.confidence === 'number' ? parsed.confidence : null,
+      reasoning_summary:
+        typeof parsed.reasoning_summary === 'string' ? parsed.reasoning_summary.trim() : null,
+    }
   }
 
   categorizeSeats(seats: Array<{ key: string; type?: string | null }>): SeatCategorizationItem[] {
