@@ -1,6 +1,7 @@
 import { runCategoriesWorker } from "./workers/categories.worker";
 import { runCategorizationWorker } from "./workers/categorization.worker";
 import { runEmbeddingWorker } from "./workers/embedding.worker";
+import { runEvalStoresWorker } from "./workers/eval-stores.worker";
 import { runInputDataWorker } from "./workers/input-data.worker";
 import { runMenuContentWorker } from "./workers/menu-content.worker";
 import { runSnapshotDataWorker } from "./workers/snapshot-data.worker";
@@ -16,6 +17,7 @@ type WorkerName =
   | "categories"
   | "categorize"
   | "embed"
+  | "eval-stores"
   | "input-data"
   | "snapshot-data"
   | "menu-content"
@@ -25,6 +27,7 @@ type WorkerName =
 const workerNames: WorkerName[] = [
   "trans",
   "embed",
+  "eval-stores",
   "input-data",
   "snapshot-data",
   "categories",
@@ -172,6 +175,9 @@ async function runWorker(
           text: "Small izakaya with good sake and casual atmosphere.",
         },
       ]);
+
+    case "eval-stores":
+      return runEvalStoresWorker(options);
 
     case "input-data":
       return runInputDataWorker(options);

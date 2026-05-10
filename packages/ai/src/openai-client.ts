@@ -89,6 +89,11 @@ function isRetriableStatus(status: number): boolean {
   return status === 429 || status === 500 || status === 502 || status === 503 || status === 504
 }
 
+function isUnsupportedTemperatureError(bodyText: string): boolean {
+  const payload = parseOpenAIError(bodyText)
+  return payload?.error?.param === 'temperature' && payload?.error?.code === 'unsupported_value'
+}
+
 class OpenAIRateLimiter {
   private active = Promise.resolve()
   private readonly timestamps: number[] = []
@@ -238,18 +243,40 @@ export class OpenAIClient implements LLMClient {
     model: string
     temperature?: number
   }): Promise<string> {
-    const response = await this.fetchWithRetry(`${this.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify({
+    const createBody = (includeTemperature: boolean) =>
+      JSON.stringify({
         model: options.model,
         messages: options.messages,
-        temperature: options.temperature ?? 0.1,
-      }),
-    }, 'chat')
+        ...(includeTemperature && options.temperature !== undefined
+          ? { temperature: options.temperature }
+          : {}),
+      })
+
+    const sendRequest = (body: string) =>
+      this.fetchWithRetry(`${this.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.apiKey}`,
+        },
+        body,
+      }, 'chat')
+
+    let response: Response
+
+    try {
+      response = await sendRequest(createBody(true))
+    } catch (error) {
+      if (
+        options.temperature !== undefined &&
+        error instanceof Error &&
+        isUnsupportedTemperatureError(error.message)
+      ) {
+        response = await sendRequest(createBody(false))
+      } else {
+        throw error
+      }
+    }
 
     const payload = (await response.json()) as OpenAIChatCompletionResponse
     const content = getMessageContent(payload.choices[0]?.message?.content)
