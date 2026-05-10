@@ -1,0 +1,42 @@
+{
+  "store_profile": {
+    "enabled": true
+  },
+  "ratings": {
+    "enabled": true,
+    "limit": 20
+  },
+  "seats": {
+    "enabled": true
+  },
+  "payments": {
+    "enabled": false,
+    "limit": 20
+  },
+  "menu_groups": {
+    "enabled": false,
+    "limit": 16
+  },
+  "representative_menus": {
+    "enabled": true,
+    "limit": 24,
+    "include_types": ["food", "party", "drink"],
+    "exclude_types": []
+  },
+  "tabelog_reviews": {
+    "enabled": true,
+    "limit": 30
+  },
+  "google_reviews": {
+    "enabled": true,
+    "limit": 50
+  },
+  "popular_times": {
+    "enabled": true,
+    "peak_hours_limit": 10
+  },
+  "images": {
+    "enabled": false,
+    "google_image_urls_limit": 5
+  }
+}

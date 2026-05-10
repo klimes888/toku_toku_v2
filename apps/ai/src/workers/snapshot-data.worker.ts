@@ -129,6 +129,133 @@ const dirname = path.dirname(filename)
 const REPO_ROOT = path.resolve(dirname, '../../../../')
 const INPUT_DATA_ROOT = path.join(REPO_ROOT, 'apps/ai/inputs/input_data')
 const SNAPSHOT_ROOT = path.join(REPO_ROOT, 'apps/ai/inputs/snapshot')
+const STORE_EVAL_CONFIG_PATH = path.join(
+  REPO_ROOT,
+  'apps/ai/inputs/store_eval_config.json',
+)
+
+type SnapshotSectionConfig = {
+  enabled?: boolean
+  limit?: number
+}
+
+type SnapshotMenuConfig = SnapshotSectionConfig & {
+  exclude_types?: string[]
+  include_types?: string[]
+}
+
+type SnapshotPopularTimesConfig = {
+  enabled?: boolean
+  peak_hours_limit?: number
+}
+
+type SnapshotImagesConfig = {
+  enabled?: boolean
+  google_image_urls_limit?: number
+}
+
+type StoreEvalConfig = {
+  google_reviews?: SnapshotSectionConfig
+  images?: SnapshotImagesConfig
+  menu_groups?: SnapshotSectionConfig
+  payments?: SnapshotSectionConfig
+  popular_times?: SnapshotPopularTimesConfig
+  ratings?: SnapshotSectionConfig
+  representative_menus?: SnapshotMenuConfig
+  seats?: {
+    enabled?: boolean
+  }
+  store_profile?: {
+    enabled?: boolean
+  }
+  tabelog_reviews?: SnapshotSectionConfig
+}
+
+type NormalizedStoreEvalConfig = {
+  google_reviews: {
+    enabled: boolean
+    limit: number
+  }
+  images: {
+    enabled: boolean
+    google_image_urls_limit: number
+  }
+  menu_groups: {
+    enabled: boolean
+    limit: number
+  }
+  payments: {
+    enabled: boolean
+    limit: number
+  }
+  popular_times: {
+    enabled: boolean
+    peak_hours_limit: number
+  }
+  ratings: {
+    enabled: boolean
+    limit: number
+  }
+  representative_menus: {
+    enabled: boolean
+    exclude_types: string[]
+    include_types: string[]
+    limit: number
+  }
+  seats: {
+    enabled: boolean
+  }
+  store_profile: {
+    enabled: boolean
+  }
+  tabelog_reviews: {
+    enabled: boolean
+    limit: number
+  }
+}
+
+const DEFAULT_STORE_EVAL_CONFIG: NormalizedStoreEvalConfig = {
+  google_reviews: {
+    enabled: true,
+    limit: 12,
+  },
+  images: {
+    enabled: true,
+    google_image_urls_limit: 5,
+  },
+  menu_groups: {
+    enabled: true,
+    limit: 16,
+  },
+  payments: {
+    enabled: true,
+    limit: 20,
+  },
+  popular_times: {
+    enabled: true,
+    peak_hours_limit: 10,
+  },
+  ratings: {
+    enabled: true,
+    limit: 20,
+  },
+  representative_menus: {
+    enabled: true,
+    exclude_types: [],
+    include_types: ['food', 'party', 'drink'],
+    limit: 24,
+  },
+  seats: {
+    enabled: true,
+  },
+  store_profile: {
+    enabled: true,
+  },
+  tabelog_reviews: {
+    enabled: true,
+    limit: 12,
+  },
+}
 
 export async function runSnapshotDataWorker(options: SnapshotRunOptions = {}) {
   const inputRunDir = await resolveLatestDatedDirectory(INPUT_DATA_ROOT)
@@ -140,8 +267,10 @@ export async function runSnapshotDataWorker(options: SnapshotRunOptions = {}) {
   const outputRunDir = await createRunDir(SNAPSHOT_ROOT)
   const stores = await selectStores(inputRunDir, options)
   const startedAt = new Date().toISOString()
+  const config = await loadStoreEvalConfig()
 
   console.log('[snapshot-data] worker started', {
+    configPath: STORE_EVAL_CONFIG_PATH,
     inputRoot: inputRunDir,
     outputRoot: outputRunDir,
     selectedStores: stores.length,
@@ -193,81 +322,152 @@ export async function runSnapshotDataWorker(options: SnapshotRunOptions = {}) {
           normalizeText(googleExtractPayload.store_ref?.tabelog_store_id),
         list_area_code: normalizeText(googleExtractPayload.store_ref?.list_area_code),
       },
-      store_profile: {
-        slug: normalizeText(storePayload.slug),
-        name_ja: normalizeText(storePayload.name?.ja),
-        genres: normalizeStringArray(storePayload.genres),
-        descript_ja: normalizeText(storePayload.descript?.ja),
-        sub_descript_ja: normalizeText(storePayload.sub_descript?.ja),
-        summary_ja: normalizeText(storePayload.summary?.ja),
-        price_avg: normalizeText(storePayload.price_avg),
-        avg_price: typeof storePayload.avg_price === 'number' ? storePayload.avg_price : null,
-        total_rating: typeof storePayload.total_rating === 'number' ? storePayload.total_rating : null,
-        address_ja: storePayload.address?.ja ?? null,
-        google_url: normalizeText(storePayload.google_url),
-      },
-      ratings: (ratingsPayload.ratings ?? [])
-        .map((item) => ({
-          score: typeof item.ratings === 'number' ? item.ratings : null,
-          type: normalizeText(item.type),
-        }))
-        .filter((item) => item.type != null && item.score != null),
-      seats: buildSeatSummary(seatsPayload),
-      payments: (paymentsPayload.payments ?? [])
-        .map((item) => ({
-          descript: normalizeText(item.descript),
-          type: normalizeText(item.type),
-          value: normalizeText(item.value),
-        }))
-        .filter((item) => item.type != null || item.value != null || item.descript != null),
-      menu_groups: (menuGroupsPayload.menu_groups ?? [])
-        .slice()
-        .sort((left, right) => (left.order ?? 0) - (right.order ?? 0))
-        .slice(0, 16)
-        .map((group) => ({
-          description_ja: normalizeText(group.description?.ja),
-          key: group.key,
-          name_ja: normalizeText(group.name?.ja),
-          order: group.order ?? 0,
-        })),
-      representative_menus: selectRepresentativeMenus(menusPayload, groupNameByKey).map((menu) => ({
-        description_ja: normalizeText(menu.description?.ja),
-        group_key: normalizeText(menu.group_key),
-        group_name_ja: menu.group_key ? groupNameByKey.get(menu.group_key) ?? null : null,
-        is_signature: Boolean(menu.is_signature),
-        key: menu.key,
-        order: menu.order ?? 0,
-        price_amount: typeof menu.price_amount === 'number' ? menu.price_amount : null,
-        price_text: normalizeText(menu.price_text),
-        title_ja: normalizeText(menu.title?.ja),
-        type: normalizeText(menu.type),
-      })),
-      tabelog_reviews: (tabelogReviewsPayload.comments ?? [])
-        .slice(0, 12)
-        .map((review) => ({
-          comment: truncate(normalizeText(review.comment), 420),
-          meal_type: normalizeText(review.meal_type),
-          price_range: normalizeText(review.price_range),
-          rating: typeof review.rating === 'number' ? review.rating : null,
-          title: truncate(normalizeText(review.title), 140),
-          visit_date: normalizeText(review.visit_date),
-        })),
-      google_reviews: (googleExtractPayload.reviews ?? [])
-        .slice(0, 12)
-        .map((review) => ({
-          author_meta: normalizeText(review.author_meta),
-          rating_aria_label: normalizeText(review.rating_aria_label),
-          review_date: normalizeText(review.review_date),
-          review_text: truncate(normalizeText(review.review_text), 420),
-        })),
-      popular_times: buildPopularTimesSnapshot(googleExtractPayload),
-      images: {
-        google_image_urls: normalizeStringArray(googleExtractPayload.image_urls).slice(0, 5),
-      },
+      ...(config.store_profile.enabled
+        ? {
+            store_profile: {
+              slug: normalizeText(storePayload.slug),
+              name_ja: normalizeText(storePayload.name?.ja),
+              genres: normalizeStringArray(storePayload.genres),
+              descript_ja: normalizeText(storePayload.descript?.ja),
+              sub_descript_ja: normalizeText(storePayload.sub_descript?.ja),
+              summary_ja: normalizeText(storePayload.summary?.ja),
+              price_avg: normalizeText(storePayload.price_avg),
+              avg_price:
+                typeof storePayload.avg_price === 'number'
+                  ? storePayload.avg_price
+                  : null,
+              total_rating:
+                typeof storePayload.total_rating === 'number'
+                  ? storePayload.total_rating
+                  : null,
+              address_ja: storePayload.address?.ja ?? null,
+              google_url: normalizeText(storePayload.google_url),
+            },
+          }
+        : {}),
+      ...(config.ratings.enabled
+        ? {
+            ratings: (ratingsPayload.ratings ?? [])
+              .map((item) => ({
+                score: typeof item.ratings === 'number' ? item.ratings : null,
+                type: normalizeText(item.type),
+              }))
+              .filter((item) => item.type != null && item.score != null)
+              .slice(0, config.ratings.limit),
+          }
+        : {}),
+      ...(config.seats.enabled
+        ? {
+            seats: buildSeatSummary(seatsPayload),
+          }
+        : {}),
+      ...(config.payments.enabled
+        ? {
+            payments: (paymentsPayload.payments ?? [])
+              .map((item) => ({
+                descript: normalizeText(item.descript),
+                type: normalizeText(item.type),
+                value: normalizeText(item.value),
+              }))
+              .filter(
+                (item) =>
+                  item.type != null ||
+                  item.value != null ||
+                  item.descript != null,
+              )
+              .slice(0, config.payments.limit),
+          }
+        : {}),
+      ...(config.menu_groups.enabled
+        ? {
+            menu_groups: (menuGroupsPayload.menu_groups ?? [])
+              .slice()
+              .sort((left, right) => (left.order ?? 0) - (right.order ?? 0))
+              .slice(0, config.menu_groups.limit)
+              .map((group) => ({
+                description_ja: normalizeText(group.description?.ja),
+                key: group.key,
+                name_ja: normalizeText(group.name?.ja),
+                order: group.order ?? 0,
+              })),
+          }
+        : {}),
+      ...(config.representative_menus.enabled
+        ? {
+            representative_menus: selectRepresentativeMenus(
+              menusPayload,
+              groupNameByKey,
+              config.representative_menus,
+            )
+              .slice(0, config.representative_menus.limit)
+              .map((menu) => ({
+                description_ja: normalizeText(menu.description?.ja),
+                group_key: normalizeText(menu.group_key),
+                group_name_ja: menu.group_key
+                  ? groupNameByKey.get(menu.group_key) ?? null
+                  : null,
+                is_signature: Boolean(menu.is_signature),
+                key: menu.key,
+                order: menu.order ?? 0,
+                price_amount:
+                  typeof menu.price_amount === 'number'
+                    ? menu.price_amount
+                    : null,
+                price_text: normalizeText(menu.price_text),
+                title_ja: normalizeText(menu.title?.ja),
+                type: normalizeMenuType(menu.type),
+              })),
+          }
+        : {}),
+      ...(config.tabelog_reviews.enabled
+        ? {
+            tabelog_reviews: (tabelogReviewsPayload.comments ?? [])
+              .slice(0, config.tabelog_reviews.limit)
+              .map((review) => ({
+                comment: truncate(normalizeText(review.comment), 420),
+                meal_type: normalizeText(review.meal_type),
+                price_range: normalizeText(review.price_range),
+                rating:
+                  typeof review.rating === 'number' ? review.rating : null,
+                title: truncate(normalizeText(review.title), 140),
+                visit_date: normalizeText(review.visit_date),
+              })),
+          }
+        : {}),
+      ...(config.google_reviews.enabled
+        ? {
+            google_reviews: (googleExtractPayload.reviews ?? [])
+              .slice(0, config.google_reviews.limit)
+              .map((review) => ({
+                author_meta: normalizeText(review.author_meta),
+                rating_aria_label: normalizeText(review.rating_aria_label),
+                review_date: normalizeText(review.review_date),
+                review_text: truncate(normalizeText(review.review_text), 420),
+              })),
+          }
+        : {}),
+      ...(config.popular_times.enabled
+        ? {
+            popular_times: buildPopularTimesSnapshot(
+              googleExtractPayload,
+              config.popular_times.peak_hours_limit,
+            ),
+          }
+        : {}),
+      ...(config.images.enabled
+        ? {
+            images: {
+              google_image_urls: normalizeStringArray(
+                googleExtractPayload.image_urls,
+              ).slice(0, config.images.google_image_urls_limit),
+            },
+          }
+        : {}),
     }
 
     await writeJson(path.join(outputStoreDir, 'feature_input.json'), featureInput)
     await writeJson(path.join(outputStoreDir, 'manifest.json'), {
+      config_path: path.relative(REPO_ROOT, STORE_EVAL_CONFIG_PATH),
       generated_at: startedAt,
       input_store_dir: path.relative(REPO_ROOT, inputStoreDir),
       output_file: path.relative(REPO_ROOT, path.join(outputStoreDir, 'feature_input.json')),
@@ -277,9 +477,9 @@ export async function runSnapshotDataWorker(options: SnapshotRunOptions = {}) {
     console.log('[snapshot-data] built snapshot', {
       storeDirName: store.storeDirName,
       tabelogStoreId: store.tabelogStoreId,
-      googleReviews: featureInput.google_reviews.length,
-      menus: featureInput.representative_menus.length,
-      tabelogReviews: featureInput.tabelog_reviews.length,
+      googleReviews: featureInput.google_reviews?.length ?? 0,
+      menus: featureInput.representative_menus?.length ?? 0,
+      tabelogReviews: featureInput.tabelog_reviews?.length ?? 0,
     })
   }
 
@@ -349,8 +549,20 @@ function buildSeatSummary(seatsPayload: SeatsPayload) {
 function selectRepresentativeMenus(
   menusPayload: MenusPayload,
   groupNameByKey: Map<string, string>,
+  menuConfig: NormalizedStoreEvalConfig['representative_menus'],
 ) {
+  const allowedTypes = new Set(
+    menuConfig.include_types.map((type) => normalizeMenuType(type)),
+  )
+  const excludedTypes = new Set(
+    menuConfig.exclude_types.map((type) => normalizeMenuType(type)),
+  )
+
   return (menusPayload.menus ?? [])
+    .filter((menu) => {
+      const type = normalizeMenuType(menu.type)
+      return allowedTypes.has(type) && !excludedTypes.has(type)
+    })
     .slice()
     .sort((left, right) => {
       const leftSignature = left.is_signature ? 1 : 0
@@ -367,10 +579,12 @@ function selectRepresentativeMenus(
 
       return (left.order ?? 0) - (right.order ?? 0)
     })
-    .slice(0, 24)
 }
 
-function buildPopularTimesSnapshot(googleExtractPayload: GoogleExtractPayload) {
+function buildPopularTimesSnapshot(
+  googleExtractPayload: GoogleExtractPayload,
+  peakHoursLimit: number,
+) {
   const days = (googleExtractPayload.popular_times?.days ?? []).map((day) => ({
     day: normalizeText(day.day),
     entries: (day.entries ?? [])
@@ -396,7 +610,7 @@ function buildPopularTimesSnapshot(googleExtractPayload: GoogleExtractPayload) {
       })),
     )
     .sort((left, right) => right.percent - left.percent)
-    .slice(0, 10)
+    .slice(0, peakHoursLimit)
 
   return {
     days: days.filter((day) => day.entries.length > 0),
@@ -440,6 +654,62 @@ async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
   }
 }
 
+async function loadStoreEvalConfig(): Promise<NormalizedStoreEvalConfig> {
+  const raw = await readJsonFile<StoreEvalConfig>(
+    STORE_EVAL_CONFIG_PATH,
+    DEFAULT_STORE_EVAL_CONFIG,
+  )
+
+  return {
+    google_reviews: {
+      ...DEFAULT_STORE_EVAL_CONFIG.google_reviews,
+      ...raw.google_reviews,
+    },
+    images: {
+      ...DEFAULT_STORE_EVAL_CONFIG.images,
+      ...raw.images,
+    },
+    menu_groups: {
+      ...DEFAULT_STORE_EVAL_CONFIG.menu_groups,
+      ...raw.menu_groups,
+    },
+    payments: {
+      ...DEFAULT_STORE_EVAL_CONFIG.payments,
+      ...raw.payments,
+    },
+    popular_times: {
+      ...DEFAULT_STORE_EVAL_CONFIG.popular_times,
+      ...raw.popular_times,
+    },
+    ratings: {
+      ...DEFAULT_STORE_EVAL_CONFIG.ratings,
+      ...raw.ratings,
+    },
+    representative_menus: {
+      ...DEFAULT_STORE_EVAL_CONFIG.representative_menus,
+      ...raw.representative_menus,
+      exclude_types:
+        raw.representative_menus?.exclude_types ??
+        DEFAULT_STORE_EVAL_CONFIG.representative_menus.exclude_types,
+      include_types:
+        raw.representative_menus?.include_types ??
+        DEFAULT_STORE_EVAL_CONFIG.representative_menus.include_types,
+    },
+    seats: {
+      ...DEFAULT_STORE_EVAL_CONFIG.seats,
+      ...raw.seats,
+    },
+    store_profile: {
+      ...DEFAULT_STORE_EVAL_CONFIG.store_profile,
+      ...raw.store_profile,
+    },
+    tabelog_reviews: {
+      ...DEFAULT_STORE_EVAL_CONFIG.tabelog_reviews,
+      ...raw.tabelog_reviews,
+    },
+  }
+}
+
 async function writeJson(filePath: string, value: unknown): Promise<void> {
   await writeFile(filePath, JSON.stringify(value, null, 2), 'utf-8')
 }
@@ -470,4 +740,10 @@ function formatTimestamp(date: Date): string {
   const minute = String(date.getMinutes()).padStart(2, '0')
   const second = String(date.getSeconds()).padStart(2, '0')
   return `${year}${month}${day}_${hour}${minute}${second}`
+}
+
+function normalizeMenuType(value: unknown): 'food' | 'party' | 'drink' {
+  if (value === 'party') return 'party'
+  if (value === 'drink') return 'drink'
+  return 'food'
 }

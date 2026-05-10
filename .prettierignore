@@ -5,6 +5,8 @@ dist
 build
 coverage
 venv
+README.md
+readme.md
 
 crawler/outputs
 apps/ai/outputs
