@@ -38,17 +38,5 @@
   "images": {
     "enabled": false,
     "google_image_urls_limit": 5
-  },
-  "eval": {
-    "ratings_limit": 10,
-    "menu_groups_limit": 12,
-    "drink_menus_limit": 12,
-    "food_menus_limit": 8,
-    "party_menus_limit": 4,
-    "tabelog_reviews_limit": 10,
-    "google_reviews_limit": 12,
-    "nationality_google_reviews_limit": 30,
-    "popular_time_peak_hours_limit": 8,
-    "total_filter_tags_limit": 16
   }
 }
