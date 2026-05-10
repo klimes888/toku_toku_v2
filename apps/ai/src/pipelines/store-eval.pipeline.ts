@@ -3,8 +3,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { createLLMClient } from '../clients/create-llm-client'
-import ENV from '../config/env'
 import { STORE_EVAL_CONFIG } from '../config/eval-config'
+import ENV from '../config/env'
 import {
   StoreEvalParseError,
   StoreEvalService,
@@ -159,6 +159,175 @@ function compactPeakHourRows(peakHours: Array<Record<string, unknown>>) {
       ]),
     )
     .filter(Array.isArray)
+}
+
+function countNonEmptyText(values: Array<unknown>, minChars: number) {
+  return values.reduce<number>((count, value) => {
+    const text = compactText(value)
+    return text && text.length >= minChars ? count + 1 : count
+  }, 0)
+}
+
+function totalTextLength(values: Array<unknown>) {
+  return values.reduce<number>((total, value) => {
+    const text = compactText(value)
+    return total + (text?.length ?? 0)
+  }, 0)
+}
+
+function computeSnapshotQuality(snapshot: Record<string, unknown>) {
+  const googleReviews = Array.isArray(snapshot.google_reviews)
+    ? (snapshot.google_reviews as Array<Record<string, unknown>>)
+    : []
+  const tabelogReviews = Array.isArray(snapshot.tabelog_reviews)
+    ? (snapshot.tabelog_reviews as Array<Record<string, unknown>>)
+    : []
+  const representativeMenus = Array.isArray(snapshot.representative_menus)
+    ? (snapshot.representative_menus as Array<Record<string, unknown>>)
+    : []
+  const ratings = Array.isArray(snapshot.ratings)
+    ? (snapshot.ratings as Array<Record<string, unknown>>)
+    : []
+  const seatTypes = Array.isArray(
+    (snapshot.seats as Record<string, unknown> | undefined)?.types,
+  )
+    ? (((snapshot.seats as Record<string, unknown>).types as unknown[]) ?? [])
+    : []
+  const genres = Array.isArray(
+    (snapshot.store_profile as Record<string, unknown> | undefined)?.genres,
+  )
+    ? (((snapshot.store_profile as Record<string, unknown>).genres as unknown[]) ?? [])
+    : []
+  const summaryJa = compactText(
+    (snapshot.store_profile as Record<string, unknown> | undefined)?.summary_ja,
+  )
+  const descriptJa = compactText(
+    (snapshot.store_profile as Record<string, unknown> | undefined)?.descript_ja,
+  )
+  const googleTexts = googleReviews.map((review) => review.review_text)
+  const tabelogTexts = tabelogReviews.map(
+    (review) => review.comment ?? review.title,
+  )
+  const reviewTextMinChars = STORE_EVAL_CONFIG.quality.review_text_min_chars
+  const validGoogleReviewCount = countNonEmptyText(googleTexts, reviewTextMinChars)
+  const validTabelogReviewCount = countNonEmptyText(
+    tabelogTexts,
+    reviewTextMinChars,
+  )
+  const googleReviewChars = totalTextLength(googleTexts)
+  const tabelogReviewChars = totalTextLength(tabelogTexts)
+  const totalValidReviewCount = validGoogleReviewCount + validTabelogReviewCount
+  const totalReviewChars = googleReviewChars + tabelogReviewChars
+
+  let nonReviewSignals = 0
+  if (representativeMenus.length > 0) nonReviewSignals += 1
+  if (ratings.length > 0) nonReviewSignals += 1
+  if (seatTypes.length > 0) nonReviewSignals += 1
+  if (genres.length > 0) nonReviewSignals += 1
+  if (summaryJa || descriptJa) nonReviewSignals += 1
+
+  const mode =
+    totalValidReviewCount < STORE_EVAL_CONFIG.quality.hard_skip_min_total_valid_reviews &&
+    totalReviewChars < STORE_EVAL_CONFIG.quality.hard_skip_min_total_review_chars &&
+    nonReviewSignals < STORE_EVAL_CONFIG.quality.hard_skip_min_non_review_signals
+      ? 'skipped'
+      : totalValidReviewCount >=
+            STORE_EVAL_CONFIG.quality.full_eval_min_total_valid_reviews ||
+          totalReviewChars >= STORE_EVAL_CONFIG.quality.full_eval_min_total_review_chars
+        ? 'full'
+        : 'partial'
+
+  const allowDemographics =
+    totalValidReviewCount >=
+      STORE_EVAL_CONFIG.quality.demographics_min_total_valid_reviews ||
+    totalReviewChars >= STORE_EVAL_CONFIG.quality.demographics_min_total_review_chars
+
+  const allowNationality =
+    validGoogleReviewCount >=
+      STORE_EVAL_CONFIG.quality.nationality_min_google_valid_reviews ||
+    googleReviewChars >=
+      STORE_EVAL_CONFIG.quality.nationality_min_google_review_chars
+
+  return {
+    allowDemographics,
+    allowNationality,
+    googleReviewChars,
+    mode,
+    nonReviewSignals,
+    tabelogReviewChars,
+    totalReviewChars,
+    totalValidReviewCount,
+    validGoogleReviewCount,
+    validTabelogReviewCount,
+  }
+}
+
+function capScalarConfidence<T extends { confidence_score: number }>(
+  value: T,
+  cap: number,
+) {
+  return {
+    ...value,
+    confidence_score: Math.min(value.confidence_score, cap),
+  }
+}
+
+function applyPartialGuards(
+  output: StoreEvalOutput,
+  quality: ReturnType<typeof computeSnapshotQuality>,
+) {
+  const next: StoreEvalOutput = { ...output }
+
+  if (quality.mode === 'partial') {
+    next.overall_confidence_score = Math.min(
+      next.overall_confidence_score,
+      STORE_EVAL_CONFIG.quality.partial_overall_confidence_cap,
+    )
+
+    if (!quality.allowDemographics) {
+      next.age_group_popularity = []
+      next.gender_group_popularity = []
+    }
+
+    if (!quality.allowNationality) {
+      next.nationality_popularity = []
+    }
+
+    if (!quality.allowDemographics) {
+      next.core_scores.small_talk = capScalarConfidence(
+        next.core_scores.small_talk,
+        STORE_EVAL_CONFIG.quality.conversational_confidence_cap,
+      )
+      next.core_scores.opposite_sex_talk = capScalarConfidence(
+        next.core_scores.opposite_sex_talk,
+        STORE_EVAL_CONFIG.quality.conversational_confidence_cap,
+      )
+    }
+  }
+
+  if (!quality.allowDemographics) {
+    next.age_group_popularity = []
+    next.gender_group_popularity = []
+  } else {
+    next.age_group_popularity = next.age_group_popularity.map((item) =>
+      capScalarConfidence(
+        item,
+        STORE_EVAL_CONFIG.quality.demographic_confidence_cap,
+      ),
+    )
+    next.gender_group_popularity = next.gender_group_popularity.map((item) =>
+      capScalarConfidence(
+        item,
+        STORE_EVAL_CONFIG.quality.demographic_confidence_cap,
+      ),
+    )
+  }
+
+  if (!quality.allowNationality) {
+    next.nationality_popularity = []
+  }
+
+  return next
 }
 
 function buildCoreEvalInput(
@@ -424,6 +593,7 @@ export async function runStoreEvalPipeline(
             path.join(snapshotRoot, storeDirName, 'feature_input.json'),
             {},
           )
+          const quality = computeSnapshotQuality(snapshot)
           const coreEvalInput = buildCoreEvalInput(snapshot, limits)
           const nationalityEvalInput = buildNationalityEvalInput(
             snapshot,
@@ -449,12 +619,37 @@ export async function runStoreEvalPipeline(
             return
           }
 
-          const [coreResult, nationalityResult] = await Promise.all([
-            service.evaluateCore(coreEvalInput),
-            service.evaluateNationality(nationalityEvalInput),
-          ])
+          if (quality.mode === 'skipped') {
+            skipped += 1
+            await writeJson(path.join(outputRoot, storeDirName, 'feature_eval.meta.json'), {
+              evaluation_mode: quality.mode,
+              generated_at: new Date().toISOString(),
+              input_snapshot_root: snapshotRoot,
+              model_name: model,
+              quality,
+              skip_reason:
+                'Insufficient review text and weak non-review signals for meaningful evaluation.',
+              store_dir_name: storeDirName,
+            })
+            console.log('[eval-stores] store skipped', {
+              mode: quality.mode,
+              store: storeDirName,
+              totalReviewChars: quality.totalReviewChars,
+              totalValidReviewCount: quality.totalValidReviewCount,
+            })
+            return
+          }
 
-          const output: StoreEvalOutput = {
+          const coreResult = await service.evaluateCore(coreEvalInput)
+          const nationalityResult = quality.allowNationality
+            ? await service.evaluateNationality(nationalityEvalInput)
+            : {
+                nationality_popularity: [],
+                raw: null,
+                raw_text: '',
+              }
+
+          let output: StoreEvalOutput = {
             age_group_popularity: coreResult.age_group_popularity,
             core_scores: coreResult.core_scores,
             filter_tags: coreResult.filter_tags,
@@ -499,6 +694,7 @@ export async function runStoreEvalPipeline(
               },
             summary: coreResult.summary,
           }
+          output = applyPartialGuards(output, quality)
 
           const featureTagsOutput = deriveFeatureTags(
             output,
@@ -521,11 +717,13 @@ export async function runStoreEvalPipeline(
               { raw_text: nationalityResult.raw_text },
             ),
             writeJson(path.join(outputRoot, storeDirName, 'feature_eval.meta.json'), {
+              evaluation_mode: quality.mode,
               generated_at: output.generated_at,
               input_snapshot_root: snapshotRoot,
               model_name: model,
               evidence_enabled: STORE_EVAL_CONFIG.evidence_enabled,
               parse_retry_attempts: STORE_EVAL_CONFIG.parse_retry_attempts,
+              quality,
               reason_max_chars: STORE_EVAL_CONFIG.reason_max_chars,
               store_dir_name: storeDirName,
             }),
@@ -533,6 +731,7 @@ export async function runStoreEvalPipeline(
 
           processed += 1
           console.log('[eval-stores] store completed', {
+            mode: quality.mode,
             store: storeDirName,
             tags: featureTagsOutput.tags.length,
           })
