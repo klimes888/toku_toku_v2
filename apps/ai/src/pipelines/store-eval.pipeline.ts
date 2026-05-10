@@ -404,7 +404,11 @@ export async function runStoreEvalPipeline(
   const service = new StoreEvalService(
     createLLMClient(provider),
     model,
-    STORE_EVAL_CONFIG.parse_retry_attempts,
+    {
+      evidenceEnabled: STORE_EVAL_CONFIG.evidence_enabled,
+      parseRetryAttempts: STORE_EVAL_CONFIG.parse_retry_attempts,
+      reasonMaxChars: STORE_EVAL_CONFIG.reason_max_chars,
+    },
   )
   const batchSize = Math.max(1, options.batchSize ?? ENV.BATCH_SIZE)
   let failed = 0
@@ -520,7 +524,9 @@ export async function runStoreEvalPipeline(
               generated_at: output.generated_at,
               input_snapshot_root: snapshotRoot,
               model_name: model,
+              evidence_enabled: STORE_EVAL_CONFIG.evidence_enabled,
               parse_retry_attempts: STORE_EVAL_CONFIG.parse_retry_attempts,
+              reason_max_chars: STORE_EVAL_CONFIG.reason_max_chars,
               store_dir_name: storeDirName,
             }),
           ])

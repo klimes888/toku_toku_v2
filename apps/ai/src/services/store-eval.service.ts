@@ -50,6 +50,12 @@ export class StoreEvalParseError extends Error {
   }
 }
 
+type StoreEvalServiceOptions = {
+  evidenceEnabled?: boolean
+  parseRetryAttempts?: number
+  reasonMaxChars?: number
+}
+
 function clampScore(value: unknown, max: number) {
   if (typeof value !== 'number' || Number.isNaN(value)) {
     return 0
@@ -65,7 +71,16 @@ function cleanText(value: unknown) {
   return value.trim()
 }
 
-function normalizeEvidence(value: unknown) {
+function truncateText(value: string, maxChars: number) {
+  if (maxChars <= 0) return ''
+  return value.length <= maxChars ? value : value.slice(0, maxChars).trim()
+}
+
+function normalizeEvidence(value: unknown, enabled: boolean) {
+  if (!enabled) {
+    return {}
+  }
+
   const source =
     value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   const normalizeArray = (entry: unknown) =>
@@ -86,18 +101,28 @@ function normalizeEvidence(value: unknown) {
   }
 }
 
-function normalizeScalarScore(value: unknown): ScalarScore {
+function normalizeScalarScore(args: {
+  evidenceEnabled: boolean
+  reasonMaxChars: number
+  value: unknown
+}): ScalarScore {
+  const { evidenceEnabled, reasonMaxChars, value } = args
   const source =
     value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   return {
     confidence_score: clampScore(source.confidence_score, 1),
-    evidence: normalizeEvidence(source.evidence),
-    reason: cleanText(source.reason),
+    evidence: normalizeEvidence(source.evidence, evidenceEnabled),
+    reason: truncateText(cleanText(source.reason), reasonMaxChars),
     score: clampScore(source.score, 10),
   }
 }
 
-function normalizeFeatureTagEvalItem(value: unknown): FeatureTagEvalItem | null {
+function normalizeFeatureTagEvalItem(args: {
+  evidenceEnabled: boolean
+  reasonMaxChars: number
+  value: unknown
+}): FeatureTagEvalItem | null {
+  const { evidenceEnabled, reasonMaxChars, value } = args
   const source =
     value && typeof value === 'object'
       ? (value as Record<string, unknown>)
@@ -110,9 +135,9 @@ function normalizeFeatureTagEvalItem(value: unknown): FeatureTagEvalItem | null 
 
   return {
     confidence_score: clampScore(source.confidence_score, 1),
-    evidence: normalizeEvidence(source.evidence),
+    evidence: normalizeEvidence(source.evidence, evidenceEnabled),
     negative_score: clampScore(source.negative_score, 10),
-    reason: cleanText(source.reason),
+    reason: truncateText(cleanText(source.reason), reasonMaxChars),
     score: clampScore(source.score, 10),
     source: 'ai',
     type,
@@ -121,16 +146,27 @@ function normalizeFeatureTagEvalItem(value: unknown): FeatureTagEvalItem | null 
   }
 }
 
-function normalizeFeatureTagEvalItems(value: unknown) {
+function normalizeFeatureTagEvalItems(args: {
+  evidenceEnabled: boolean
+  reasonMaxChars: number
+  value: unknown
+}) {
+  const { evidenceEnabled, reasonMaxChars, value } = args
   if (!Array.isArray(value)) return []
   return value
-    .map((item) => normalizeFeatureTagEvalItem(item))
+    .map((item) =>
+      normalizeFeatureTagEvalItem({
+        evidenceEnabled,
+        reasonMaxChars,
+        value: item,
+      }),
+    )
     .filter((item): item is FeatureTagEvalItem => item != null)
 }
 
 function buildCorePrompt(input: EvalInput) {
   return [
-    'You evaluate a Japanese drinking venue for recommendation and matching.',
+    'You evaluate a Japanese drinking venue for casual recommendation and matching.',
     'Return JSON only.',
     'Focus on these targets only:',
     '1. drink_quality',
@@ -144,10 +180,14 @@ function buildCorePrompt(input: EvalInput) {
     'Use the compact input only. Do not infer from missing data.',
     'Do not use payments, images, detailed address, google_url, or generic unused metadata.',
     'Use low confidence when evidence is sparse, especially for age and gender.',
+    'Keep every reason in simple English, keyword-like, max 50 characters.',
+    'Write summary in friendly plain spoken style, easy words, haeyo-style tone for Korean, polite friendly tone for Japanese and English.',
+    'Keep summary short: 1 sentence per language.',
     'Return this strict JSON shape:',
     '{"summary":{"ja":string,"ko":string,"en":string},"overall_confidence_score":number,"core_scores":{"drink_quality":Score,"quiet_drinking":Score,"small_talk":Score,"solo_drinking":Score,"opposite_sex_talk":Score,"value_for_money":Score},"age_group_popularity":[TagItem],"gender_group_popularity":[TagItem],"filter_tags":[TagItem]}',
-    'Score = {"score":0-10,"confidence_score":0-1,"reason":string,"evidence":{"menu_titles":string[],"tabelog_review_quotes":string[],"google_review_quotes":string[],"ratings_used":string[],"seat_types":string[],"popular_time_signals":string[]}}',
-    'TagItem = {"type":string,"value":string,"score":0-10,"negative_score":0-10,"confidence_score":0-1,"weight":0-1,"reason":string,"evidence":{...}}',
+    'Score = {"score":0-10,"confidence_score":0-1,"reason":string,"evidence":{}}',
+    'TagItem = {"type":string,"value":string,"score":0-10,"negative_score":0-10,"confidence_score":0-1,"weight":0-1,"reason":string,"evidence":{}}',
+    'Always return evidence as an empty object {}.',
     'Allowed age_group values: early_20s, mid_20s, late_20s, early_30s, mid_30s, late_30s, early_40s, mid_40s, late_40s, 50s_plus.',
     'Allowed gender_group values: women, men, mixed.',
     'Allowed purpose values for direct output tags: drink_alone, just_talk, opposite_sex_talk.',
@@ -164,20 +204,30 @@ function buildNationalityPrompt(input: EvalInput) {
     'Return JSON only.',
     'Use only the provided Google review evidence and compact venue context.',
     'Do not overclaim. If evidence is weak, return low confidence and fewer tags.',
+    'Keep every reason in simple English, keyword-like, max 50 characters.',
     'Return this strict JSON shape:',
     '{"nationality_popularity":[TagItem]}',
-    'TagItem = {"type":"nationality","value":string,"score":0-10,"negative_score":0-10,"confidence_score":0-1,"weight":0-1,"reason":string,"evidence":{"google_review_quotes":string[]}}',
+    'TagItem = {"type":"nationality","value":string,"score":0-10,"negative_score":0-10,"confidence_score":0-1,"weight":0-1,"reason":string,"evidence":{}}',
+    'Always return evidence as an empty object {}.',
     'Allowed nationality values: japanese, korean, chinese, taiwanese, southeast_asian, westerner.',
     `Input JSON: ${JSON.stringify(input)}`,
   ].join('\n')
 }
 
 export class StoreEvalService {
+  private readonly parseRetryAttempts: number
+  private readonly evidenceEnabled: boolean
+  private readonly reasonMaxChars: number
+
   constructor(
     private readonly client: LLMClient,
     private readonly model: string,
-    private readonly parseRetryAttempts = 1,
-  ) {}
+    options: StoreEvalServiceOptions = {},
+  ) {
+    this.parseRetryAttempts = options.parseRetryAttempts ?? 1
+    this.evidenceEnabled = options.evidenceEnabled ?? false
+    this.reasonMaxChars = options.reasonMaxChars ?? 50
+  }
 
   private async requestJsonWithRetry(args: {
     messages: Array<{ content: string; role: 'system' | 'user' | 'assistant' }>
@@ -239,39 +289,59 @@ export class StoreEvalService {
         : {}
 
     return {
-      age_group_popularity: normalizeFeatureTagEvalItems(
-        parsed.age_group_popularity,
-      ),
+      age_group_popularity: normalizeFeatureTagEvalItems({
+        evidenceEnabled: this.evidenceEnabled,
+        reasonMaxChars: this.reasonMaxChars,
+        value: parsed.age_group_popularity,
+      }),
       core_scores: {
-        drink_quality: normalizeScalarScore(
-          (parsed.core_scores as Record<string, unknown> | undefined)
+        drink_quality: normalizeScalarScore({
+          evidenceEnabled: this.evidenceEnabled,
+          reasonMaxChars: this.reasonMaxChars,
+          value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.drink_quality,
-        ),
-        opposite_sex_talk: normalizeScalarScore(
-          (parsed.core_scores as Record<string, unknown> | undefined)
+        }),
+        opposite_sex_talk: normalizeScalarScore({
+          evidenceEnabled: this.evidenceEnabled,
+          reasonMaxChars: this.reasonMaxChars,
+          value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.opposite_sex_talk,
-        ),
-        quiet_drinking: normalizeScalarScore(
-          (parsed.core_scores as Record<string, unknown> | undefined)
+        }),
+        quiet_drinking: normalizeScalarScore({
+          evidenceEnabled: this.evidenceEnabled,
+          reasonMaxChars: this.reasonMaxChars,
+          value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.quiet_drinking,
-        ),
-        small_talk: normalizeScalarScore(
-          (parsed.core_scores as Record<string, unknown> | undefined)
+        }),
+        small_talk: normalizeScalarScore({
+          evidenceEnabled: this.evidenceEnabled,
+          reasonMaxChars: this.reasonMaxChars,
+          value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.small_talk,
-        ),
-        solo_drinking: normalizeScalarScore(
-          (parsed.core_scores as Record<string, unknown> | undefined)
+        }),
+        solo_drinking: normalizeScalarScore({
+          evidenceEnabled: this.evidenceEnabled,
+          reasonMaxChars: this.reasonMaxChars,
+          value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.solo_drinking,
-        ),
-        value_for_money: normalizeScalarScore(
-          (parsed.core_scores as Record<string, unknown> | undefined)
+        }),
+        value_for_money: normalizeScalarScore({
+          evidenceEnabled: this.evidenceEnabled,
+          reasonMaxChars: this.reasonMaxChars,
+          value: (parsed.core_scores as Record<string, unknown> | undefined)
             ?.value_for_money,
-        ),
+        }),
       },
-      filter_tags: normalizeFeatureTagEvalItems(parsed.filter_tags),
-      gender_group_popularity: normalizeFeatureTagEvalItems(
-        parsed.gender_group_popularity,
-      ),
+      filter_tags: normalizeFeatureTagEvalItems({
+        evidenceEnabled: this.evidenceEnabled,
+        reasonMaxChars: this.reasonMaxChars,
+        value: parsed.filter_tags,
+      }),
+      gender_group_popularity: normalizeFeatureTagEvalItems({
+        evidenceEnabled: this.evidenceEnabled,
+        reasonMaxChars: this.reasonMaxChars,
+        value: parsed.gender_group_popularity,
+      }),
       overall_confidence_score: clampScore(
         parsed.overall_confidence_score,
         1,
@@ -279,9 +349,9 @@ export class StoreEvalService {
       raw: parsed,
       raw_text: rawText,
       summary: {
-        en: cleanText(summary.en),
-        ja: cleanText(summary.ja),
-        ko: cleanText(summary.ko),
+        en: truncateText(cleanText(summary.en), 120),
+        ja: truncateText(cleanText(summary.ja), 120),
+        ko: truncateText(cleanText(summary.ko), 120),
       },
     }
   }
@@ -305,9 +375,11 @@ export class StoreEvalService {
     })
 
     return {
-      nationality_popularity: normalizeFeatureTagEvalItems(
-        parsed.nationality_popularity,
-      ),
+      nationality_popularity: normalizeFeatureTagEvalItems({
+        evidenceEnabled: this.evidenceEnabled,
+        reasonMaxChars: this.reasonMaxChars,
+        value: parsed.nationality_popularity,
+      }),
       raw: parsed,
       raw_text: rawText,
     }

@@ -1,5 +1,7 @@
 export const STORE_EVAL_CONFIG = {
   parse_retry_attempts: 1,
+  evidence_enabled: false,
+  reason_max_chars: 50,
   limits: {
     drink_menus_limit: 12,
     food_menus_limit: 8,

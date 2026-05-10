@@ -139,7 +139,7 @@ function parseRunOptions(
       continue;
     }
 
-    if (arg === "--store") {
+    if (arg === "--store" || arg === "--store-dir") {
       options.storeDirNames = [...(options.storeDirNames ?? []), next];
       index += 1;
       continue;
