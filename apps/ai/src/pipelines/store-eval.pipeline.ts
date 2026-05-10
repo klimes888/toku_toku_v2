@@ -4,7 +4,11 @@ import { fileURLToPath } from 'node:url'
 
 import { createLLMClient } from '../clients/create-llm-client'
 import ENV from '../config/env'
-import { StoreEvalService } from '../services/store-eval.service'
+import { STORE_EVAL_CONFIG } from '../config/eval-config'
+import {
+  StoreEvalParseError,
+  StoreEvalService,
+} from '../services/store-eval.service'
 import type { StoreEvalOutput, StoreEvalRunOptions, StoreEvalSummary } from '../types/store-eval.types'
 
 const filename = fileURLToPath(import.meta.url)
@@ -12,36 +16,7 @@ const dirname = path.dirname(filename)
 const AI_ROOT = path.resolve(dirname, '../..')
 const REPO_ROOT = path.resolve(AI_ROOT, '../..')
 const SNAPSHOT_ROOT = path.join(REPO_ROOT, 'apps/ai/inputs/snapshot')
-const CONFIG_PATH = path.join(REPO_ROOT, 'apps/ai/inputs/store_eval_config.json')
 const OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/store_eval')
-
-type EvalConfig = {
-  eval?: {
-    drink_menus_limit?: number
-    food_menus_limit?: number
-    google_reviews_limit?: number
-    menu_groups_limit?: number
-    nationality_google_reviews_limit?: number
-    party_menus_limit?: number
-    popular_time_peak_hours_limit?: number
-    ratings_limit?: number
-    tabelog_reviews_limit?: number
-    total_filter_tags_limit?: number
-  }
-}
-
-const DEFAULT_EVAL_LIMITS = {
-  drink_menus_limit: 12,
-  food_menus_limit: 8,
-  google_reviews_limit: 12,
-  menu_groups_limit: 12,
-  nationality_google_reviews_limit: 30,
-  party_menus_limit: 4,
-  popular_time_peak_hours_limit: 8,
-  ratings_limit: 10,
-  tabelog_reviews_limit: 10,
-  total_filter_tags_limit: 16,
-}
 
 function normalizeText(value: unknown) {
   if (typeof value !== 'string') return null
@@ -89,14 +64,6 @@ async function resolveLatestRunRoot(rootDir: string): Promise<string | null> {
 async function writeJson(filePath: string, payload: unknown) {
   await mkdir(path.dirname(filePath), { recursive: true })
   await writeFile(filePath, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
-}
-
-async function loadEvalLimits() {
-  const config = await readJsonFile<EvalConfig>(CONFIG_PATH, {})
-  return {
-    ...DEFAULT_EVAL_LIMITS,
-    ...(config.eval ?? {}),
-  }
 }
 
 function compactText(value: unknown) {
@@ -196,7 +163,7 @@ function compactPeakHourRows(peakHours: Array<Record<string, unknown>>) {
 
 function buildCoreEvalInput(
   snapshot: Record<string, unknown>,
-  limits: typeof DEFAULT_EVAL_LIMITS,
+  limits: typeof STORE_EVAL_CONFIG.limits,
 ) {
   const representativeMenus = Array.isArray(snapshot.representative_menus)
     ? (snapshot.representative_menus as Array<Record<string, unknown>>)
@@ -299,7 +266,7 @@ function buildCoreEvalInput(
 
 function buildNationalityEvalInput(
   snapshot: Record<string, unknown>,
-  limits: typeof DEFAULT_EVAL_LIMITS,
+  limits: typeof STORE_EVAL_CONFIG.limits,
 ) {
   const representativeMenus = Array.isArray(snapshot.representative_menus)
     ? (snapshot.representative_menus as Array<Record<string, unknown>>)
@@ -421,7 +388,7 @@ export async function runStoreEvalPipeline(
     throw new Error(`Missing snapshot run under ${SNAPSHOT_ROOT}`)
   }
 
-  const limits = await loadEvalLimits()
+  const limits = STORE_EVAL_CONFIG.limits
   const outputRoot = path.join(OUTPUT_ROOT, formatTimestamp(new Date()))
   const entries = await readdir(snapshotRoot, { withFileTypes: true })
   const allStoreDirNames = entries
@@ -434,7 +401,11 @@ export async function runStoreEvalPipeline(
     ? allStoreDirNames.filter((name) => options.storeDirNames?.includes(name))
     : allStoreDirNames).slice(start, end)
 
-  const service = new StoreEvalService(createLLMClient(provider), model)
+  const service = new StoreEvalService(
+    createLLMClient(provider),
+    model,
+    STORE_EVAL_CONFIG.parse_retry_attempts,
+  )
   const batchSize = Math.max(1, options.batchSize ?? ENV.BATCH_SIZE)
   let failed = 0
   let processed = 0
@@ -533,10 +504,23 @@ export async function runStoreEvalPipeline(
           await Promise.all([
             writeJson(path.join(outputRoot, storeDirName, 'feature_store.ai.json'), output),
             writeJson(path.join(outputRoot, storeDirName, 'feature_tags.ai.json'), featureTagsOutput),
+            writeJson(
+              path.join(outputRoot, storeDirName, 'feature_eval.core.raw.json'),
+              { raw_text: coreResult.raw_text },
+            ),
+            writeJson(
+              path.join(
+                outputRoot,
+                storeDirName,
+                'feature_eval.nationality.raw.json',
+              ),
+              { raw_text: nationalityResult.raw_text },
+            ),
             writeJson(path.join(outputRoot, storeDirName, 'feature_eval.meta.json'), {
               generated_at: output.generated_at,
               input_snapshot_root: snapshotRoot,
               model_name: model,
+              parse_retry_attempts: STORE_EVAL_CONFIG.parse_retry_attempts,
               store_dir_name: storeDirName,
             }),
           ])
@@ -548,8 +532,26 @@ export async function runStoreEvalPipeline(
           })
         } catch (error) {
           failed += 1
+
+          if (error instanceof StoreEvalParseError) {
+            await Promise.all(
+              error.rawResponses.map((rawText, index) =>
+                writeJson(
+                  path.join(
+                    outputRoot,
+                    storeDirName,
+                    `feature_eval.${error.passName}.raw.attempt_${index + 1}.json`,
+                  ),
+                  { raw_text: rawText },
+                ),
+              ),
+            )
+          }
+
           console.error('[eval-stores] store failed', {
             error: error instanceof Error ? error.message : String(error),
+            pass:
+              error instanceof StoreEvalParseError ? error.passName : undefined,
             store: storeDirName,
           })
         }

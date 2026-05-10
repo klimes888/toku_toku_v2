@@ -22,6 +22,7 @@ type CoreEvalResult = {
   gender_group_popularity: FeatureTagEvalItem[]
   overall_confidence_score: number
   raw: unknown
+  raw_text: string
   summary: {
     en: string
     ja: string
@@ -32,6 +33,21 @@ type CoreEvalResult = {
 type NationalityEvalResult = {
   nationality_popularity: FeatureTagEvalItem[]
   raw: unknown
+  raw_text: string
+}
+
+type EvalPassName = 'core' | 'nationality'
+
+export class StoreEvalParseError extends Error {
+  readonly passName: EvalPassName
+  readonly rawResponses: string[]
+
+  constructor(args: { cause: Error; passName: EvalPassName; rawResponses: string[] }) {
+    super(args.cause.message)
+    this.name = 'StoreEvalParseError'
+    this.passName = args.passName
+    this.rawResponses = args.rawResponses
+  }
 }
 
 function clampScore(value: unknown, max: number) {
@@ -160,10 +176,50 @@ export class StoreEvalService {
   constructor(
     private readonly client: LLMClient,
     private readonly model: string,
+    private readonly parseRetryAttempts = 1,
   ) {}
 
+  private async requestJsonWithRetry(args: {
+    messages: Array<{ content: string; role: 'system' | 'user' | 'assistant' }>
+    passName: EvalPassName
+  }) {
+    const rawResponses: string[] = []
+
+    const maxAttempts = Math.max(1, this.parseRetryAttempts + 1)
+
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      const response = await this.client.createChatCompletion({
+        messages: args.messages,
+        model: this.model,
+      })
+      rawResponses.push(response)
+
+      try {
+        const parsed = parseJsonObject<Record<string, unknown>>(response)
+        return {
+          parsed,
+          rawResponses,
+          rawText: response,
+        }
+      } catch (error) {
+        const cause =
+          error instanceof Error ? error : new Error(String(error))
+
+        if (attempt >= maxAttempts - 1) {
+          throw new StoreEvalParseError({
+            cause,
+            passName: args.passName,
+            rawResponses,
+          })
+        }
+      }
+    }
+
+    throw new Error(`Unreachable ${args.passName} parse state`)
+  }
+
   async evaluateCore(input: EvalInput): Promise<CoreEvalResult> {
-    const response = await this.client.createChatCompletion({
+    const { parsed, rawText } = await this.requestJsonWithRetry({
       messages: [
         {
           content:
@@ -175,11 +231,8 @@ export class StoreEvalService {
           role: 'user',
         },
       ],
-      model: this.model,
-      temperature: 0.2,
+      passName: 'core',
     })
-
-    const parsed = parseJsonObject<Record<string, unknown>>(response)
     const summary =
       parsed.summary && typeof parsed.summary === 'object'
         ? (parsed.summary as Record<string, unknown>)
@@ -224,6 +277,7 @@ export class StoreEvalService {
         1,
       ),
       raw: parsed,
+      raw_text: rawText,
       summary: {
         en: cleanText(summary.en),
         ja: cleanText(summary.ja),
@@ -235,7 +289,7 @@ export class StoreEvalService {
   async evaluateNationality(
     input: EvalInput,
   ): Promise<NationalityEvalResult> {
-    const response = await this.client.createChatCompletion({
+    const { parsed, rawText } = await this.requestJsonWithRetry({
       messages: [
         {
           content:
@@ -247,17 +301,15 @@ export class StoreEvalService {
           role: 'user',
         },
       ],
-      model: this.model,
-      temperature: 0.1,
+      passName: 'nationality',
     })
-
-    const parsed = parseJsonObject<Record<string, unknown>>(response)
 
     return {
       nationality_popularity: normalizeFeatureTagEvalItems(
         parsed.nationality_popularity,
       ),
       raw: parsed,
+      raw_text: rawText,
     }
   }
 }
