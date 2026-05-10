@@ -2,7 +2,14 @@ export const STORE_EVAL_CONFIG = {
   parse_retry_attempts: 1,
   evidence_enabled: false,
   reason_max_chars: 80,
-  summary_max_chars: 220,
+  summary_max_chars: 250,
+  evaluation_targets: [
+    'drink type recommendation',
+    'drink quality',
+    'store atmosphere',
+    'popularity level',
+    'age-group popularity',
+  ],
   quality: {
     conversational_confidence_cap: 0.35,
     demographic_confidence_cap: 0.4,

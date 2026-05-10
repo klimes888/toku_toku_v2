@@ -575,6 +575,7 @@ export async function runStoreEvalPipeline(
     model,
     {
       evidenceEnabled: STORE_EVAL_CONFIG.evidence_enabled,
+      evaluationTargets: STORE_EVAL_CONFIG.evaluation_targets,
       parseRetryAttempts: STORE_EVAL_CONFIG.parse_retry_attempts,
       reasonMaxChars: STORE_EVAL_CONFIG.reason_max_chars,
       summaryMaxChars: STORE_EVAL_CONFIG.summary_max_chars,

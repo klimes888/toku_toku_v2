@@ -52,6 +52,7 @@ export class StoreEvalParseError extends Error {
 
 type StoreEvalServiceOptions = {
   evidenceEnabled?: boolean
+  evaluationTargets?: readonly string[]
   parseRetryAttempts?: number
   reasonMaxChars?: number
   summaryMaxChars?: number
@@ -157,11 +158,12 @@ function normalizeFeatureTagEvalItems(args: {
 }
 
 function buildCorePrompt(args: {
+  evaluationTargets: readonly string[]
   input: EvalInput
   reasonMaxChars: number
   summaryMaxChars: number
 }) {
-  const { input, reasonMaxChars, summaryMaxChars } = args
+  const { evaluationTargets, input, reasonMaxChars, summaryMaxChars } = args
   return [
     'You evaluate a Japanese drinking venue for casual recommendation and matching.',
     'Return JSON only.',
@@ -174,17 +176,32 @@ function buildCorePrompt(args: {
     '6. age_group_popularity',
     '7. value_for_money',
     'Also estimate gender_group_popularity and filter_tags.',
+    `Use these as the main themes for summary writing: ${evaluationTargets.join(', ')}.`,
+    'Apply those themes mainly when writing the summary, not as a request to change the JSON schema.',
+    'Still return the existing JSON schema exactly.',
+    'Use filter_tags mainly for drink-type and mood-related tags.',
+    'Treat quiet_drinking and small_talk as the main support fields for atmosphere.',
+    'For solo_drinking, opposite_sex_talk, value_for_money, and gender_group_popularity, stay conservative unless the evidence is unusually strong.',
     'Use the compact input only. Do not infer from missing data.',
     'Do not use payments, images, detailed address, google_url, or generic unused metadata.',
     'Use low confidence when evidence is sparse, especially for age and gender.',
     `Keep every reason in simple English, keyword-like, within ${reasonMaxChars} characters.`,
-    'Write summary like a friendly local recommendation, not a professional audit.',
+    'Style: extremely casual, energetic, and friendly local guide persona.',
+    'Tone: use a vibrant social-media-friendly local recommendation vibe.',
     'Use 2 short natural sentences per language when helpful.',
+    'Let the summary emphasize drink recommendations, drink taste, store atmosphere, popularity, and likely age-group appeal.',
     'Do not mention sparse data, limited information, uncertainty, or that something merely appears/seems suitable.',
+    'Do not include the store name in the summary text.',
     'Use available signals creatively but reasonably, including store name, genre, menu, ratings, seats, and reviews.',
     'If the store name is Japanese, localize it naturally for ko/en summaries; keep English names as-is.',
-    'For Korean, use a warm casual style such as "~에요", "~할 수 있어요", or "~좋을지도요" when natural.',
-    'Avoid stiff AI phrasing, awkward suffixes, exaggerated friendliness, and repeated phrasing.',
+    'Emojis: actively use 1-3 relevant emojis per summary when natural, such as 🍺 ✨ 👍🏻 🍶.',
+    'For Korean, use an energetic casual style such as "~에요!", "~답니다!", "~네요!", or "~추천해요!".',
+    'Avoid passive or uncertain phrases like "~인 것 같아요", "~될 것 같아요", "seems", or "appears". Use active confident phrasing.',
+    'Naturally mix in friendly phrases like "딱이에요!", "강추!", or "꼭 들러보세요" when they fit.',
+    'Prefer everyday Korean words such as "수다" or "이야기 나누기" over stiff words like "담소".',
+    'Prefer natural Korean phrases like "서서 마시는 공간" or "타치노미" over awkward loanword phrasing.',
+    'Feel free to use punctuation actively, including ! and ?, when they genuinely improve the tone.',
+    'Avoid stiff AI phrasing, awkward suffixes, exaggerated friendliness, repeated phrasing, and generic review-template wording.',
     `Keep each summary field within about ${summaryMaxChars} characters without being cut off mid-sentence.`,
     'Return this strict JSON shape:',
     '{"summary":{"ja":string,"ko":string,"en":string},"overall_confidence_score":number,"core_scores":{"drink_quality":Score,"quiet_drinking":Score,"small_talk":Score,"solo_drinking":Score,"opposite_sex_talk":Score,"value_for_money":Score},"age_group_popularity":[TagItem],"gender_group_popularity":[TagItem],"filter_tags":[TagItem]}',
@@ -224,6 +241,7 @@ function buildNationalityPrompt(args: {
 export class StoreEvalService {
   private readonly parseRetryAttempts: number
   private readonly evidenceEnabled: boolean
+  private readonly evaluationTargets: readonly string[]
   private readonly reasonMaxChars: number
   private readonly summaryMaxChars: number
 
@@ -234,6 +252,7 @@ export class StoreEvalService {
   ) {
     this.parseRetryAttempts = options.parseRetryAttempts ?? 1
     this.evidenceEnabled = options.evidenceEnabled ?? false
+    this.evaluationTargets = options.evaluationTargets ?? []
     this.reasonMaxChars = options.reasonMaxChars ?? 50
     this.summaryMaxChars = options.summaryMaxChars ?? 220
   }
@@ -287,6 +306,7 @@ export class StoreEvalService {
         },
         {
           content: buildCorePrompt({
+            evaluationTargets: this.evaluationTargets,
             input,
             reasonMaxChars: this.reasonMaxChars,
             summaryMaxChars: this.summaryMaxChars,
