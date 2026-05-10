@@ -3,8 +3,8 @@ export const STORE_EVAL_CONFIG = {
   evidence_enabled: false,
   reason_max_chars: 50,
   limits: {
-    drink_menus_limit: 12,
-    food_menus_limit: 8,
+    drink_menus_limit: 15,
+    food_menus_limit: 10,
     google_reviews_limit: 12,
     menu_groups_limit: 12,
     nationality_google_reviews_limit: 30,

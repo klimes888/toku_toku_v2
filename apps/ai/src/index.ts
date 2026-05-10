@@ -4,6 +4,7 @@ import { runEmbeddingWorker } from "./workers/embedding.worker";
 import { runEvalStoresWorker } from "./workers/eval-stores.worker";
 import { runInputDataWorker } from "./workers/input-data.worker";
 import { runMenuContentWorker } from "./workers/menu-content.worker";
+import { runPostProcessEvalStoresWorker } from "./workers/post-process-eval-stores.worker";
 import { runSnapshotDataWorker } from "./workers/snapshot-data.worker";
 import { runStoreContentWorker } from "./workers/store-content.worker";
 import { runTranslateWorker } from "./workers/translate.worker";
@@ -21,6 +22,7 @@ type WorkerName =
   | "input-data"
   | "snapshot-data"
   | "menu-content"
+  | "post-process-eval-stores"
   | "store-content"
   | "trans";
 
@@ -28,6 +30,7 @@ const workerNames: WorkerName[] = [
   "trans",
   "embed",
   "eval-stores",
+  "post-process-eval-stores",
   "input-data",
   "snapshot-data",
   "categories",
@@ -178,6 +181,9 @@ async function runWorker(
 
     case "eval-stores":
       return runEvalStoresWorker(options);
+
+    case "post-process-eval-stores":
+      return runPostProcessEvalStoresWorker(options);
 
     case "input-data":
       return runInputDataWorker(options);
