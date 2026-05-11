@@ -1,5 +1,12 @@
 import type { Access, CollectionConfig } from 'payload'
 import { tenantReadAccess } from './tenant-access'
+import {
+  isRestrictedAccount,
+  isSuspendedLikeAccount,
+  isSystemAdmin,
+  isSystemOperator,
+  isSystemOwner,
+} from './roles'
 
 import {
   getCollectionPolicy,
@@ -56,6 +63,33 @@ function composePolicyAccess(base?: Access, extra?: Access): Access {
   }
 }
 
+function composeAdminAwareAccess(options: {
+  admin?: Access
+  operator?: Access
+  base?: Access
+  denyRestrictedWrite?: boolean
+}): Access {
+  return async (args) => {
+    if (isSuspendedLikeAccount(args.req)) {
+      return false
+    }
+
+    if (options.admin && (await options.admin(args))) {
+      return true
+    }
+
+    if (options.operator && (await options.operator(args))) {
+      return true
+    }
+
+    if (options.denyRestrictedWrite && isRestrictedAccount(args.req)) {
+      return false
+    }
+
+    return options.base ? options.base(args) : true
+  }
+}
+
 const userSelfAccess: Access = async ({ req }) => {
   const userId = req.user?.id
   if (!userId) {
@@ -87,6 +121,65 @@ function isPublicReadPolicyEnabled(slug: string): boolean {
   return (
     policy.publicReadIntent === 'expected' && policy.tenantWrapper === 'apply'
   )
+}
+
+function canCreateUserAccount(req: { user?: unknown } | null | undefined): boolean {
+  return isSystemAdmin(req)
+}
+
+const systemAdminManagedSlugs = new Set([
+  'tenants',
+  'users',
+  'profiles',
+  'feature_stores',
+  'feature_tags',
+  'images',
+  'ranking_segments',
+  'store_rankings',
+  'ranking_factors',
+  'store_ranking_factors',
+  'stores',
+  'reviews',
+  'menus',
+  'menu-groups',
+  'popular-times',
+  'store_opening_hours',
+  'store_special_hours',
+  'ratings',
+])
+
+const systemOperatorManagedSlugs = new Set([
+  'feature_stores',
+  'feature_tags',
+  'images',
+  'ranking_segments',
+  'store_rankings',
+  'ranking_factors',
+  'store_ranking_factors',
+  'stores',
+  'reviews',
+  'menus',
+  'menu-groups',
+  'popular-times',
+  'store_opening_hours',
+  'store_special_hours',
+  'ratings',
+])
+
+function getSystemAdminBypass(slug: string): Access | undefined {
+  if (!systemAdminManagedSlugs.has(slug)) {
+    return undefined
+  }
+
+  return async ({ req }) => isSystemAdmin(req) || isSystemOwner(req)
+}
+
+function getSystemOperatorBypass(slug: string): Access | undefined {
+  if (!systemOperatorManagedSlugs.has(slug)) {
+    return undefined
+  }
+
+  return async ({ req }) => isSystemOperator(req)
 }
 
 export function getPublicReadHelperStatus(slug: string): PublicReadHelperStatus {
@@ -145,13 +238,36 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
   const access = config.access ?? {}
   const slug = config.slug
   let nextConfig: T = config
+  const adminBypass = getSystemAdminBypass(slug)
+  const operatorBypass = getSystemOperatorBypass(slug)
 
   if (isPublicReadPolicyEnabled(slug)) {
     nextConfig = {
       ...nextConfig,
       access: {
         ...access,
-        read: tenantReadAccess,
+        read: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: tenantReadAccess,
+        }),
+        create: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: access.create,
+          denyRestrictedWrite: true,
+        }),
+        update: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: access.update,
+          denyRestrictedWrite: true,
+        }),
+        delete: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: access.delete,
+          denyRestrictedWrite: true,
+        }),
       },
     }
   }
@@ -162,10 +278,21 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
       ...nextConfig,
       access: {
         ...nextAccess,
-        read: composePolicyAccess(userSelfAccess, nextAccess.read),
-        update: composePolicyAccess(userSelfAccess, nextAccess.update),
-        create: async () => false,
-        delete: async () => false,
+        read: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: composePolicyAccess(userSelfAccess, nextAccess.read),
+        }),
+        update: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: composePolicyAccess(userSelfAccess, nextAccess.update),
+          denyRestrictedWrite: true,
+        }),
+        create: async ({ req }) => canCreateUserAccount(req),
+        delete: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: async () => false,
+          denyRestrictedWrite: true,
+        }),
       },
     }
   }
@@ -176,10 +303,57 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
       ...nextConfig,
       access: {
         ...nextAccess,
-        read: composePolicyAccess(profileSelfAccess, nextAccess.read),
-        update: composePolicyAccess(profileSelfAccess, nextAccess.update),
-        create: async () => false,
-        delete: async () => false,
+        read: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: composePolicyAccess(profileSelfAccess, nextAccess.read),
+        }),
+        update: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: composePolicyAccess(profileSelfAccess, nextAccess.update),
+          denyRestrictedWrite: true,
+        }),
+        create: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: async () => false,
+          denyRestrictedWrite: true,
+        }),
+        delete: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: async () => false,
+          denyRestrictedWrite: true,
+        }),
+      },
+    }
+  }
+
+  if (slug !== 'users' && slug !== 'profiles' && !isPublicReadPolicyEnabled(slug)) {
+    const nextAccess = nextConfig.access ?? {}
+    nextConfig = {
+      ...nextConfig,
+      access: {
+        ...nextAccess,
+        read: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: nextAccess.read,
+        }),
+        create: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: nextAccess.create,
+          denyRestrictedWrite: true,
+        }),
+        update: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: nextAccess.update,
+          denyRestrictedWrite: true,
+        }),
+        delete: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: nextAccess.delete,
+          denyRestrictedWrite: true,
+        }),
       },
     }
   }

@@ -500,6 +500,9 @@ export interface User {
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
+  global_roles?: ('system_owner' | 'system_admin' | 'system_operator')[] | null;
+  account_status: 'active' | 'restricted' | 'suspended' | 'banned';
+  membership_level: 'member' | 'verified' | 'premium';
   updatedAt: string;
   createdAt: string;
   email?: string | null;
@@ -1315,6 +1318,9 @@ export interface StoresSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   tenant_id?: T;
+  global_roles?: T;
+  account_status?: T;
+  membership_level?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

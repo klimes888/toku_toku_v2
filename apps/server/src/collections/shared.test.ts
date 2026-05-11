@@ -151,7 +151,7 @@ describe('createTenantCollection', () => {
     expect(isSensitiveCollection('menus')).toBe(false)
   })
 
-  it('does not inject tenant_id or wrap access for tenant-wrapper excluded slugs', () => {
+  it('does not inject tenant_id for tenant-wrapper excluded slugs and preserves guest-readable behavior', async () => {
     const read = vi.fn(() => true)
     const collection = createTenantCollection({
       slug: 'payments',
@@ -171,8 +171,7 @@ describe('createTenantCollection', () => {
         (field) => 'name' in field && field.name === 'tenant_id',
       ),
     ).toBe(false)
-    expect(collection.access?.read).toBe(read)
-    expect(collection.access?.read?.({ req: {} } as never)).toBe(true)
+    await expect(collection.access?.read?.({ req: {} } as never)).resolves.toBe(true)
   })
 
   it('injects tenant_id for tenant-wrapped slugs that do not define it', () => {

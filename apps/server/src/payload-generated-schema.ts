@@ -23,6 +23,21 @@ import {
   pgEnum,
 } from '@payloadcms/db-postgres/drizzle/pg-core'
 import { sql, relations } from '@payloadcms/db-postgres/drizzle'
+export const enum_users_global_roles = pgEnum('enum_users_global_roles', [
+  'system_owner',
+  'system_admin',
+  'system_operator',
+])
+export const enum_users_account_status = pgEnum('enum_users_account_status', [
+  'active',
+  'restricted',
+  'suspended',
+  'banned',
+])
+export const enum_users_membership_level = pgEnum(
+  'enum_users_membership_level',
+  ['member', 'verified', 'premium'],
+)
 export const enum_ranking_segments_type = pgEnum('enum_ranking_segments_type', [
   'gender',
   'taste',
@@ -70,7 +85,11 @@ export const enum_profiles_visibility = pgEnum('enum_profiles_visibility', [
   'public',
   'private',
 ])
-export const enum_menus_type = pgEnum('enum_menus_type', ['menu', 'party'])
+export const enum_menus_type = pgEnum('enum_menus_type', [
+  'food',
+  'party',
+  'drink',
+])
 export const enum_store_opening_hours_day_of_week = pgEnum(
   'enum_store_opening_hours_day_of_week',
   ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
@@ -257,6 +276,7 @@ export const stores_rels = pgTable(
     store_price_rangeID: integer('store_price_range_id'),
     ratingsID: integer('ratings_id'),
     'menu-groupsID': integer('menu_groups_id'),
+    menusID: integer('menus_id'),
     seatsID: integer('seats_id'),
     'popular-timesID': integer('popular_times_id'),
   },
@@ -279,6 +299,7 @@ export const stores_rels = pgTable(
     ),
     index('stores_rels_ratings_id_idx').on(columns.ratingsID),
     index('stores_rels_menu_groups_id_idx').on(columns['menu-groupsID']),
+    index('stores_rels_menus_id_idx').on(columns.menusID),
     index('stores_rels_seats_id_idx').on(columns.seatsID),
     index('stores_rels_popular_times_id_idx').on(columns['popular-timesID']),
     foreignKey({
@@ -332,6 +353,11 @@ export const stores_rels = pgTable(
       name: 'stores_rels_menu_groups_fk',
     }).onDelete('cascade'),
     foreignKey({
+      columns: [columns['menusID']],
+      foreignColumns: [menus.id],
+      name: 'stores_rels_menus_fk',
+    }).onDelete('cascade'),
+    foreignKey({
       columns: [columns['seatsID']],
       foreignColumns: [seats.id],
       name: 'stores_rels_seats_fk',
@@ -340,6 +366,25 @@ export const stores_rels = pgTable(
       columns: [columns['popular-timesID']],
       foreignColumns: [popular_times.id],
       name: 'stores_rels_popular_times_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const users_global_roles = pgTable(
+  'users_global_roles',
+  {
+    order: integer('order').notNull(),
+    parent: integer('parent_id').notNull(),
+    value: enum_users_global_roles('value'),
+    id: serial('id').primaryKey(),
+  },
+  (columns) => [
+    index('users_global_roles_order_idx').on(columns.order),
+    index('users_global_roles_parent_idx').on(columns.parent),
+    foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [users.id],
+      name: 'users_global_roles_parent_fk',
     }).onDelete('cascade'),
   ],
 )
@@ -377,6 +422,12 @@ export const users = pgTable(
   {
     id: serial('id').primaryKey(),
     tenant_id: varchar('tenant_id').notNull(),
+    account_status: enum_users_account_status('account_status')
+      .notNull()
+      .default('active'),
+    membership_level: enum_users_membership_level('membership_level')
+      .notNull()
+      .default('member'),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
       withTimezone: true,
@@ -907,7 +958,7 @@ export const menus = pgTable(
     group: integer('group_id').references(() => menu_groups.id, {
       onDelete: 'set null',
     }),
-    type: enum_menus_type('type').notNull().default('menu'),
+    type: enum_menus_type('type').notNull().default('food'),
     slug: varchar('slug').notNull(),
     present_title: varchar('present_title').notNull(),
     title: jsonb('title')
@@ -1950,6 +2001,11 @@ export const relations_stores_rels = relations(stores_rels, ({ one }) => ({
     references: [menu_groups.id],
     relationName: 'menu-groups',
   }),
+  menusID: one(menus, {
+    fields: [stores_rels.menusID],
+    references: [menus.id],
+    relationName: 'menus',
+  }),
   seatsID: one(seats, {
     fields: [stores_rels.seatsID],
     references: [seats.id],
@@ -1966,6 +2022,16 @@ export const relations_stores = relations(stores, ({ many }) => ({
     relationName: '_rels',
   }),
 }))
+export const relations_users_global_roles = relations(
+  users_global_roles,
+  ({ one }) => ({
+    parent: one(users, {
+      fields: [users_global_roles.parent],
+      references: [users.id],
+      relationName: 'global_roles',
+    }),
+  }),
+)
 export const relations_users_sessions = relations(
   users_sessions,
   ({ one }) => ({
@@ -1977,6 +2043,9 @@ export const relations_users_sessions = relations(
   }),
 )
 export const relations_users = relations(users, ({ many }) => ({
+  global_roles: many(users_global_roles, {
+    relationName: 'global_roles',
+  }),
   sessions: many(users_sessions, {
     relationName: 'sessions',
   }),
@@ -2437,6 +2506,9 @@ export const relations_payload_migrations = relations(
 )
 
 type DatabaseSchema = {
+  enum_users_global_roles: typeof enum_users_global_roles
+  enum_users_account_status: typeof enum_users_account_status
+  enum_users_membership_level: typeof enum_users_membership_level
   enum_ranking_segments_type: typeof enum_ranking_segments_type
   enum_images_type: typeof enum_images_type
   enum_images_source_type: typeof enum_images_source_type
@@ -2458,6 +2530,7 @@ type DatabaseSchema = {
   tenants: typeof tenants
   stores: typeof stores
   stores_rels: typeof stores_rels
+  users_global_roles: typeof users_global_roles
   users_sessions: typeof users_sessions
   users: typeof users
   reviews: typeof reviews
@@ -2497,6 +2570,7 @@ type DatabaseSchema = {
   relations_tenants: typeof relations_tenants
   relations_stores_rels: typeof relations_stores_rels
   relations_stores: typeof relations_stores
+  relations_users_global_roles: typeof relations_users_global_roles
   relations_users_sessions: typeof relations_users_sessions
   relations_users: typeof relations_users
   relations_reviews: typeof relations_reviews

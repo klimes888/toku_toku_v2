@@ -49,6 +49,9 @@ export default async function onInit(payload: Payload) {
         tenant_id: SUPER_ADMIN_TENANT_ID,
         username: SUPER_ADMIN_USERNAME,
         password: SUPER_ADMIN_PASSWORD,
+        global_roles: ['system_owner'],
+        account_status: 'active',
+        membership_level: 'premium',
       },
       overrideAccess: true,
     })

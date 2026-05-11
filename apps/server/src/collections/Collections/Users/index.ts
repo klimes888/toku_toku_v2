@@ -1,4 +1,9 @@
 import { ExtendCollectType } from '@/collections/shared'
+import {
+  ACCOUNT_STATUSES,
+  GLOBAL_ROLES,
+  MEMBERSHIP_LEVELS,
+} from '@/access/roles'
 
 export const Users: ExtendCollectType = {
   slug: 'users',
@@ -22,5 +27,45 @@ export const Users: ExtendCollectType = {
     useAPIKey: false,
   },
   bootstrap: true,
-  fields: [],
+  fields: [
+    {
+      name: 'global_roles',
+      type: 'select',
+      hasMany: true,
+      defaultValue: [],
+      options: GLOBAL_ROLES.map((role) => ({
+        label: role,
+        value: role,
+      })),
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'account_status',
+      type: 'select',
+      required: true,
+      defaultValue: 'active',
+      options: ACCOUNT_STATUSES.map((status) => ({
+        label: status,
+        value: status,
+      })),
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'membership_level',
+      type: 'select',
+      required: true,
+      defaultValue: 'member',
+      options: MEMBERSHIP_LEVELS.map((level) => ({
+        label: level,
+        value: level,
+      })),
+      admin: {
+        position: 'sidebar',
+      },
+    },
+  ],
 }

@@ -156,12 +156,126 @@ describe('policy helpers', () => {
 
     await expect(
       userCollection.access?.create?.({
+        req: {},
+      } as never),
+    ).resolves.toBe(false)
+
+    await expect(
+      userCollection.access?.create?.({
         req: {
           user: {
             id: 'user-1',
+            global_roles: ['system_admin'],
+          },
+        },
+      } as never),
+    ).resolves.toBe(true)
+  })
+
+  it('allows system admin and operator on managed collections while blocking guests', async () => {
+    const featureStoreCollection = withCollectionPolicyAccess({
+      slug: 'feature_stores',
+      access: {
+        read: async () => false,
+        update: async () => false,
+      },
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      featureStoreCollection.access?.read?.({
+        req: {},
+      } as never),
+    ).resolves.toBe(false)
+
+    await expect(
+      featureStoreCollection.access?.read?.({
+        req: {
+          user: {
+            id: 'admin-1',
+            global_roles: ['system_admin'],
+          },
+        },
+      } as never),
+    ).resolves.toBe(true)
+
+    await expect(
+      featureStoreCollection.access?.update?.({
+        req: {
+          user: {
+            id: 'operator-1',
+            global_roles: ['system_operator'],
+          },
+        },
+      } as never),
+    ).resolves.toBe(true)
+  })
+
+  it('blocks suspended and restricted accounts appropriately', async () => {
+    const profileCollection = withCollectionPolicyAccess({
+      slug: 'profiles',
+      access: {
+        read: async () => true,
+        update: async () => true,
+      },
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      profileCollection.access?.read?.({
+        req: {
+          user: {
+            id: 'user-1',
+            account_status: 'suspended',
           },
         },
       } as never),
     ).resolves.toBe(false)
+
+    await expect(
+      profileCollection.access?.update?.({
+        req: {
+          user: {
+            id: 'user-1',
+            account_status: 'restricted',
+          },
+        },
+      } as never),
+    ).resolves.toBe(false)
+  })
+
+  it('allows system admin to read and update users/profiles beyond self scope', async () => {
+    const userCollection = withCollectionPolicyAccess({
+      slug: 'users',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+    const profileCollection = withCollectionPolicyAccess({
+      slug: 'profiles',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      userCollection.access?.read?.({
+        req: {
+          user: {
+            id: 'admin-1',
+            global_roles: ['system_admin'],
+          },
+        },
+      } as never),
+    ).resolves.toBe(true)
+
+    await expect(
+      profileCollection.access?.update?.({
+        req: {
+          user: {
+            id: 'admin-1',
+            global_roles: ['system_admin'],
+          },
+        },
+      } as never),
+    ).resolves.toBe(true)
   })
 })
