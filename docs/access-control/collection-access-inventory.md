@@ -7,6 +7,7 @@ Items marked `확인 필요` require product or architecture decisions before en
 
 - The collection policy registry is metadata only.
 - `apps/server/src/access/policy-helpers.ts` now both exposes helper statuses and applies the first collection-level policy enforcement.
+- `apps/server/src/access/tenant-access.ts` now resolves guest tenant context for tenant-scoped public reads.
 - `createTenantCollection` now ends in a collection policy wrapper stage.
 - `public read intent: expected` can now change current guest access.
 - `sensitivity` does not yet trigger field-level restrictions.
@@ -16,26 +17,26 @@ Items marked `확인 필요` require product or architecture decisions before en
 |---|---|---|---|---|---|---|---|---|---|
 | `tenants` | tenant | apply | yes | no | none | internal | required | candidate | authenticated + tenant-scoped only |
 | `users` | tenant | apply | yes | no | none | pii | required | required | now self-scoped for read/update; create/delete denied by policy wrapper |
-| `stores` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled; tenant resolution for guests still missing |
-| `reviews` | tenant | apply | yes | yes | expected | public | required | candidate | guest public read now enabled |
+| `stores` | tenant | apply | yes | tenant-context only | expected | public | required | none | guest public read now requires resolved tenant context |
+| `reviews` | tenant | apply | yes | tenant-context only | expected | public | required | candidate | guest public read now requires resolved tenant context |
 | `ranking_segments` | tenant | apply | yes | no | none | internal | candidate | none | remains non-public tenant/internal |
 | `store_rankings` | tenant | apply | yes | no | candidate | public | required | none | still not publicly opened |
 | `ranking_factors` | tenant | apply | yes | no | none | internal | candidate | none | remains non-public tenant/internal |
 | `store_ranking_factors` | tenant | apply | yes | no | none | internal | candidate | none | remains non-public tenant/internal |
-| `popular-times` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
+| `popular-times` | tenant | apply | yes | tenant-context only | expected | public | required | none | guest public read now requires resolved tenant context |
 | `images` | tenant | apply | yes | no | candidate | sensitive | required | required | still non-public; tenant/auth guarded |
 | `profiles` | shared | exclude | no | no | candidate | pii | required | required | no longer globally readable/updatable; now self-scoped by `user` relation |
-| `menu-groups` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
-| `menus` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
+| `menu-groups` | tenant | apply | yes | tenant-context only | expected | public | required | none | guest public read now requires resolved tenant context |
+| `menus` | tenant | apply | yes | tenant-context only | expected | public | required | none | guest public read now requires resolved tenant context |
 | `store_price_range` | tenant | apply | yes | no | candidate | public | candidate | none | still not publicly opened; indirect relation shape kept conservative |
 | `genres` | shared | exclude | no | yes | expected | public | candidate | none | already effectively public from source access |
 | `payments` | shared | exclude | no | yes | candidate | public | required | none | still effectively public; relation to stores remains unresolved |
-| `store_opening_hours` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
-| `store_special_hours` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
+| `store_opening_hours` | tenant | apply | yes | tenant-context only | expected | public | required | none | guest public read now requires resolved tenant context |
+| `store_special_hours` | tenant | apply | yes | tenant-context only | expected | public | required | none | guest public read now requires resolved tenant context |
 | `seats` | shared | exclude | no | yes | candidate | public | required | candidate | still effectively public due wrapper exclusion + source read:true; 확인 필요 |
 | `categories` | shared | exclude | no | yes | expected | public | candidate | none | already effectively public from source access |
 | `location-categories` | tenant | apply | yes | no | candidate | public | candidate | none | still not publicly opened |
-| `ratings` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
+| `ratings` | tenant | apply | yes | tenant-context only | expected | public | required | none | guest public read now requires resolved tenant context |
 | `feature_tags` | tenant | apply | yes | no | none | sensitive | required | candidate | still non-public; tenant/auth guarded |
 | `feature_stores` | tenant | apply | yes | no | none | sensitive | required | required | still non-public; tenant/auth guarded |
 
@@ -48,6 +49,7 @@ Items marked `확인 필요` require product or architecture decisions before en
   - `yes` means the final registered collection has a `tenant_id` field from source or wrapper injection
 - `guest read now`
   - reflects actual current runtime guest read behavior after policy enforcement
+  - `tenant-context only` means guest requests must provide resolvable tenant context
 - `public read intent`
   - `expected` means the collection looks likely to require public read later
   - `candidate` means public read is plausible but still needs confirmation
@@ -58,9 +60,22 @@ Items marked `확인 필요` require product or architecture decisions before en
   - `sensitive` means internal analysis or restricted business data
   - `pii` means user-linked or personally sensitive data
 
+## Guest tenant context sources
+
+Current guest tenant sources, in priority order after authenticated user:
+
+1. `x-tenant-id` header
+2. `tenant_id` query
+3. `x-tenant-slug` / `x-tenant` header
+4. `tenant_slug` / `tenant` query
+
+Slug-based values are resolved through the `tenants` collection.
+
+Authenticated `req.user.tenant_id` always wins over public guest context.
+
 ## Current runtime constraints
 
-- Public tenant-scoped collections currently do not resolve guest tenant boundaries.
+- Public tenant-scoped collections now require guest tenant context, but resolution is still header/query based.
 - Wrapper-excluded collections still do not receive tenant field injection or tenant access wrapping.
 - `composeAccess` preserves tenant where objects when combined with boolean `true`, but still only expresses AND-style composition.
 - The policy layer now enforces selected collection-level behavior, but it is not yet a complete role/permission system.
@@ -94,10 +109,10 @@ Items marked `확인 필요` require product or architecture decisions before en
 
 If real enforcement starts next, the lower-risk first target is likely:
 
-- scoped admin/global role model for sensitive/internal writes
+- minimal admin/global role model for sensitive/internal writes
   - `feature_stores`
   - `feature_tags`
   - `images`
   - `users` / `profiles`
 
-The other urgent follow-up is tenant-aware public read resolution for guest traffic.
+The other urgent follow-up is replacing header/query guest tenant resolution with a stronger public routing model.

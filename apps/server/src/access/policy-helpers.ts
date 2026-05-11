@@ -1,4 +1,5 @@
 import type { Access, CollectionConfig } from 'payload'
+import { tenantReadAccess } from './tenant-access'
 
 import {
   getCollectionPolicy,
@@ -55,8 +56,6 @@ function composePolicyAccess(base?: Access, extra?: Access): Access {
   }
 }
 
-const publicReadAccess: Access = async () => true
-
 const userSelfAccess: Access = async ({ req }) => {
   const userId = req.user?.id
   if (!userId) {
@@ -84,7 +83,10 @@ const profileSelfAccess: Access = async ({ req }) => {
 }
 
 function isPublicReadPolicyEnabled(slug: string): boolean {
-  return getCollectionPolicy(slug).publicReadIntent === 'expected'
+  const policy = getCollectionPolicy(slug)
+  return (
+    policy.publicReadIntent === 'expected' && policy.tenantWrapper === 'apply'
+  )
 }
 
 export function getPublicReadHelperStatus(slug: string): PublicReadHelperStatus {
@@ -149,7 +151,7 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
       ...nextConfig,
       access: {
         ...access,
-        read: publicReadAccess,
+        read: tenantReadAccess,
       },
     }
   }

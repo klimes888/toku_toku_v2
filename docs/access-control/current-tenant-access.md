@@ -129,7 +129,7 @@ For authenticated tenant users, the tenant filter object is now preserved instea
 ## Public read enforcement
 
 Collections marked with `publicReadIntent: 'expected'` are now opened for `read`
-through the collection policy wrapper, even for guests.
+through the collection policy wrapper, but guest reads now require tenant context.
 
 That currently affects tenant-wrapped public content collections such as:
 
@@ -145,11 +145,31 @@ That currently affects tenant-wrapped public content collections such as:
 Shared collections such as `genres` and `categories` were already effectively public because
 they were wrapper-excluded and source-defined with `read: true`.
 
-Important limitation:
+Guest tenant context is now resolved in `apps/server/src/access/tenant-access.ts`.
 
-- there is still no guest tenant resolution
-- public read on tenant-scoped collections therefore exposes every tenant's public document set
-- this is acceptable for current development work, but it is not a final production model
+Current sources, in priority order:
+
+1. authenticated user `req.user.tenant_id`
+2. public header/query tenant id
+   - `x-tenant-id`
+   - `tenant_id`
+3. public header/query tenant slug resolved through `tenants`
+   - `x-tenant-slug`
+   - `x-tenant`
+   - `tenant_slug`
+   - `tenant`
+
+Current guest behavior:
+
+- guest + tenant context present
+  - read is allowed for public tenant-scoped collections
+  - result is restricted to `{ tenant_id: { equals: resolvedTenantId } }`
+- guest + tenant context missing
+  - read is denied for tenant-scoped public collections
+
+This is a safer first version, but still not fully production-ready.
+Header/query supplied tenant context is acceptable in development, but likely needs
+host/path-based resolution or a stricter public identifier policy later.
 
 The public-read helper layer reflects the current state:
 
@@ -230,7 +250,7 @@ What is still missing:
 - per-collection exceptions
 - field-level sensitivity rules
 - system-wide bypass rules
-- guest tenant resolution for public data
+- production-grade guest tenant resolution for public data
 - scoped admin/member models
 
 Permission helpers and field-restriction helpers still exist, but they are not yet a full
@@ -243,5 +263,8 @@ If the next PR starts real enforcement, the safer first direction is likely:
 - scoped admin/member model or global roles for sensitive/internal writes
 - especially `feature_stores`, `feature_tags`, `images`, and tenant admin flows
 
-The other critical missing piece is guest tenant resolution for public read.
-Without that, public tenant-scoped reads remain globally visible across tenants.
+The next critical pieces are:
+
+- minimal admin/global bypass for operational workflows
+- stronger public tenant resolution than raw header/query input
+- eventually scoped tenant/store membership

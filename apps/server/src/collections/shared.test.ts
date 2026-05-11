@@ -242,7 +242,7 @@ describe('createTenantCollection', () => {
     ])
   })
 
-  it('opens guest read for expected public collections', async () => {
+  it('requires guest tenant context for expected public collections', async () => {
     const collection = createTenantCollection({
       slug: 'stores',
       access: {
@@ -251,10 +251,23 @@ describe('createTenantCollection', () => {
       fields: [],
     } as never)
 
-    await expect(collection.access?.read?.({ req: {} } as never)).resolves.toBe(true)
+    await expect(collection.access?.read?.({ req: {} } as never)).resolves.toBe(false)
+    await expect(
+      collection.access?.read?.({
+        req: {
+          headers: {
+            'x-tenant-id': 'tenant-public',
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      tenant_id: {
+        equals: 'tenant-public',
+      },
+    })
   })
 
-  it('returns public read for authenticated users on public collections as well', async () => {
+  it('keeps authenticated tenant scope on public collections and prefers it over public tenant context', async () => {
     const collection = createTenantCollection({
       slug: 'stores',
       access: {
@@ -270,9 +283,37 @@ describe('createTenantCollection', () => {
             id: 'user-1',
             tenant_id: 'tenant-a',
           },
+          headers: {
+            'x-tenant-id': 'tenant-public',
+          },
         },
       } as never),
-    ).resolves.toBe(true)
+    ).resolves.toEqual({
+      tenant_id: {
+        equals: 'tenant-a',
+      },
+    })
+  })
+
+  it('applies guest tenant scope to other expected public collections', async () => {
+    const collection = createTenantCollection({
+      slug: 'menus',
+      fields: [],
+    } as never)
+
+    await expect(
+      collection.access?.read?.({
+        req: {
+          query: {
+            tenant_id: 'tenant-menu',
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      tenant_id: {
+        equals: 'tenant-menu',
+      },
+    })
   })
 
   it('keeps guest read blocked for sensitive tenant-wrapped collections', async () => {

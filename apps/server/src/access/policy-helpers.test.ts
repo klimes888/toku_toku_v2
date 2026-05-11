@@ -115,8 +115,21 @@ describe('policy helpers', () => {
     } as CollectionConfig)
 
     await expect(publicCollection.access?.read?.({ req: {} } as never)).resolves.toBe(
-      true,
+      false,
     )
+    await expect(
+      publicCollection.access?.read?.({
+        req: {
+          headers: {
+            'x-tenant-id': 'tenant-public',
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      tenant_id: {
+        equals: 'tenant-public',
+      },
+    })
 
     const userCollection = withCollectionPolicySkeleton({
       slug: 'users',
