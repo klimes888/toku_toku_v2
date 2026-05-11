@@ -28,9 +28,10 @@ export const Payments: ExtendCollectType = {
       index: true,
     },
     {
-      name: 'stores',
+      name: 'store',
       type: 'relationship',
       relationTo: 'stores',
+      required: true,
     },
   ],
 }

@@ -14,6 +14,12 @@ export const Rating: ExtendCollectType = {
   },
   fields: [
     {
+      name: 'store',
+      type: 'relationship',
+      relationTo: 'stores',
+      required: true,
+    },
+    {
       name: 'type',
       type: 'select',
       required: true,

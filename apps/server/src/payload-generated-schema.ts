@@ -1093,6 +1093,11 @@ export const store_price_range = pgTable(
   {
     id: serial('id').primaryKey(),
     tenant_id: varchar('tenant_id').notNull(),
+    store: integer('store_id')
+      .notNull()
+      .references(() => stores.id, {
+        onDelete: 'set null',
+      }),
     price_level: numeric('price_level', { mode: 'number' }).notNull(),
     min_price: numeric('min_price', { mode: 'number' }),
     max_price: numeric('max_price', { mode: 'number' }),
@@ -1115,6 +1120,7 @@ export const store_price_range = pgTable(
   },
   (columns) => [
     index('store_price_range_tenant_id_idx').on(columns.tenant_id),
+    index('store_price_range_store_idx').on(columns.store),
     index('store_price_range_updated_at_idx').on(columns.updatedAt),
     index('store_price_range_created_at_idx').on(columns.createdAt),
   ],
@@ -1161,12 +1167,15 @@ export const payments = pgTable(
   'payments',
   {
     id: serial('id').primaryKey(),
+    tenant_id: varchar('tenant_id').notNull(),
     type: varchar('type').notNull(),
     descript: varchar('descript'),
     value: varchar('value').notNull(),
-    stores: integer('stores_id').references(() => stores.id, {
-      onDelete: 'set null',
-    }),
+    store: integer('store_id')
+      .notNull()
+      .references(() => stores.id, {
+        onDelete: 'set null',
+      }),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
       withTimezone: true,
@@ -1183,8 +1192,9 @@ export const payments = pgTable(
       .notNull(),
   },
   (columns) => [
+    index('payments_tenant_id_idx').on(columns.tenant_id),
     index('payments_value_idx').on(columns.value),
-    index('payments_stores_idx').on(columns.stores),
+    index('payments_store_idx').on(columns.store),
     index('payments_updated_at_idx').on(columns.updatedAt),
     index('payments_created_at_idx').on(columns.createdAt),
   ],
@@ -1195,6 +1205,11 @@ export const store_opening_hours = pgTable(
   {
     id: serial('id').primaryKey(),
     tenant_id: varchar('tenant_id').notNull(),
+    store: integer('store_id')
+      .notNull()
+      .references(() => stores.id, {
+        onDelete: 'set null',
+      }),
     day_of_week: enum_store_opening_hours_day_of_week('day_of_week').notNull(),
     present_title: varchar('present_title').notNull().default(''),
     open_time: timestamp('open_time', {
@@ -1228,6 +1243,7 @@ export const store_opening_hours = pgTable(
   },
   (columns) => [
     index('store_opening_hours_tenant_id_idx').on(columns.tenant_id),
+    index('store_opening_hours_store_idx').on(columns.store),
     index('store_opening_hours_updated_at_idx').on(columns.updatedAt),
     index('store_opening_hours_created_at_idx').on(columns.createdAt),
   ],
@@ -1287,6 +1303,12 @@ export const seats = pgTable(
   'seats',
   {
     id: serial('id').primaryKey(),
+    tenant_id: varchar('tenant_id').notNull(),
+    store: integer('store_id')
+      .notNull()
+      .references(() => stores.id, {
+        onDelete: 'set null',
+      }),
     present_title: varchar('present_title').notNull(),
     type: enum_seats_type('type').notNull(),
     updatedAt: timestamp('updated_at', {
@@ -1305,6 +1327,8 @@ export const seats = pgTable(
       .notNull(),
   },
   (columns) => [
+    index('seats_tenant_id_idx').on(columns.tenant_id),
+    index('seats_store_idx').on(columns.store),
     index('seats_updated_at_idx').on(columns.updatedAt),
     index('seats_created_at_idx').on(columns.createdAt),
   ],
@@ -1438,6 +1462,11 @@ export const ratings = pgTable(
   {
     id: serial('id').primaryKey(),
     tenant_id: varchar('tenant_id').notNull(),
+    store: integer('store_id')
+      .notNull()
+      .references(() => stores.id, {
+        onDelete: 'set null',
+      }),
     type: enum_ratings_type('type').notNull(),
     ratings: numeric('ratings', { mode: 'number' }).notNull().default(0),
     section: varchar('section'),
@@ -1458,6 +1487,7 @@ export const ratings = pgTable(
   },
   (columns) => [
     index('ratings_tenant_id_idx').on(columns.tenant_id),
+    index('ratings_store_idx').on(columns.store),
     index('ratings_updated_at_idx').on(columns.updatedAt),
     index('ratings_created_at_idx').on(columns.createdAt),
   ],
@@ -2272,7 +2302,13 @@ export const relations_menus = relations(menus, ({ one, many }) => ({
 }))
 export const relations_store_price_range = relations(
   store_price_range,
-  () => ({}),
+  ({ one }) => ({
+    store: one(stores, {
+      fields: [store_price_range.store],
+      references: [stores.id],
+      relationName: 'store',
+    }),
+  }),
 )
 export const relations_genres = relations(genres, ({ one }) => ({
   categories: one(categories, {
@@ -2282,15 +2318,21 @@ export const relations_genres = relations(genres, ({ one }) => ({
   }),
 }))
 export const relations_payments = relations(payments, ({ one }) => ({
-  stores: one(stores, {
-    fields: [payments.stores],
+  store: one(stores, {
+    fields: [payments.store],
     references: [stores.id],
-    relationName: 'stores',
+    relationName: 'store',
   }),
 }))
 export const relations_store_opening_hours = relations(
   store_opening_hours,
-  () => ({}),
+  ({ one }) => ({
+    store: one(stores, {
+      fields: [store_opening_hours.store],
+      references: [stores.id],
+      relationName: 'store',
+    }),
+  }),
 )
 export const relations_store_special_hours = relations(
   store_special_hours,
@@ -2319,7 +2361,12 @@ export const relations_seats_rels = relations(seats_rels, ({ one }) => ({
     relationName: 'categories',
   }),
 }))
-export const relations_seats = relations(seats, ({ many }) => ({
+export const relations_seats = relations(seats, ({ one, many }) => ({
+  store: one(stores, {
+    fields: [seats.store],
+    references: [stores.id],
+    relationName: 'store',
+  }),
   _rels: many(seats_rels, {
     relationName: '_rels',
   }),
@@ -2341,7 +2388,13 @@ export const relations_location_categories = relations(
     }),
   }),
 )
-export const relations_ratings = relations(ratings, () => ({}))
+export const relations_ratings = relations(ratings, ({ one }) => ({
+  store: one(stores, {
+    fields: [ratings.store],
+    references: [stores.id],
+    relationName: 'store',
+  }),
+}))
 export const relations_feature_tags_rels = relations(
   feature_tags_rels,
   ({ one }) => ({

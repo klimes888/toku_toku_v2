@@ -76,6 +76,8 @@ export const TENANT_SCOPED_COLLECTION_SLUGS = [
   'store_special_hours',
   'store_price_range',
   'ratings',
+  'payments',
+  'seats',
 ] as const
 
 export const STORE_SCOPED_COLLECTION_SLUGS = [
@@ -85,7 +87,12 @@ export const STORE_SCOPED_COLLECTION_SLUGS = [
   'reviews',
   'feature_stores',
   'popular-times',
+  'store_opening_hours',
   'store_special_hours',
+  'store_price_range',
+  'ratings',
+  'payments',
+  'seats',
 ] as const
 
 function getUserId(req: ScopedRequestLike): string | number | null {
@@ -254,7 +261,12 @@ const storeScopeFieldBySlug: Record<string, 'id' | 'store'> = {
   reviews: 'store',
   feature_stores: 'store',
   'popular-times': 'store',
+  store_opening_hours: 'store',
   store_special_hours: 'store',
+  store_price_range: 'store',
+  ratings: 'store',
+  payments: 'store',
+  seats: 'store',
 }
 
 export function buildStoreWhere(

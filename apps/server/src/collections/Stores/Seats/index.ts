@@ -13,6 +13,12 @@ export const Seats: ExtendCollectType = {
   },
   fields: [
     {
+      name: 'store',
+      type: 'relationship',
+      relationTo: 'stores',
+      required: true,
+    },
+    {
       name: 'present_title',
       type: 'text',
       required: true,

@@ -360,6 +360,198 @@ describe('policy helpers', () => {
     })
   })
 
+  it('keeps feature_tags target-aware for self users and store-scoped grants', async () => {
+    const featureTagsCollection = withCollectionPolicyAccess({
+      slug: 'feature_tags',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      featureTagsCollection.access?.read?.({
+        req: createGrantReq([], {
+          tenant_id: 'tenant-a',
+        }),
+      } as never),
+    ).resolves.toEqual({
+      and: [
+        {
+          'target.relationTo': {
+            equals: 'users',
+          },
+        },
+        {
+          'target.value': {
+            equals: 'user-1',
+          },
+        },
+      ],
+    })
+
+    await expect(
+      featureTagsCollection.access?.update?.({
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-a',
+            role: 'store_admin',
+            status: 'active',
+            store: 'store-1',
+          },
+        ]),
+      } as never),
+    ).resolves.toEqual({
+      or: [
+        {
+          and: [
+            {
+              'target.relationTo': {
+                equals: 'stores',
+              },
+            },
+            {
+              'target.value': {
+                equals: 'store-1',
+              },
+            },
+          ],
+        },
+        {
+          and: [
+            {
+              'target.relationTo': {
+                equals: 'users',
+              },
+            },
+            {
+              'target.value': {
+                equals: 'user-1',
+              },
+            },
+          ],
+        },
+      ],
+    })
+  })
+
+  it('keeps images target-aware for guest public reads and profile self access', async () => {
+    const imagesCollection = withCollectionPolicyAccess({
+      slug: 'images',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      imagesCollection.access?.read?.({
+        req: {
+          headers: {
+            'x-tenant-id': 'tenant-public',
+          },
+          payload: {
+            find: async () => ({ docs: [] }),
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      and: [
+        {
+          tenant_id: {
+            equals: 'tenant-public',
+          },
+        },
+        {
+          or: [
+            { 'target.relationTo': { equals: 'stores' } },
+            { 'target.relationTo': { equals: 'reviews' } },
+            { 'target.relationTo': { equals: 'menus' } },
+          ],
+        },
+      ],
+    })
+
+    await expect(
+      imagesCollection.access?.update?.({
+        req: {
+          user: {
+            id: 'user-1',
+            tenant_id: 'tenant-a',
+          },
+          payload: {
+            find: async ({ collection }: { collection: string }) => {
+              if (collection === 'access_grants') {
+                return { docs: [] }
+              }
+
+              if (collection === 'profiles') {
+                return { docs: [{ id: 'profile-1' }] }
+              }
+
+              return { docs: [] }
+            },
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      and: [
+        {
+          'target.relationTo': {
+            equals: 'profiles',
+          },
+        },
+        {
+          'target.value': {
+            equals: 'profile-1',
+          },
+        },
+      ],
+    })
+  })
+
+  it('treats payments and seats as scoped collections after reclassification', async () => {
+    const paymentsCollection = withCollectionPolicyAccess({
+      slug: 'payments',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+    const seatsCollection = withCollectionPolicyAccess({
+      slug: 'seats',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      paymentsCollection.access?.read?.({
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-a',
+            role: 'tenant_viewer',
+            status: 'active',
+          },
+        ]),
+      } as never),
+    ).resolves.toEqual({
+      tenant_id: {
+        in: ['tenant-a'],
+      },
+    })
+
+    await expect(
+      seatsCollection.access?.update?.({
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-a',
+            role: 'store_admin',
+            status: 'active',
+            store: 'store-1',
+          },
+        ]),
+      } as never),
+    ).resolves.toEqual({
+      store: {
+        in: ['store-1'],
+      },
+    })
+  })
+
   it('blocks suspended and restricted accounts appropriately', async () => {
     const profileCollection = withCollectionPolicyAccess({
       slug: 'profiles',

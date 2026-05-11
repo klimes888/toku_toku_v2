@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { featureStoreInternalFieldAccess } from '@/access/field-access'
 
 /*
   FeatureStores
@@ -84,6 +85,10 @@ export const FeatureStores: ExtendCollectType = {
     {
       name: 'model_name',
       type: 'text',
+      access: {
+        read: featureStoreInternalFieldAccess,
+        update: featureStoreInternalFieldAccess,
+      },
       admin: {
         description: 'AI 분석에 사용한 모델명',
       },
@@ -219,6 +224,10 @@ export const FeatureStores: ExtendCollectType = {
         {
           name: 'evidence',
           type: 'json',
+          access: {
+            read: featureStoreInternalFieldAccess,
+            update: featureStoreInternalFieldAccess,
+          },
           admin: {
             description:
               '리뷰 키워드, 메뉴 매칭, 평점, 좌석, 혼잡도 등 AI 판단 근거.',
@@ -293,6 +302,10 @@ export const FeatureStores: ExtendCollectType = {
       name: 'input_snapshot',
       label: 'Input Snapshot',
       type: 'json',
+      access: {
+        read: featureStoreInternalFieldAccess,
+        update: featureStoreInternalFieldAccess,
+      },
       admin: {
         description:
           'AI 분석에 사용한 stores/reviews/ratings/menus/seats/popular_times 요약 데이터.',
@@ -302,6 +315,10 @@ export const FeatureStores: ExtendCollectType = {
       name: 'raw_ai_response',
       label: 'Raw AI Response',
       type: 'json',
+      access: {
+        read: featureStoreInternalFieldAccess,
+        update: featureStoreInternalFieldAccess,
+      },
       admin: {
         description: 'AI 원본 응답. 디버깅 및 재분석용.',
       },
@@ -309,6 +326,10 @@ export const FeatureStores: ExtendCollectType = {
     {
       name: 'error_message',
       type: 'textarea',
+      access: {
+        read: featureStoreInternalFieldAccess,
+        update: featureStoreInternalFieldAccess,
+      },
       admin: {
         condition: (_, siblingData) => siblingData?.status === 'failed',
       },

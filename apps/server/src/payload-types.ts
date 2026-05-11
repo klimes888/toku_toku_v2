@@ -633,6 +633,11 @@ export interface MenuGroup {
  */
 export interface Seat {
   id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  store: number | Store;
   present_title: string;
   type:
     | 'table'
@@ -656,10 +661,14 @@ export interface Seat {
  */
 export interface Payment {
   id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
   type: string;
   descript?: string | null;
   value: string;
-  stores?: (number | null) | Store;
+  store: number | Store;
   updatedAt: string;
   createdAt: string;
 }
@@ -673,6 +682,7 @@ export interface StoreOpeningHour {
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
+  store: number | Store;
   day_of_week: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
   present_title: string;
   open_time?: string | null;
@@ -719,6 +729,7 @@ export interface StorePriceRange {
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
+  store: number | Store;
   price_level: number;
   min_price?: number | null;
   max_price?: number | null;
@@ -737,6 +748,7 @@ export interface Rating {
    * Tenant ownership boundary for this document.
    */
   tenant_id: string;
+  store: number | Store;
   type: 'total' | 'food' | 'sevice' | 'mood' | 'drink' | 'cost_performance';
   ratings: number;
   section?: string | null;
@@ -1600,6 +1612,7 @@ export interface MenusSelect<T extends boolean = true> {
  */
 export interface StorePriceRangeSelect<T extends boolean = true> {
   tenant_id?: T;
+  store?: T;
   price_level?: T;
   min_price?: T;
   max_price?: T;
@@ -1626,10 +1639,11 @@ export interface GenresSelect<T extends boolean = true> {
  * via the `definition` "payments_select".
  */
 export interface PaymentsSelect<T extends boolean = true> {
+  tenant_id?: T;
   type?: T;
   descript?: T;
   value?: T;
-  stores?: T;
+  store?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1639,6 +1653,7 @@ export interface PaymentsSelect<T extends boolean = true> {
  */
 export interface StoreOpeningHoursSelect<T extends boolean = true> {
   tenant_id?: T;
+  store?: T;
   day_of_week?: T;
   present_title?: T;
   open_time?: T;
@@ -1668,6 +1683,8 @@ export interface StoreSpecialHoursSelect<T extends boolean = true> {
  * via the `definition` "seats_select".
  */
 export interface SeatsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  store?: T;
   present_title?: T;
   type?: T;
   thumbnail?: T;
@@ -1714,6 +1731,7 @@ export interface LocationCategoriesSelect<T extends boolean = true> {
  */
 export interface RatingsSelect<T extends boolean = true> {
   tenant_id?: T;
+  store?: T;
   type?: T;
   ratings?: T;
   section?: T;

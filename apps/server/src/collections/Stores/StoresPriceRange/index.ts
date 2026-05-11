@@ -13,6 +13,12 @@ export const StorePriceRange: ExtendCollectType = {
   },
   fields: [
     {
+      name: 'store',
+      type: 'relationship',
+      relationTo: 'stores',
+      required: true,
+    },
+    {
       name: 'price_level',
       type: 'number',
       required: true,
@@ -34,15 +40,5 @@ export const StorePriceRange: ExtendCollectType = {
       name: 'order',
       type: 'number',
     },
-    // {
-    //   name: 'store',
-    //   label: {
-    //     en: 'Store',
-    //     ko: '매장',
-    //   },
-    //   type: 'relationship',
-    //   relationTo: 'stores',
-    //   required: true,
-    // }
   ],
 }

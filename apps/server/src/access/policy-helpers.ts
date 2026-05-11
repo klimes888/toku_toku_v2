@@ -17,6 +17,16 @@ import {
   getSelfAccessGrantWhere,
   TENANT_SCOPED_COLLECTION_SLUGS,
 } from './scoped-access'
+import {
+  createFeatureTagCreateAccess,
+  createFeatureTagDeleteAccess,
+  createFeatureTagReadAccess,
+  createFeatureTagWriteAccess,
+  createImageCreateAccess,
+  createImageDeleteAccess,
+  createImageReadAccess,
+  createImageWriteAccess,
+} from './target-access'
 
 import {
   getCollectionPolicy,
@@ -188,6 +198,8 @@ const systemAdminManagedSlugs = new Set([
   'store_special_hours',
   'store_price_range',
   'ratings',
+  'payments',
+  'seats',
 ])
 
 const systemOperatorManagedSlugs = new Set([
@@ -207,6 +219,8 @@ const systemOperatorManagedSlugs = new Set([
   'store_special_hours',
   'store_price_range',
   'ratings',
+  'payments',
+  'seats',
 ])
 
 const scopedManagedSlugs = new Set<string>(TENANT_SCOPED_COLLECTION_SLUGS)
@@ -394,7 +408,71 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
     }
   }
 
-  if (isScopedManagedSlug(slug)) {
+  if (slug === 'feature_tags') {
+    const nextAccess = nextConfig.access ?? {}
+    nextConfig = {
+      ...nextConfig,
+      access: {
+        ...nextAccess,
+        read: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: createFeatureTagReadAccess(),
+        }),
+        create: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: createFeatureTagCreateAccess,
+          denyRestrictedWrite: true,
+        }),
+        update: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: createFeatureTagWriteAccess(),
+          denyRestrictedWrite: true,
+        }),
+        delete: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: createFeatureTagDeleteAccess(),
+          denyRestrictedWrite: true,
+        }),
+      },
+    }
+  }
+
+  if (slug === 'images') {
+    const nextAccess = nextConfig.access ?? {}
+    nextConfig = {
+      ...nextConfig,
+      access: {
+        ...nextAccess,
+        read: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: createImageReadAccess(),
+        }),
+        create: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: createImageCreateAccess,
+          denyRestrictedWrite: true,
+        }),
+        update: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: createImageWriteAccess(),
+          denyRestrictedWrite: true,
+        }),
+        delete: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: createImageDeleteAccess(),
+          denyRestrictedWrite: true,
+        }),
+      },
+    }
+  }
+
+  if (isScopedManagedSlug(slug) && slug !== 'feature_tags' && slug !== 'images') {
     const nextAccess = nextConfig.access ?? {}
     const scopedReadAccess = createScopedReadAccess(slug)
     const scopedWriteAccess = createScopedWriteAccess(slug)
@@ -435,6 +513,8 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
   if (
     slug !== 'users' &&
     slug !== 'profiles' &&
+    slug !== 'feature_tags' &&
+    slug !== 'images' &&
     slug !== 'access_grants' &&
     !isScopedManagedSlug(slug)
   ) {

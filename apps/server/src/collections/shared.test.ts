@@ -124,9 +124,8 @@ describe('createTenantCollection', () => {
         exclusionReason: 'global-user-data',
       },
       seats: {
-        scope: 'shared',
-        tenantWrapper: 'exclude',
-        exclusionReason: 'shared-relational-data',
+        scope: 'tenant',
+        tenantWrapper: 'apply',
       },
       categories: {
         scope: 'shared',
@@ -134,9 +133,8 @@ describe('createTenantCollection', () => {
         exclusionReason: 'shared-master-data',
       },
       payments: {
-        scope: 'shared',
-        tenantWrapper: 'exclude',
-        exclusionReason: 'shared-relational-data',
+        scope: 'tenant',
+        tenantWrapper: 'apply',
       },
     })
     expect(shouldApplyTenantWrapper('profiles')).toBe(false)
@@ -155,7 +153,7 @@ describe('createTenantCollection', () => {
   it('does not inject tenant_id for tenant-wrapper excluded slugs and preserves guest-readable behavior', async () => {
     const read = vi.fn(() => true)
     const collection = createTenantCollection({
-      slug: 'payments',
+      slug: 'genres',
       access: {
         read,
       },

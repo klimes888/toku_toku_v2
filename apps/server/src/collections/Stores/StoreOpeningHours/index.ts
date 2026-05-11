@@ -13,6 +13,12 @@ export const StoreOpeningHours: ExtendCollectType = {
   },
   fields: [
     {
+      name: 'store',
+      type: 'relationship',
+      relationTo: 'stores',
+      required: true,
+    },
+    {
       name: 'day_of_week',
       type: 'select',
       required: true,
@@ -55,15 +61,5 @@ export const StoreOpeningHours: ExtendCollectType = {
         drink: '',
       },
     },
-    // {
-    //   name: 'store',
-    //   label: {1
-    //     en: 'Store',
-    //     ko: '매장',
-    //   },
-    //   type: 'relationship',
-    //   relationTo: 'stores',
-    //   required: true,
-    // }
   ],
 }

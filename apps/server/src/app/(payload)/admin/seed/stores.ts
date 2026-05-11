@@ -183,6 +183,10 @@ export const seedStores = async ({
       payments: unit.payments,
       req,
       storeId,
+      tenantId:
+        normalizeText(persisted.tenant_id) ??
+        normalizeText(existing?.tenant_id) ??
+        SYSTEM_TENANT_ID,
     })
     const openingHourIds = await upsertStoreOpeningHoursForStore({
       currentIds: getRelationshipIDs(
@@ -191,6 +195,7 @@ export const seedStores = async ({
       openingHours: unit.storeOpeningHours,
       payload,
       req,
+      storeId,
       tenantId:
         normalizeText(persisted.tenant_id) ??
         normalizeText(existing?.tenant_id) ??
@@ -216,6 +221,7 @@ export const seedStores = async ({
       payload,
       priceRanges: unit.storePriceRange,
       req,
+      storeId,
       tenantId:
         normalizeText(persisted.tenant_id) ??
         normalizeText(existing?.tenant_id) ??
@@ -226,6 +232,7 @@ export const seedStores = async ({
       payload,
       ratings: unit.ratings,
       req,
+      storeId,
       tenantId:
         normalizeText(persisted.tenant_id) ??
         normalizeText(existing?.tenant_id) ??
@@ -457,6 +464,7 @@ async function upsertPaymentsForStore(args: {
   payments: MergedStoreSeedUnit['payments']
   req: PayloadRequest
   storeId: number
+  tenantId: string
 }): Promise<number[]> {
   const existing = await args.payload.find({
     collection: PAYMENTS_COLLECTION,
@@ -465,7 +473,7 @@ async function upsertPaymentsForStore(args: {
     overrideAccess: true,
     pagination: false,
     where: {
-      stores: {
+      store: {
         equals: args.storeId,
       },
     },
@@ -489,7 +497,8 @@ async function upsertPaymentsForStore(args: {
 
     const data = {
       descript: normalizeText(payment.descript),
-      stores: args.storeId,
+      store: args.storeId,
+      tenant_id: args.tenantId,
       type,
       value,
     }
@@ -524,6 +533,7 @@ async function upsertStoreOpeningHoursForStore(args: {
   openingHours: MergedStoreSeedUnit['storeOpeningHours']
   payload: Payload
   req: PayloadRequest
+  storeId: number
   tenantId: string
 }): Promise<number[]> {
   const existingDocs = await loadExistingDocsByIds<ExistingStoreOpeningHourDoc>(
@@ -550,6 +560,7 @@ async function upsertStoreOpeningHoursForStore(args: {
       },
       open_time: normalizeText(openingHour.openTime),
       present_title: buildStoreOpeningHourPresentTitle(dayOfWeek),
+      store: args.storeId,
       tenant_id: args.tenantId,
     }
     const existingDoc = existingByKey.get(matchKey)
@@ -640,6 +651,7 @@ async function upsertStorePriceRangesForStore(args: {
   payload: Payload
   priceRanges: MergedStoreSeedUnit['storePriceRange']
   req: PayloadRequest
+  storeId: number
   tenantId: string
 }): Promise<number[]> {
   const existingDocs = await loadExistingDocsByIds<ExistingStorePriceRangeDoc>(
@@ -660,6 +672,7 @@ async function upsertStorePriceRangesForStore(args: {
       min_price: priceRange.minPrice,
       order: priceRange.order,
       price_level: priceRange.priceLevel,
+      store: args.storeId,
       tenant_id: args.tenantId,
       vote: priceRange.vote ?? 0,
     }
@@ -695,6 +708,7 @@ async function upsertRatingsForStore(args: {
   payload: Payload
   ratings: MergedStoreSeedUnit['ratings']
   req: PayloadRequest
+  storeId: number
   tenantId: string
 }): Promise<number[]> {
   const existingDocs = await loadExistingDocsByIds<ExistingRatingDoc>(
@@ -715,6 +729,7 @@ async function upsertRatingsForStore(args: {
     const data = {
       ratings: rating.ratings,
       section: normalizeText(rating.section),
+      store: args.storeId,
       tenant_id: args.tenantId,
       type,
     }
@@ -1184,17 +1199,6 @@ function getRelationshipIDs(value: unknown): number[] {
   return value
     .map((entry) => getRelationshipID(entry))
     .filter((id): id is number => id != null)
-}
-
-function areRelationshipIdArraysEqual(
-  left: number[],
-  right: number[],
-): boolean {
-  if (left.length !== right.length) {
-    return false
-  }
-
-  return left.every((value, index) => String(value) === String(right[index]))
 }
 
 function dedupeNumberIds(values: number[]): number[] {
