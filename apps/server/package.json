@@ -9,11 +9,15 @@
     "build:inputs": "node src/inputs/build.mjs",
     "seed:crawling-data": "node src/inputs/build.mjs",
     "start": "next start --port 8000",
+    "test": "vitest run",
     "lint": "eslint . --ext .ts,.tsx,.mjs,.js",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "generate:schema": "cross-env NODE_OPTIONS=--no-deprecation payload generate:db-schema",
     "generate": "cross-env NODE_OPTIONS=--no-deprecation payload generate:db-schema && cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap && cross-env NODE_OPTIONS=--no-deprecation payload generate:types"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.916.0",

@@ -8,6 +8,7 @@ import type { Access, CollectionConfig, Field } from 'payload'
 
 export type ExtendCollectType = CollectionConfig & { bootstrap?: boolean }
 
+// These slugs completely opt out of tenant field injection and tenant access wrapping.
 const IgnoreCollections = [
   'genres',
   'profiles',
@@ -59,7 +60,13 @@ function ensureTenantFieldSync(field: Field): Field {
   } as Field
 }
 
-function composeAccess(base?: Access, extra?: Access): Access {
+// Internal helper for wrapper composition.
+// Semantics are AND-oriented:
+// - any false denies
+// - object + object => { and: [...] }
+// - object + true => object
+// - true + object => object
+export function composeAccess(base?: Access, extra?: Access): Access {
   return async (args) => {
     const baseResult = base ? await base(args) : true
     const extraResult = extra ? await extra(args) : true
@@ -72,6 +79,14 @@ function composeAccess(base?: Access, extra?: Access): Access {
       return {
         and: [baseResult, extraResult],
       }
+    }
+
+    if (typeof baseResult === 'object') {
+      return baseResult
+    }
+
+    if (typeof extraResult === 'object') {
+      return extraResult
     }
 
     return baseResult && extraResult
@@ -101,6 +116,8 @@ export function createTenantCollection(
       read: composeAccess(tenantReadAccess, access.read),
       update: composeAccess(tenantReadAccess, access.update),
       delete: composeAccess(tenantReadAccess, access.delete),
+      // bootstrap currently uses a separate branch, but tenantBootstrapAccess and
+      // tenantCreateAccess have identical runtime behavior today.
       create: composeAccess(
         bootstrap ? tenantBootstrapAccess : tenantCreateAccess,
         access.create,
