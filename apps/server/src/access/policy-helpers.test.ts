@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { CollectionConfig } from 'payload'
 
 import {
   getCollectionPolicySnapshot,
@@ -7,6 +8,7 @@ import {
   getPublicReadHelperStatus,
   isFieldRestrictionCandidate,
   isPublicReadExpected,
+  withCollectionPolicyAccess,
   withCollectionPolicySkeleton,
   withPermissionAccessSkeleton,
 } from './policy-helpers'
@@ -17,19 +19,19 @@ describe('policy helpers', () => {
       intent: 'expected',
       isCandidate: true,
       isExpected: true,
-      isPolicyEnabled: false,
+      isPolicyEnabled: true,
     })
     expect(getPublicReadHelperStatus('menus')).toEqual({
       intent: 'expected',
       isCandidate: true,
       isExpected: true,
-      isPolicyEnabled: false,
+      isPolicyEnabled: true,
     })
     expect(getPublicReadHelperStatus('reviews')).toEqual({
       intent: 'expected',
       isCandidate: true,
       isExpected: true,
-      isPolicyEnabled: false,
+      isPolicyEnabled: true,
     })
     expect(getPublicReadHelperStatus('feature_stores')).toEqual({
       intent: 'none',
@@ -41,10 +43,11 @@ describe('policy helpers', () => {
     expect(isPublicReadExpected('feature_stores')).toBe(false)
   })
 
-  it('does not turn public-read metadata into active access behavior', () => {
-    expect(getPublicReadHelperStatus('stores').isPolicyEnabled).toBe(false)
-    expect(getPublicReadHelperStatus('menus').isPolicyEnabled).toBe(false)
-    expect(getPublicReadHelperStatus('reviews').isPolicyEnabled).toBe(false)
+  it('marks expected public collections as actively opened by policy', () => {
+    expect(getPublicReadHelperStatus('stores').isPolicyEnabled).toBe(true)
+    expect(getPublicReadHelperStatus('menus').isPolicyEnabled).toBe(true)
+    expect(getPublicReadHelperStatus('reviews').isPolicyEnabled).toBe(true)
+    expect(getPublicReadHelperStatus('feature_stores').isPolicyEnabled).toBe(false)
   })
 
   it('reads permission-policy metadata without enforcing it', () => {
@@ -100,6 +103,52 @@ describe('policy helpers', () => {
     } as never
 
     expect(withPermissionAccessSkeleton(config)).toBe(config)
-    expect(withCollectionPolicySkeleton(config)).toBe(config)
+  })
+
+  it('applies collection policy access for public and self-scoped collections', async () => {
+    const publicCollection = withCollectionPolicyAccess({
+      slug: 'stores',
+      access: {
+        read: async () => false,
+      },
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(publicCollection.access?.read?.({ req: {} } as never)).resolves.toBe(
+      true,
+    )
+
+    const userCollection = withCollectionPolicySkeleton({
+      slug: 'users',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(userCollection.access?.read?.({ req: {} } as never)).resolves.toBe(
+      false,
+    )
+    await expect(
+      userCollection.access?.read?.({
+        req: {
+          user: {
+            id: 'user-1',
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      id: {
+        equals: 'user-1',
+      },
+    })
+
+    await expect(
+      userCollection.access?.create?.({
+        req: {
+          user: {
+            id: 'user-1',
+          },
+        },
+      } as never),
+    ).resolves.toBe(false)
   })
 })

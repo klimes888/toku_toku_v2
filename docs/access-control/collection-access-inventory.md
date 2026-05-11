@@ -1,44 +1,43 @@
 # Collection Access Inventory
 
-This inventory is a preparation document for future permission-policy work.
-It describes the current effective tenant/access state plus the new policy metadata registry.
+This inventory describes the current effective tenant/access state plus the collection policy registry.
 Items marked `확인 필요` require product or architecture decisions before enforcement changes.
 
 ## Registry notes
 
 - The collection policy registry is metadata only.
-- `apps/server/src/access/policy-helpers.ts` reads that metadata and exposes helper statuses, but still does not enforce access.
-- `createTenantCollection` now has a final policy-skeleton composition point, but that stage is still a no-op.
-- `public read intent` does not change current guest access.
+- `apps/server/src/access/policy-helpers.ts` now both exposes helper statuses and applies the first collection-level policy enforcement.
+- `createTenantCollection` now ends in a collection policy wrapper stage.
+- `public read intent: expected` can now change current guest access.
 - `sensitivity` does not yet trigger field-level restrictions.
-- `permission policy` and `field restriction` columns indicate future enforcement need, not active rules.
+- `permission policy` and `field restriction` columns still describe future expansion needs, not a complete role system.
 
-| slug | scope | tenant wrapper | tenant_id effective | current access defined | public read intent | sensitivity | permission policy | field restriction | notes |
+| slug | scope | tenant wrapper | tenant_id effective | guest read now | public read intent | sensitivity | permission policy | field restriction | notes |
 |---|---|---|---|---|---|---|---|---|---|
-| `tenants` | tenant | apply | yes | yes | none | internal | required | candidate | bootstrap/admin tenant data; source `read:true` is still tenant-wrapped |
-| `users` | tenant | apply | yes | no | none | pii | required | required | auth collection; self/admin separation needed later |
-| `stores` | tenant | apply | yes | yes | expected | public | required | none | public storefront candidate; guest read still blocked today |
-| `reviews` | tenant | apply | yes | no | expected | public | required | candidate | store-facing content likely needed publicly later |
-| `ranking_segments` | tenant | apply | yes | no | none | internal | candidate | none | ranking support/config data |
-| `store_rankings` | tenant | apply | yes | no | candidate | public | required | none | ranking output may become public-facing |
-| `ranking_factors` | tenant | apply | yes | no | none | internal | candidate | none | ranking factor dictionary/config |
-| `store_ranking_factors` | tenant | apply | yes | no | none | internal | candidate | none | per-store ranking factor output |
-| `popular-times` | tenant | apply | yes | no | expected | public | required | none | detail-page candidate; guest read still blocked today |
-| `images` | tenant | apply | yes | no | candidate | sensitive | required | required | upload/meta data spans stores, reviews, profiles, menus, seats |
-| `profiles` | shared | exclude | no | yes | candidate | pii | required | required | wrapper-excluded as `global-user-data`; current global read/update remains risky |
-| `menu-groups` | tenant | apply | yes | no | expected | public | required | none | store menu grouping content |
-| `menus` | tenant | apply | yes | no | expected | public | required | none | public store-detail candidate |
-| `store_price_range` | tenant | apply | yes | yes | candidate | public | candidate | none | source fields do not include direct store relation |
-| `genres` | shared | exclude | no | yes | expected | public | candidate | none | wrapper-excluded as `shared-master-data`; still relates to tenant-scoped stores |
-| `payments` | shared | exclude | no | yes | candidate | public | required | none | wrapper-excluded as `shared-relational-data`; contains `stores` relation; 확인 필요 |
-| `store_opening_hours` | tenant | apply | yes | yes | expected | public | required | none | source comments out direct `store` relation |
-| `store_special_hours` | tenant | apply | yes | yes | expected | public | required | none | explicit `store` relation exists |
-| `seats` | shared | exclude | no | yes | candidate | public | required | candidate | wrapper-excluded as `shared-relational-data`; no tenant scoping despite relations; 확인 필요 |
-| `categories` | shared | exclude | no | yes | expected | public | candidate | none | wrapper-excluded as `shared-master-data`; shared by store/menu/feature systems |
-| `location-categories` | tenant | apply | yes | yes | candidate | public | candidate | none | looks master-like but runtime behavior is tenant-scoped today; 확인 필요 |
-| `ratings` | tenant | apply | yes | yes | expected | public | required | none | store-facing rating summary data |
-| `feature_tags` | tenant | apply | yes | yes | none | sensitive | required | candidate | preference/matching data targeting stores or users |
-| `feature_stores` | tenant | apply | yes | yes | none | sensitive | required | required | contains AI summaries, evidence, `input_snapshot`, `raw_ai_response` |
+| `tenants` | tenant | apply | yes | no | none | internal | required | candidate | authenticated + tenant-scoped only |
+| `users` | tenant | apply | yes | no | none | pii | required | required | now self-scoped for read/update; create/delete denied by policy wrapper |
+| `stores` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled; tenant resolution for guests still missing |
+| `reviews` | tenant | apply | yes | yes | expected | public | required | candidate | guest public read now enabled |
+| `ranking_segments` | tenant | apply | yes | no | none | internal | candidate | none | remains non-public tenant/internal |
+| `store_rankings` | tenant | apply | yes | no | candidate | public | required | none | still not publicly opened |
+| `ranking_factors` | tenant | apply | yes | no | none | internal | candidate | none | remains non-public tenant/internal |
+| `store_ranking_factors` | tenant | apply | yes | no | none | internal | candidate | none | remains non-public tenant/internal |
+| `popular-times` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
+| `images` | tenant | apply | yes | no | candidate | sensitive | required | required | still non-public; tenant/auth guarded |
+| `profiles` | shared | exclude | no | no | candidate | pii | required | required | no longer globally readable/updatable; now self-scoped by `user` relation |
+| `menu-groups` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
+| `menus` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
+| `store_price_range` | tenant | apply | yes | no | candidate | public | candidate | none | still not publicly opened; indirect relation shape kept conservative |
+| `genres` | shared | exclude | no | yes | expected | public | candidate | none | already effectively public from source access |
+| `payments` | shared | exclude | no | yes | candidate | public | required | none | still effectively public; relation to stores remains unresolved |
+| `store_opening_hours` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
+| `store_special_hours` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
+| `seats` | shared | exclude | no | yes | candidate | public | required | candidate | still effectively public due wrapper exclusion + source read:true; 확인 필요 |
+| `categories` | shared | exclude | no | yes | expected | public | candidate | none | already effectively public from source access |
+| `location-categories` | tenant | apply | yes | no | candidate | public | candidate | none | still not publicly opened |
+| `ratings` | tenant | apply | yes | yes | expected | public | required | none | guest public read now enabled |
+| `feature_tags` | tenant | apply | yes | no | none | sensitive | required | candidate | still non-public; tenant/auth guarded |
+| `feature_stores` | tenant | apply | yes | no | none | sensitive | required | required | still non-public; tenant/auth guarded |
 
 ## Interpretation notes
 
@@ -47,6 +46,8 @@ Items marked `확인 필요` require product or architecture decisions before en
   - `exclude` means wrapper returns early and preserves original collection config
 - `tenant_id effective`
   - `yes` means the final registered collection has a `tenant_id` field from source or wrapper injection
+- `guest read now`
+  - reflects actual current runtime guest read behavior after policy enforcement
 - `public read intent`
   - `expected` means the collection looks likely to require public read later
   - `candidate` means public read is plausible but still needs confirmation
@@ -59,17 +60,16 @@ Items marked `확인 필요` require product or architecture decisions before en
 
 ## Current runtime constraints
 
-- Wrapped collections still block guest read because `tenantReadAccess` returns `false` without `req.user.tenant_id`.
-- Wrapper-excluded collections still receive no tenant enforcement today.
+- Public tenant-scoped collections currently do not resolve guest tenant boundaries.
+- Wrapper-excluded collections still do not receive tenant field injection or tenant access wrapping.
 - `composeAccess` preserves tenant where objects when combined with boolean `true`, but still only expresses AND-style composition.
-- The policy registry does not yet enforce public-read, permission, field-level, or audit behavior.
-- The new helper layer also does not enforce them yet. Its `isPolicyEnabled` flags remain `false`.
-- The new wrapper composition point also does not enforce them yet. It is currently a pass-through stage only.
+- The policy layer now enforces selected collection-level behavior, but it is not yet a complete role/permission system.
+- Field-level restrictions are still not enforced even when metadata says `required`.
 
 ## Candidate follow-up buckets
 
-- Public-read candidates
-  - `stores`, `reviews`, `menus`, `menu-groups`, `popular-times`, `store_opening_hours`, `store_special_hours`, `ratings`
+- Public-read candidates still not opened
+  - `store_price_range`, `location-categories`, `store_rankings`
 - Sensitive/internal candidates
   - `users`, `profiles`, `images`, `feature_tags`, `feature_stores`, `tenants`
 - Field-level restriction candidates
@@ -79,25 +79,25 @@ Items marked `확인 필요` require product or architecture decisions before en
 
 - Public-read helpers
   - identify `candidate` vs `expected`
-  - do not open guest access
+  - now also reflect whether public-read policy is active
 - Permission helpers
   - identify `low` / `candidate` / `required`
-  - do not change collection access
+  - still do not implement a full role system
 - Field-restriction helpers
   - identify `none` / `candidate` / `required`
   - do not attach field-level access rules
 - Wrapper skeletons
-  - currently no-op pass-throughs
-  - are now positioned close to the collection wrapper flow
-  - exist only to provide a future composition point
+  - have been replaced by an active collection policy wrapper stage
+  - still leave room for future permission and field-level layers
 
 ## Safer first enforcement target
 
 If real enforcement starts next, the lower-risk first target is likely:
 
-- internal/sensitive collection protection
+- scoped admin/global role model for sensitive/internal writes
   - `feature_stores`
   - `feature_tags`
-  - possibly `images`
+  - `images`
+  - `users` / `profiles`
 
-That is generally safer than opening guest public read for `stores`, `menus`, or `reviews` first.
+The other urgent follow-up is tenant-aware public read resolution for guest traffic.

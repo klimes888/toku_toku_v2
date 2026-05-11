@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig } from 'payload'
 
 import {
   getCollectionPolicy,
@@ -12,20 +12,79 @@ export type PublicReadHelperStatus = {
   intent: CollectionPublicReadIntent
   isCandidate: boolean
   isExpected: boolean
-  isPolicyEnabled: false
+  isPolicyEnabled: boolean
 }
 
 export type PermissionPolicyHelperStatus = {
   need: PermissionPolicyNeed
   requiresPolicy: boolean
-  isPolicyEnabled: false
+  isPolicyEnabled: boolean
 }
 
 export type FieldRestrictionHelperStatus = {
   need: FieldRestrictionNeed
   isCandidate: boolean
   isRequired: boolean
-  isPolicyEnabled: false
+  isPolicyEnabled: boolean
+}
+
+function composePolicyAccess(base?: Access, extra?: Access): Access {
+  return async (args) => {
+    const baseResult = base ? await base(args) : true
+    const extraResult = extra ? await extra(args) : true
+
+    if (baseResult === false || extraResult === false) {
+      return false
+    }
+
+    if (typeof baseResult === 'object' && typeof extraResult === 'object') {
+      return {
+        and: [baseResult, extraResult],
+      }
+    }
+
+    if (typeof baseResult === 'object') {
+      return baseResult
+    }
+
+    if (typeof extraResult === 'object') {
+      return extraResult
+    }
+
+    return baseResult && extraResult
+  }
+}
+
+const publicReadAccess: Access = async () => true
+
+const userSelfAccess: Access = async ({ req }) => {
+  const userId = req.user?.id
+  if (!userId) {
+    return false
+  }
+
+  return {
+    id: {
+      equals: userId,
+    },
+  }
+}
+
+const profileSelfAccess: Access = async ({ req }) => {
+  const userId = req.user?.id
+  if (!userId) {
+    return false
+  }
+
+  return {
+    user: {
+      equals: userId,
+    },
+  }
+}
+
+function isPublicReadPolicyEnabled(slug: string): boolean {
+  return getCollectionPolicy(slug).publicReadIntent === 'expected'
 }
 
 export function getPublicReadHelperStatus(slug: string): PublicReadHelperStatus {
@@ -35,7 +94,7 @@ export function getPublicReadHelperStatus(slug: string): PublicReadHelperStatus 
     intent: policy.publicReadIntent,
     isCandidate: policy.publicReadIntent !== 'none',
     isExpected: policy.publicReadIntent === 'expected',
-    isPolicyEnabled: false,
+    isPolicyEnabled: isPublicReadPolicyEnabled(slug),
   }
 }
 
@@ -78,10 +137,58 @@ export function withPermissionAccessSkeleton<T extends CollectionConfig>(
   return config
 }
 
+export function withCollectionPolicyAccess<T extends CollectionConfig>(
+  config: T,
+): T {
+  const access = config.access ?? {}
+  const slug = config.slug
+  let nextConfig: T = config
+
+  if (isPublicReadPolicyEnabled(slug)) {
+    nextConfig = {
+      ...nextConfig,
+      access: {
+        ...access,
+        read: publicReadAccess,
+      },
+    }
+  }
+
+  if (slug === 'users') {
+    const nextAccess = nextConfig.access ?? {}
+    nextConfig = {
+      ...nextConfig,
+      access: {
+        ...nextAccess,
+        read: composePolicyAccess(userSelfAccess, nextAccess.read),
+        update: composePolicyAccess(userSelfAccess, nextAccess.update),
+        create: async () => false,
+        delete: async () => false,
+      },
+    }
+  }
+
+  if (slug === 'profiles') {
+    const nextAccess = nextConfig.access ?? {}
+    nextConfig = {
+      ...nextConfig,
+      access: {
+        ...nextAccess,
+        read: composePolicyAccess(profileSelfAccess, nextAccess.read),
+        update: composePolicyAccess(profileSelfAccess, nextAccess.update),
+        create: async () => false,
+        delete: async () => false,
+      },
+    }
+  }
+
+  return withPermissionAccessSkeleton(nextConfig)
+}
+
 export function withCollectionPolicySkeleton<T extends CollectionConfig>(
   config: T,
 ): T {
-  return withPermissionAccessSkeleton(config)
+  return withCollectionPolicyAccess(config)
 }
 
 export function getCollectionPolicySnapshot(slug: string): CollectionPolicy {

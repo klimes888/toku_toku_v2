@@ -1,15 +1,16 @@
 # Current Tenant Access
 
-This document records the current Payload tenant wrapper behavior without changing runtime semantics.
+This document records the current Payload tenant wrapper and policy-enforcement behavior.
 
 ## Why a collection policy registry exists now
 
 `apps/server/src/collections/shared.ts` now contains an explicit collection policy registry.
 
-This registry is metadata only.
-It does not grant public read, role permissions, field restrictions, or audit behavior by itself.
+The registry started as metadata-only, but parts of it are now enforced through
+the collection policy wrapper layer.
 
-Its current purpose is to keep per-collection intent in one place so future work can add:
+Its current purpose is to keep per-collection intent in one place while enabling small,
+incremental enforcement steps such as:
 
 - public-read helpers
 - permission wrappers
@@ -17,8 +18,8 @@ Its current purpose is to keep per-collection intent in one place so future work
 - audit or internal-only handling
 
 The first helper layer now lives in `apps/server/src/access/policy-helpers.ts`.
-Those helpers still do not enforce access. They only translate registry metadata
-into a shape that later wrappers can consume.
+Some helpers still only expose status, but `withCollectionPolicyAccess()` now applies
+the first real collection-level enforcement rules.
 
 ## Collection wrapping flow
 
@@ -36,8 +37,7 @@ into a shape that later wrappers can consume.
   - tenant access policy
   - final collection policy skeleton pass-through
 
-This does not change runtime behavior yet.
-It only creates a clearer composition point for future wrappers.
+This wrapper now ends in a real collection-policy pass instead of a pure no-op skeleton.
 
 ## Collection policy registry
 
@@ -126,37 +126,55 @@ So a collection that declares `read: () => true` is still not publicly readable 
 
 For authenticated tenant users, the tenant filter object is now preserved instead of collapsing to `true`.
 
-## Tenant wrapper and public-read intent are different things
+## Public read enforcement
 
-The registry can mark a collection as a public-read candidate or expected public content,
-but that does not change current runtime access.
+Collections marked with `publicReadIntent: 'expected'` are now opened for `read`
+through the collection policy wrapper, even for guests.
 
-Example:
+That currently affects tenant-wrapped public content collections such as:
 
-- `stores.publicReadIntent = 'expected'`
-- current wrapped `stores.read` is still guest-blocked because `tenantReadAccess` returns `false` without `req.user.tenant_id`
+- `stores`
+- `menus`
+- `menu-groups`
+- `reviews`
+- `popular-times`
+- `store_opening_hours`
+- `store_special_hours`
+- `ratings`
 
-This separation is intentional so future PRs can add public-read helpers without overloading tenant-wrapper metadata.
+Shared collections such as `genres` and `categories` were already effectively public because
+they were wrapper-excluded and source-defined with `read: true`.
 
-The current helper layer reflects this explicitly:
+Important limitation:
 
-- `getPublicReadHelperStatus(slug)` returns metadata intent
-- `isPolicyEnabled` is always `false` for now
+- there is still no guest tenant resolution
+- public read on tenant-scoped collections therefore exposes every tenant's public document set
+- this is acceptable for current development work, but it is not a final production model
 
-## Why excluded collections still need follow-up policy work
+The public-read helper layer reflects the current state:
 
+- `getPublicReadHelperStatus(slug)` returns both intent and whether the policy is now active
+
+## Sensitive and self-scoped enforcement
+
+The first stricter collection policies now apply to `users` and `profiles`.
+
+- `users`
+  - `read` is self-scoped
+  - `update` is self-scoped
+  - `create` is denied by policy wrapper
+  - `delete` is denied by policy wrapper
 - `profiles`
-  - remains fully outside tenant wrapper even though it relates to `users`
-  - current `read: true`, `update: true` is still a notable risk
-- `seats`
-  - remains excluded as shared relational data, but it relates to `images` and `categories`
-  - tenant/public intent is still not encoded beyond the wrapper exclusion
-- `payments`
-  - remains excluded as shared relational data even though it contains a `stores` relation
-  - this is behavior-preserving today, not a claim that the boundary is correct
+  - remains tenant-wrapper excluded
+  - but `read` is no longer globally true
+  - `update` is no longer globally true
+  - both are now self-scoped by `user` relation
 
-`genres` and `categories` look closer to shared master data than the three cases above,
-but they still have no explicit public-read or admin-write policy layer yet.
+This is the first concrete fix for the most dangerous pre-existing access hole.
+
+Other sensitive/internal collections such as `feature_stores`, `feature_tags`, `images`,
+`tenants`, and ranking internals are still non-public, and remain gated by the existing
+authenticated and tenant-scoped behavior.
 
 ## Sensitive collection candidates
 
@@ -168,7 +186,7 @@ The registry now marks several collections as likely sensitive:
 - `feature_tags`
 - `feature_stores`
 
-This is still only metadata. No field-level enforcement is added in this PR.
+This is still mostly collection-level enforcement only. No field-level enforcement is added in this PR.
 
 The same applies to field-restriction helpers:
 
@@ -199,61 +217,31 @@ There is no separate concept yet for:
 
 The seeded `system` tenant user is still just a tenant-scoped user in the current access layer.
 
-## Why future collection permission policy is needed
+## Why future collection permission policy is still needed
 
 The current wrapper only expresses:
 
 - tenant-scoped access
 - full opt-out via explicit tenant-policy override
 
-It does not express:
+What is still missing:
 
-- guest/public read rules
 - role-based write policies
 - per-collection exceptions
 - field-level sensitivity rules
 - system-wide bypass rules
+- guest tenant resolution for public data
+- scoped admin/member models
 
-This registry is intentionally a small step toward a future collection policy registry,
-helper layer, or wrapper pipeline, without changing current runtime enforcement yet.
-
-## Permission helper skeleton
-
-`apps/server/src/access/policy-helpers.ts` now also contains:
-
-- `getPermissionPolicyHelperStatus(slug)`
-- `withPermissionAccessSkeleton(config)`
-- `withCollectionPolicySkeleton(config)`
-
-Today these are scaffolding only:
-
-- permission status is metadata-only
-- wrapper skeletons are no-op pass-throughs
-- `createTenantCollection` does not call them yet
-
-This keeps the current runtime stable while creating a clear attachment point for later wrapper composition.
-
-## Current wrapper composition point
-
-`createTenantCollection` now passes its final `CollectionConfig` through a policy skeleton stage.
-
-Today that stage is still a no-op:
-
-- it does not change `access`
-- it does not change `fields`
-- it does not enable public read
-- it does not enforce permission policy
-- it does not attach field-level restrictions
-
-This is the most likely place to start future wrapper composition without changing `payload.config.ts`
-or renaming the collection wrapper entry point.
+Permission helpers and field-restriction helpers still exist, but they are not yet a full
+role/permission system. The current enforcement is intentionally small and collection-specific.
 
 ## Safer first enforcement direction
 
 If the next PR starts real enforcement, the safer first direction is likely:
 
-- narrow internal/sensitive collection protection first
-- especially `feature_stores`, `feature_tags`, possibly `images`
+- scoped admin/member model or global roles for sensitive/internal writes
+- especially `feature_stores`, `feature_tags`, `images`, and tenant admin flows
 
-That is safer than opening guest public read on `stores`/`menus`/`reviews` first,
-because public-read changes have a wider surface area and higher regression risk.
+The other critical missing piece is guest tenant resolution for public read.
+Without that, public tenant-scoped reads remain globally visible across tenants.

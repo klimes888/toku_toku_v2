@@ -4,7 +4,7 @@ import {
   tenantReadAccess,
   syncTenantField,
 } from '@/access/tenant-access'
-import { withCollectionPolicySkeleton } from '@/access/policy-helpers'
+import { withCollectionPolicyAccess } from '@/access/policy-helpers'
 import type { Access, CollectionConfig, Field } from 'payload'
 import { shouldApplyTenantWrapper } from './collection-policy-registry'
 
@@ -126,7 +126,7 @@ function applyTenantAccessPolicy(
 function applyCollectionWrapperSkeletons(
   config: CollectionConfig,
 ): CollectionConfig {
-  return withCollectionPolicySkeleton(config)
+  return withCollectionPolicyAccess(config)
 }
 
 export function createTenantCollection(

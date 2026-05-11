@@ -143,7 +143,7 @@ describe('createTenantCollection', () => {
     expect(shouldApplyTenantWrapper('stores')).toBe(true)
   })
 
-  it('returns public read and sensitivity hints without enforcing them', () => {
+  it('returns public read and sensitivity hints that match current policy direction', () => {
     expect(isPublicReadCandidate('stores')).toBe(true)
     expect(isPublicReadCandidate('feature_stores')).toBe(false)
     expect(isSensitiveCollection('users')).toBe(true)
@@ -154,7 +154,7 @@ describe('createTenantCollection', () => {
   it('does not inject tenant_id or wrap access for tenant-wrapper excluded slugs', () => {
     const read = vi.fn(() => true)
     const collection = createTenantCollection({
-      slug: 'profiles',
+      slug: 'payments',
       access: {
         read,
       },
@@ -242,27 +242,54 @@ describe('createTenantCollection', () => {
     ])
   })
 
-  it('composes read access with tenant access and currently blocks guests', async () => {
+  it('opens guest read for expected public collections', async () => {
     const collection = createTenantCollection({
       slug: 'stores',
       access: {
         read: () => true,
       },
       fields: [],
+    } as never)
+
+    await expect(collection.access?.read?.({ req: {} } as never)).resolves.toBe(true)
+  })
+
+  it('returns public read for authenticated users on public collections as well', async () => {
+    const collection = createTenantCollection({
+      slug: 'stores',
+      access: {
+        read: () => true,
+      },
+      fields: [],
+    } as never)
+
+    await expect(
+      collection.access?.read?.({
+        req: {
+          user: {
+            id: 'user-1',
+            tenant_id: 'tenant-a',
+          },
+        },
+      } as never),
+    ).resolves.toBe(true)
+  })
+
+  it('keeps guest read blocked for sensitive tenant-wrapped collections', async () => {
+    const collection = createTenantCollection({
+      slug: 'feature_stores',
+      access: {
+        read: () => true,
+      },
+      fields: [
+        {
+          name: 'tenant_id',
+          type: 'text',
+        },
+      ],
     } as never)
 
     await expect(collection.access?.read?.({ req: {} } as never)).resolves.toBe(false)
-  })
-
-  it('preserves tenant filter for read:true when a tenant user exists', async () => {
-    const collection = createTenantCollection({
-      slug: 'stores',
-      access: {
-        read: () => true,
-      },
-      fields: [],
-    } as never)
-
     await expect(
       collection.access?.read?.({
         req: {
@@ -298,13 +325,13 @@ describe('createTenantCollection', () => {
     ).resolves.toBe(false)
   })
 
-  it('currently gives bootstrap and non-bootstrap collections the same create result', async () => {
+  it('currently gives bootstrap and non-bootstrap collections the same create result when no extra collection policy override changes create access', async () => {
     const normal = createTenantCollection({
-      slug: 'stores',
+      slug: 'reviews',
       fields: [],
     } as never)
     const bootstrap = createTenantCollection({
-      slug: 'users',
+      slug: 'reviews',
       bootstrap: true,
       fields: [],
     } as never)
@@ -322,12 +349,12 @@ describe('createTenantCollection', () => {
     )
   })
 
-  it('keeps collection runtime behavior unchanged after passing through policy skeletons', async () => {
+  it('applies self-scoped protection to profiles through the final policy wrapper stage', async () => {
     const collection = createTenantCollection({
-      slug: 'stores',
+      slug: 'profiles',
       access: {
         read: () => true,
-        create: () => false,
+        update: () => true,
       },
       fields: [],
     } as never)
@@ -337,23 +364,27 @@ describe('createTenantCollection', () => {
       collection.access?.read?.({
         req: {
           user: {
-            tenant_id: 'tenant-a',
+            id: 'user-1',
           },
         },
       } as never),
     ).resolves.toEqual({
-      tenant_id: {
-        equals: 'tenant-a',
+      user: {
+        equals: 'user-1',
       },
     })
     await expect(
-      collection.access?.create?.({
+      collection.access?.update?.({
         req: {
           user: {
-            tenant_id: 'tenant-a',
+            id: 'user-1',
           },
         },
       } as never),
-    ).resolves.toBe(false)
+    ).resolves.toEqual({
+      user: {
+        equals: 'user-1',
+      },
+    })
   })
 })
