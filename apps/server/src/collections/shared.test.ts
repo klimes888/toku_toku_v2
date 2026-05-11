@@ -3,7 +3,16 @@ import type { Access } from 'payload'
 
 import { syncTenantField } from '@/access/tenant-access'
 
-import { composeAccess, createTenantCollection } from './shared'
+import {
+  collectionPolicyRegistry,
+  composeAccess,
+  createTenantCollection,
+  getCollectionPolicy,
+  isPublicReadCandidate,
+  isSensitiveCollection,
+  registeredCollectionSlugs,
+  shouldApplyTenantWrapper,
+} from './shared'
 
 type TenantFieldWithHooks = {
   hooks?: {
@@ -71,7 +80,78 @@ describe('composeAccess', () => {
 })
 
 describe('createTenantCollection', () => {
-  it('does not inject tenant_id or wrap access for ignored slugs', () => {
+  it('includes an explicit policy entry for every registered collection slug', () => {
+    expect(Object.keys(collectionPolicyRegistry).sort()).toEqual(
+      [...registeredCollectionSlugs].sort(),
+    )
+  })
+
+  it('uses tenant-scoped wrapper application as the safe default for unknown slugs', () => {
+    expect(getCollectionPolicy('unknown-slug')).toEqual({
+      scope: 'tenant',
+      tenantWrapper: 'apply',
+      publicReadIntent: 'none',
+      sensitivity: 'internal',
+      permissionPolicy: 'required',
+      fieldRestriction: 'none',
+      notes: ['Unregistered collection policy. Review required before adding enforcement.'],
+    })
+    expect(shouldApplyTenantWrapper('unknown-slug')).toBe(true)
+  })
+
+  it('exposes explicit policy metadata for registered collections', () => {
+    expect(getCollectionPolicy('stores')).toMatchObject({
+      scope: 'tenant',
+      tenantWrapper: 'apply',
+      publicReadIntent: 'expected',
+      sensitivity: 'public',
+    })
+    expect(getCollectionPolicy('feature_stores')).toMatchObject({
+      scope: 'tenant',
+      tenantWrapper: 'apply',
+      sensitivity: 'sensitive',
+      fieldRestriction: 'required',
+    })
+    expect(collectionPolicyRegistry).toMatchObject({
+      genres: {
+        scope: 'shared',
+        tenantWrapper: 'exclude',
+        exclusionReason: 'shared-master-data',
+      },
+      profiles: {
+        scope: 'shared',
+        tenantWrapper: 'exclude',
+        exclusionReason: 'global-user-data',
+      },
+      seats: {
+        scope: 'shared',
+        tenantWrapper: 'exclude',
+        exclusionReason: 'shared-relational-data',
+      },
+      categories: {
+        scope: 'shared',
+        tenantWrapper: 'exclude',
+        exclusionReason: 'shared-master-data',
+      },
+      payments: {
+        scope: 'shared',
+        tenantWrapper: 'exclude',
+        exclusionReason: 'shared-relational-data',
+      },
+    })
+    expect(shouldApplyTenantWrapper('profiles')).toBe(false)
+    expect(shouldApplyTenantWrapper('stores')).toBe(true)
+  })
+
+  it('returns public read and sensitivity hints without enforcing them', () => {
+    expect(isPublicReadCandidate('stores')).toBe(true)
+    expect(isPublicReadCandidate('feature_stores')).toBe(false)
+    expect(isSensitiveCollection('users')).toBe(true)
+    expect(isSensitiveCollection('profiles')).toBe(true)
+    expect(isSensitiveCollection('menus')).toBe(false)
+  })
+
+  it('does not inject tenant_id or wrap access for tenant-wrapper excluded slugs', () => {
     const read = vi.fn(() => true)
     const collection = createTenantCollection({
       slug: 'profiles',
@@ -95,7 +175,7 @@ describe('createTenantCollection', () => {
     expect(collection.access?.read?.({ req: {} } as never)).toBe(true)
   })
 
-  it('injects tenant_id for non-ignored slugs that do not define it', () => {
+  it('injects tenant_id for tenant-wrapped slugs that do not define it', () => {
     const collection = createTenantCollection({
       slug: 'stores',
       fields: [

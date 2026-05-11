@@ -2,6 +2,20 @@
 
 This document records the current Payload tenant wrapper behavior without changing runtime semantics.
 
+## Why a collection policy registry exists now
+
+`apps/server/src/collections/shared.ts` now contains an explicit collection policy registry.
+
+This registry is metadata only.
+It does not grant public read, role permissions, field restrictions, or audit behavior by itself.
+
+Its current purpose is to keep per-collection intent in one place so future work can add:
+
+- public-read helpers
+- permission wrappers
+- field-level restrictions
+- audit or internal-only handling
+
 ## Collection wrapping flow
 
 - `apps/server/src/payload.config.ts` builds a static `Collections` array.
@@ -14,23 +28,52 @@ This document records the current Payload tenant wrapper behavior without changi
 - Ensures `syncTenantField` is attached to any existing `tenant_id` field.
 - Wraps `read`, `create`, `update`, and `delete` access with tenant-aware access helpers.
 
-## IgnoreCollections
+## Collection policy registry
 
-Current ignore list:
+The old bare `IgnoreCollections` blacklist has been replaced with a registry entry for
+every currently registered collection slug.
 
-- `genres`
-- `profiles`
-- `seats`
-- `categories`
-- `payments`
+Each policy currently records:
 
-Meaning today:
+- scope intent
+- tenant wrapper apply/exclude state
+- public read intent
+- sensitivity
+- future permission-policy need
+- field-level restriction need
+- notes/risk memo
+
+Default fallback for unknown slugs:
+
+- `scope: 'tenant'`
+- `tenantWrapper: 'apply'`
+- `publicReadIntent: 'none'`
+- `sensitivity: 'internal'`
+
+This fallback is deliberately conservative and exists only for safety.
+The actual goal is to keep all registered collection slugs explicitly listed in the registry.
+
+## Tenant wrapper exclusion entries
+
+These entries still preserve the previous runtime behavior:
+
+| slug | scope | tenant wrapper | reason |
+|---|---|---|---|
+| `genres` | `shared` | `exclude` | `shared-master-data` |
+| `profiles` | `shared` | `exclude` | `global-user-data` |
+| `seats` | `shared` | `exclude` | `shared-relational-data` |
+| `categories` | `shared` | `exclude` | `shared-master-data` |
+| `payments` | `shared` | `exclude` | `shared-relational-data` |
+
+Meaning today for `tenantWrapper: 'exclude'`:
 
 - no `tenant_id` field injection
 - no tenant access wrapping
 - original collection `access` config is returned as-is
 
-This is a full tenant-wrapper opt-out, not a partial exemption.
+This is still a full tenant-wrapper opt-out, not a partial exemption.
+The change is structural and documentary: code can now distinguish shared master-like data,
+shared relational data, global user data, public-read intent, and sensitivity, without enforcing them yet.
 
 ## Tenant access helper behavior
 
@@ -72,6 +115,45 @@ So a collection that declares `read: () => true` is still not publicly readable 
 
 For authenticated tenant users, the tenant filter object is now preserved instead of collapsing to `true`.
 
+## Tenant wrapper and public-read intent are different things
+
+The registry can mark a collection as a public-read candidate or expected public content,
+but that does not change current runtime access.
+
+Example:
+
+- `stores.publicReadIntent = 'expected'`
+- current wrapped `stores.read` is still guest-blocked because `tenantReadAccess` returns `false` without `req.user.tenant_id`
+
+This separation is intentional so future PRs can add public-read helpers without overloading tenant-wrapper metadata.
+
+## Why excluded collections still need follow-up policy work
+
+- `profiles`
+  - remains fully outside tenant wrapper even though it relates to `users`
+  - current `read: true`, `update: true` is still a notable risk
+- `seats`
+  - remains excluded as shared relational data, but it relates to `images` and `categories`
+  - tenant/public intent is still not encoded beyond the wrapper exclusion
+- `payments`
+  - remains excluded as shared relational data even though it contains a `stores` relation
+  - this is behavior-preserving today, not a claim that the boundary is correct
+
+`genres` and `categories` look closer to shared master data than the three cases above,
+but they still have no explicit public-read or admin-write policy layer yet.
+
+## Sensitive collection candidates
+
+The registry now marks several collections as likely sensitive:
+
+- `users`
+- `profiles`
+- `images`
+- `feature_tags`
+- `feature_stores`
+
+This is still only metadata. No field-level enforcement is added in this PR.
+
 ## Current bootstrap limitation
 
 `bootstrap: true` only changes which create helper is selected inside `createTenantCollection`.
@@ -101,7 +183,7 @@ The seeded `system` tenant user is still just a tenant-scoped user in the curren
 The current wrapper only expresses:
 
 - tenant-scoped access
-- full opt-out via ignore list
+- full opt-out via explicit tenant-policy override
 
 It does not express:
 
@@ -111,4 +193,5 @@ It does not express:
 - field-level sensitivity rules
 - system-wide bypass rules
 
-Those will need an additional policy layer on top of the current tenant wrapper.
+This registry is intentionally a small step toward a future collection policy registry,
+helper layer, or wrapper pipeline, without changing current runtime enforcement yet.
