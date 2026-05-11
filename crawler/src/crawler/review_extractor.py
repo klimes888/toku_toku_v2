@@ -8,6 +8,23 @@ from urllib.parse import parse_qs, urlencode, urljoin, urlparse, urlunparse
 BASE_URL = "https://tabelog.com"
 _HREF_RE = re.compile(r'href=["\']([^"\']+)["\']', re.IGNORECASE)
 _DETAIL_URL_RE = re.compile(r'data-detail-url=["\']([^"\']+)["\']', re.IGNORECASE)
+_CANONICAL_RE = re.compile(
+    r'<link[^>]*rel=["\']canonical["\'][^>]*href=["\']([^"\']+)["\']',
+    re.IGNORECASE,
+)
+_OG_URL_RE = re.compile(
+    r'<meta[^>]*property=["\']og:url["\'][^>]*content=["\']([^"\']+)["\']',
+    re.IGNORECASE,
+)
+_TOP_MAINNAVI_RE = re.compile(
+    r'<li[^>]*id=["\']rdnavi-top["\'][^>]*>.*?<a[^>]*href=["\']([^"\']+)["\']',
+    re.IGNORECASE | re.DOTALL,
+)
+_MAINNAVI_REVIEW_RE = re.compile(
+    r'<a[^>]*href=["\']([^"\']*?/dtlrvwlst[^"\']*)["\'][^>]*class=["\'][^"\']*\bmainnavi\b[^"\']*["\']'
+    r'|<a[^>]*class=["\'][^"\']*\bmainnavi\b[^"\']*["\'][^>]*href=["\']([^"\']*?/dtlrvwlst[^"\']*)["\']',
+    re.IGNORECASE,
+)
 
 
 def _find_rel_link(html: str, rel: str) -> Optional[str]:
@@ -90,6 +107,72 @@ def _collect_review_links(html: str, base_url: str) -> List[str]:
     return links
 
 
+def _extract_store_id_from_url(url: Optional[str]) -> Optional[str]:
+    if not url:
+        return None
+    parsed = urlparse(urljoin(BASE_URL, url))
+    segments = [seg for seg in parsed.path.split("/") if seg]
+    for seg in segments:
+        if seg.isdigit() and len(seg) == 8:
+            return seg
+    return None
+
+
+def _extract_store_id(store_html: str) -> Optional[str]:
+    for pattern in (_CANONICAL_RE, _OG_URL_RE, _TOP_MAINNAVI_RE):
+        match = pattern.search(store_html)
+        if not match:
+            continue
+        store_id = _extract_store_id_from_url(match.group(1))
+        if store_id:
+            return store_id
+    return None
+
+
+def _extract_section_window(html: str, marker: str, window_size: int = 12000) -> Optional[str]:
+    idx = html.find(marker)
+    if idx < 0:
+        return None
+    return html[idx : idx + window_size]
+
+
+def _dedupe_urls(urls: List[str]) -> List[str]:
+    seen: set[str] = set()
+    deduped: List[str] = []
+    for url in urls:
+        normalized = _strip_pagination(url)
+        if normalized in seen:
+            continue
+        seen.add(normalized)
+        deduped.append(normalized)
+    return deduped
+
+
+def _collect_mainnavi_review_links(html: str, base_url: str) -> List[str]:
+    links: List[str] = []
+    for href_before_class, href_after_class in _MAINNAVI_REVIEW_RE.findall(html):
+        href = href_before_class or href_after_class
+        if href:
+            links.append(urljoin(base_url, href))
+    return links
+
+
+def _collect_same_store_review_links(
+    html: str,
+    base_url: str,
+    store_id: str,
+) -> List[str]:
+    links: List[str] = []
+    for href in _HREF_RE.findall(html):
+        abs_url = urljoin(base_url, href)
+        parsed = urlparse(abs_url)
+        if not parsed.netloc.endswith("tabelog.com") or not _is_review_path(parsed.path):
+            continue
+        if _extract_store_id_from_url(abs_url) == store_id:
+            links.append(abs_url)
+    return _dedupe_urls(links)
+
+
 def extract_review_detail_urls(review_html: str, base_url: Optional[str] = None) -> List[str]:
     base = base_url or BASE_URL
     seen: set[str] = set()
@@ -151,15 +234,25 @@ def _infer_pattern(sample_url: Optional[str]) -> Optional[str]:
 
 
 def extract_review_root(store_html: str) -> Optional[str]:
-    match = re.search(r"https?://tabelog\.com/[^\"'<> ]+/dtlrvwlst[^\"'<> ]*", store_html)
-    if match:
-        return _strip_pagination(match.group(0))
-    match = re.search(r"/[^\"'<> ]+/dtlrvwlst[^\"'<> ]*", store_html)
-    if match:
-        return _strip_pagination(urljoin(BASE_URL, match.group(0)))
-    links = _collect_review_links(store_html, BASE_URL)
-    if links:
-        return _strip_pagination(links[0])
+    store_id = _extract_store_id(store_html)
+    if not store_id:
+        return None
+
+    # Prefer explicit review-tab anchors for the current store.
+    mainnavi_links = _collect_mainnavi_review_links(store_html, BASE_URL)
+    for url in _dedupe_urls(mainnavi_links):
+        if _extract_store_id_from_url(url) == store_id:
+            return url
+
+    # Then inspect the current store's review sections only.
+    for marker in ('id="contents-review"', 'id="review"'):
+        section_html = _extract_section_window(store_html, marker)
+        if not section_html:
+            continue
+        section_links = _collect_same_store_review_links(section_html, BASE_URL, store_id)
+        if section_links:
+            return section_links[0]
+
     return None
 
 
