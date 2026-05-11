@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     tenants: Tenant;
+    access_grants: AccessGrant;
     stores: Store;
     users: User;
     reviews: Review;
@@ -103,6 +104,7 @@ export interface Config {
   };
   collectionsSelect: {
     tenants: TenantsSelect<false> | TenantsSelect<true>;
+    access_grants: AccessGrantsSelect<false> | AccessGrantsSelect<true>;
     stores: StoresSelect<false> | StoresSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
@@ -183,6 +185,62 @@ export interface Tenant {
   descript?: string | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "access_grants".
+ */
+export interface AccessGrant {
+  id: number;
+  tenant_id: string;
+  user: number | User;
+  role:
+    | 'tenant_owner'
+    | 'tenant_admin'
+    | 'tenant_manager'
+    | 'tenant_viewer'
+    | 'store_owner'
+    | 'store_admin'
+    | 'store_manager'
+    | 'store_viewer';
+  status: 'active' | 'invited' | 'disabled';
+  store?: (number | null) | Store;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  global_roles?: ('system_owner' | 'system_admin' | 'system_operator')[] | null;
+  account_status: 'active' | 'restricted' | 'suspended' | 'banned';
+  membership_level: 'member' | 'verified' | 'premium';
+  updatedAt: string;
+  createdAt: string;
+  email?: string | null;
+  username: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -489,39 +547,6 @@ export interface Profile {
   lastActiveAt?: string | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
-  global_roles?: ('system_owner' | 'system_admin' | 'system_operator')[] | null;
-  account_status: 'active' | 'restricted' | 'suspended' | 'banned';
-  membership_level: 'member' | 'verified' | 'premium';
-  updatedAt: string;
-  createdAt: string;
-  email?: string | null;
-  username: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1127,6 +1152,10 @@ export interface PayloadLockedDocument {
         value: number | Tenant;
       } | null)
     | ({
+        relationTo: 'access_grants';
+        value: number | AccessGrant;
+      } | null)
+    | ({
         relationTo: 'stores';
         value: number | Store;
       } | null)
@@ -1269,6 +1298,20 @@ export interface TenantsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   descript?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "access_grants_select".
+ */
+export interface AccessGrantsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  user?: T;
+  role?: T;
+  status?: T;
+  store?: T;
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
 }

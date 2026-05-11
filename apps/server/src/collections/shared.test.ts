@@ -146,6 +146,7 @@ describe('createTenantCollection', () => {
   it('returns public read and sensitivity hints that match current policy direction', () => {
     expect(isPublicReadCandidate('stores')).toBe(true)
     expect(isPublicReadCandidate('feature_stores')).toBe(false)
+    expect(isSensitiveCollection('access_grants')).toBe(true)
     expect(isSensitiveCollection('users')).toBe(true)
     expect(isSensitiveCollection('profiles')).toBe(true)
     expect(isSensitiveCollection('menus')).toBe(false)
@@ -315,7 +316,7 @@ describe('createTenantCollection', () => {
     })
   })
 
-  it('keeps guest read blocked for sensitive tenant-wrapped collections', async () => {
+  it('keeps guest read blocked for sensitive tenant-wrapped collections and requires scoped grants for authenticated users', async () => {
     const collection = createTenantCollection({
       slug: 'feature_stores',
       access: {
@@ -334,13 +335,40 @@ describe('createTenantCollection', () => {
       collection.access?.read?.({
         req: {
           user: {
+            id: 'user-1',
             tenant_id: 'tenant-a',
+          },
+          payload: {
+            find: async () => ({
+              docs: [],
+            }),
+          },
+        },
+      } as never),
+    ).resolves.toBe(false)
+    await expect(
+      collection.access?.read?.({
+        req: {
+          user: {
+            id: 'user-1',
+            tenant_id: 'tenant-a',
+          },
+          payload: {
+            find: async () => ({
+              docs: [
+                {
+                  tenant_id: 'tenant-a',
+                  role: 'tenant_viewer',
+                  status: 'active',
+                },
+              ],
+            }),
           },
         },
       } as never),
     ).resolves.toEqual({
       tenant_id: {
-        equals: 'tenant-a',
+        in: ['tenant-a'],
       },
     })
   })

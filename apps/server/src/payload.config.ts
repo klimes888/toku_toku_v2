@@ -28,6 +28,7 @@ import {
   FeatureStores,
 } from '@/collections/Stores'
 import { FeatureTags } from './collections/System/FeatureTags'
+import { AccessGrants } from './collections/System/AccessGrants'
 
 import { Tenants } from '@/collections/System/Tenants'
 
@@ -40,6 +41,7 @@ const dirname = path.dirname(filename)
 
 const Collections = [
   Tenants,
+  AccessGrants,
   Stores,
   Users,
   Reviews,

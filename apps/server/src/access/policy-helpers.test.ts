@@ -13,6 +13,21 @@ import {
   withPermissionAccessSkeleton,
 } from './policy-helpers'
 
+function createGrantReq(grants: unknown[], user: Record<string, unknown> = {}) {
+  return {
+    user: {
+      id: 'user-1',
+      tenant_id: 'tenant-a',
+      ...user,
+    },
+    payload: {
+      find: async () => ({
+        docs: grants,
+      }),
+    },
+  }
+}
+
 describe('policy helpers', () => {
   it('identifies public-read candidates and expected collections from policy metadata', () => {
     expect(getPublicReadHelperStatus('stores')).toEqual({
@@ -209,6 +224,140 @@ describe('policy helpers', () => {
         },
       } as never),
     ).resolves.toBe(true)
+  })
+
+  it('allows tenant-scoped grants on internal collections without opening guest access', async () => {
+    const featureStoreCollection = withCollectionPolicyAccess({
+      slug: 'feature_stores',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      featureStoreCollection.access?.read?.({
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-a',
+            role: 'tenant_admin',
+            status: 'active',
+          },
+        ]),
+      } as never),
+    ).resolves.toEqual({
+      tenant_id: {
+        in: ['tenant-a'],
+      },
+    })
+
+    await expect(
+      featureStoreCollection.access?.read?.({
+        req: createGrantReq([], {
+          tenant_id: 'tenant-a',
+        }),
+      } as never),
+    ).resolves.toBe(false)
+  })
+
+  it('allows store-scoped grants only for matching store resources', async () => {
+    const menuCollection = withCollectionPolicyAccess({
+      slug: 'menus',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      menuCollection.access?.update?.({
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-a',
+            role: 'store_admin',
+            status: 'active',
+            store: 'store-1',
+          },
+        ]),
+      } as never),
+    ).resolves.toEqual({
+      store: {
+        in: ['store-1'],
+      },
+    })
+
+    await expect(
+      menuCollection.access?.delete?.({
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-a',
+            role: 'store_manager',
+            status: 'active',
+            store: 'store-1',
+          },
+        ]),
+      } as never),
+    ).resolves.toBe(false)
+  })
+
+  it('applies scoped access rules to access grants collection', async () => {
+    const accessGrantCollection = withCollectionPolicyAccess({
+      slug: 'access_grants',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      accessGrantCollection.access?.read?.({
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-a',
+            role: 'tenant_admin',
+            status: 'active',
+          },
+        ]),
+      } as never),
+    ).resolves.toEqual({
+      or: [
+        {
+          user: {
+            equals: 'user-1',
+          },
+        },
+        {
+          tenant_id: {
+            in: ['tenant-a'],
+          },
+        },
+      ],
+    })
+
+    await expect(
+      accessGrantCollection.access?.create?.({
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-a',
+            role: 'tenant_owner',
+            status: 'active',
+          },
+        ]),
+        data: {
+          tenant_id: 'tenant-a',
+        },
+      } as never),
+    ).resolves.toBe(true)
+
+    await expect(
+      accessGrantCollection.access?.update?.({
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-b',
+            role: 'tenant_owner',
+            status: 'active',
+          },
+        ]),
+      } as never),
+    ).resolves.toEqual({
+      tenant_id: {
+        in: ['tenant-b'],
+      },
+    })
   })
 
   it('blocks suspended and restricted accounts appropriately', async () => {

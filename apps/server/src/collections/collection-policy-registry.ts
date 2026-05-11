@@ -1,5 +1,6 @@
 export const registeredCollectionSlugs = [
   'tenants',
+  'access_grants',
   'stores',
   'users',
   'reviews',
@@ -73,6 +74,15 @@ export const collectionPolicyRegistry: Record<
     permissionPolicy: 'required',
     fieldRestriction: 'candidate',
     notes: ['Tenant bootstrap/admin data. Source read:true is still tenant-wrapped today.'],
+  },
+  access_grants: {
+    scope: 'tenant',
+    tenantWrapper: 'apply',
+    publicReadIntent: 'none',
+    sensitivity: 'sensitive',
+    permissionPolicy: 'required',
+    fieldRestriction: 'none',
+    notes: ['Scoped tenant/store membership assignments for authenticated users.'],
   },
   stores: {
     scope: 'tenant',

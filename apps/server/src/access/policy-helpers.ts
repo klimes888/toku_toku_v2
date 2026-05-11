@@ -1,4 +1,4 @@
-import type { Access, CollectionConfig } from 'payload'
+import type { Access, CollectionConfig, Where } from 'payload'
 import { tenantReadAccess } from './tenant-access'
 import {
   isRestrictedAccount,
@@ -7,6 +7,16 @@ import {
   isSystemOperator,
   isSystemOwner,
 } from './roles'
+import {
+  canCreateAccessGrant,
+  canCreateWithScopedAccess,
+  createScopedDeleteAccess,
+  createScopedReadAccess,
+  createScopedWriteAccess,
+  getAccessGrantAdminWhere,
+  getSelfAccessGrantWhere,
+  TENANT_SCOPED_COLLECTION_SLUGS,
+} from './scoped-access'
 
 import {
   getCollectionPolicy,
@@ -63,6 +73,36 @@ function composePolicyAccess(base?: Access, extra?: Access): Access {
   }
 }
 
+function composePolicyAccessAny(...candidates: Array<Access | undefined>): Access {
+  return async (args) => {
+    const resolved = (
+      await Promise.all(
+        candidates
+          .filter((candidate): candidate is Access => Boolean(candidate))
+          .map((candidate) => candidate(args)),
+      )
+    ).filter((result): result is true | Where => result !== false)
+
+    if (resolved.length === 0) {
+      return false
+    }
+
+    if (resolved.some((result) => result === true)) {
+      return true
+    }
+
+    const wheres = resolved.filter((result): result is Where => result !== true)
+
+    if (wheres.length === 1) {
+      return wheres[0]!
+    }
+
+    return {
+      or: wheres,
+    }
+  }
+}
+
 function composeAdminAwareAccess(options: {
   admin?: Access
   operator?: Access
@@ -74,16 +114,16 @@ function composeAdminAwareAccess(options: {
       return false
     }
 
+    if (options.denyRestrictedWrite && isRestrictedAccount(args.req)) {
+      return false
+    }
+
     if (options.admin && (await options.admin(args))) {
       return true
     }
 
     if (options.operator && (await options.operator(args))) {
       return true
-    }
-
-    if (options.denyRestrictedWrite && isRestrictedAccount(args.req)) {
-      return false
     }
 
     return options.base ? options.base(args) : true
@@ -129,6 +169,7 @@ function canCreateUserAccount(req: { user?: unknown } | null | undefined): boole
 
 const systemAdminManagedSlugs = new Set([
   'tenants',
+  'access_grants',
   'users',
   'profiles',
   'feature_stores',
@@ -145,6 +186,7 @@ const systemAdminManagedSlugs = new Set([
   'popular-times',
   'store_opening_hours',
   'store_special_hours',
+  'store_price_range',
   'ratings',
 ])
 
@@ -163,8 +205,11 @@ const systemOperatorManagedSlugs = new Set([
   'popular-times',
   'store_opening_hours',
   'store_special_hours',
+  'store_price_range',
   'ratings',
 ])
+
+const scopedManagedSlugs = new Set<string>(TENANT_SCOPED_COLLECTION_SLUGS)
 
 function getSystemAdminBypass(slug: string): Access | undefined {
   if (!systemAdminManagedSlugs.has(slug)) {
@@ -181,6 +226,32 @@ function getSystemOperatorBypass(slug: string): Access | undefined {
 
   return async ({ req }) => isSystemOperator(req)
 }
+
+function isScopedManagedSlug(slug: string): boolean {
+  return scopedManagedSlugs.has(slug)
+}
+
+function createScopedCreateAccess(slug: string): Access {
+  return async ({ req, data }) => canCreateWithScopedAccess({ req, slug, data })
+}
+
+function createAccessGrantsReadAccess(): Access {
+  return async ({ req }) => {
+    const selfWhere = getSelfAccessGrantWhere(req)
+    const adminWhere = await getAccessGrantAdminWhere(req)
+
+    if (selfWhere && adminWhere) {
+      return {
+        or: [selfWhere, adminWhere],
+      }
+    }
+
+    return selfWhere || adminWhere
+  }
+}
+
+const accessGrantCreateAccess: Access = async ({ req, data }) =>
+  canCreateAccessGrant({ req, data })
 
 export function getPublicReadHelperStatus(slug: string): PublicReadHelperStatus {
   const policy = getCollectionPolicy(slug)
@@ -241,31 +312,28 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
   const adminBypass = getSystemAdminBypass(slug)
   const operatorBypass = getSystemOperatorBypass(slug)
 
-  if (isPublicReadPolicyEnabled(slug)) {
+  if (slug === 'access_grants') {
     nextConfig = {
       ...nextConfig,
       access: {
         ...access,
         read: composeAdminAwareAccess({
           admin: adminBypass,
-          operator: operatorBypass,
-          base: tenantReadAccess,
+          base: createAccessGrantsReadAccess(),
         }),
         create: composeAdminAwareAccess({
           admin: adminBypass,
-          operator: operatorBypass,
-          base: access.create,
+          base: accessGrantCreateAccess,
           denyRestrictedWrite: true,
         }),
         update: composeAdminAwareAccess({
           admin: adminBypass,
-          operator: operatorBypass,
-          base: access.update,
+          base: async ({ req }) => getAccessGrantAdminWhere(req),
           denyRestrictedWrite: true,
         }),
         delete: composeAdminAwareAccess({
           admin: adminBypass,
-          base: access.delete,
+          base: async ({ req }) => getAccessGrantAdminWhere(req),
           denyRestrictedWrite: true,
         }),
       },
@@ -326,7 +394,50 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
     }
   }
 
-  if (slug !== 'users' && slug !== 'profiles' && !isPublicReadPolicyEnabled(slug)) {
+  if (isScopedManagedSlug(slug)) {
+    const nextAccess = nextConfig.access ?? {}
+    const scopedReadAccess = createScopedReadAccess(slug)
+    const scopedWriteAccess = createScopedWriteAccess(slug)
+    const scopedDeleteAccess = createScopedDeleteAccess(slug)
+
+    nextConfig = {
+      ...nextConfig,
+      access: {
+        ...nextAccess,
+        read: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: isPublicReadPolicyEnabled(slug)
+            ? composePolicyAccessAny(tenantReadAccess, scopedReadAccess)
+            : scopedReadAccess,
+        }),
+        create: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: createScopedCreateAccess(slug),
+          denyRestrictedWrite: true,
+        }),
+        update: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: scopedWriteAccess,
+          denyRestrictedWrite: true,
+        }),
+        delete: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: scopedDeleteAccess,
+          denyRestrictedWrite: true,
+        }),
+      },
+    }
+  }
+
+  if (
+    slug !== 'users' &&
+    slug !== 'profiles' &&
+    slug !== 'access_grants' &&
+    !isScopedManagedSlug(slug)
+  ) {
     const nextAccess = nextConfig.access ?? {}
     nextConfig = {
       ...nextConfig,

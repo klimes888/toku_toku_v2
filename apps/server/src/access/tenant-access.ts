@@ -1,5 +1,6 @@
 import { tenantWhere } from '@repo/database'
 import type { Access, FieldHook } from 'payload'
+import { isSystemAdmin } from './roles'
 
 type TenantRequestLike = {
   user?: unknown
@@ -123,6 +124,13 @@ export async function getRequestTenantId(
   return getAuthenticatedTenantId(req) ?? getPublicTenantId(req)
 }
 
+function shouldBypassTenantFieldSync(
+  req: TenantRequestLike,
+  value: unknown,
+): value is string {
+  return isSystemAdmin(req) && typeof value === 'string' && value.length > 0
+}
+
 export const tenantReadAccess: Access = async ({ req }) => {
   const tenantId = await getRequestTenantId(req)
 
@@ -135,14 +143,18 @@ export const tenantReadAccess: Access = async ({ req }) => {
 
 export const tenantCreateAccess: Access = ({ req }) => {
   const tenantId = getAuthenticatedTenantId(req)
-  return Boolean(tenantId)
+  return Boolean(tenantId) || isSystemAdmin(req)
 }
 
 export const tenantBootstrapAccess: Access = ({ req }) => {
   const tenantId = getAuthenticatedTenantId(req)
-  return Boolean(tenantId)
+  return Boolean(tenantId) || isSystemAdmin(req)
 }
 
 export const syncTenantField: FieldHook = ({ req, value }) => {
+  if (shouldBypassTenantFieldSync(req, value)) {
+    return value
+  }
+
   return getAuthenticatedTenantId(req) ?? value
 }

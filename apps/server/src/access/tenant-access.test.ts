@@ -84,13 +84,22 @@ describe('tenant access helpers', () => {
     ).resolves.toBe('tenant-auth')
   })
 
-  it('tenantCreateAccess returns true only when req.user.tenant_id exists', () => {
+  it('tenantCreateAccess returns true when req.user.tenant_id or global admin exists', () => {
     expect(tenantCreateAccess({ req: {} } as never)).toBe(false)
     expect(
       tenantCreateAccess({
         req: {
           user: {
             tenant_id: 'tenant-a',
+          },
+        },
+      } as never),
+    ).toBe(true)
+    expect(
+      tenantCreateAccess({
+        req: {
+          user: {
+            global_roles: ['system_admin'],
           },
         },
       } as never),
@@ -139,5 +148,19 @@ describe('tenant access helpers', () => {
     } as never)
 
     expect(result).toBe('tenant-b')
+  })
+
+  it('syncTenantField preserves an explicit tenant value for system admin requests', () => {
+    const result = syncTenantField({
+      req: {
+        user: {
+          tenant_id: 'system',
+          global_roles: ['system_admin'],
+        },
+      },
+      value: 'tenant-target',
+    } as never)
+
+    expect(result).toBe('tenant-target')
   })
 })
