@@ -8,6 +8,7 @@ Items marked `확인 필요` require product or architecture decisions before en
 
 - The collection policy registry is metadata only.
 - `apps/server/src/access/policy-helpers.ts` reads that metadata and exposes helper statuses, but still does not enforce access.
+- `createTenantCollection` now has a final policy-skeleton composition point, but that stage is still a no-op.
 - `public read intent` does not change current guest access.
 - `sensitivity` does not yet trigger field-level restrictions.
 - `permission policy` and `field restriction` columns indicate future enforcement need, not active rules.
@@ -63,6 +64,7 @@ Items marked `확인 필요` require product or architecture decisions before en
 - `composeAccess` preserves tenant where objects when combined with boolean `true`, but still only expresses AND-style composition.
 - The policy registry does not yet enforce public-read, permission, field-level, or audit behavior.
 - The new helper layer also does not enforce them yet. Its `isPolicyEnabled` flags remain `false`.
+- The new wrapper composition point also does not enforce them yet. It is currently a pass-through stage only.
 
 ## Candidate follow-up buckets
 
@@ -86,4 +88,16 @@ Items marked `확인 필요` require product or architecture decisions before en
   - do not attach field-level access rules
 - Wrapper skeletons
   - currently no-op pass-throughs
+  - are now positioned close to the collection wrapper flow
   - exist only to provide a future composition point
+
+## Safer first enforcement target
+
+If real enforcement starts next, the lower-risk first target is likely:
+
+- internal/sensitive collection protection
+  - `feature_stores`
+  - `feature_tags`
+  - possibly `images`
+
+That is generally safer than opening guest public read for `stores`, `menus`, or `reviews` first.

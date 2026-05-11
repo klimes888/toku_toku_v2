@@ -321,4 +321,39 @@ describe('createTenantCollection', () => {
       await bootstrap.access?.create?.(args),
     )
   })
+
+  it('keeps collection runtime behavior unchanged after passing through policy skeletons', async () => {
+    const collection = createTenantCollection({
+      slug: 'stores',
+      access: {
+        read: () => true,
+        create: () => false,
+      },
+      fields: [],
+    } as never)
+
+    await expect(collection.access?.read?.({ req: {} } as never)).resolves.toBe(false)
+    await expect(
+      collection.access?.read?.({
+        req: {
+          user: {
+            tenant_id: 'tenant-a',
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      tenant_id: {
+        equals: 'tenant-a',
+      },
+    })
+    await expect(
+      collection.access?.create?.({
+        req: {
+          user: {
+            tenant_id: 'tenant-a',
+          },
+        },
+      } as never),
+    ).resolves.toBe(false)
+  })
 })

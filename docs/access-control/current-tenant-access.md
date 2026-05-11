@@ -31,6 +31,13 @@ into a shape that later wrappers can consume.
 - Adds a `tenant_id` field if the collection does not already define one.
 - Ensures `syncTenantField` is attached to any existing `tenant_id` field.
 - Wraps `read`, `create`, `update`, and `delete` access with tenant-aware access helpers.
+- Now does those steps through smaller internal phases:
+  - tenant field policy
+  - tenant access policy
+  - final collection policy skeleton pass-through
+
+This does not change runtime behavior yet.
+It only creates a clearer composition point for future wrappers.
 
 ## Collection policy registry
 
@@ -225,3 +232,28 @@ Today these are scaffolding only:
 - `createTenantCollection` does not call them yet
 
 This keeps the current runtime stable while creating a clear attachment point for later wrapper composition.
+
+## Current wrapper composition point
+
+`createTenantCollection` now passes its final `CollectionConfig` through a policy skeleton stage.
+
+Today that stage is still a no-op:
+
+- it does not change `access`
+- it does not change `fields`
+- it does not enable public read
+- it does not enforce permission policy
+- it does not attach field-level restrictions
+
+This is the most likely place to start future wrapper composition without changing `payload.config.ts`
+or renaming the collection wrapper entry point.
+
+## Safer first enforcement direction
+
+If the next PR starts real enforcement, the safer first direction is likely:
+
+- narrow internal/sensitive collection protection first
+- especially `feature_stores`, `feature_tags`, possibly `images`
+
+That is safer than opening guest public read on `stores`/`menus`/`reviews` first,
+because public-read changes have a wider surface area and higher regression risk.

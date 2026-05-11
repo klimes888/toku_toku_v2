@@ -6,7 +6,7 @@ import {
   type CollectionPublicReadIntent,
   type FieldRestrictionNeed,
   type PermissionPolicyNeed,
-} from '@/collections/shared'
+} from '@/collections/collection-policy-registry'
 
 export type PublicReadHelperStatus = {
   intent: CollectionPublicReadIntent
