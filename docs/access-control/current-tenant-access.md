@@ -16,6 +16,10 @@ Its current purpose is to keep per-collection intent in one place so future work
 - field-level restrictions
 - audit or internal-only handling
 
+The first helper layer now lives in `apps/server/src/access/policy-helpers.ts`.
+Those helpers still do not enforce access. They only translate registry metadata
+into a shape that later wrappers can consume.
+
 ## Collection wrapping flow
 
 - `apps/server/src/payload.config.ts` builds a static `Collections` array.
@@ -127,6 +131,11 @@ Example:
 
 This separation is intentional so future PRs can add public-read helpers without overloading tenant-wrapper metadata.
 
+The current helper layer reflects this explicitly:
+
+- `getPublicReadHelperStatus(slug)` returns metadata intent
+- `isPolicyEnabled` is always `false` for now
+
 ## Why excluded collections still need follow-up policy work
 
 - `profiles`
@@ -153,6 +162,11 @@ The registry now marks several collections as likely sensitive:
 - `feature_stores`
 
 This is still only metadata. No field-level enforcement is added in this PR.
+
+The same applies to field-restriction helpers:
+
+- `getFieldRestrictionHelperStatus(slug)` reports `required`, `candidate`, or `none`
+- no field-level access rules are attached yet
 
 ## Current bootstrap limitation
 
@@ -195,3 +209,19 @@ It does not express:
 
 This registry is intentionally a small step toward a future collection policy registry,
 helper layer, or wrapper pipeline, without changing current runtime enforcement yet.
+
+## Permission helper skeleton
+
+`apps/server/src/access/policy-helpers.ts` now also contains:
+
+- `getPermissionPolicyHelperStatus(slug)`
+- `withPermissionAccessSkeleton(config)`
+- `withCollectionPolicySkeleton(config)`
+
+Today these are scaffolding only:
+
+- permission status is metadata-only
+- wrapper skeletons are no-op pass-throughs
+- `createTenantCollection` does not call them yet
+
+This keeps the current runtime stable while creating a clear attachment point for later wrapper composition.

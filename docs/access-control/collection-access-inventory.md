@@ -7,6 +7,7 @@ Items marked `확인 필요` require product or architecture decisions before en
 ## Registry notes
 
 - The collection policy registry is metadata only.
+- `apps/server/src/access/policy-helpers.ts` reads that metadata and exposes helper statuses, but still does not enforce access.
 - `public read intent` does not change current guest access.
 - `sensitivity` does not yet trigger field-level restrictions.
 - `permission policy` and `field restriction` columns indicate future enforcement need, not active rules.
@@ -61,6 +62,7 @@ Items marked `확인 필요` require product or architecture decisions before en
 - Wrapper-excluded collections still receive no tenant enforcement today.
 - `composeAccess` preserves tenant where objects when combined with boolean `true`, but still only expresses AND-style composition.
 - The policy registry does not yet enforce public-read, permission, field-level, or audit behavior.
+- The new helper layer also does not enforce them yet. Its `isPolicyEnabled` flags remain `false`.
 
 ## Candidate follow-up buckets
 
@@ -70,3 +72,18 @@ Items marked `확인 필요` require product or architecture decisions before en
   - `users`, `profiles`, `images`, `feature_tags`, `feature_stores`, `tenants`
 - Field-level restriction candidates
   - `users`, `profiles`, `images`, `feature_stores`, `feature_tags`
+
+## Helper-layer interpretation
+
+- Public-read helpers
+  - identify `candidate` vs `expected`
+  - do not open guest access
+- Permission helpers
+  - identify `low` / `candidate` / `required`
+  - do not change collection access
+- Field-restriction helpers
+  - identify `none` / `candidate` / `required`
+  - do not attach field-level access rules
+- Wrapper skeletons
+  - currently no-op pass-throughs
+  - exist only to provide a future composition point
