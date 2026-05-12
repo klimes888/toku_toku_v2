@@ -220,6 +220,7 @@ export interface User {
    */
   tenant_id: string;
   global_roles?: ('system_owner' | 'system_admin' | 'system_operator')[] | null;
+  account_type?: ('system' | 'staff' | 'consumer') | null;
   account_status: 'active' | 'restricted' | 'suspended' | 'banned';
   membership_level: 'member' | 'verified' | 'premium';
   updatedAt: string;
@@ -1374,6 +1375,7 @@ export interface StoresSelect<T extends boolean = true> {
 export interface UsersSelect<T extends boolean = true> {
   tenant_id?: T;
   global_roles?: T;
+  account_type?: T;
   account_status?: T;
   membership_level?: T;
   updatedAt?: T;

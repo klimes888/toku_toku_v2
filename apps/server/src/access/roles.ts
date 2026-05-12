@@ -6,6 +6,8 @@ export const GLOBAL_ROLES = [
   'system_operator',
 ] as const
 
+export const ACCOUNT_TYPE = ['system', 'staff', 'consumer'] as const
+
 export const ACCOUNT_STATUSES = [
   'active',
   'restricted',
@@ -25,7 +27,9 @@ type AccessUserLike = {
   account_status?: AccountStatus | null
 }
 
-function getAccessUser(req: { user?: unknown } | null | undefined): AccessUserLike | null {
+function getAccessUser(
+  req: { user?: unknown } | null | undefined,
+): AccessUserLike | null {
   if (!req || typeof req.user !== 'object' || req.user === null) {
     return null
   }
@@ -33,7 +37,9 @@ function getAccessUser(req: { user?: unknown } | null | undefined): AccessUserLi
   return req.user as AccessUserLike
 }
 
-export function getGlobalRoles(req: { user?: unknown } | null | undefined): GlobalRole[] {
+export function getGlobalRoles(
+  req: { user?: unknown } | null | undefined,
+): GlobalRole[] {
   const user = getAccessUser(req)
   return Array.isArray(user?.global_roles) ? user.global_roles : []
 }
@@ -45,15 +51,21 @@ export function hasGlobalRole(
   return getGlobalRoles(req).includes(role)
 }
 
-export function isSystemOwner(req: { user?: unknown } | null | undefined): boolean {
+export function isSystemOwner(
+  req: { user?: unknown } | null | undefined,
+): boolean {
   return hasGlobalRole(req, 'system_owner')
 }
 
-export function isSystemAdmin(req: { user?: unknown } | null | undefined): boolean {
+export function isSystemAdmin(
+  req: { user?: unknown } | null | undefined,
+): boolean {
   return isSystemOwner(req) || hasGlobalRole(req, 'system_admin')
 }
 
-export function isSystemOperator(req: { user?: unknown } | null | undefined): boolean {
+export function isSystemOperator(
+  req: { user?: unknown } | null | undefined,
+): boolean {
   return isSystemAdmin(req) || hasGlobalRole(req, 'system_operator')
 }
 
@@ -79,4 +91,5 @@ export function isRestrictedAccount(
 
 export const systemOwnerAccess: Access = async ({ req }) => isSystemOwner(req)
 export const systemAdminAccess: Access = async ({ req }) => isSystemAdmin(req)
-export const systemOperatorAccess: Access = async ({ req }) => isSystemOperator(req)
+export const systemOperatorAccess: Access = async ({ req }) =>
+  isSystemOperator(req)

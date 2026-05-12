@@ -1,6 +1,7 @@
 import { ExtendCollectType } from '@/collections/shared'
 import {
   ACCOUNT_STATUSES,
+  ACCOUNT_TYPE,
   GLOBAL_ROLES,
   MEMBERSHIP_LEVELS,
 } from '@/access/roles'
@@ -34,6 +35,19 @@ export const Users: ExtendCollectType = {
       hasMany: true,
       defaultValue: [],
       options: GLOBAL_ROLES.map((role) => ({
+        label: role,
+        value: role,
+      })),
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      //
+      name: 'account_type',
+      type: 'select',
+      defaultValue: 'consumer',
+      options: ACCOUNT_TYPE.map((role) => ({
         label: role,
         value: role,
       })),
