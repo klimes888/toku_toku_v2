@@ -383,6 +383,23 @@ describe('policy helpers', () => {
         in: ['tenant-b'],
       },
     })
+
+    await expect(
+      accessGrantCollection.access?.update?.({
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-a',
+            role: 'store_admin',
+            status: 'active',
+            store: 'store-1',
+          },
+        ]),
+      } as never),
+    ).resolves.toEqual({
+      store: {
+        in: ['store-1'],
+      },
+    })
   })
 
   it('keeps feature_tags target-aware for self users and store-scoped grants', async () => {

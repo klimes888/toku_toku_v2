@@ -86,5 +86,14 @@ export const Users: ExtendCollectType = {
         position: 'sidebar',
       },
     },
+    {
+      name: 'access_grants',
+      type: 'join',
+      collection: 'access_grants',
+      on: 'user',
+      admin: {
+        defaultColumns: ['role', 'tenant_id', 'store', 'status'],
+      },
+    },
   ],
 }

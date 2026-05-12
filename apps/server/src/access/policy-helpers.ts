@@ -604,7 +604,12 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
     }
   }
 
-  if (isScopedManagedSlug(slug) && slug !== 'feature_tags' && slug !== 'images') {
+  if (
+    isScopedManagedSlug(slug) &&
+    slug !== 'feature_tags' &&
+    slug !== 'images' &&
+    slug !== 'access_grants'
+  ) {
     const nextAccess = nextConfig.access ?? {}
     const scopedReadAccess = createScopedReadAccess(slug)
     const scopedWriteAccess = createScopedWriteAccess(slug)

@@ -6,7 +6,7 @@ export const Tenants: ExtendCollectType = {
   slug: 'tenants',
   labels: COLLECTION_LABELS.tenants,
   admin: {
-    useAsTitle: 'name',
+    useAsTitle: 'present_title',
     group: ADMIN_GROUPS.ACCESS,
   },
   bootstrap: true,
@@ -19,6 +19,12 @@ export const Tenants: ExtendCollectType = {
       type: 'text',
       required: true,
       unique: true,
+    },
+    {
+      name: 'present_title',
+      type: 'text',
+      required: true,
+      defaultValue: '',
     },
     {
       name: 'name',

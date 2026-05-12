@@ -181,6 +181,56 @@ describe('can()', () => {
     ).resolves.toBe(false)
   })
 
+  it('allows tenant and store admins to manage access grants only inside their scope', async () => {
+    const tenantReq = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'tenant_admin',
+        status: 'active',
+      },
+    ])
+    const storeReq = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'store_admin',
+        status: 'active',
+        store: 'store-1',
+      },
+    ])
+
+    await expect(
+      can(tenantReq, {
+        resource: 'access_grants',
+        action: 'create',
+        tenantId: 'tenant-a',
+      }),
+    ).resolves.toBe(true)
+
+    await expect(
+      can(tenantReq, {
+        resource: 'access_grants',
+        action: 'create',
+        tenantId: 'tenant-b',
+      }),
+    ).resolves.toBe(false)
+
+    await expect(
+      can(storeReq, {
+        resource: 'access_grants',
+        action: 'update',
+        storeId: 'store-1',
+      }),
+    ).resolves.toBe(true)
+
+    await expect(
+      can(storeReq, {
+        resource: 'access_grants',
+        action: 'update',
+        storeId: 'store-2',
+      }),
+    ).resolves.toBe(false)
+  })
+
   it('uses tenant context for guest public reads and denies guest admin ui access', async () => {
     const req = {
       headers: {

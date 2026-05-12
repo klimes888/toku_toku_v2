@@ -6,7 +6,6 @@ import {
   isSystemOwner,
 } from './roles'
 import {
-  canManageTenant,
   getGrantedStoreIdsByAuthority,
   getGrantedTenantIdsByAuthority,
   hasStorePermissionFor,
@@ -347,9 +346,32 @@ export async function can(
       return true
     }
 
-    return Boolean(
-      check.tenantId && (await canManageTenant(req as never, check.tenantId)),
-    )
+    if (check.storeId) {
+      return hasStorePermission(
+        req,
+        'access_grants',
+        check.action,
+        check.storeId,
+      )
+    }
+
+    if (check.tenantId) {
+      return hasTenantPermission(
+        req,
+        'access_grants',
+        check.action,
+        check.tenantId,
+      )
+    }
+
+    if (check.action === 'read' || check.action === 'admin_ui_access') {
+      return (
+        (await hasTenantPermission(req, 'access_grants', check.action)) ||
+        (await hasStorePermission(req, 'access_grants', check.action))
+      )
+    }
+
+    return false
   }
 
   if (await canPublicRead(req, check.resource, check.action, check.tenantId)) {

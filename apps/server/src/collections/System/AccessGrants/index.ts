@@ -3,7 +3,10 @@ import {
   ACCESS_GRANT_STATUSES,
   getUserAccessGrants,
 } from '@/access/scoped-access'
-import type { RoleAuthorityLevel, RoleScopeType } from '@/access/permission-catalog'
+import type {
+  RoleAuthorityLevel,
+  RoleScopeType,
+} from '@/access/permission-catalog'
 import { isSystemAdmin } from '@/access/roles'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
@@ -15,6 +18,14 @@ type RoleDoc = {
   key?: string | null
   scope_type?: RoleScopeType | null
   authority_level?: RoleAuthorityLevel | null
+  permissions?: Array<{ key?: string | null } | string | number> | null
+}
+
+const ROLE_PRIORITY: Record<RoleAuthorityLevel, number> = {
+  viewer: 0,
+  manager: 1,
+  admin: 2,
+  owner: 3,
 }
 
 function normalizeStoreId(value: unknown): string | number | null {
@@ -55,6 +66,53 @@ function normalizeRoleDoc(value: unknown): RoleDoc | null {
   return value as RoleDoc
 }
 
+function getRolePermissionKeys(role: RoleDoc | null): string[] {
+  const permissions = role?.permissions ?? []
+
+  return permissions
+    .map((permission) => {
+      if (
+        typeof permission === 'object' &&
+        permission !== null &&
+        'key' in permission
+      ) {
+        return typeof permission.key === 'string' ? permission.key : null
+      }
+
+      return null
+    })
+    .filter((permission): permission is string => Boolean(permission))
+}
+
+function roleHasPermission(
+  role: RoleDoc | null,
+  permissionKey: string,
+): boolean {
+  return getRolePermissionKeys(role).includes(permissionKey)
+}
+
+function normalizeRequesterRole(value: unknown): RoleDoc | null {
+  if (typeof value === 'object' && value !== null) {
+    return value as RoleDoc
+  }
+
+  if (typeof value === 'string') {
+    const fallback = getDefaultRoleDefinition(value)
+    if (fallback) {
+      return {
+        key: fallback.key,
+        scope_type: fallback.scope_type,
+        authority_level: fallback.authority_level,
+        permissions: fallback.permissions.map((permission) => ({
+          key: permission,
+        })),
+      }
+    }
+  }
+
+  return null
+}
+
 async function resolveRoleDoc(
   req: Parameters<CollectionBeforeValidateHook>[0]['req'],
   roleValue: unknown,
@@ -66,6 +124,9 @@ async function resolveRoleDoc(
         key: fallback.key,
         scope_type: fallback.scope_type,
         authority_level: fallback.authority_level,
+        permissions: fallback.permissions.map((permission) => ({
+          key: permission,
+        })),
       }
     }
   }
@@ -120,7 +181,13 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
   const userId = normalizeStoreId(data.user)
   const roleDoc = await resolveRoleDoc(req, data.role)
 
-  if (!roleId || !tenantId || !userId || !roleDoc?.scope_type || !roleDoc?.authority_level) {
+  if (
+    !roleId ||
+    !tenantId ||
+    !userId ||
+    !roleDoc?.scope_type ||
+    !roleDoc?.authority_level
+  ) {
     return data
   }
 
@@ -135,42 +202,94 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
   if (!isSystemAdmin(req)) {
     const requesterGrants = await getUserAccessGrants(req)
     const requesterRoles = requesterGrants
-      .filter((grant) => grant.tenant_id === tenantId)
-      .map((grant) => {
-        if (typeof grant.role === 'object' && grant.role !== null) {
-          return grant.role as RoleDoc
-        }
+      .filter(
+        (grant) => grant.tenant_id === tenantId && grant.status === 'active',
+      )
+      .map((grant) => ({
+        role: normalizeRequesterRole(grant.role),
+        storeId: normalizeStoreId(grant.store),
+      }))
+      .filter(
+        (value): value is { role: RoleDoc; storeId: string | number | null } =>
+          Boolean(value.role?.authority_level && value.role?.scope_type),
+      )
 
-        if (typeof grant.role === 'string') {
-          const fallback = getDefaultRoleDefinition(grant.role)
-          if (fallback) {
-            return {
-              key: fallback.key,
-              scope_type: fallback.scope_type,
-              authority_level: fallback.authority_level,
-            } satisfies RoleDoc
-          }
-        }
-
-        return null
-      })
-      .filter((role): role is RoleDoc => Boolean(role?.authority_level))
-
-    const isTenantOwner = requesterRoles.some(
-      (role) => role.scope_type === 'tenant' && role.authority_level === 'owner',
-    )
-    const isTenantAdmin = requesterRoles.some(
-      (role) =>
+    const canManageTargetTenant = requesterRoles.some(
+      ({ role }) =>
         role.scope_type === 'tenant' &&
-        (role.authority_level === 'owner' || role.authority_level === 'admin'),
+        roleHasPermission(role, 'access_grants.update'),
     )
 
-    if (!isTenantOwner && !isTenantAdmin) {
+    const canManageTargetStore =
+      storeId != null &&
+      requesterRoles.some(
+        ({ role, storeId: requesterStoreId }) =>
+          role.scope_type === 'store' &&
+          requesterStoreId === storeId &&
+          roleHasPermission(role, 'access_grants.update'),
+      )
+
+    if (!canManageTargetTenant && !canManageTargetStore) {
       throw new Error('이 tenant의 접근 권한을 관리할 수 없습니다.')
     }
 
-    if (!isTenantOwner && roleDoc.authority_level === 'owner') {
-      throw new Error('tenant_admin은 owner 권한을 부여할 수 없습니다.')
+    const canAssign = requesterRoles.some(
+      ({ role, storeId: requesterStoreId }) => {
+        if (!role.scope_type || !role.authority_level) {
+          return false
+        }
+
+        const targetAuthority = roleDoc.authority_level
+        if (!targetAuthority) {
+          return false
+        }
+
+        if (!roleHasPermission(role, 'access_grants.create')) {
+          return false
+        }
+
+        if (
+          role.scope_type === 'store' &&
+          (roleDoc.scope_type !== 'store' || requesterStoreId !== storeId)
+        ) {
+          return false
+        }
+
+        if (
+          role.scope_type === 'tenant' &&
+          roleDoc.scope_type === 'tenant' &&
+          role.authority_level === 'admin' &&
+          ROLE_PRIORITY[targetAuthority] >= ROLE_PRIORITY.admin
+        ) {
+          return false
+        }
+
+        if (
+          role.scope_type === 'tenant' &&
+          roleDoc.scope_type === 'store' &&
+          role.authority_level === 'admin' &&
+          ROLE_PRIORITY[targetAuthority] >= ROLE_PRIORITY.owner
+        ) {
+          return false
+        }
+
+        if (
+          role.scope_type === 'store' &&
+          roleDoc.scope_type === 'store' &&
+          role.authority_level === 'admin' &&
+          ROLE_PRIORITY[targetAuthority] >= ROLE_PRIORITY.admin
+        ) {
+          return false
+        }
+
+        return (
+          ROLE_PRIORITY[role.authority_level] > ROLE_PRIORITY[targetAuthority]
+        )
+      },
+    )
+
+    if (!canAssign) {
+      throw new Error('자기보다 높거나 같은 수준의 권한은 부여할 수 없습니다.')
     }
   }
 

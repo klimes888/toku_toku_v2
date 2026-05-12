@@ -67,7 +67,6 @@ const storeScopedCollectionSlugs = [
 export const TENANT_SCOPED_COLLECTION_SLUGS = tenantScopedCollectionSlugs
 export const STORE_SCOPED_COLLECTION_SLUGS = storeScopedCollectionSlugs
 
-const ADMIN_AUTHORITY_LEVELS: RoleAuthorityLevel[] = ['owner', 'admin']
 const RELATION_SCOPED_COLLECTIONS = new Set<string>([
   'reviews',
   'popular-times',
@@ -669,31 +668,44 @@ export async function getGrantedStoreIdsByAuthority(
 export async function getAccessGrantAdminWhere(
   req: ScopedRequestLike,
 ): Promise<Where | false> {
-  return buildTenantWhere(
-    await getGrantedTenantIdsByAuthority(req, ADMIN_AUTHORITY_LEVELS),
+  const tenantWhere = buildTenantWhere(
+    await getGrantedTenantIdsForPermission(req, 'access_grants', 'update'),
   )
+  const storeIds = await getGrantedStoreIdsForPermission(
+    req,
+    'access_grants',
+    'update',
+  )
+  const storeWhere =
+    storeIds.length > 0
+      ? {
+          store: {
+            in: storeIds,
+          },
+        }
+      : false
+
+  if (tenantWhere && storeWhere) {
+    return {
+      or: [tenantWhere, storeWhere],
+    }
+  }
+
+  return tenantWhere || storeWhere
 }
 
 export async function canManageTenant(
   req: ScopedRequestLike,
   tenantId: string,
 ): Promise<boolean> {
-  const tenantIds = await getGrantedTenantIdsByAuthority(
-    req,
-    ADMIN_AUTHORITY_LEVELS,
-  )
-  return tenantIds.includes(tenantId)
+  return hasTenantPermissionFor(req, 'access_grants', 'update', tenantId)
 }
 
 export async function canManageStore(
   req: ScopedRequestLike,
   storeId: string | number,
 ): Promise<boolean> {
-  const storeIds = await getGrantedStoreIdsByAuthority(
-    req,
-    ADMIN_AUTHORITY_LEVELS,
-  )
-  return storeIds.includes(storeId)
+  return hasStorePermissionFor(req, 'access_grants', 'update', storeId)
 }
 
 export async function canCreateAccessGrant(args: {
@@ -706,16 +718,17 @@ export async function canCreateAccessGrant(args: {
       ? (args.data as Record<string, unknown>)
       : null)
   const tenantId = typeof data?.tenant_id === 'string' ? data.tenant_id : null
+  const storeId = normalizeDocId(data?.store)
+
+  if (storeId) {
+    return hasStorePermissionFor(args.req, 'access_grants', 'create', storeId)
+  }
 
   if (!tenantId) {
     return false
   }
 
-  const tenantIds = await getGrantedTenantIdsByAuthority(
-    args.req,
-    ADMIN_AUTHORITY_LEVELS,
-  )
-  return tenantIds.includes(tenantId)
+  return hasTenantPermissionFor(args.req, 'access_grants', 'create', tenantId)
 }
 
 export function getSelfAccessGrantWhere(req: ScopedRequestLike): Where | false {

@@ -164,6 +164,37 @@ describe('scoped access helpers', () => {
     ).resolves.toBe(false)
   })
 
+  it('allows store admin to create grants only inside their store scope', async () => {
+    const req = createScopedReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'store_admin',
+        status: 'active',
+        store: 'store-1',
+      },
+    ])
+
+    await expect(
+      canCreateAccessGrant({
+        req,
+        data: {
+          tenant_id: 'tenant-a',
+          store: 'store-1',
+        },
+      }),
+    ).resolves.toBe(true)
+
+    await expect(
+      canCreateAccessGrant({
+        req,
+        data: {
+          tenant_id: 'tenant-a',
+          store: 'store-2',
+        },
+      }),
+    ).resolves.toBe(false)
+  })
+
   it('returns tenant-admin where filters for access grant administration', async () => {
     const req = createScopedReq([
       {
@@ -176,6 +207,23 @@ describe('scoped access helpers', () => {
     await expect(getAccessGrantAdminWhere(req)).resolves.toEqual({
       tenant_id: {
         in: ['tenant-a'],
+      },
+    })
+  })
+
+  it('returns store-scoped where filters for store admin access grant administration', async () => {
+    const req = createScopedReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'store_admin',
+        status: 'active',
+        store: 'store-1',
+      },
+    ])
+
+    await expect(getAccessGrantAdminWhere(req)).resolves.toEqual({
+      store: {
+        in: ['store-1'],
       },
     })
   })

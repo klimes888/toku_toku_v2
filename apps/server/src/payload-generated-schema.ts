@@ -24,6 +24,7 @@ import {
 } from '@payloadcms/db-postgres/drizzle/pg-core'
 import { sql, relations } from '@payloadcms/db-postgres/drizzle'
 export const enum_permissions_resource = pgEnum('enum_permissions_resource', [
+  'access_grants',
   'stores',
   'menus',
   'menu-groups',

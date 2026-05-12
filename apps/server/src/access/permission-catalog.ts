@@ -2,6 +2,7 @@ import type { Permission, PermissionAction, PermissionResource } from './permiss
 import { PERMISSION_ACTIONS, toPermission } from './permissions'
 
 export const MANAGED_PERMISSION_RESOURCES = [
+  'access_grants',
   'stores',
   'menus',
   'menu-groups',
@@ -59,6 +60,7 @@ export type RoleDefinition = {
 }
 
 const STORE_SCOPED_PERMISSION_RESOURCES = new Set<ManagedPermissionResource>([
+  'access_grants',
   'stores',
   'menus',
   'menu-groups',
@@ -150,6 +152,8 @@ const MANAGED_OPERATIONAL_RESOURCES = [
   'seats',
 ] as const satisfies readonly ManagedPermissionResource[]
 
+const GRANT_MANAGEMENT_RESOURCE = ['access_grants'] as const satisfies readonly ManagedPermissionResource[]
+
 export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
   {
     key: 'tenant_owner',
@@ -158,7 +162,10 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     authority_level: 'owner',
     status: 'active',
     is_system_template: true,
-    permissions: buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
+    permissions: [
+      ...buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
+      ...buildPermissions(GRANT_MANAGEMENT_RESOURCE, adminCrudActions),
+    ],
   },
   {
     key: 'tenant_admin',
@@ -167,7 +174,10 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     authority_level: 'admin',
     status: 'active',
     is_system_template: true,
-    permissions: buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
+    permissions: [
+      ...buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
+      ...buildPermissions(GRANT_MANAGEMENT_RESOURCE, adminCrudActions),
+    ],
   },
   {
     key: 'tenant_manager',
@@ -194,7 +204,10 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     authority_level: 'owner',
     status: 'active',
     is_system_template: true,
-    permissions: buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
+    permissions: [
+      ...buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
+      ...buildPermissions(GRANT_MANAGEMENT_RESOURCE, adminCrudActions),
+    ],
   },
   {
     key: 'store_admin',
@@ -203,7 +216,10 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     authority_level: 'admin',
     status: 'active',
     is_system_template: true,
-    permissions: buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
+    permissions: [
+      ...buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
+      ...buildPermissions(GRANT_MANAGEMENT_RESOURCE, adminCrudActions),
+    ],
   },
   {
     key: 'store_manager',

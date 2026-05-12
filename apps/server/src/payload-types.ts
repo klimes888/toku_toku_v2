@@ -100,6 +100,9 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    users: {
+      access_grants: 'access_grants';
+    };
     genres: {
       stores: 'stores';
     };
@@ -177,6 +180,7 @@ export interface Permission {
   id: number;
   key: string;
   resource:
+    | 'access_grants'
     | 'stores'
     | 'menus'
     | 'menu-groups'
@@ -221,6 +225,7 @@ export interface Role {
 export interface Tenant {
   id: number;
   tenant_id: string;
+  present_title: string;
   name?:
     | {
         [k: string]: unknown;
@@ -260,6 +265,11 @@ export interface User {
   account_type: 'system' | 'staff' | 'consumer';
   account_status: 'active' | 'restricted' | 'suspended' | 'banned';
   membership_level: 'member' | 'verified' | 'premium';
+  access_grants?: {
+    docs?: (number | AccessGrant)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
   email?: string | null;
@@ -1342,6 +1352,7 @@ export interface RolesSelect<T extends boolean = true> {
  */
 export interface TenantsSelect<T extends boolean = true> {
   tenant_id?: T;
+  present_title?: T;
   name?: T;
   slug?: T;
   descript?: T;
@@ -1411,6 +1422,7 @@ export interface UsersSelect<T extends boolean = true> {
   account_type?: T;
   account_status?: T;
   membership_level?: T;
+  access_grants?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
