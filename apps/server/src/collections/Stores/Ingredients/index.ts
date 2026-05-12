@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 const options = [
   // 고기류
@@ -37,6 +38,7 @@ export const Ingredients: ExtendCollectType = {
   slug: 'ingredients',
   admin: {
     useAsTitle: 'title',
+    group: ADMIN_GROUPS.STORES,
   },
   access: {
     read: () => true,

@@ -1,9 +1,11 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const PopularTimes: ExtendCollectType = {
   slug: 'popular-times',
   admin: {
     useAsTitle: 'store',
+    group: ADMIN_GROUPS.STORES,
     defaultColumns: ['store', 'tenant_id', 'createdAt', 'updatedAt'],
   },
   fields: [

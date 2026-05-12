@@ -4,6 +4,7 @@ import {
   SCOPED_ROLES,
 } from '@/access/scoped-access'
 import { isSystemAdmin } from '@/access/roles'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { ExtendCollectType } from '@/collections/shared'
 import type { CollectionBeforeValidateHook } from 'payload'
 
@@ -141,8 +142,7 @@ export const AccessGrants: ExtendCollectType = {
   slug: 'access_grants',
   admin: {
     useAsTitle: 'role',
-    group: 'System',
-    groupBy: true,
+    group: ADMIN_GROUPS.ACCESS,
     defaultColumns: ['user', 'role', 'tenant_id', 'store', 'status'],
   },
   hooks: {

@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const Profiles: ExtendCollectType = {
   slug: 'profiles',
@@ -10,8 +11,7 @@ export const Profiles: ExtendCollectType = {
   },
   admin: {
     useAsTitle: 'nickname',
-    group: 'System',
-    groupBy: true,
+    group: ADMIN_GROUPS.ACCESS,
   },
   endpoints: [],
   fields: [

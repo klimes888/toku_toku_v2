@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const StoreRankingFactors: ExtendCollectType = {
   slug: 'store_ranking_factors',
@@ -7,7 +8,7 @@ export const StoreRankingFactors: ExtendCollectType = {
     plural: 'Store Ranking Factors',
   },
   admin: {
-    group: 'Popularity',
+    group: ADMIN_GROUPS.INTELLIGENCE,
     useAsTitle: 'factor',
     defaultColumns: [
       'ranking',

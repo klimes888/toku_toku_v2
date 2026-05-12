@@ -1,9 +1,11 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const Payments: ExtendCollectType = {
   slug: 'payments',
   admin: {
     useAsTitle: 'value',
+    group: ADMIN_GROUPS.STORES,
   },
   access: {
     read: () => true,

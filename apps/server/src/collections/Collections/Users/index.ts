@@ -5,11 +5,13 @@ import {
   GLOBAL_ROLES,
   MEMBERSHIP_LEVELS,
 } from '@/access/roles'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const Users: ExtendCollectType = {
   slug: 'users',
   admin: {
     useAsTitle: 'email',
+    group: ADMIN_GROUPS.ACCESS,
   },
   auth: {
     tokenExpiration: 60 * 60 * 24 * 7,

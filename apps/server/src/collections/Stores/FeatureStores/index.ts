@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { featureStoreInternalFieldAccess } from '@/access/field-access'
 
 /*
@@ -31,6 +32,7 @@ export const FeatureStores: ExtendCollectType = {
   },
   admin: {
     useAsTitle: 'store',
+    group: ADMIN_GROUPS.INTELLIGENCE,
     defaultColumns: [
       'store',
       'status',

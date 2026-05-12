@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const StoreOpeningHours: ExtendCollectType = {
   slug: 'store_opening_hours',
@@ -10,6 +11,7 @@ export const StoreOpeningHours: ExtendCollectType = {
   },
   admin: {
     useAsTitle: 'id',
+    group: ADMIN_GROUPS.STORES,
   },
   fields: [
     {

@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const Seats: ExtendCollectType = {
   slug: 'seats',
@@ -10,6 +11,7 @@ export const Seats: ExtendCollectType = {
   },
   admin: {
     useAsTitle: 'present_title',
+    group: ADMIN_GROUPS.STORES,
   },
   fields: [
     {

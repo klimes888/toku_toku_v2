@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { FieldHook } from 'payload'
 
 const generateSlug: FieldHook = ({ value, data }) => {
@@ -21,6 +22,7 @@ export const Menus: ExtendCollectType = {
   slug: 'menus',
   admin: {
     useAsTitle: 'present_title',
+    group: ADMIN_GROUPS.STORES,
     defaultColumns: ['present_title', 'store', 'group', 'type', 'price_amount'],
   },
   fields: [

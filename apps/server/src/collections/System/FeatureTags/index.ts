@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import {
   FEATURE_TAG_VALUES,
   type FeatureTagType,
@@ -41,6 +42,7 @@ export const FeatureTags: ExtendCollectType = {
   },
   admin: {
     useAsTitle: 'id',
+    group: ADMIN_GROUPS.INTELLIGENCE,
   },
   fields: [
     {

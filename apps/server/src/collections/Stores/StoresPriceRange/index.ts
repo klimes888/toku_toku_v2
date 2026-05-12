@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const StorePriceRange: ExtendCollectType = {
   slug: 'store_price_range',
@@ -10,6 +11,7 @@ export const StorePriceRange: ExtendCollectType = {
   },
   admin: {
     useAsTitle: 'min_price',
+    group: ADMIN_GROUPS.STORES,
   },
   fields: [
     {

@@ -1,9 +1,11 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const LocationCategories: ExtendCollectType = {
   slug: 'location-categories',
   admin: {
     useAsTitle: 'slug',
+    group: ADMIN_GROUPS.TAXONOMY,
   },
   access: {
     read: () => true,

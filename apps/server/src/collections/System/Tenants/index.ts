@@ -1,9 +1,11 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const Tenants: ExtendCollectType = {
   slug: 'tenants',
   admin: {
     useAsTitle: 'name',
+    group: ADMIN_GROUPS.ACCESS,
   },
   bootstrap: true,
   access: {
