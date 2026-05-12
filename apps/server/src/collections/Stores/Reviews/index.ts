@@ -8,7 +8,7 @@ export const Reviews: ExtendCollectType = {
   admin: {
     useAsTitle: 'author_name',
     group: ADMIN_GROUPS.STORES,
-    defaultColumns: ['author_name', 'rating', 'tenant_id'],
+    defaultColumns: ['author_name', 'rating', 'store'],
   },
   fields: [
     {

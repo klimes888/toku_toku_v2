@@ -13,7 +13,13 @@ import {
   withPermissionAccessSkeleton,
 } from '../policy-helpers'
 
-function createGrantReq(grants: unknown[], user: Record<string, unknown> = {}) {
+function createGrantReq(
+  grants: unknown[],
+  user: Record<string, unknown> = {},
+  tenantStores: Array<{ id: string; tenant_id: string }> = [
+    { id: 'store-1', tenant_id: 'tenant-a' },
+  ],
+) {
   return {
     user: {
       id: 'user-1',
@@ -21,9 +27,28 @@ function createGrantReq(grants: unknown[], user: Record<string, unknown> = {}) {
       ...user,
     },
     payload: {
-      find: async () => ({
-        docs: grants,
-      }),
+      find: async ({ collection, where }: { collection?: string; where?: unknown }) => {
+        if (collection === 'stores') {
+          const tenantIds =
+            where &&
+            typeof where === 'object' &&
+            'tenant_id' in where &&
+            where.tenant_id &&
+            typeof where.tenant_id === 'object' &&
+            'in' in where.tenant_id &&
+            Array.isArray(where.tenant_id.in)
+              ? where.tenant_id.in
+              : []
+
+          return {
+            docs: tenantStores.filter((store) => tenantIds.includes(store.tenant_id)),
+          }
+        }
+
+        return {
+          docs: grants,
+        }
+      },
     },
   }
 }
@@ -244,8 +269,8 @@ describe('policy helpers', () => {
         ]),
       } as never),
     ).resolves.toEqual({
-      tenant_id: {
-        in: ['tenant-a'],
+      store: {
+        in: ['store-1'],
       },
     })
 
@@ -529,8 +554,8 @@ describe('policy helpers', () => {
         ]),
       } as never),
     ).resolves.toEqual({
-      tenant_id: {
-        in: ['tenant-a'],
+      store: {
+        in: ['store-1'],
       },
     })
 

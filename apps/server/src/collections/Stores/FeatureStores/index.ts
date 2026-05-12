@@ -46,12 +46,6 @@ export const FeatureStores: ExtendCollectType = {
   },
   fields: [
     {
-      name: 'tenant_id',
-      type: 'text',
-      required: true,
-      index: true,
-    },
-    {
       name: 'store',
       label: 'Store',
       type: 'relationship',

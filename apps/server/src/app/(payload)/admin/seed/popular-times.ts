@@ -6,7 +6,6 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import type {
   GoogleExtractOutput,
-  StoreRefSeed,
 } from '@/lib/importers/stores/types'
 import type { PopularTime, Store } from '../../../../payload-types'
 
@@ -140,7 +139,6 @@ export const seedPopularTimes = async ({
         hour: row.hour,
         occupancy_percent: row.occupancyPercent,
         store: storeId,
-        tenant_id: normalizeText(storeDoc.tenant_id) ?? 'system',
       }
 
       if (existing) {

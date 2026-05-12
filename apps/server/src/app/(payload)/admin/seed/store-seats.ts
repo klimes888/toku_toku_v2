@@ -72,7 +72,6 @@ export const seedStoreSeats = async ({
       const data = {
         present_title: getSeatPresentTitle(seatType),
         store: toRequiredNumberId(storeDoc.id, `store:${unit.store.slug}`),
-        tenant_id: normalizeText(storeDoc.tenant_id) ?? SYSTEM_TENANT_ID,
         type: seatType,
       }
 

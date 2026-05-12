@@ -78,7 +78,6 @@ export const seedStoreMenus = async ({
       payload,
       req,
       storeId: storeDoc.id,
-      tenantId: storeDoc.tenant_id,
     })
     const menuResult = await upsertMenusForStore({
       categoryMap,
@@ -216,13 +215,11 @@ async function upsertMenuGroupsForStore({
   payload,
   req,
   storeId,
-  tenantId,
 }: {
   groups: MergedStoreSeedGroup[]
   payload: Payload
   req: PayloadRequest
   storeId: number
-  tenantId: string
 }): Promise<MenuGroupUpsertResult> {
   const existing = await payload.find({
     collection: MENU_GROUPS_COLLECTION,
@@ -263,7 +260,6 @@ async function upsertMenuGroupsForStore({
       present_title: buildPresentTitle(localizedName, group.key),
       slug: group.slug,
       store: storeId,
-      tenant_id: tenantId,
     }
 
     const existingDoc = existingBySlug.get(group.slug)
@@ -383,7 +379,6 @@ async function upsertMenusForStore({
       price_text: normalizeText(menu.priceText),
       slug,
       store: storeId,
-      tenant_id: tenantId,
       title: localizedTitle,
       type: normalizeMenuType(menu.type),
     }
@@ -600,7 +595,7 @@ async function upsertMenuImages({
       )
       imageIds.push(persistedId)
 
-      if (Boolean(image.is_tumbnail)) {
+      if (image.is_tumbnail) {
         primaryImageId = persistedId
       }
     } finally {

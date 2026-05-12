@@ -45,6 +45,7 @@ type ScopedRequestLike = {
     find?: unknown
   }
   __accessGrantsCache?: AccessGrantDoc[]
+  __tenantScopedStoreIdsCache?: Record<string, Array<string | number>>
 } | null
 
 const tenantScopedCollectionSlugs = [...MANAGED_PERMISSION_RESOURCES] as const
@@ -67,6 +68,19 @@ export const TENANT_SCOPED_COLLECTION_SLUGS = tenantScopedCollectionSlugs
 export const STORE_SCOPED_COLLECTION_SLUGS = storeScopedCollectionSlugs
 
 const ADMIN_AUTHORITY_LEVELS: RoleAuthorityLevel[] = ['owner', 'admin']
+const RELATION_SCOPED_COLLECTIONS = new Set<string>([
+  'reviews',
+  'popular-times',
+  'menu-groups',
+  'menus',
+  'store_price_range',
+  'payments',
+  'store_opening_hours',
+  'store_special_hours',
+  'seats',
+  'ratings',
+  'feature_stores',
+])
 
 function getUserId(req: ScopedRequestLike): string | number | null {
   if (!req || typeof req.user !== 'object' || req.user === null) {
@@ -334,6 +348,55 @@ export async function hasScopedRole(
   })
 }
 
+function getTenantStoreCacheKey(tenantIds: string[]): string {
+  return [...tenantIds].sort().join('|')
+}
+
+export async function getStoreIdsForTenantIds(
+  req: ScopedRequestLike,
+  tenantIds: string[],
+): Promise<Array<string | number>> {
+  if (!req || tenantIds.length === 0 || typeof req.payload?.find !== 'function') {
+    return []
+  }
+
+  const cacheKey = getTenantStoreCacheKey(tenantIds)
+  req.__tenantScopedStoreIdsCache ??= {}
+  const cached = req.__tenantScopedStoreIdsCache[cacheKey]
+  if (Array.isArray(cached)) {
+    return cached
+  }
+
+  const find = req.payload.find as (args: {
+    collection: string
+    where: unknown
+    limit: number
+    depth: number
+    overrideAccess: boolean
+    pagination: boolean
+  }) => Promise<{ docs?: Array<{ id?: string | number | null }> }>
+
+  const result = await find({
+    collection: 'stores',
+    where: {
+      tenant_id: {
+        in: tenantIds,
+      },
+    },
+    limit: 1000,
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+  })
+
+  const storeIds = (result.docs ?? [])
+    .map((doc) => doc.id)
+    .filter((id): id is string | number => typeof id === 'string' || typeof id === 'number')
+
+  req.__tenantScopedStoreIdsCache[cacheKey] = storeIds
+  return storeIds
+}
+
 export function buildTenantWhere(tenantIds: string[]): Where | false {
   if (tenantIds.length === 0) {
     return false
@@ -410,21 +473,27 @@ export async function getScopedReadWhere(
   req: ScopedRequestLike,
   slug: string,
 ): Promise<Where | false> {
-  const tenantWhere = buildTenantWhere(
-    await getGrantedTenantIds(req, slug, 'read'),
-  )
-  const storeWhere = buildStoreWhere(
-    slug,
-    await getGrantedStoreIds(req, slug, 'read'),
-  )
+  const tenantIds = await getGrantedTenantIds(req, slug, 'read')
+  const grantedStoreIds = await getGrantedStoreIds(req, slug, 'read')
 
-  if (tenantWhere && storeWhere) {
-    return {
-      or: [tenantWhere, storeWhere],
+  if (slug === 'stores') {
+    const tenantWhere = buildTenantWhere(tenantIds)
+    const storeWhere = buildStoreWhere(slug, grantedStoreIds)
+
+    if (tenantWhere && storeWhere) {
+      return {
+        or: [tenantWhere, storeWhere],
+      }
     }
+
+    return tenantWhere || storeWhere
   }
 
-  return tenantWhere || storeWhere
+  const tenantStoreIds = RELATION_SCOPED_COLLECTIONS.has(slug)
+    ? await getStoreIdsForTenantIds(req, tenantIds)
+    : []
+  const relationStoreIds = [...new Set([...tenantStoreIds, ...grantedStoreIds])]
+  return buildStoreWhere(slug, relationStoreIds)
 }
 
 export async function hasTenantPermissionFor(
@@ -433,11 +502,7 @@ export async function hasTenantPermissionFor(
   action: PermissionAction,
   tenantId?: string | null,
 ): Promise<boolean> {
-  const tenantIds = await getGrantedTenantIdsForPermission(
-    req,
-    resource,
-    action,
-  )
+  const tenantIds = await getGrantedTenantIdsForPermission(req, resource, action)
 
   if (!tenantId) {
     return tenantIds.length > 0
@@ -465,42 +530,54 @@ export async function getScopedWriteWhere(
   req: ScopedRequestLike,
   slug: string,
 ): Promise<Where | false> {
-  const tenantWhere = buildTenantWhere(
-    await getGrantedTenantIds(req, slug, 'update'),
-  )
-  const storeWhere = buildStoreWhere(
-    slug,
-    await getGrantedStoreIds(req, slug, 'update'),
-  )
+  const tenantIds = await getGrantedTenantIds(req, slug, 'update')
+  const grantedStoreIds = await getGrantedStoreIds(req, slug, 'update')
 
-  if (tenantWhere && storeWhere) {
-    return {
-      or: [tenantWhere, storeWhere],
+  if (slug === 'stores') {
+    const tenantWhere = buildTenantWhere(tenantIds)
+    const storeWhere = buildStoreWhere(slug, grantedStoreIds)
+
+    if (tenantWhere && storeWhere) {
+      return {
+        or: [tenantWhere, storeWhere],
+      }
     }
+
+    return tenantWhere || storeWhere
   }
 
-  return tenantWhere || storeWhere
+  const tenantStoreIds = RELATION_SCOPED_COLLECTIONS.has(slug)
+    ? await getStoreIdsForTenantIds(req, tenantIds)
+    : []
+  const relationStoreIds = [...new Set([...tenantStoreIds, ...grantedStoreIds])]
+  return buildStoreWhere(slug, relationStoreIds)
 }
 
 export async function getScopedDeleteWhere(
   req: ScopedRequestLike,
   slug: string,
 ): Promise<Where | false> {
-  const tenantWhere = buildTenantWhere(
-    await getGrantedTenantIds(req, slug, 'delete'),
-  )
-  const storeWhere = buildStoreWhere(
-    slug,
-    await getGrantedStoreIds(req, slug, 'delete'),
-  )
+  const tenantIds = await getGrantedTenantIds(req, slug, 'delete')
+  const grantedStoreIds = await getGrantedStoreIds(req, slug, 'delete')
 
-  if (tenantWhere && storeWhere) {
-    return {
-      or: [tenantWhere, storeWhere],
+  if (slug === 'stores') {
+    const tenantWhere = buildTenantWhere(tenantIds)
+    const storeWhere = buildStoreWhere(slug, grantedStoreIds)
+
+    if (tenantWhere && storeWhere) {
+      return {
+        or: [tenantWhere, storeWhere],
+      }
     }
+
+    return tenantWhere || storeWhere
   }
 
-  return tenantWhere || storeWhere
+  const tenantStoreIds = RELATION_SCOPED_COLLECTIONS.has(slug)
+    ? await getStoreIdsForTenantIds(req, tenantIds)
+    : []
+  const relationStoreIds = [...new Set([...tenantStoreIds, ...grantedStoreIds])]
+  return buildStoreWhere(slug, relationStoreIds)
 }
 
 export async function canCreateWithScopedAccess(args: {
@@ -515,7 +592,11 @@ export async function canCreateWithScopedAccess(args: {
       : null)
 
   const tenantIds = await getGrantedTenantIds(args.req, args.slug, 'create')
-  const storeIds = await getGrantedStoreIds(args.req, args.slug, 'create')
+  const grantedStoreIds = await getGrantedStoreIds(args.req, args.slug, 'create')
+  const tenantStoreIds = RELATION_SCOPED_COLLECTIONS.has(args.slug)
+    ? await getStoreIdsForTenantIds(args.req, tenantIds)
+    : []
+  const storeIds = [...new Set([...grantedStoreIds, ...tenantStoreIds])]
 
   const tenantId = typeof data?.tenant_id === 'string' ? data.tenant_id : null
   if (tenantId && tenantIds.includes(tenantId)) {

@@ -256,12 +256,8 @@ export interface AccessGrant {
  */
 export interface User {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   global_roles?: ('system_owner' | 'system_admin' | 'system_operator')[] | null;
-  account_type?: ('system' | 'staff' | 'consumer') | null;
+  account_type: 'system' | 'staff' | 'consumer';
   account_status: 'active' | 'restricted' | 'suspended' | 'banned';
   membership_level: 'member' | 'verified' | 'premium';
   updatedAt: string;
@@ -557,10 +553,6 @@ export interface Image {
  */
 export interface Review {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   store: number | Store;
   author_name: string;
   rating: number;
@@ -596,10 +588,6 @@ export interface Profile {
  */
 export interface Menu {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   store: number | Store;
   group?: (number | null) | MenuGroup;
   type: 'food' | 'party' | 'drink';
@@ -640,10 +628,6 @@ export interface Menu {
  */
 export interface MenuGroup {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   store: number | Store;
   slug: string;
   name:
@@ -675,10 +659,6 @@ export interface MenuGroup {
  */
 export interface Seat {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   store: number | Store;
   present_title: string;
   type:
@@ -703,10 +683,6 @@ export interface Seat {
  */
 export interface Payment {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   type: string;
   descript?: string | null;
   value: string;
@@ -720,10 +696,6 @@ export interface Payment {
  */
 export interface StoreOpeningHour {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   store: number | Store;
   day_of_week: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
   present_title: string;
@@ -748,10 +720,6 @@ export interface StoreOpeningHour {
  */
 export interface StoreSpecialHour {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   day_of_week?: number | null;
   open_time?: string | null;
   close_time?: string | null;
@@ -767,10 +735,6 @@ export interface StoreSpecialHour {
  */
 export interface StorePriceRange {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   store: number | Store;
   price_level: number;
   min_price?: number | null;
@@ -786,10 +750,6 @@ export interface StorePriceRange {
  */
 export interface Rating {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   store: number | Store;
   type: 'total' | 'food' | 'sevice' | 'mood' | 'drink' | 'cost_performance';
   ratings: number;
@@ -803,10 +763,6 @@ export interface Rating {
  */
 export interface PopularTime {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   store: number | Store;
   day_of_week: number;
   hour: number;
@@ -1015,7 +971,6 @@ export interface FeatureTag {
  */
 export interface FeatureStore {
   id: number;
-  tenant_id: string;
   store: number | Store;
   status: 'draft' | 'analyzing' | 'analyzed' | 'approved' | 'rejected' | 'failed';
   source: 'ai' | 'admin' | 'system';
@@ -1452,7 +1407,6 @@ export interface StoresSelect<T extends boolean = true> {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
-  tenant_id?: T;
   global_roles?: T;
   account_type?: T;
   account_status?: T;
@@ -1480,7 +1434,6 @@ export interface UsersSelect<T extends boolean = true> {
  * via the `definition` "reviews_select".
  */
 export interface ReviewsSelect<T extends boolean = true> {
-  tenant_id?: T;
   store?: T;
   author_name?: T;
   rating?: T;
@@ -1551,7 +1504,6 @@ export interface StoreRankingFactorsSelect<T extends boolean = true> {
  * via the `definition` "popular-times_select".
  */
 export interface PopularTimesSelect<T extends boolean = true> {
-  tenant_id?: T;
   store?: T;
   day_of_week?: T;
   hour?: T;
@@ -1653,7 +1605,6 @@ export interface ProfilesSelect<T extends boolean = true> {
  * via the `definition` "menu-groups_select".
  */
 export interface MenuGroupsSelect<T extends boolean = true> {
-  tenant_id?: T;
   store?: T;
   slug?: T;
   name?: T;
@@ -1668,7 +1619,6 @@ export interface MenuGroupsSelect<T extends boolean = true> {
  * via the `definition` "menus_select".
  */
 export interface MenusSelect<T extends boolean = true> {
-  tenant_id?: T;
   store?: T;
   group?: T;
   type?: T;
@@ -1692,7 +1642,6 @@ export interface MenusSelect<T extends boolean = true> {
  * via the `definition` "store_price_range_select".
  */
 export interface StorePriceRangeSelect<T extends boolean = true> {
-  tenant_id?: T;
   store?: T;
   price_level?: T;
   min_price?: T;
@@ -1720,7 +1669,6 @@ export interface GenresSelect<T extends boolean = true> {
  * via the `definition` "payments_select".
  */
 export interface PaymentsSelect<T extends boolean = true> {
-  tenant_id?: T;
   type?: T;
   descript?: T;
   value?: T;
@@ -1733,7 +1681,6 @@ export interface PaymentsSelect<T extends boolean = true> {
  * via the `definition` "store_opening_hours_select".
  */
 export interface StoreOpeningHoursSelect<T extends boolean = true> {
-  tenant_id?: T;
   store?: T;
   day_of_week?: T;
   present_title?: T;
@@ -1749,7 +1696,6 @@ export interface StoreOpeningHoursSelect<T extends boolean = true> {
  * via the `definition` "store_special_hours_select".
  */
 export interface StoreSpecialHoursSelect<T extends boolean = true> {
-  tenant_id?: T;
   day_of_week?: T;
   open_time?: T;
   close_time?: T;
@@ -1764,7 +1710,6 @@ export interface StoreSpecialHoursSelect<T extends boolean = true> {
  * via the `definition` "seats_select".
  */
 export interface SeatsSelect<T extends boolean = true> {
-  tenant_id?: T;
   store?: T;
   present_title?: T;
   type?: T;
@@ -1811,7 +1756,6 @@ export interface LocationCategoriesSelect<T extends boolean = true> {
  * via the `definition` "ratings_select".
  */
 export interface RatingsSelect<T extends boolean = true> {
-  tenant_id?: T;
   store?: T;
   type?: T;
   ratings?: T;
@@ -1843,7 +1787,6 @@ export interface FeatureTagsSelect<T extends boolean = true> {
  * via the `definition` "feature_stores_select".
  */
 export interface FeatureStoresSelect<T extends boolean = true> {
-  tenant_id?: T;
   store?: T;
   status?: T;
   source?: T;

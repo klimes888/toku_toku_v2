@@ -1,5 +1,6 @@
 import type { Access, CollectionConfig, Where } from 'payload'
 import { tenantReadAccess } from './tenant-access'
+import { getRequestTenantId } from './tenant-access'
 import {
   isRestrictedAccount,
   isSuspendedLikeAccount,
@@ -9,11 +10,11 @@ import {
 } from './roles'
 import {
   buildStoreWhere,
-  buildTenantWhere,
   canCreateAccessGrant,
   canCreateWithScopedAccess,
   getGrantedStoreIdsByAuthority,
   getGrantedTenantIdsByAuthority,
+  getStoreIdsForTenantIds,
   createScopedDeleteAccess,
   createScopedReadAccess,
   createScopedWriteAccess,
@@ -172,9 +173,23 @@ const profileSelfAccess: Access = async ({ req }) => {
 
 function isPublicReadPolicyEnabled(slug: string): boolean {
   const policy = getCollectionPolicy(slug)
-  return (
-    policy.publicReadIntent === 'expected' && policy.tenantWrapper === 'apply'
-  )
+  return policy.publicReadIntent === 'expected'
+}
+
+function createPublicTenantReadAccess(slug: string): Access {
+  if (slug === 'stores') {
+    return tenantReadAccess
+  }
+
+  return async ({ req }) => {
+    const tenantId = await getRequestTenantId(req)
+    if (!tenantId) {
+      return false
+    }
+
+    const storeIds = await getStoreIdsForTenantIds(req, [tenantId])
+    return buildStoreWhere(slug, storeIds)
+  }
 }
 
 function canCreateUserAccount(req: { user?: unknown } | null | undefined): boolean {
@@ -277,63 +292,59 @@ const featureStoreDeleteLevels = ['owner', 'admin'] as const
 
 function createFeatureStoresScopedReadAccess(): Access {
   return async ({ req }) => {
-    const tenantWhere = buildTenantWhere(
+    const tenantStoreIds = await getStoreIdsForTenantIds(
+      req,
       await getGrantedTenantIdsByAuthority(req, featureStoreReadLevels),
     )
-    const storeWhere = buildStoreWhere(
-      'feature_stores',
-      await getGrantedStoreIdsByAuthority(req, featureStoreReadLevels),
+    const grantedStoreIds = await getGrantedStoreIdsByAuthority(
+      req,
+      featureStoreReadLevels,
     )
 
-    return composePolicyAccessAny(
-      tenantWhere ? async () => tenantWhere : undefined,
-      storeWhere ? async () => storeWhere : undefined,
-    )({ req } as never)
+    return buildStoreWhere('feature_stores', [
+      ...new Set([...tenantStoreIds, ...grantedStoreIds]),
+    ])
   }
 }
 
 function createFeatureStoresScopedWriteAccess(): Access {
   return async ({ req }) => {
-    const tenantWhere = buildTenantWhere(
+    const tenantStoreIds = await getStoreIdsForTenantIds(
+      req,
       await getGrantedTenantIdsByAuthority(req, featureStoreWriteLevels),
     )
-    const storeWhere = buildStoreWhere(
-      'feature_stores',
-      await getGrantedStoreIdsByAuthority(req, featureStoreWriteLevels),
+    const grantedStoreIds = await getGrantedStoreIdsByAuthority(
+      req,
+      featureStoreWriteLevels,
     )
 
-    return composePolicyAccessAny(
-      tenantWhere ? async () => tenantWhere : undefined,
-      storeWhere ? async () => storeWhere : undefined,
-    )({ req } as never)
+    return buildStoreWhere('feature_stores', [
+      ...new Set([...tenantStoreIds, ...grantedStoreIds]),
+    ])
   }
 }
 
 function createFeatureStoresScopedDeleteAccess(): Access {
   return async ({ req }) => {
-    const tenantWhere = buildTenantWhere(
+    const tenantStoreIds = await getStoreIdsForTenantIds(
+      req,
       await getGrantedTenantIdsByAuthority(req, featureStoreDeleteLevels),
     )
-    const storeWhere = buildStoreWhere(
-      'feature_stores',
-      await getGrantedStoreIdsByAuthority(req, featureStoreDeleteLevels),
+    const grantedStoreIds = await getGrantedStoreIdsByAuthority(
+      req,
+      featureStoreDeleteLevels,
     )
 
-    return composePolicyAccessAny(
-      tenantWhere ? async () => tenantWhere : undefined,
-      storeWhere ? async () => storeWhere : undefined,
-    )({ req } as never)
+    return buildStoreWhere('feature_stores', [
+      ...new Set([...tenantStoreIds, ...grantedStoreIds]),
+    ])
   }
 }
 
 const featureStoresCreateAccess: Access = async ({ req, data }) => {
   const tenantIds = await getGrantedTenantIdsByAuthority(req, featureStoreWriteLevels)
   const storeIds = await getGrantedStoreIdsByAuthority(req, featureStoreWriteLevels)
-
-  const tenantId =
-    data && typeof data === 'object' && 'tenant_id' in data && typeof data.tenant_id === 'string'
-      ? data.tenant_id
-      : null
+  const tenantStoreIds = await getStoreIdsForTenantIds(req, tenantIds)
   const storeId =
     data && typeof data === 'object' && 'store' in data
       ? typeof data.store === 'string' || typeof data.store === 'number'
@@ -346,11 +357,10 @@ const featureStoresCreateAccess: Access = async ({ req, data }) => {
           : null
       : null
 
-  if (tenantId && tenantIds.includes(tenantId)) {
-    return true
-  }
-
-  if (storeId && storeIds.includes(storeId)) {
+  if (
+    storeId &&
+    [...new Set([...storeIds, ...tenantStoreIds])].includes(storeId)
+  ) {
     return true
   }
 
@@ -608,7 +618,7 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
           admin: adminBypass,
           operator: operatorBypass,
           base: isPublicReadPolicyEnabled(slug)
-            ? composePolicyAccessAny(tenantReadAccess, scopedReadAccess)
+            ? composePolicyAccessAny(createPublicTenantReadAccess(slug), scopedReadAccess)
             : scopedReadAccess,
         }),
         create: composeAdminAwareAccess({

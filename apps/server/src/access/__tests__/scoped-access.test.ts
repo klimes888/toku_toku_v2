@@ -18,7 +18,13 @@ type GrantDoc = {
   store?: string | { id?: string }
 }
 
-function createScopedReq(grants: GrantDoc[], user: Record<string, unknown> = {}) {
+function createScopedReq(
+  grants: GrantDoc[],
+  user: Record<string, unknown> = {},
+  tenantStores: Array<{ id: string; tenant_id: string }> = [
+    { id: 'store-1', tenant_id: 'tenant-a' },
+  ],
+) {
   return {
     user: {
       id: 'user-1',
@@ -26,9 +32,28 @@ function createScopedReq(grants: GrantDoc[], user: Record<string, unknown> = {})
       ...user,
     },
     payload: {
-      find: vi.fn(async () => ({
-        docs: grants,
-      })),
+      find: vi.fn(async ({ collection, where }) => {
+        if (collection === 'stores') {
+          const tenantIds =
+            where &&
+            typeof where === 'object' &&
+            'tenant_id' in where &&
+            where.tenant_id &&
+            typeof where.tenant_id === 'object' &&
+            'in' in where.tenant_id &&
+            Array.isArray(where.tenant_id.in)
+              ? where.tenant_id.in
+              : []
+
+          return {
+            docs: tenantStores.filter((store) => tenantIds.includes(store.tenant_id)),
+          }
+        }
+
+        return {
+          docs: grants,
+        }
+      }),
     },
   }
 }
@@ -43,9 +68,9 @@ describe('scoped access helpers', () => {
       },
     ])
 
-    await expect(getScopedReadWhere(req, 'feature_tags')).resolves.toEqual({
-      tenant_id: {
-        in: ['tenant-a'],
+    await expect(getScopedReadWhere(req, 'payments')).resolves.toEqual({
+      store: {
+        in: ['store-1'],
       },
     })
   })

@@ -615,8 +615,9 @@ export const users = pgTable(
   'users',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
-    account_type: enum_users_account_type('account_type').default('consumer'),
+    account_type: enum_users_account_type('account_type')
+      .notNull()
+      .default('consumer'),
     account_status: enum_users_account_status('account_status')
       .notNull()
       .default('active'),
@@ -655,7 +656,6 @@ export const users = pgTable(
     }),
   },
   (columns) => [
-    index('users_tenant_id_idx').on(columns.tenant_id),
     index('users_updated_at_idx').on(columns.updatedAt),
     index('users_created_at_idx').on(columns.createdAt),
     uniqueIndex('users_username_idx').on(columns.username),
@@ -666,7 +666,6 @@ export const reviews = pgTable(
   'reviews',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     store: integer('store_id')
       .notNull()
       .references(() => stores.id, {
@@ -699,7 +698,6 @@ export const reviews = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('reviews_tenant_id_idx').on(columns.tenant_id),
     index('reviews_store_idx').on(columns.store),
     index('reviews_thumbnail_idx').on(columns.thumbnail),
     index('reviews_updated_at_idx').on(columns.updatedAt),
@@ -873,7 +871,6 @@ export const popular_times = pgTable(
   'popular_times',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     store: integer('store_id')
       .notNull()
       .references(() => stores.id, {
@@ -900,7 +897,6 @@ export const popular_times = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('popular_times_tenant_id_idx').on(columns.tenant_id),
     index('popular_times_store_idx').on(columns.store),
     index('popular_times_updated_at_idx').on(columns.updatedAt),
     index('popular_times_created_at_idx').on(columns.createdAt),
@@ -1102,7 +1098,6 @@ export const menu_groups = pgTable(
   'menu_groups',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     store: integer('store_id')
       .notNull()
       .references(() => stores.id, {
@@ -1133,7 +1128,6 @@ export const menu_groups = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('menu_groups_tenant_id_idx').on(columns.tenant_id),
     index('menu_groups_store_idx').on(columns.store),
     index('menu_groups_updated_at_idx').on(columns.updatedAt),
     index('menu_groups_created_at_idx').on(columns.createdAt),
@@ -1144,7 +1138,6 @@ export const menus = pgTable(
   'menus',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     store: integer('store_id')
       .notNull()
       .references(() => stores.id, {
@@ -1184,7 +1177,6 @@ export const menus = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('menus_tenant_id_idx').on(columns.tenant_id),
     index('menus_store_idx').on(columns.store),
     index('menus_group_idx').on(columns.group),
     index('menus_updated_at_idx').on(columns.updatedAt),
@@ -1230,7 +1222,6 @@ export const store_price_range = pgTable(
   'store_price_range',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     store: integer('store_id')
       .notNull()
       .references(() => stores.id, {
@@ -1257,7 +1248,6 @@ export const store_price_range = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('store_price_range_tenant_id_idx').on(columns.tenant_id),
     index('store_price_range_store_idx').on(columns.store),
     index('store_price_range_updated_at_idx').on(columns.updatedAt),
     index('store_price_range_created_at_idx').on(columns.createdAt),
@@ -1305,7 +1295,6 @@ export const payments = pgTable(
   'payments',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     type: varchar('type').notNull(),
     descript: varchar('descript'),
     value: varchar('value').notNull(),
@@ -1330,7 +1319,6 @@ export const payments = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('payments_tenant_id_idx').on(columns.tenant_id),
     index('payments_value_idx').on(columns.value),
     index('payments_store_idx').on(columns.store),
     index('payments_updated_at_idx').on(columns.updatedAt),
@@ -1342,7 +1330,6 @@ export const store_opening_hours = pgTable(
   'store_opening_hours',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     store: integer('store_id')
       .notNull()
       .references(() => stores.id, {
@@ -1380,7 +1367,6 @@ export const store_opening_hours = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('store_opening_hours_tenant_id_idx').on(columns.tenant_id),
     index('store_opening_hours_store_idx').on(columns.store),
     index('store_opening_hours_updated_at_idx').on(columns.updatedAt),
     index('store_opening_hours_created_at_idx').on(columns.createdAt),
@@ -1391,7 +1377,6 @@ export const store_special_hours = pgTable(
   'store_special_hours',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     day_of_week: numeric('day_of_week', { mode: 'number' }),
     open_time: timestamp('open_time', {
       mode: 'string',
@@ -1430,7 +1415,6 @@ export const store_special_hours = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('store_special_hours_tenant_id_idx').on(columns.tenant_id),
     index('store_special_hours_store_idx').on(columns.store),
     index('store_special_hours_updated_at_idx').on(columns.updatedAt),
     index('store_special_hours_created_at_idx').on(columns.createdAt),
@@ -1441,7 +1425,6 @@ export const seats = pgTable(
   'seats',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     store: integer('store_id')
       .notNull()
       .references(() => stores.id, {
@@ -1465,7 +1448,6 @@ export const seats = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('seats_tenant_id_idx').on(columns.tenant_id),
     index('seats_store_idx').on(columns.store),
     index('seats_updated_at_idx').on(columns.updatedAt),
     index('seats_created_at_idx').on(columns.createdAt),
@@ -1599,7 +1581,6 @@ export const ratings = pgTable(
   'ratings',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     store: integer('store_id')
       .notNull()
       .references(() => stores.id, {
@@ -1624,7 +1605,6 @@ export const ratings = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('ratings_tenant_id_idx').on(columns.tenant_id),
     index('ratings_store_idx').on(columns.store),
     index('ratings_updated_at_idx').on(columns.updatedAt),
     index('ratings_created_at_idx').on(columns.createdAt),
@@ -1780,7 +1760,6 @@ export const feature_stores = pgTable(
   'feature_stores',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     store: integer('store_id')
       .notNull()
       .references(() => stores.id, {
@@ -1829,7 +1808,6 @@ export const feature_stores = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('feature_stores_tenant_id_idx').on(columns.tenant_id),
     uniqueIndex('feature_stores_store_idx').on(columns.store),
     index('feature_stores_status_idx').on(columns.status),
     index('feature_stores_updated_at_idx').on(columns.updatedAt),

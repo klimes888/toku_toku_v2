@@ -183,10 +183,6 @@ export const seedStores = async ({
       payments: unit.payments,
       req,
       storeId,
-      tenantId:
-        normalizeText(persisted.tenant_id) ??
-        normalizeText(existing?.tenant_id) ??
-        SYSTEM_TENANT_ID,
     })
     const openingHourIds = await upsertStoreOpeningHoursForStore({
       currentIds: getRelationshipIDs(
@@ -196,10 +192,6 @@ export const seedStores = async ({
       payload,
       req,
       storeId,
-      tenantId:
-        normalizeText(persisted.tenant_id) ??
-        normalizeText(existing?.tenant_id) ??
-        SYSTEM_TENANT_ID,
     })
     const specialHourIds = await upsertStoreSpecialHoursForStore({
       currentIds: getRelationshipIDs(
@@ -209,10 +201,6 @@ export const seedStores = async ({
       req,
       specialHours: unit.storeSpecialHours,
       storeId,
-      tenantId:
-        normalizeText(persisted.tenant_id) ??
-        normalizeText(existing?.tenant_id) ??
-        SYSTEM_TENANT_ID,
     })
     const priceRangeIds = await upsertStorePriceRangesForStore({
       currentIds: getRelationshipIDs(
@@ -222,10 +210,6 @@ export const seedStores = async ({
       priceRanges: unit.storePriceRange,
       req,
       storeId,
-      tenantId:
-        normalizeText(persisted.tenant_id) ??
-        normalizeText(existing?.tenant_id) ??
-        SYSTEM_TENANT_ID,
     })
     const ratingIds = await upsertRatingsForStore({
       currentIds: getRelationshipIDs(existing?.ratings ?? persisted.ratings),
@@ -233,10 +217,6 @@ export const seedStores = async ({
       ratings: unit.ratings,
       req,
       storeId,
-      tenantId:
-        normalizeText(persisted.tenant_id) ??
-        normalizeText(existing?.tenant_id) ??
-        SYSTEM_TENANT_ID,
     })
 
     await payload.update({
@@ -464,7 +444,6 @@ async function upsertPaymentsForStore(args: {
   payments: MergedStoreSeedUnit['payments']
   req: PayloadRequest
   storeId: number
-  tenantId: string
 }): Promise<number[]> {
   const existing = await args.payload.find({
     collection: PAYMENTS_COLLECTION,
@@ -498,7 +477,6 @@ async function upsertPaymentsForStore(args: {
     const data = {
       descript: normalizeText(payment.descript),
       store: args.storeId,
-      tenant_id: args.tenantId,
       type,
       value,
     }
@@ -534,7 +512,6 @@ async function upsertStoreOpeningHoursForStore(args: {
   payload: Payload
   req: PayloadRequest
   storeId: number
-  tenantId: string
 }): Promise<number[]> {
   const existingDocs = await loadExistingDocsByIds<ExistingStoreOpeningHourDoc>(
     args.payload,
@@ -561,7 +538,6 @@ async function upsertStoreOpeningHoursForStore(args: {
       open_time: normalizeText(openingHour.openTime),
       present_title: buildStoreOpeningHourPresentTitle(dayOfWeek),
       store: args.storeId,
-      tenant_id: args.tenantId,
     }
     const existingDoc = existingByKey.get(matchKey)
     const persisted = (
@@ -596,7 +572,6 @@ async function upsertStoreSpecialHoursForStore(args: {
   req: PayloadRequest
   specialHours: MergedStoreSeedUnit['storeSpecialHours']
   storeId: number
-  tenantId: string
 }): Promise<number[]> {
   const existingDocs = await loadExistingDocsByIds<ExistingStoreSpecialHourDoc>(
     args.payload,
@@ -617,7 +592,6 @@ async function upsertStoreSpecialHoursForStore(args: {
       last_order: normalizeText(specialHour.lastOrder),
       open_time: normalizeText(specialHour.openTime),
       store: args.storeId,
-      tenant_id: args.tenantId,
     }
     const existingDoc = existingByKey.get(matchKey)
     const persisted = (
@@ -652,7 +626,6 @@ async function upsertStorePriceRangesForStore(args: {
   priceRanges: MergedStoreSeedUnit['storePriceRange']
   req: PayloadRequest
   storeId: number
-  tenantId: string
 }): Promise<number[]> {
   const existingDocs = await loadExistingDocsByIds<ExistingStorePriceRangeDoc>(
     args.payload,
@@ -673,7 +646,6 @@ async function upsertStorePriceRangesForStore(args: {
       order: priceRange.order,
       price_level: priceRange.priceLevel,
       store: args.storeId,
-      tenant_id: args.tenantId,
       vote: priceRange.vote ?? 0,
     }
     const existingDoc = existingByKey.get(matchKey)
@@ -709,7 +681,6 @@ async function upsertRatingsForStore(args: {
   ratings: MergedStoreSeedUnit['ratings']
   req: PayloadRequest
   storeId: number
-  tenantId: string
 }): Promise<number[]> {
   const existingDocs = await loadExistingDocsByIds<ExistingRatingDoc>(
     args.payload,
@@ -730,7 +701,6 @@ async function upsertRatingsForStore(args: {
       ratings: rating.ratings,
       section: normalizeText(rating.section),
       store: args.storeId,
-      tenant_id: args.tenantId,
       type,
     }
     const existingDoc = existingByKey.get(matchKey)

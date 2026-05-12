@@ -155,13 +155,14 @@ export default async function onInit(payload: Payload) {
     await payload.create({
       collection: 'users',
       data: {
-        tenant_id: SUPER_ADMIN_TENANT_ID,
         username: SUPER_ADMIN_USERNAME,
         password: SUPER_ADMIN_PASSWORD,
+        account_type: 'system',
         global_roles: ['system_owner'],
         account_status: 'active',
         membership_level: 'premium',
       },
+      draft: false,
       overrideAccess: true,
     })
 

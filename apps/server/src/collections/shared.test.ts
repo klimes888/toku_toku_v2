@@ -108,7 +108,7 @@ describe('createTenantCollection', () => {
     })
     expect(getCollectionPolicy('feature_stores')).toMatchObject({
       scope: 'tenant',
-      tenantWrapper: 'apply',
+      tenantWrapper: 'exclude',
       sensitivity: 'sensitive',
       fieldRestriction: 'required',
     })
@@ -125,7 +125,8 @@ describe('createTenantCollection', () => {
       },
       seats: {
         scope: 'tenant',
-        tenantWrapper: 'apply',
+        tenantWrapper: 'exclude',
+        exclusionReason: 'relation-derived-scope',
       },
       categories: {
         scope: 'shared',
@@ -134,7 +135,8 @@ describe('createTenantCollection', () => {
       },
       payments: {
         scope: 'tenant',
-        tenantWrapper: 'apply',
+        tenantWrapper: 'exclude',
+        exclusionReason: 'relation-derived-scope',
       },
     })
     expect(shouldApplyTenantWrapper('profiles')).toBe(false)
@@ -194,7 +196,7 @@ describe('createTenantCollection', () => {
   it('ensures syncTenantField is present when tenant_id already exists', () => {
     const existingHook = vi.fn()
     const collection = createTenantCollection({
-      slug: 'feature_stores',
+      slug: 'stores',
       fields: [
         {
           name: 'tenant_id',
@@ -219,7 +221,7 @@ describe('createTenantCollection', () => {
 
   it('does not duplicate syncTenantField when it already exists', () => {
     const collection = createTenantCollection({
-      slug: 'feature_stores',
+      slug: 'stores',
       fields: [
         {
           name: 'tenant_id',
@@ -305,11 +307,19 @@ describe('createTenantCollection', () => {
           query: {
             tenant_id: 'tenant-menu',
           },
+          payload: {
+            find: async ({ collection }: { collection?: string }) => ({
+              docs:
+                collection === 'stores'
+                  ? [{ id: 'store-1', tenant_id: 'tenant-menu' }]
+                  : [],
+            }),
+          },
         },
       } as never),
     ).resolves.toEqual({
-      tenant_id: {
-        equals: 'tenant-menu',
+      store: {
+        in: ['store-1'],
       },
     })
   })
@@ -320,12 +330,7 @@ describe('createTenantCollection', () => {
       access: {
         read: () => true,
       },
-      fields: [
-        {
-          name: 'tenant_id',
-          type: 'text',
-        },
-      ],
+      fields: [],
     } as never)
 
     await expect(collection.access?.read?.({ req: {} } as never)).resolves.toBe(false)
@@ -337,8 +342,8 @@ describe('createTenantCollection', () => {
             tenant_id: 'tenant-a',
           },
           payload: {
-            find: async () => ({
-              docs: [],
+            find: async ({ collection }: { collection?: string }) => ({
+              docs: collection === 'stores' ? [] : [],
             }),
           },
         },
@@ -352,21 +357,38 @@ describe('createTenantCollection', () => {
             tenant_id: 'tenant-a',
           },
           payload: {
-            find: async () => ({
-              docs: [
-                {
-                  tenant_id: 'tenant-a',
-                  role: 'tenant_viewer',
-                  status: 'active',
-                },
-              ],
-            }),
+            find: async ({
+              collection,
+              where,
+            }: {
+              collection?: string
+              where?: { tenant_id?: { in?: string[] } }
+            }) => {
+              if (collection === 'stores') {
+                const tenantIds = where?.tenant_id?.in ?? []
+                return {
+                  docs: tenantIds.includes('tenant-a')
+                    ? [{ id: 'store-1', tenant_id: 'tenant-a' }]
+                    : [],
+                }
+              }
+
+              return {
+                docs: [
+                  {
+                    tenant_id: 'tenant-a',
+                    role: 'tenant_viewer',
+                    status: 'active',
+                  },
+                ],
+              }
+            },
           },
         },
       } as never),
     ).resolves.toEqual({
-      tenant_id: {
-        in: ['tenant-a'],
+      store: {
+        in: ['store-1'],
       },
     })
   })

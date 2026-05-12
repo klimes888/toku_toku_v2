@@ -8,7 +8,7 @@ export const PopularTimes: ExtendCollectType = {
   admin: {
     useAsTitle: 'store',
     group: ADMIN_GROUPS.STORES,
-    defaultColumns: ['store', 'tenant_id', 'createdAt', 'updatedAt'],
+    defaultColumns: ['store', 'createdAt', 'updatedAt'],
   },
   fields: [
     {
