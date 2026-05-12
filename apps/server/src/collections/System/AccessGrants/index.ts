@@ -4,6 +4,7 @@ import {
   SCOPED_ROLES,
 } from '@/access/scoped-access'
 import { isSystemAdmin } from '@/access/roles'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { ExtendCollectType } from '@/collections/shared'
 import type { CollectionBeforeValidateHook } from 'payload'
@@ -140,6 +141,7 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
 
 export const AccessGrants: ExtendCollectType = {
   slug: 'access_grants',
+  labels: COLLECTION_LABELS.access_grants,
   admin: {
     useAsTitle: 'role',
     group: ADMIN_GROUPS.ACCESS,

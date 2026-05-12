@@ -1,8 +1,10 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const MenuGroups: ExtendCollectType = {
   slug: 'menu-groups',
+  labels: COLLECTION_LABELS['menu-groups'],
   admin: {
     useAsTitle: 'present_title',
     group: ADMIN_GROUPS.STORES,

@@ -1,6 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { en } from 'payload/i18n/en'
+import { ja } from 'payload/i18n/ja'
+import { ko } from 'payload/i18n/ko'
 import { buildConfig } from 'payload'
 import { Images } from '@/collections/Assets'
 import { Profiles, Users } from '@/collections/Collections'
@@ -72,6 +75,14 @@ export default buildConfig({
     user: Users.slug,
     components: {
       beforeDashboard: ['@/components/MainAdmin/Seed#default'],
+    },
+  },
+  i18n: {
+    fallbackLanguage: 'ko',
+    supportedLanguages: {
+      ko,
+      ja,
+      en,
     },
   },
 

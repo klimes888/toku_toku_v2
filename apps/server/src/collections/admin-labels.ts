@@ -1,0 +1,127 @@
+type LocalizedLabel = {
+  en: string
+  ja: string
+  ko: string
+}
+
+function createLabels(singular: LocalizedLabel, plural: LocalizedLabel) {
+  return {
+    singular,
+    plural,
+  }
+}
+
+export const COLLECTION_LABELS = {
+  access_grants: createLabels(
+    { ko: '접근 권한', ja: 'アクセス権限', en: 'Access Grant' },
+    { ko: '접근 권한', ja: 'アクセス権限', en: 'Access Grants' },
+  ),
+  categories: createLabels(
+    { ko: '카테고리', ja: 'カテゴリ', en: 'Category' },
+    { ko: '카테고리', ja: 'カテゴリ', en: 'Categories' },
+  ),
+  feature_stores: createLabels(
+    { ko: '매장 피처', ja: '店舗特徴', en: 'Store Feature' },
+    { ko: '매장 피처', ja: '店舗特徴', en: 'Store Features' },
+  ),
+  feature_tags: createLabels(
+    { ko: '피처 태그', ja: '特徴タグ', en: 'Feature Tag' },
+    { ko: '피처 태그', ja: '特徴タグ', en: 'Feature Tags' },
+  ),
+  genres: createLabels(
+    { ko: '장르', ja: 'ジャンル', en: 'Genre' },
+    { ko: '장르', ja: 'ジャンル', en: 'Genres' },
+  ),
+  images: createLabels(
+    { ko: '이미지', ja: '画像', en: 'Image' },
+    { ko: '이미지', ja: '画像', en: 'Images' },
+  ),
+  ingredients: createLabels(
+    { ko: '재료', ja: '材料', en: 'Ingredient' },
+    { ko: '재료', ja: '材料', en: 'Ingredients' },
+  ),
+  'location-categories': createLabels(
+    { ko: '지역 카테고리', ja: 'エリアカテゴリ', en: 'Location Category' },
+    { ko: '지역 카테고리', ja: 'エリアカテゴリ', en: 'Location Categories' },
+  ),
+  'menu-groups': createLabels(
+    { ko: '메뉴 그룹', ja: 'メニューグループ', en: 'Menu Group' },
+    { ko: '메뉴 그룹', ja: 'メニューグループ', en: 'Menu Groups' },
+  ),
+  menus: createLabels(
+    { ko: '메뉴', ja: 'メニュー', en: 'Menu' },
+    { ko: '메뉴', ja: 'メニュー', en: 'Menus' },
+  ),
+  payments: createLabels(
+    { ko: '결제 수단', ja: '支払い方法', en: 'Payment Method' },
+    { ko: '결제 수단', ja: '支払い方法', en: 'Payment Methods' },
+  ),
+  'popular-times': createLabels(
+    { ko: '혼잡 시간', ja: '混雑時間', en: 'Popular Time' },
+    { ko: '혼잡 시간', ja: '混雑時間', en: 'Popular Times' },
+  ),
+  profiles: createLabels(
+    { ko: '프로필', ja: 'プロフィール', en: 'Profile' },
+    { ko: '프로필', ja: 'プロフィール', en: 'Profiles' },
+  ),
+  ranking_factors: createLabels(
+    { ko: '랭킹 요소', ja: 'ランキング要素', en: 'Ranking Factor' },
+    { ko: '랭킹 요소', ja: 'ランキング要素', en: 'Ranking Factors' },
+  ),
+  ranking_segments: createLabels(
+    { ko: '랭킹 세그먼트', ja: 'ランキングセグメント', en: 'Ranking Segment' },
+    { ko: '랭킹 세그먼트', ja: 'ランキングセグメント', en: 'Ranking Segments' },
+  ),
+  ratings: createLabels(
+    { ko: '평점', ja: '評価', en: 'Rating' },
+    { ko: '평점', ja: '評価', en: 'Ratings' },
+  ),
+  reviews: createLabels(
+    { ko: '리뷰', ja: 'レビュー', en: 'Review' },
+    { ko: '리뷰', ja: 'レビュー', en: 'Reviews' },
+  ),
+  seats: createLabels(
+    { ko: '좌석', ja: '席', en: 'Seat' },
+    { ko: '좌석', ja: '席', en: 'Seats' },
+  ),
+  stores: createLabels(
+    { ko: '매장', ja: '店舗', en: 'Store' },
+    { ko: '매장', ja: '店舗', en: 'Stores' },
+  ),
+  store_opening_hours: createLabels(
+    { ko: '영업 시간', ja: '営業時間', en: 'Opening Hour' },
+    { ko: '영업 시간', ja: '営業時間', en: 'Opening Hours' },
+  ),
+  store_price_range: createLabels(
+    { ko: '가격대', ja: '価格帯', en: 'Price Range' },
+    { ko: '가격대', ja: '価格帯', en: 'Price Ranges' },
+  ),
+  store_ranking_factors: createLabels(
+    { ko: '매장 랭킹 요소', ja: '店舗ランキング要素', en: 'Store Ranking Factor' },
+    {
+      ko: '매장 랭킹 요소',
+      ja: '店舗ランキング要素',
+      en: 'Store Ranking Factors',
+    },
+  ),
+  store_rankings: createLabels(
+    { ko: '매장 랭킹', ja: '店舗ランキング', en: 'Store Ranking' },
+    { ko: '매장 랭킹', ja: '店舗ランキング', en: 'Store Rankings' },
+  ),
+  store_special_hours: createLabels(
+    { ko: '특별 영업 시간', ja: '特別営業時間', en: 'Special Opening Hour' },
+    {
+      ko: '특별 영업 시간',
+      ja: '特別営業時間',
+      en: 'Special Opening Hours',
+    },
+  ),
+  tenants: createLabels(
+    { ko: '테넌트', ja: 'テナント', en: 'Tenant' },
+    { ko: '테넌트', ja: 'テナント', en: 'Tenants' },
+  ),
+  users: createLabels(
+    { ko: '사용자', ja: 'ユーザー', en: 'User' },
+    { ko: '사용자', ja: 'ユーザー', en: 'Users' },
+  ),
+} as const

@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import type { CollectionBeforeValidateHook } from 'payload'
 
@@ -27,6 +28,7 @@ const assignImagePrefix: CollectionBeforeValidateHook = ({ data }) => {
 
 export const Images: ExtendCollectType = {
   slug: 'images',
+  labels: COLLECTION_LABELS.images,
   admin: {
     useAsTitle: 'id',
     group: ADMIN_GROUPS.MEDIA,

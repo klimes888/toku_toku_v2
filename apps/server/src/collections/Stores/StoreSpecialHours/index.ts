@@ -1,8 +1,10 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const StoreSpecialHours: ExtendCollectType = {
   slug: 'store_special_hours',
+  labels: COLLECTION_LABELS.store_special_hours,
   access: {
     read: () => true,
     create: () => false,

@@ -1,8 +1,10 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const Reviews: ExtendCollectType = {
   slug: 'reviews',
+  labels: COLLECTION_LABELS.reviews,
   admin: {
     useAsTitle: 'author_name',
     group: ADMIN_GROUPS.STORES,

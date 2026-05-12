@@ -1,9 +1,11 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 // 리뷰와 크롤링 데이터의 총합을 기준으로 평균 점수를 계산하는 컬렉션
 export const Rating: ExtendCollectType = {
   slug: 'ratings',
+  labels: COLLECTION_LABELS.ratings,
   access: {
     read: () => true,
     create: () => false,

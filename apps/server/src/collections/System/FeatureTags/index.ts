@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import {
   FEATURE_TAG_VALUES,
@@ -34,6 +35,7 @@ import {
 
 export const FeatureTags: ExtendCollectType = {
   slug: 'feature_tags',
+  labels: COLLECTION_LABELS.feature_tags,
   access: {
     read: () => true,
     create: () => true,

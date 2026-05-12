@@ -1,8 +1,10 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const Categories: ExtendCollectType = {
   slug: 'categories',
+  labels: COLLECTION_LABELS.categories,
   admin: {
     useAsTitle: 'slug',
     group: ADMIN_GROUPS.TAXONOMY,

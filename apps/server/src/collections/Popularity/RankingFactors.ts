@@ -1,12 +1,10 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const RankingFactors: ExtendCollectType = {
   slug: 'ranking_factors',
-  labels: {
-    singular: 'Ranking Factor',
-    plural: 'Ranking Factors',
-  },
+  labels: COLLECTION_LABELS.ranking_factors,
   admin: {
     group: ADMIN_GROUPS.INTELLIGENCE,
     useAsTitle: 'name',

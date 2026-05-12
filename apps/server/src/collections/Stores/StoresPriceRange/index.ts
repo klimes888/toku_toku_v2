@@ -1,8 +1,10 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const StorePriceRange: ExtendCollectType = {
   slug: 'store_price_range',
+  labels: COLLECTION_LABELS.store_price_range,
   access: {
     read: () => true,
     create: () => false,

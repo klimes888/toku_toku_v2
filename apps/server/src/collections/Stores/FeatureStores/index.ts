@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { featureStoreInternalFieldAccess } from '@/access/field-access'
 
@@ -24,6 +25,7 @@ import { featureStoreInternalFieldAccess } from '@/access/field-access'
 
 export const FeatureStores: ExtendCollectType = {
   slug: 'feature_stores',
+  labels: COLLECTION_LABELS.feature_stores,
   access: {
     read: () => true,
     create: () => true,

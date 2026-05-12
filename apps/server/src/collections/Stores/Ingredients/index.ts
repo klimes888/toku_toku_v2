@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 const options = [
@@ -36,6 +37,7 @@ const options = [
 
 export const Ingredients: ExtendCollectType = {
   slug: 'ingredients',
+  labels: COLLECTION_LABELS.ingredients,
   admin: {
     useAsTitle: 'title',
     group: ADMIN_GROUPS.STORES,

@@ -1,8 +1,10 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const Seats: ExtendCollectType = {
   slug: 'seats',
+  labels: COLLECTION_LABELS.seats,
   access: {
     read: () => true,
     create: () => false,

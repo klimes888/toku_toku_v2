@@ -1,8 +1,10 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const Profiles: ExtendCollectType = {
   slug: 'profiles',
+  labels: COLLECTION_LABELS.profiles,
   access: {
     read: () => true,
     update: () => true,

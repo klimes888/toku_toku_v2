@@ -1,8 +1,10 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const Payments: ExtendCollectType = {
   slug: 'payments',
+  labels: COLLECTION_LABELS.payments,
   admin: {
     useAsTitle: 'value',
     group: ADMIN_GROUPS.STORES,

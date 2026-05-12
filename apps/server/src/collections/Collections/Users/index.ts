@@ -5,10 +5,12 @@ import {
   GLOBAL_ROLES,
   MEMBERSHIP_LEVELS,
 } from '@/access/roles'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const Users: ExtendCollectType = {
   slug: 'users',
+  labels: COLLECTION_LABELS.users,
   admin: {
     useAsTitle: 'email',
     group: ADMIN_GROUPS.ACCESS,

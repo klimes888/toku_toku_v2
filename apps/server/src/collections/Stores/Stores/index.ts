@@ -1,4 +1,5 @@
 import { ExtendCollectType } from '@/collections/shared'
+import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 // import { calculateAverageHook } from './hooks/calculateAverage'
 
@@ -7,6 +8,7 @@ import { buildSearchIndexHook } from './hooks/buildSearchIndex'
 
 export const Stores: ExtendCollectType = {
   slug: 'stores',
+  labels: COLLECTION_LABELS.stores,
   admin: {
     useAsTitle: 'present_title',
     group: ADMIN_GROUPS.STORES,
