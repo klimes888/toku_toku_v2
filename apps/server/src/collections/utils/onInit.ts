@@ -74,7 +74,9 @@ async function syncRoles(payload: Payload) {
   })
 
   const roleByKey = new Map(
-    existingRoles.docs.map((doc) => [String(doc.key), doc]),
+    existingRoles.docs
+      .filter((doc) => doc.is_system_template === true)
+      .map((doc) => [String(doc.key), doc]),
   )
 
   for (const definition of DEFAULT_ROLE_DEFINITIONS) {
@@ -91,6 +93,7 @@ async function syncRoles(payload: Payload) {
       authority_level: definition.authority_level,
       status: definition.status,
       is_system_template: definition.is_system_template,
+      tenant: null,
       permissions: permissionIds,
     }
 
@@ -133,7 +136,9 @@ export default async function onInit(payload: Payload) {
       data: {
         tenant_id: SUPER_ADMIN_TENANT_ID,
         slug: SUPER_ADMIN_TENANT_ID,
+        present_title: SUPER_ADMIN_TENANT_ID,
       },
+      draft: false,
       overrideAccess: true,
     })
   }

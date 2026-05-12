@@ -19,6 +19,15 @@ type RoleDoc = {
   scope_type?: RoleScopeType | null
   authority_level?: RoleAuthorityLevel | null
   permissions?: Array<{ key?: string | null } | string | number> | null
+  is_system_template?: boolean | null
+  tenant?:
+    | string
+    | number
+    | {
+        id?: string | number | null
+        tenant_id?: string | null
+      }
+    | null
 }
 
 const ROLE_PRIORITY: Record<RoleAuthorityLevel, number> = {
@@ -66,6 +75,17 @@ function normalizeRoleDoc(value: unknown): RoleDoc | null {
   return value as RoleDoc
 }
 
+function getRoleTenantKey(role: RoleDoc | null): string | null {
+  if (!role?.tenant || typeof role.tenant !== 'object') {
+    return null
+  }
+
+  const maybeTenantId = role.tenant.tenant_id
+  return typeof maybeTenantId === 'string' && maybeTenantId.length > 0
+    ? maybeTenantId
+    : null
+}
+
 function getRolePermissionKeys(role: RoleDoc | null): string[] {
   const permissions = role?.permissions ?? []
 
@@ -103,6 +123,7 @@ function normalizeRequesterRole(value: unknown): RoleDoc | null {
         key: fallback.key,
         scope_type: fallback.scope_type,
         authority_level: fallback.authority_level,
+        is_system_template: true,
         permissions: fallback.permissions.map((permission) => ({
           key: permission,
         })),
@@ -158,7 +179,7 @@ async function resolveRoleDoc(
       },
     },
     limit: 1,
-    depth: 0,
+    depth: 1,
     overrideAccess: true,
     pagination: false,
   })
@@ -197,6 +218,17 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
 
   if (roleDoc.scope_type === 'tenant' && storeId) {
     throw new Error('tenant scope role에는 store를 지정할 수 없습니다.')
+  }
+
+  const roleTenantKey = getRoleTenantKey(roleDoc)
+  if (roleDoc.is_system_template === false) {
+    if (!roleTenantKey) {
+      throw new Error('tenant custom role에는 tenant가 필요합니다.')
+    }
+
+    if (roleTenantKey !== tenantId) {
+      throw new Error('선택한 role은 해당 tenant에 속하지 않습니다.')
+    }
   }
 
   if (!isSystemAdmin(req)) {

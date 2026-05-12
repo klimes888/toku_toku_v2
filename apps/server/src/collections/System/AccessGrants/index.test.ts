@@ -178,4 +178,47 @@ describe('AccessGrants validation', () => {
       } as never),
     ).rejects.toThrow('자기보다 높거나 같은 수준의 권한은 부여할 수 없습니다.')
   })
+
+  it('prevents assigning a tenant custom role to a different tenant grant', async () => {
+    await expect(
+      beforeValidate?.({
+        data: {
+          tenant_id: 'tenant-a',
+          user: 'user-2',
+          role: {
+            id: 'tenant-custom-role',
+          },
+        },
+        req: {
+          user: {
+            id: 'owner-1',
+            tenant_id: 'tenant-a',
+            global_roles: ['system_admin'],
+          },
+          payload: {
+            find: async ({ collection }: { collection: string }) => {
+              if (collection === 'roles') {
+                return {
+                  docs: [
+                    {
+                      id: 'tenant-custom-role',
+                      scope_type: 'tenant',
+                      authority_level: 'manager',
+                      is_system_template: false,
+                      tenant: {
+                        id: 'tenant-doc-b',
+                        tenant_id: 'tenant-b',
+                      },
+                    },
+                  ],
+                }
+              }
+
+              return { docs: [] }
+            },
+          },
+        },
+      } as never),
+    ).rejects.toThrow('선택한 role은 해당 tenant에 속하지 않습니다.')
+  })
 })

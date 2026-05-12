@@ -141,6 +141,7 @@ function buildConsumerSeeds(): ConsumerSeed[] {
 function buildTenantData(tenantId: string) {
   return {
     tenant_id: tenantId,
+    present_title: tenantId,
     slug: tenantId,
     name: {
       en: `Test Tenant ${tenantId}`,
@@ -245,9 +246,18 @@ async function loadRoleMap(
     overrideAccess: true,
     pagination: false,
     where: {
-      key: {
-        in: [...STAFF_ROLE_KEYS],
-      },
+      and: [
+        {
+          key: {
+            in: [...STAFF_ROLE_KEYS],
+          },
+        },
+        {
+          is_system_template: {
+            equals: true,
+          },
+        },
+      ],
     },
   })
 

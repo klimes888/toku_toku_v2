@@ -214,6 +214,7 @@ export interface Role {
   permissions: (number | Permission)[];
   status: 'active' | 'disabled';
   is_system_template: boolean;
+  tenant?: (number | null) | Tenant;
   note?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1342,6 +1343,7 @@ export interface RolesSelect<T extends boolean = true> {
   permissions?: T;
   status?: T;
   is_system_template?: T;
+  tenant?: T;
   note?: T;
   updatedAt?: T;
   createdAt?: T;

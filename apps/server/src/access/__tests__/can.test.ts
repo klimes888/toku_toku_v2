@@ -231,6 +231,49 @@ describe('can()', () => {
     ).resolves.toBe(false)
   })
 
+  it('lets tenant admin manage roles only inside their own tenant and keeps store admin out of role definition UI', async () => {
+    const tenantReq = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'tenant_admin',
+        status: 'active',
+      },
+    ])
+    const storeReq = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'store_admin',
+        status: 'active',
+        store: 'store-1',
+      },
+    ])
+
+    await expect(
+      can(tenantReq, {
+        resource: 'roles',
+        action: 'read',
+      }),
+    ).resolves.toBe(true)
+
+    await expect(
+      can(tenantReq, {
+        resource: 'roles',
+        action: 'update',
+        tenantId: 'tenant-a',
+      }),
+    ).resolves.toBe(true)
+
+    await expect(
+      can(tenantReq, {
+        resource: 'roles',
+        action: 'update',
+        tenantId: 'tenant-b',
+      }),
+    ).resolves.toBe(false)
+
+    await expect(canAccessAdminUi(storeReq, 'roles')).resolves.toBe(false)
+  })
+
   it('uses tenant context for guest public reads and denies guest admin ui access', async () => {
     const req = {
       headers: {

@@ -35,6 +35,7 @@ export type PermissionCheck = {
 }
 
 const systemAdminManagedResources = new Set<PermissionResource>([
+  'roles',
   'tenants',
   'access_grants',
   'users',
@@ -103,6 +104,7 @@ const sharedPublicResources = new Set<PermissionResource>([
 const authorityReadLevels = ['owner', 'admin', 'manager', 'viewer'] as const
 const authorityWriteLevels = ['owner', 'admin', 'manager'] as const
 const authorityDeleteLevels = ['owner', 'admin'] as const
+const roleDefinitionLevels = ['owner', 'admin'] as const
 
 function getUserId(req: RequestLike): string | number | null {
   if (!req || typeof req.user !== 'object' || req.user === null) {
@@ -369,6 +371,27 @@ export async function can(
         (await hasTenantPermission(req, 'access_grants', check.action)) ||
         (await hasStorePermission(req, 'access_grants', check.action))
       )
+    }
+
+    return false
+  }
+
+  if (check.resource === 'roles') {
+    if (check.action === 'delete') {
+      return false
+    }
+
+    const tenantIds = await getGrantedTenantIdsByAuthority(
+      req as never,
+      roleDefinitionLevels,
+    )
+
+    if (check.action === 'read' || check.action === 'admin_ui_access') {
+      return tenantIds.length > 0
+    }
+
+    if ((check.action === 'create' || check.action === 'update') && check.tenantId) {
+      return tenantIds.includes(check.tenantId)
     }
 
     return false

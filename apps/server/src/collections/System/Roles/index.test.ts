@@ -1,0 +1,253 @@
+import { describe, expect, it } from 'vitest'
+
+import { Roles } from './index'
+
+const readAccess = Roles.access?.read
+const createAccess = Roles.access?.create
+const updateAccess = Roles.access?.update
+const beforeValidate = Roles.hooks?.beforeValidate?.[0]
+
+function createReq(
+  grants: unknown[],
+  tenantDocs: Array<{ id: string; tenant_id: string }> = [
+    { id: 'tenant-doc-a', tenant_id: 'tenant-a' },
+  ],
+  user: Record<string, unknown> = {},
+) {
+  return {
+    user: {
+      id: 'user-1',
+      global_roles: [],
+      ...user,
+    },
+    payload: {
+      find: async ({
+        collection,
+        where,
+      }: {
+        collection: string
+        where?: {
+          tenant_id?: { in?: string[] }
+          and?: Array<{
+            key?: { equals?: string }
+            tenant?: { equals?: string }
+            is_system_template?: { equals?: boolean }
+          }>
+        }
+      }) => {
+        if (collection === 'access_grants') {
+          return { docs: grants }
+        }
+
+        if (collection === 'tenants') {
+          const tenantIds = where?.tenant_id?.in ?? []
+          return {
+            docs: tenantDocs.filter((tenant) => tenantIds.includes(tenant.tenant_id)),
+          }
+        }
+
+        if (collection === 'roles') {
+          const key = where?.and?.find((clause) => clause.key)?.key?.equals
+          const tenant = where?.and?.find((clause) => clause.tenant)?.tenant?.equals
+          const isSystemTemplate = where?.and?.find(
+            (clause) => clause.is_system_template,
+          )?.is_system_template?.equals
+
+          if (key === 'duplicate-role') {
+            if (tenant === 'tenant-doc-a' || isSystemTemplate === true) {
+              return { docs: [{ id: 'existing-role' }] }
+            }
+          }
+
+          return { docs: [] }
+        }
+
+        return { docs: [] }
+      },
+    },
+  }
+}
+
+describe('Roles collection access', () => {
+  it('lets tenant admin read system templates and own tenant custom roles', async () => {
+    const req = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'tenant_admin',
+        status: 'active',
+      },
+    ])
+
+    await expect(readAccess?.({ req } as never)).resolves.toEqual({
+      or: [
+        {
+          is_system_template: {
+            equals: true,
+          },
+        },
+        {
+          tenant: {
+            in: ['tenant-doc-a'],
+          },
+        },
+      ],
+    })
+  })
+
+  it('lets store admin read same-tenant roles but not create them', async () => {
+    const req = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'store_admin',
+        status: 'active',
+        store: 'store-1',
+      },
+    ])
+
+    await expect(readAccess?.({ req } as never)).resolves.toEqual({
+      or: [
+        {
+          is_system_template: {
+            equals: true,
+          },
+        },
+        {
+          tenant: {
+            in: ['tenant-doc-a'],
+          },
+        },
+      ],
+    })
+
+    await expect(
+      createAccess?.({
+        req,
+        data: {
+          key: 'store-custom-role',
+          tenant: 'tenant-doc-a',
+          is_system_template: false,
+        },
+      } as never),
+    ).resolves.toBe(false)
+  })
+
+  it('lets tenant admin create custom roles only inside their tenant', async () => {
+    const req = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'tenant_admin',
+        status: 'active',
+      },
+    ])
+
+    await expect(
+      createAccess?.({
+        req,
+        data: {
+          key: 'tenant-custom-role',
+          tenant: 'tenant-doc-a',
+          is_system_template: false,
+        },
+      } as never),
+    ).resolves.toBe(true)
+
+    await expect(
+      createAccess?.({
+        req,
+        data: {
+          key: 'tenant-custom-role',
+          tenant: 'tenant-doc-b',
+          is_system_template: false,
+        },
+      } as never),
+    ).resolves.toBe(false)
+  })
+
+  it('keeps tenant admin from creating system template roles and limits update scope', async () => {
+    const req = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'tenant_admin',
+        status: 'active',
+      },
+    ])
+
+    await expect(
+      createAccess?.({
+        req,
+        data: {
+          key: 'forbidden-template',
+          is_system_template: true,
+        },
+      } as never),
+    ).resolves.toBe(false)
+
+    await expect(updateAccess?.({ req } as never)).resolves.toEqual({
+      and: [
+        {
+          is_system_template: {
+            equals: false,
+          },
+        },
+        {
+          tenant: {
+            in: ['tenant-doc-a'],
+          },
+        },
+      ],
+    })
+  })
+})
+
+describe('Roles validation', () => {
+  it('requires tenant for tenant custom roles and blocks tenant admin from system templates', async () => {
+    const req = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'tenant_admin',
+        status: 'active',
+      },
+    ])
+
+    await expect(
+      beforeValidate?.({
+        data: {
+          key: 'tenant-role-no-tenant',
+          is_system_template: false,
+        },
+        req,
+      } as never),
+    ).rejects.toThrow('tenant custom role에는 tenant가 필요합니다.')
+
+    await expect(
+      beforeValidate?.({
+        data: {
+          key: 'tenant-tries-template',
+          is_system_template: true,
+        },
+        req,
+      } as never),
+    ).rejects.toThrow('system template role은 system admin만 관리할 수 있습니다.')
+  })
+
+  it('blocks duplicate keys inside the same tenant scope', async () => {
+    const req = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'tenant_admin',
+        status: 'active',
+      },
+    ])
+
+    await expect(
+      beforeValidate?.({
+        data: {
+          key: 'duplicate-role',
+          tenant: 'tenant-doc-a',
+          is_system_template: false,
+        },
+        req,
+      } as never),
+    ).rejects.toThrow('같은 tenant 안에 동일한 key의 role이 이미 존재합니다.')
+  })
+})

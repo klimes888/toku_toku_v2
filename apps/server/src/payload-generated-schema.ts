@@ -257,6 +257,9 @@ export const roles = pgTable(
     authority_level: enum_roles_authority_level('authority_level').notNull(),
     status: enum_roles_status('status').notNull().default('active'),
     is_system_template: boolean('is_system_template').notNull().default(false),
+    tenant: integer('tenant_id').references(() => tenants.id, {
+      onDelete: 'set null',
+    }),
     note: varchar('note'),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
@@ -274,10 +277,11 @@ export const roles = pgTable(
       .notNull(),
   },
   (columns) => [
-    uniqueIndex('roles_key_idx').on(columns.key),
+    index('roles_key_idx').on(columns.key),
     index('roles_scope_type_idx').on(columns.scope_type),
     index('roles_authority_level_idx').on(columns.authority_level),
     index('roles_status_idx').on(columns.status),
+    index('roles_tenant_idx').on(columns.tenant),
     index('roles_updated_at_idx').on(columns.updatedAt),
     index('roles_created_at_idx').on(columns.createdAt),
   ],
@@ -315,6 +319,7 @@ export const tenants = pgTable(
   {
     id: serial('id').primaryKey(),
     tenant_id: varchar('tenant_id').notNull(),
+    present_title: varchar('present_title').notNull().default(''),
     name: jsonb('name').default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
     slug: varchar('slug').notNull(),
     descript: varchar('descript'),
@@ -2191,7 +2196,12 @@ export const relations_roles_rels = relations(roles_rels, ({ one }) => ({
     relationName: 'permissions',
   }),
 }))
-export const relations_roles = relations(roles, ({ many }) => ({
+export const relations_roles = relations(roles, ({ one, many }) => ({
+  tenant: one(tenants, {
+    fields: [roles.tenant],
+    references: [tenants.id],
+    relationName: 'tenant',
+  }),
   _rels: many(roles_rels, {
     relationName: '_rels',
   }),
