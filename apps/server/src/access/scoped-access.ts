@@ -4,6 +4,7 @@ import {
   type RoleAuthorityLevel,
   type RoleScopeType,
 } from './permission-catalog'
+import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from './tenant-access'
 import type {
   Permission,
   PermissionAction,
@@ -33,6 +34,7 @@ type RoleDoc = {
 type AccessGrantDoc = {
   id?: string | number
   tenant_id?: string | null
+  tenant?: TenantValueLike
   role?: string | number | RoleDoc | null
   status?: AccessGrantStatus | null
   store?: string | number | { id?: string | number | null } | null
@@ -156,6 +158,13 @@ function normalizeRoleDoc(role: AccessGrantDoc['role']): RoleDoc | null {
   }
 
   return null
+}
+
+async function getGrantTenantKey(
+  req: ScopedRequestLike,
+  grant: AccessGrantDoc,
+): Promise<string | null> {
+  return resolveTenantKey(req, grant.tenant ?? grant.tenant_id)
 }
 
 function getGrantPermissionKeys(grant: AccessGrantDoc): Permission[] {
@@ -298,12 +307,14 @@ async function getGrantedTenantIdsForPermission(
 
   return [
     ...new Set(
-      grants
-        .map((grant) => grant.tenant_id)
-        .filter(
-          (tenantId): tenantId is string =>
-            typeof tenantId === 'string' && tenantId.length > 0,
-        ),
+      (
+        await Promise.all(
+          grants.map((grant) => getGrantTenantKey(req, grant)),
+        )
+      ).filter(
+        (tenantId): tenantId is string =>
+          typeof tenantId === 'string' && tenantId.length > 0,
+      ),
     ),
   ]
 }
@@ -597,7 +608,11 @@ export async function canCreateWithScopedAccess(args: {
     : []
   const storeIds = [...new Set([...grantedStoreIds, ...tenantStoreIds])]
 
-  const tenantId = typeof data?.tenant_id === 'string' ? data.tenant_id : null
+  const tenantId = await resolveTenantKey(
+    args.req,
+    (data?.tenant as TenantValueLike | undefined) ??
+      (typeof data?.tenant_id === 'string' ? data.tenant_id : null),
+  )
   if (tenantId && tenantIds.includes(tenantId)) {
     return true
   }
@@ -625,18 +640,21 @@ export async function getGrantedTenantIdsByAuthority(
 
   return [
     ...new Set(
-      grants
-        .filter(
-          (grant) =>
-            isGrantActive(grant) &&
-            hasScopeType(grant, 'tenant') &&
-            hasAuthorityLevel(grant, levels),
+      (
+        await Promise.all(
+          grants
+            .filter(
+              (grant) =>
+                isGrantActive(grant) &&
+                hasScopeType(grant, 'tenant') &&
+                hasAuthorityLevel(grant, levels),
+            )
+            .map((grant) => getGrantTenantKey(req, grant)),
         )
-        .map((grant) => grant.tenant_id)
-        .filter(
-          (tenantId): tenantId is string =>
-            typeof tenantId === 'string' && tenantId.length > 0,
-        ),
+      ).filter(
+        (tenantId): tenantId is string =>
+          typeof tenantId === 'string' && tenantId.length > 0,
+      ),
     ),
   ]
 }
@@ -668,9 +686,27 @@ export async function getGrantedStoreIdsByAuthority(
 export async function getAccessGrantAdminWhere(
   req: ScopedRequestLike,
 ): Promise<Where | false> {
-  const tenantWhere = buildTenantWhere(
-    await getGrantedTenantIdsForPermission(req, 'access_grants', 'update'),
+  const tenantIds = await getGrantedTenantIdsForPermission(
+    req,
+    'access_grants',
+    'update',
   )
+  const tenantDocIds = (
+    await Promise.all(
+      tenantIds.map((tenantId) => resolveTenantDocId(req, tenantId)),
+    )
+  ).filter(
+    (tenantId): tenantId is string | number =>
+      typeof tenantId === 'string' || typeof tenantId === 'number',
+  )
+  const tenantWhere =
+    tenantDocIds.length > 0
+      ? {
+          tenant: {
+            in: tenantDocIds,
+          },
+        }
+      : false
   const storeIds = await getGrantedStoreIdsForPermission(
     req,
     'access_grants',
@@ -717,7 +753,11 @@ export async function canCreateAccessGrant(args: {
     (args.data && typeof args.data === 'object'
       ? (args.data as Record<string, unknown>)
       : null)
-  const tenantId = typeof data?.tenant_id === 'string' ? data.tenant_id : null
+  const tenantId = await resolveTenantKey(
+    args.req,
+    (data?.tenant as TenantValueLike | undefined) ??
+      (typeof data?.tenant_id === 'string' ? data.tenant_id : null),
+  )
   const storeId = normalizeDocId(data?.store)
 
   if (storeId) {

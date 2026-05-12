@@ -346,7 +346,7 @@ describe('policy helpers', () => {
           },
         },
         {
-          tenant_id: {
+          tenant: {
             in: ['tenant-a'],
           },
         },
@@ -379,7 +379,7 @@ describe('policy helpers', () => {
         ]),
       } as never),
     ).resolves.toEqual({
-      tenant_id: {
+      tenant: {
         in: ['tenant-b'],
       },
     })

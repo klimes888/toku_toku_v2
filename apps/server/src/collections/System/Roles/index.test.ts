@@ -41,8 +41,33 @@ function createReq(
 
         if (collection === 'tenants') {
           const tenantIds = where?.tenant_id?.in ?? []
+          const singleTenantId =
+            where &&
+            typeof where === 'object' &&
+            'tenant_id' in where &&
+            where.tenant_id &&
+            typeof where.tenant_id === 'object' &&
+            'equals' in where.tenant_id &&
+            typeof where.tenant_id.equals === 'string'
+              ? where.tenant_id.equals
+              : null
+          const singleId =
+            where &&
+            typeof where === 'object' &&
+            'id' in where &&
+            where.id &&
+            typeof where.id === 'object' &&
+            'equals' in where.id &&
+            typeof where.id.equals === 'string'
+              ? where.id.equals
+              : null
           return {
-            docs: tenantDocs.filter((tenant) => tenantIds.includes(tenant.tenant_id)),
+            docs: tenantDocs.filter(
+              (tenant) =>
+                tenantIds.includes(tenant.tenant_id) ||
+                tenant.tenant_id === singleTenantId ||
+                tenant.id === singleId,
+            ),
           }
         }
 

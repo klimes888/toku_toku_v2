@@ -7,6 +7,7 @@ import {
   type RoleScopeType,
 } from '@/access/permission-catalog'
 import { getUserAccessGrants } from '@/access/scoped-access'
+import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from '@/access/tenant-access'
 import { isSystemAdmin } from '@/access/roles'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
@@ -21,13 +22,9 @@ type RoleDoc = {
 
 type AccessGrantDoc = {
   tenant_id?: string | null
+  tenant?: TenantValueLike
   status?: string | null
   role?: string | number | RoleDoc | null
-}
-
-type TenantDoc = {
-  id?: string | number | null
-  tenant_id?: string | null
 }
 
 const roleManagementLevels: readonly RoleAuthorityLevel[] = ['owner', 'admin']
@@ -83,23 +80,26 @@ async function getRoleReadableTenantKeys(
 
   return [
     ...new Set(
-      grants
-        .filter((grant) => {
-          if (grant.status !== 'active') {
-            return false
-          }
+      (
+        await Promise.all(
+          grants
+            .filter((grant) => {
+              if (grant.status !== 'active') {
+                return false
+              }
 
-          const role = normalizeRoleDoc(grant.role)
-          return Boolean(
-            role?.authority_level &&
-              roleManagementLevels.includes(role.authority_level),
-          )
-        })
-        .map((grant) => grant.tenant_id)
-        .filter(
-          (tenantId): tenantId is string =>
-            typeof tenantId === 'string' && tenantId.length > 0,
-        ),
+              const role = normalizeRoleDoc(grant.role)
+              return Boolean(
+                role?.authority_level &&
+                  roleManagementLevels.includes(role.authority_level),
+              )
+            })
+            .map((grant) => resolveTenantKey(req, grant.tenant ?? grant.tenant_id)),
+        )
+      ).filter(
+        (tenantId): tenantId is string =>
+          typeof tenantId === 'string' && tenantId.length > 0,
+      ),
     ),
   ]
 }
@@ -111,24 +111,27 @@ async function getRoleWritableTenantKeys(
 
   return [
     ...new Set(
-      grants
-        .filter((grant) => {
-          if (grant.status !== 'active') {
-            return false
-          }
+      (
+        await Promise.all(
+          grants
+            .filter((grant) => {
+              if (grant.status !== 'active') {
+                return false
+              }
 
-          const role = normalizeRoleDoc(grant.role)
-          return Boolean(
-            role?.scope_type === 'tenant' &&
-              role.authority_level &&
-              roleManagementLevels.includes(role.authority_level),
-          )
-        })
-        .map((grant) => grant.tenant_id)
-        .filter(
-          (tenantId): tenantId is string =>
-            typeof tenantId === 'string' && tenantId.length > 0,
-        ),
+              const role = normalizeRoleDoc(grant.role)
+              return Boolean(
+                role?.scope_type === 'tenant' &&
+                  role.authority_level &&
+                  roleManagementLevels.includes(role.authority_level),
+              )
+            })
+            .map((grant) => resolveTenantKey(req, grant.tenant ?? grant.tenant_id)),
+        )
+      ).filter(
+        (tenantId): tenantId is string =>
+          typeof tenantId === 'string' && tenantId.length > 0,
+      ),
     ),
   ]
 }
@@ -137,38 +140,18 @@ async function resolveTenantDocIds(
   req: Parameters<Access>[0]['req'],
   tenantKeys: string[],
 ): Promise<Array<string | number>> {
-  if (tenantKeys.length === 0 || typeof req.payload?.find !== 'function') {
+  if (tenantKeys.length === 0) {
     return []
   }
 
-  const find = req.payload.find as (args: {
-    collection: string
-    where: unknown
-    limit: number
-    depth: number
-    overrideAccess: boolean
-    pagination: boolean
-  }) => Promise<{ docs?: TenantDoc[] }>
-
-  const result = await find({
-    collection: 'tenants',
-    where: {
-      tenant_id: {
-        in: tenantKeys,
-      },
-    },
-    limit: tenantKeys.length + 10,
-    depth: 0,
-    overrideAccess: true,
-    pagination: false,
-  })
-
-  return (result.docs ?? [])
-    .map((doc) => doc.id)
-    .filter(
-      (tenantId): tenantId is string | number =>
-        typeof tenantId === 'string' || typeof tenantId === 'number',
+  return (
+    await Promise.all(
+      tenantKeys.map((tenantKey) => resolveTenantDocId(req, tenantKey)),
     )
+  ).filter(
+    (tenantId): tenantId is string | number =>
+      typeof tenantId === 'string' || typeof tenantId === 'number',
+  )
 }
 
 const readAccess: Access = async ({ req }) => {

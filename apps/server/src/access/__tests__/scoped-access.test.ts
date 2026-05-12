@@ -50,6 +50,48 @@ function createScopedReq(
           }
         }
 
+        if (collection === 'tenants') {
+          const tenantIdByKey =
+            where &&
+            typeof where === 'object' &&
+            'tenant_id' in where &&
+            where.tenant_id &&
+            typeof where.tenant_id === 'object' &&
+            'equals' in where.tenant_id &&
+            typeof where.tenant_id.equals === 'string'
+              ? where.tenant_id.equals
+              : null
+
+          const tenantIdById =
+            where &&
+            typeof where === 'object' &&
+            'id' in where &&
+            where.id &&
+            typeof where.id === 'object' &&
+            'equals' in where.id &&
+            typeof where.id.equals === 'string'
+              ? where.id.equals
+              : null
+
+          const docs = tenantStores
+            .map((store) => ({
+              id: `${store.tenant_id}-doc`,
+              tenant_id: store.tenant_id,
+            }))
+            .filter(
+              (tenant, index, array) =>
+                array.findIndex((candidate) => candidate.tenant_id === tenant.tenant_id) ===
+                index,
+            )
+
+          return {
+            docs: docs.filter(
+              (tenant) =>
+                tenant.tenant_id === tenantIdByKey || tenant.id === tenantIdById,
+            ),
+          }
+        }
+
         return {
           docs: grants,
         }
@@ -205,8 +247,8 @@ describe('scoped access helpers', () => {
     ])
 
     await expect(getAccessGrantAdminWhere(req)).resolves.toEqual({
-      tenant_id: {
-        in: ['tenant-a'],
+      tenant: {
+        in: ['tenant-a-doc'],
       },
     })
   })

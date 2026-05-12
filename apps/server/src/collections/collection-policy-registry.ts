@@ -100,12 +100,13 @@ export const collectionPolicyRegistry: Record<
   },
   access_grants: {
     scope: 'tenant',
-    tenantWrapper: 'apply',
+    tenantWrapper: 'exclude',
     publicReadIntent: 'none',
     sensitivity: 'sensitive',
     permissionPolicy: 'required',
     fieldRestriction: 'none',
-    notes: ['Scoped tenant/store membership assignments for authenticated users.'],
+    notes: ['Scoped tenant/store membership assignments for authenticated users. Tenant scope is stored through the tenant relationship.'],
+    exclusionReason: 'relation-derived-scope',
   },
   stores: {
     scope: 'tenant',

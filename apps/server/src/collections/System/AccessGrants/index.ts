@@ -3,6 +3,7 @@ import {
   ACCESS_GRANT_STATUSES,
   getUserAccessGrants,
 } from '@/access/scoped-access'
+import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from '@/access/tenant-access'
 import type {
   RoleAuthorityLevel,
   RoleScopeType,
@@ -28,6 +29,12 @@ type RoleDoc = {
         tenant_id?: string | null
       }
     | null
+}
+
+type RequesterScopedRole = {
+  tenantKey: string
+  role: RoleDoc
+  storeId: string | number | null
 }
 
 const ROLE_PRIORITY: Record<RoleAuthorityLevel, number> = {
@@ -197,7 +204,13 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
   }
 
   const roleId = normalizeRoleId(data.role)
-  const tenantId = typeof data.tenant_id === 'string' ? data.tenant_id : null
+  const tenantValue =
+    ((data as { tenant?: TenantValueLike }).tenant as TenantValueLike | undefined) ??
+    (typeof (data as { tenant_id?: unknown }).tenant_id === 'string'
+      ? (data as { tenant_id: string }).tenant_id
+      : null)
+  const tenantId = await resolveTenantKey(req, tenantValue)
+  const tenantDocId = await resolveTenantDocId(req, tenantValue)
   const storeId = normalizeStoreId(data.store)
   const userId = normalizeStoreId(data.user)
   const roleDoc = await resolveRoleDoc(req, data.role)
@@ -205,6 +218,7 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
   if (
     !roleId ||
     !tenantId ||
+    tenantDocId == null ||
     !userId ||
     !roleDoc?.scope_type ||
     !roleDoc?.authority_level
@@ -233,18 +247,32 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
 
   if (!isSystemAdmin(req)) {
     const requesterGrants = await getUserAccessGrants(req)
-    const requesterRoles = requesterGrants
-      .filter(
-        (grant) => grant.tenant_id === tenantId && grant.status === 'active',
+    const requesterRoles: RequesterScopedRole[] = []
+
+    for (const grant of requesterGrants) {
+      const tenantKey = await resolveTenantKey(
+        req,
+        ((grant as { tenant?: TenantValueLike }).tenant as
+          | TenantValueLike
+          | undefined) ?? grant.tenant_id,
       )
-      .map((grant) => ({
-        role: normalizeRequesterRole(grant.role),
+      const role = normalizeRequesterRole(grant.role)
+
+      if (
+        tenantKey !== tenantId ||
+        grant.status !== 'active' ||
+        !role?.authority_level ||
+        !role.scope_type
+      ) {
+        continue
+      }
+
+      requesterRoles.push({
+        tenantKey,
+        role,
         storeId: normalizeStoreId(grant.store),
-      }))
-      .filter(
-        (value): value is { role: RoleDoc; storeId: string | number | null } =>
-          Boolean(value.role?.authority_level && value.role?.scope_type),
-      )
+      })
+    }
 
     const canManageTargetTenant = requesterRoles.some(
       ({ role }) =>
@@ -342,8 +370,8 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
         },
       },
       {
-        tenant_id: {
-          equals: tenantId,
+        tenant: {
+          equals: tenantDocId,
         },
       },
       {
@@ -399,20 +427,21 @@ export const AccessGrants: ExtendCollectType = {
     group: ADMIN_GROUPS.ACCESS,
     description:
       '어떤 사람에게 어떤 역할을 맡길지 정하는 곳입니다. 브랜드/그룹 전체에 줄 수도 있고, 특정 매장에만 줄 수도 있습니다.',
-    defaultColumns: ['user', 'role', 'tenant_id', 'store', 'status'],
+    defaultColumns: ['user', 'role', 'tenant', 'store', 'status'],
   },
   hooks: {
     beforeValidate: [validateAccessGrant],
   },
   fields: [
     {
-      name: 'tenant_id',
-      type: 'text',
+      name: 'tenant',
+      type: 'relationship',
+      relationTo: 'tenants',
       required: true,
       index: true,
       admin: {
         description:
-          '이 역할을 적용할 브랜드/그룹 식별값입니다. 선택한 역할과 같은 범위여야 합니다.',
+          '이 역할을 적용할 브랜드/그룹입니다. 선택한 역할과 같은 범위여야 합니다.',
       },
     },
     {
