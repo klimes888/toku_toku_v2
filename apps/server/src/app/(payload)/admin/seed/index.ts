@@ -7,6 +7,7 @@ import { seedStoreSeats } from './store-seats'
 import { seedStores } from './stores'
 import { seedSeatCategories } from './store-seat-categories'
 import { seedPopularTimes } from './popular-times'
+import { seedUsers } from './users'
 
 export const seedData = async ({
   payload,
@@ -23,6 +24,7 @@ export const seedData = async ({
     const storeSeats = await seedStoreSeats({ payload, req })
     const storeMenus = await seedStoreMenus({ payload, req })
     const seatCategories = await seedSeatCategories({ payload, req })
+    const users = await seedUsers({ payload, req })
 
     return {
       success: true,
@@ -33,6 +35,7 @@ export const seedData = async ({
       storeSeats,
       storeMenus,
       seatCategories,
+      users,
     }
   } catch (error) {
     payload.logger.error({ err: error, message: 'Seed data failed' })
