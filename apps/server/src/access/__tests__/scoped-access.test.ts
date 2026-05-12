@@ -9,7 +9,7 @@ import {
   getScopedReadWhere,
   getScopedWriteWhere,
   hasScopedRole,
-} from './scoped-access'
+} from '../scoped-access'
 
 type GrantDoc = {
   tenant_id?: string

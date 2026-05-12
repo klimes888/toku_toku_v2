@@ -11,7 +11,7 @@ import {
   withCollectionPolicyAccess,
   withCollectionPolicySkeleton,
   withPermissionAccessSkeleton,
-} from './policy-helpers'
+} from '../policy-helpers'
 
 function createGrantReq(grants: unknown[], user: Record<string, unknown> = {}) {
   return {

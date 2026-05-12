@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { getAdminRoleTemplates } from './role-templates'
+import { getAdminRoleTemplates } from '../role-templates'
 
 describe('role templates', () => {
   it('exposes UI-facing system and scoped admin templates', () => {
@@ -29,4 +29,3 @@ describe('role templates', () => {
     expect(template?.permissions).toContain('menus.admin_ui_access')
   })
 })
-

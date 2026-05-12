@@ -8,7 +8,7 @@ import {
   tenantBootstrapAccess,
   tenantCreateAccess,
   tenantReadAccess,
-} from './tenant-access'
+} from '../tenant-access'
 
 describe('tenant access helpers', () => {
   it('getAuthenticatedTenantId reads req.user.tenant_id only', () => {

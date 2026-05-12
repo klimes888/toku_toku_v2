@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { can, canAccessAdminUi } from './can'
+import { can, canAccessAdminUi } from '../can'
 
 type GrantDoc = {
   tenant_id?: string

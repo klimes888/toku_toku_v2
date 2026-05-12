@@ -9,7 +9,7 @@ import {
   isSystemAdmin,
   isSystemOperator,
   isSystemOwner,
-} from './roles'
+} from '../roles'
 
 describe('global role helpers', () => {
   it('reads global roles from req.user', () => {

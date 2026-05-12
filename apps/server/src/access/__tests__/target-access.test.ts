@@ -7,7 +7,7 @@ import {
   getFeatureTagWriteWhere,
   getImageReadWhere,
   getImageWriteWhere,
-} from './target-access'
+} from '../target-access'
 
 function createPayloadFind(options?: {
   grants?: unknown[]

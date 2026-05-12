@@ -4,7 +4,7 @@ import {
   PERMISSION_ACTIONS,
   PERMISSION_RESOURCES,
   toPermission,
-} from './permissions'
+} from '../permissions'
 
 describe('permissions', () => {
   it('defines the core action set including admin ui access', () => {
@@ -25,4 +25,3 @@ describe('permissions', () => {
     expect(toPermission('reviews', 'update')).toBe('reviews.update')
   })
 })
-

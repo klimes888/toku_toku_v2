@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { featureStoreInternalFieldAccess } from './field-access'
+import { featureStoreInternalFieldAccess } from '../field-access'
 
 describe('field access helpers', () => {
   it('allows feature_stores internal fields only for system operator and above', async () => {
