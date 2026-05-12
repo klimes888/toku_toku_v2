@@ -3,6 +3,7 @@ import { copyFile, mkdir, unlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Payload, PayloadRequest } from 'payload'
+import { pickDummyTenantId, SYSTEM_TENANT_ID } from './tenant-pool'
 
 import { loadMergedStoreSeedUnits } from '@/lib/importers/stores'
 import type {
@@ -28,8 +29,6 @@ const RATINGS_COLLECTION = 'ratings'
 const STORE_OPENING_HOURS_COLLECTION = 'store_opening_hours'
 const STORE_SPECIAL_HOURS_COLLECTION = 'store_special_hours'
 const STORE_PRICE_RANGE_COLLECTION = 'store_price_range'
-const SYSTEM_TENANT_ID = 'system'
-
 type ExistingStoreDoc = {
   genres?: Store['genres'] | null
   id: number | string
@@ -98,6 +97,10 @@ export const seedStores = async ({
     const categoryIds = unit.store.categories
       .map((slug) => categoryMap.get(slug))
       .filter((id): id is number => id != null)
+    const tenantId = resolveStoreTenantId({
+      existingTenantId: existing?.tenant_id,
+      unit,
+    })
 
     const data = {
       address: {
@@ -129,7 +132,7 @@ export const seedStores = async ({
       summary: toLocalizedText(unit.store.summary),
       tabelog_store_id: tabelogStoreId,
       telephone: normalizeText(unit.store.telephone),
-      tenant_id: normalizeText(existing?.tenant_id) ?? SYSTEM_TENANT_ID,
+      tenant_id: tenantId,
       total_rating: unit.store.totalRating ?? null,
     }
 
@@ -165,10 +168,7 @@ export const seedStores = async ({
       req,
       store: unit,
       storeId: toRequiredNumberId(persisted.id, `store:${unit.store.slug}`),
-      tenantId:
-        normalizeText(persisted.tenant_id) ??
-        normalizeText(existing?.tenant_id) ??
-        SYSTEM_TENANT_ID,
+      tenantId: normalizeText(persisted.tenant_id) ?? tenantId,
     })
     const storeId = toRequiredNumberId(persisted.id, `store:${unit.store.slug}`)
     const genreIds = await upsertGenresForStore({
@@ -250,6 +250,29 @@ export const seedStores = async ({
     stores: units.length,
     updated,
   }
+}
+
+function pickStoreTenantId(unit: MergedStoreSeedUnit): string {
+  return pickDummyTenantId(
+    normalizeText(unit.store.tabelogStoreId) ??
+      unit.store.slug ??
+      unit.store.name.ja ??
+      unit.store.name.en ??
+      'store-seed',
+  )
+}
+
+function resolveStoreTenantId(args: {
+  existingTenantId?: string | null
+  unit: MergedStoreSeedUnit
+}): string {
+  const existingTenantId = normalizeText(args.existingTenantId)
+
+  if (existingTenantId && existingTenantId !== SYSTEM_TENANT_ID) {
+    return existingTenantId
+  }
+
+  return pickStoreTenantId(args.unit)
 }
 
 async function loadExistingStoreMaps(

@@ -299,9 +299,9 @@ export interface Tenant {
 export interface AccessGrant {
   id: number;
   /**
-   * 이 역할을 적용할 브랜드/그룹 식별값입니다. 선택한 역할과 같은 범위여야 합니다.
+   * 이 역할을 적용할 브랜드/그룹입니다. 선택한 역할과 같은 범위여야 합니다.
    */
-  tenant_id: string;
+  tenant: number | Tenant;
   /**
    * 이 역할을 맡길 사람입니다.
    */
@@ -1452,7 +1452,7 @@ export interface TenantsSelect<T extends boolean = true> {
  * via the `definition` "access_grants_select".
  */
 export interface AccessGrantsSelect<T extends boolean = true> {
-  tenant_id?: T;
+  tenant?: T;
   user?: T;
   role?: T;
   status?: T;

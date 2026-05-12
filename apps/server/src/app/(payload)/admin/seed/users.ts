@@ -1,14 +1,11 @@
 import type { Payload, PayloadRequest } from 'payload'
+import { DUMMY_TENANT_IDS, pickDummyTenantId } from './tenant-pool'
 
 const USERS_COLLECTION = 'users'
 const TENANTS_COLLECTION = 'tenants'
 const ROLES_COLLECTION = 'roles'
 const ACCESS_GRANTS_COLLECTION = 'access_grants'
 const DEFAULT_PASSWORD = 'password'
-const TENANT_IDS = Array.from(
-  { length: 20 },
-  (_, index) => `tenant-${String(index + 1).padStart(2, '0')}`,
-)
 const STAFF_ROLE_KEYS = [
   'tenant_owner',
   'tenant_admin',
@@ -62,7 +59,7 @@ type ExistingGrantDoc = {
   id: number
   role?: number | { id?: number; key?: string | null } | null
   status?: 'active' | 'invited' | 'disabled' | null
-  tenant_id: string
+  tenant?: number | { id?: number; tenant_id?: string | null } | null
   user?: number | { id?: number } | null
 }
 
@@ -85,24 +82,8 @@ type ConsumerSeed = {
 
 type SeedUser = SystemSeed | StaffSeed | ConsumerSeed
 
-function hashString(value: string): number {
-  let hash = 0
-
-  for (const char of value) {
-    hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  }
-
-  return hash
-}
-
 function pickTenantId(seedKey: string): string {
-  const tenantId = TENANT_IDS[hashString(seedKey) % TENANT_IDS.length]
-
-  if (!tenantId) {
-    throw new Error('No tenant IDs configured for test user seed.')
-  }
-
-  return tenantId
+  return pickDummyTenantId(seedKey)
 }
 
 function buildStaffSeeds(): StaffSeed[] {
@@ -176,6 +157,18 @@ function getRoleId(value: ExistingGrantDoc['role']): number | null {
   return null
 }
 
+function getTenantDocId(value: ExistingGrantDoc['tenant']): number | null {
+  if (typeof value === 'number') {
+    return value
+  }
+
+  if (value && typeof value === 'object' && typeof value.id === 'number') {
+    return value.id
+  }
+
+  return null
+}
+
 async function upsertTenants(
   payload: Payload,
   req: PayloadRequest,
@@ -183,12 +176,12 @@ async function upsertTenants(
   const existing = await payload.find({
     collection: TENANTS_COLLECTION,
     depth: 0,
-    limit: TENANT_IDS.length + 5,
+    limit: DUMMY_TENANT_IDS.length + 5,
     overrideAccess: true,
     pagination: false,
     where: {
       tenant_id: {
-        in: TENANT_IDS,
+        in: DUMMY_TENANT_IDS,
       },
     },
   })
@@ -202,7 +195,7 @@ async function upsertTenants(
       .map((doc) => [doc.tenant_id, doc]),
   )
 
-  for (const tenantId of TENANT_IDS) {
+  for (const tenantId of DUMMY_TENANT_IDS) {
     const current = tenantById.get(tenantId)
     const data = buildTenantData(tenantId)
 
@@ -347,8 +340,9 @@ async function syncStaffAccessGrants(args: {
   roleByKey: Map<string, ExistingRoleDoc>
   staffSeeds: StaffSeed[]
   userByUsername: Map<string, ExistingUserDoc>
+  tenantById: Map<string, ExistingTenantDoc>
 }) {
-  const { payload, req, roleByKey, staffSeeds, userByUsername } = args
+  const { payload, req, roleByKey, staffSeeds, userByUsername, tenantById } = args
   const userIds = staffSeeds
     .map((seed) => userByUsername.get(seed.username)?.id ?? null)
     .filter((id): id is number => typeof id === 'number')
@@ -371,16 +365,17 @@ async function syncStaffAccessGrants(args: {
   for (const doc of existing.docs) {
     const userId = getUserIds(doc.user)
     const roleId = getRoleId(doc.role)
+    const tenantDocId = getTenantDocId(doc.tenant)
 
-    if (userId == null || roleId == null) {
+    if (userId == null || roleId == null || tenantDocId == null) {
       continue
     }
 
-    grantKeyToDoc.set(`${userId}:${doc.tenant_id}:${roleId}`, {
+    grantKeyToDoc.set(`${userId}:${tenantDocId}:${roleId}`, {
       id: Number(doc.id),
       role: doc.role as ExistingGrantDoc['role'],
       status: doc.status as ExistingGrantDoc['status'],
-      tenant_id: String(doc.tenant_id),
+      tenant: doc.tenant as ExistingGrantDoc['tenant'],
       user: doc.user as ExistingGrantDoc['user'],
     })
   }
@@ -400,11 +395,16 @@ async function syncStaffAccessGrants(args: {
       throw new Error(`Missing role document for key=${staff.roleKey}`)
     }
 
+    const tenant = tenantById.get(staff.tenantId)
+    if (!tenant) {
+      throw new Error(`Missing tenant document for tenant_id=${staff.tenantId}`)
+    }
+
     const existingGrant = grantKeyToDoc.get(
-      `${user.id}:${staff.tenantId}:${role.id}`,
+      `${user.id}:${tenant.id}:${role.id}`,
     )
     const data = {
-      tenant_id: staff.tenantId,
+      tenant: tenant.id,
       user: user.id,
       role: role.id,
       status: 'active' as const,
@@ -456,7 +456,7 @@ export const seedUsers = async ({
   }))
   const allUsers: SeedUser[] = [...systemSeeds, ...staffSeeds, ...consumerSeeds]
 
-  await upsertTenants(payload, req)
+  const tenantById = await upsertTenants(payload, req)
   const roleByKey = await loadRoleMap(payload)
   const userByUsername = await upsertUsers(payload, req, allUsers)
   const grants = await syncStaffAccessGrants({
@@ -465,6 +465,7 @@ export const seedUsers = async ({
     roleByKey,
     staffSeeds,
     userByUsername,
+    tenantById,
   })
 
   payload.logger.info({
@@ -474,7 +475,7 @@ export const seedUsers = async ({
     seededConsumers: consumerSeeds.length,
     seededStaff: staffSeeds.length,
     seededSystemUsers: systemSeeds.length,
-    seededTenants: TENANT_IDS.length,
+    seededTenants: DUMMY_TENANT_IDS.length,
     updatedAccessGrants: grants.updated,
   })
 
@@ -486,7 +487,7 @@ export const seedUsers = async ({
     seededConsumers: consumerSeeds.length,
     seededStaff: staffSeeds.length,
     seededSystemUsers: systemSeeds.length,
-    seededTenants: TENANT_IDS.length,
+    seededTenants: DUMMY_TENANT_IDS.length,
     totalUsers: allUsers.length,
   }
 }

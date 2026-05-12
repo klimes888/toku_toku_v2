@@ -19,23 +19,23 @@ export const seedData = async ({
   try {
     const categories = await seedCategories({ payload, req })
     const locationCategories = await seedLocationCategories({ payload, req })
+    const users = await seedUsers({ payload, req })
     const stores = await seedStores({ payload, req })
     const popularTimes = await seedPopularTimes({ payload, req })
     const storeSeats = await seedStoreSeats({ payload, req })
     const storeMenus = await seedStoreMenus({ payload, req })
     const seatCategories = await seedSeatCategories({ payload, req })
-    const users = await seedUsers({ payload, req })
 
     return {
       success: true,
       categories,
       locationCategories,
+      users,
       stores,
       popularTimes,
       storeSeats,
       storeMenus,
       seatCategories,
-      users,
     }
   } catch (error) {
     payload.logger.error({ err: error, message: 'Seed data failed' })

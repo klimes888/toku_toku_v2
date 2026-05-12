@@ -349,7 +349,11 @@ export const access_grants = pgTable(
   'access_grants',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
+    tenant: integer('tenant_id')
+      .notNull()
+      .references(() => tenants.id, {
+        onDelete: 'set null',
+      }),
     user: integer('user_id')
       .notNull()
       .references(() => users.id, {
@@ -381,7 +385,7 @@ export const access_grants = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('access_grants_tenant_id_idx').on(columns.tenant_id),
+    index('access_grants_tenant_idx').on(columns.tenant),
     index('access_grants_user_idx').on(columns.user),
     index('access_grants_role_idx').on(columns.role),
     index('access_grants_status_idx').on(columns.status),
@@ -2208,6 +2212,11 @@ export const relations_roles = relations(roles, ({ one, many }) => ({
 }))
 export const relations_tenants = relations(tenants, () => ({}))
 export const relations_access_grants = relations(access_grants, ({ one }) => ({
+  tenant: one(tenants, {
+    fields: [access_grants.tenant],
+    references: [tenants.id],
+    relationName: 'tenant',
+  }),
   user: one(users, {
     fields: [access_grants.user],
     references: [users.id],
