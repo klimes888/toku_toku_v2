@@ -1,5 +1,6 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { DUMMY_TENANT_IDS, pickDummyTenantId } from './tenant-pool'
+import { syncAccessCatalog } from '@/collections/utils/sync-access-catalog'
 
 const USERS_COLLECTION = 'users'
 const TENANTS_COLLECTION = 'tenants'
@@ -445,6 +446,8 @@ export const seedUsers = async ({
   payload: Payload
   req: PayloadRequest
 }) => {
+  await syncAccessCatalog(payload)
+
   const staffSeeds = buildStaffSeeds()
   const consumerSeeds = buildConsumerSeeds()
   const systemSeeds: SystemSeed[] = SYSTEM_USERS.map((user) => ({

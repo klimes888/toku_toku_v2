@@ -245,10 +245,22 @@ const updateAccess: Access = async ({ req }) => {
 }
 
 const validateRole: CollectionBeforeValidateHook = async ({
+  context,
   data,
   originalDoc,
   req,
 }) => {
+  const shouldBypassAccessCatalogValidation = Boolean(
+    (context &&
+      typeof context === 'object' &&
+      'syncAccessCatalog' in context &&
+      context.syncAccessCatalog === true) ||
+      (req.context &&
+        typeof req.context === 'object' &&
+        'syncAccessCatalog' in req.context &&
+        req.context.syncAccessCatalog === true),
+  )
+
   if (!data || typeof data !== 'object') {
     return data
   }
@@ -270,7 +282,7 @@ const validateRole: CollectionBeforeValidateHook = async ({
     throw new Error('tenant custom role에는 tenant가 필요합니다.')
   }
 
-  if (!isSystemAdmin(req)) {
+  if (!isSystemAdmin(req) && !shouldBypassAccessCatalogValidation) {
     if (isSystemTemplate) {
       throw new Error('system template role은 system admin만 관리할 수 있습니다.')
     }
