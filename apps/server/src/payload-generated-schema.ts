@@ -14,24 +14,54 @@ import {
   foreignKey,
   serial,
   varchar,
-  jsonb,
+  boolean,
   timestamp,
   integer,
+  jsonb,
   numeric,
-  boolean,
   type AnyPgColumn,
   pgEnum,
 } from '@payloadcms/db-postgres/drizzle/pg-core'
 import { sql, relations } from '@payloadcms/db-postgres/drizzle'
-export const enum_access_grants_role = pgEnum('enum_access_grants_role', [
-  'tenant_owner',
-  'tenant_admin',
-  'tenant_manager',
-  'tenant_viewer',
-  'store_owner',
-  'store_admin',
-  'store_manager',
-  'store_viewer',
+export const enum_permissions_resource = pgEnum('enum_permissions_resource', [
+  'stores',
+  'menus',
+  'menu-groups',
+  'reviews',
+  'images',
+  'feature_tags',
+  'popular-times',
+  'store_opening_hours',
+  'store_special_hours',
+  'store_price_range',
+  'ratings',
+  'payments',
+  'seats',
+])
+export const enum_permissions_action = pgEnum('enum_permissions_action', [
+  'read',
+  'create',
+  'update',
+  'delete',
+  'admin_ui_access',
+])
+export const enum_permissions_scope_support = pgEnum(
+  'enum_permissions_scope_support',
+  ['tenant', 'store', 'both'],
+)
+export const enum_roles_scope_type = pgEnum('enum_roles_scope_type', [
+  'tenant',
+  'store',
+])
+export const enum_roles_authority_level = pgEnum('enum_roles_authority_level', [
+  'owner',
+  'admin',
+  'manager',
+  'viewer',
+])
+export const enum_roles_status = pgEnum('enum_roles_status', [
+  'active',
+  'disabled',
 ])
 export const enum_access_grants_status = pgEnum('enum_access_grants_status', [
   'active',
@@ -42,6 +72,11 @@ export const enum_users_global_roles = pgEnum('enum_users_global_roles', [
   'system_owner',
   'system_admin',
   'system_operator',
+])
+export const enum_users_account_type = pgEnum('enum_users_account_type', [
+  'system',
+  'staff',
+  'consumer',
 ])
 export const enum_users_account_status = pgEnum('enum_users_account_status', [
   'active',
@@ -176,6 +211,104 @@ export const enum_feature_stores_source = pgEnum('enum_feature_stores_source', [
   'system',
 ])
 
+export const permissions = pgTable(
+  'permissions',
+  {
+    id: serial('id').primaryKey(),
+    key: varchar('key').notNull(),
+    resource: enum_permissions_resource('resource').notNull(),
+    action: enum_permissions_action('action').notNull(),
+    label: varchar('label').notNull(),
+    scope_support: enum_permissions_scope_support('scope_support').notNull(),
+    is_system_managed: boolean('is_system_managed').notNull().default(true),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    uniqueIndex('permissions_key_idx').on(columns.key),
+    index('permissions_resource_idx').on(columns.resource),
+    index('permissions_action_idx').on(columns.action),
+    index('permissions_scope_support_idx').on(columns.scope_support),
+    index('permissions_updated_at_idx').on(columns.updatedAt),
+    index('permissions_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const roles = pgTable(
+  'roles',
+  {
+    id: serial('id').primaryKey(),
+    key: varchar('key').notNull(),
+    label: varchar('label').notNull(),
+    scope_type: enum_roles_scope_type('scope_type').notNull(),
+    authority_level: enum_roles_authority_level('authority_level').notNull(),
+    status: enum_roles_status('status').notNull().default('active'),
+    is_system_template: boolean('is_system_template').notNull().default(false),
+    note: varchar('note'),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    uniqueIndex('roles_key_idx').on(columns.key),
+    index('roles_scope_type_idx').on(columns.scope_type),
+    index('roles_authority_level_idx').on(columns.authority_level),
+    index('roles_status_idx').on(columns.status),
+    index('roles_updated_at_idx').on(columns.updatedAt),
+    index('roles_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const roles_rels = pgTable(
+  'roles_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    permissionsID: integer('permissions_id'),
+  },
+  (columns) => [
+    index('roles_rels_order_idx').on(columns.order),
+    index('roles_rels_parent_idx').on(columns.parent),
+    index('roles_rels_path_idx').on(columns.path),
+    index('roles_rels_permissions_id_idx').on(columns.permissionsID),
+    foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [roles.id],
+      name: 'roles_rels_parent_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['permissionsID']],
+      foreignColumns: [permissions.id],
+      name: 'roles_rels_permissions_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
 export const tenants = pgTable(
   'tenants',
   {
@@ -216,7 +349,11 @@ export const access_grants = pgTable(
       .references(() => users.id, {
         onDelete: 'set null',
       }),
-    role: enum_access_grants_role('role').notNull(),
+    role: integer('role_id')
+      .notNull()
+      .references(() => roles.id, {
+        onDelete: 'set null',
+      }),
     status: enum_access_grants_status('status').notNull().default('active'),
     store: integer('store_id').references(() => stores.id, {
       onDelete: 'set null',
@@ -479,6 +616,7 @@ export const users = pgTable(
   {
     id: serial('id').primaryKey(),
     tenant_id: varchar('tenant_id').notNull(),
+    account_type: enum_users_account_type('account_type').default('consumer'),
     account_status: enum_users_account_status('account_status')
       .notNull()
       .default('active'),
@@ -1743,6 +1881,8 @@ export const payload_locked_documents_rels = pgTable(
     order: integer('order'),
     parent: integer('parent_id').notNull(),
     path: varchar('path').notNull(),
+    permissionsID: integer('permissions_id'),
+    rolesID: integer('roles_id'),
     tenantsID: integer('tenants_id'),
     access_grantsID: integer('access_grants_id'),
     storesID: integer('stores_id'),
@@ -1773,6 +1913,10 @@ export const payload_locked_documents_rels = pgTable(
     index('payload_locked_documents_rels_order_idx').on(columns.order),
     index('payload_locked_documents_rels_parent_idx').on(columns.parent),
     index('payload_locked_documents_rels_path_idx').on(columns.path),
+    index('payload_locked_documents_rels_permissions_id_idx').on(
+      columns.permissionsID,
+    ),
+    index('payload_locked_documents_rels_roles_id_idx').on(columns.rolesID),
     index('payload_locked_documents_rels_tenants_id_idx').on(columns.tenantsID),
     index('payload_locked_documents_rels_access_grants_id_idx').on(
       columns.access_grantsID,
@@ -1834,6 +1978,16 @@ export const payload_locked_documents_rels = pgTable(
       columns: [columns['parent']],
       foreignColumns: [payload_locked_documents.id],
       name: 'payload_locked_documents_rels_parent_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['permissionsID']],
+      foreignColumns: [permissions.id],
+      name: 'payload_locked_documents_rels_permissions_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['rolesID']],
+      foreignColumns: [roles.id],
+      name: 'payload_locked_documents_rels_roles_fk',
     }).onDelete('cascade'),
     foreignKey({
       columns: [columns['tenantsID']],
@@ -2045,12 +2199,35 @@ export const payload_migrations = pgTable(
   ],
 )
 
+export const relations_permissions = relations(permissions, () => ({}))
+export const relations_roles_rels = relations(roles_rels, ({ one }) => ({
+  parent: one(roles, {
+    fields: [roles_rels.parent],
+    references: [roles.id],
+    relationName: '_rels',
+  }),
+  permissionsID: one(permissions, {
+    fields: [roles_rels.permissionsID],
+    references: [permissions.id],
+    relationName: 'permissions',
+  }),
+}))
+export const relations_roles = relations(roles, ({ many }) => ({
+  _rels: many(roles_rels, {
+    relationName: '_rels',
+  }),
+}))
 export const relations_tenants = relations(tenants, () => ({}))
 export const relations_access_grants = relations(access_grants, ({ one }) => ({
   user: one(users, {
     fields: [access_grants.user],
     references: [users.id],
     relationName: 'user',
+  }),
+  role: one(roles, {
+    fields: [access_grants.role],
+    references: [roles.id],
+    relationName: 'role',
   }),
   store: one(stores, {
     fields: [access_grants.store],
@@ -2478,6 +2655,16 @@ export const relations_payload_locked_documents_rels = relations(
       references: [payload_locked_documents.id],
       relationName: '_rels',
     }),
+    permissionsID: one(permissions, {
+      fields: [payload_locked_documents_rels.permissionsID],
+      references: [permissions.id],
+      relationName: 'permissions',
+    }),
+    rolesID: one(roles, {
+      fields: [payload_locked_documents_rels.rolesID],
+      references: [roles.id],
+      relationName: 'roles',
+    }),
     tenantsID: one(tenants, {
       fields: [payload_locked_documents_rels.tenantsID],
       references: [tenants.id],
@@ -2642,9 +2829,15 @@ export const relations_payload_migrations = relations(
 )
 
 type DatabaseSchema = {
-  enum_access_grants_role: typeof enum_access_grants_role
+  enum_permissions_resource: typeof enum_permissions_resource
+  enum_permissions_action: typeof enum_permissions_action
+  enum_permissions_scope_support: typeof enum_permissions_scope_support
+  enum_roles_scope_type: typeof enum_roles_scope_type
+  enum_roles_authority_level: typeof enum_roles_authority_level
+  enum_roles_status: typeof enum_roles_status
   enum_access_grants_status: typeof enum_access_grants_status
   enum_users_global_roles: typeof enum_users_global_roles
+  enum_users_account_type: typeof enum_users_account_type
   enum_users_account_status: typeof enum_users_account_status
   enum_users_membership_level: typeof enum_users_membership_level
   enum_ranking_segments_type: typeof enum_ranking_segments_type
@@ -2665,6 +2858,9 @@ type DatabaseSchema = {
   enum_feature_stores_feature_scores_type: typeof enum_feature_stores_feature_scores_type
   enum_feature_stores_status: typeof enum_feature_stores_status
   enum_feature_stores_source: typeof enum_feature_stores_source
+  permissions: typeof permissions
+  roles: typeof roles
+  roles_rels: typeof roles_rels
   tenants: typeof tenants
   access_grants: typeof access_grants
   stores: typeof stores
@@ -2706,6 +2902,9 @@ type DatabaseSchema = {
   payload_preferences: typeof payload_preferences
   payload_preferences_rels: typeof payload_preferences_rels
   payload_migrations: typeof payload_migrations
+  relations_permissions: typeof relations_permissions
+  relations_roles_rels: typeof relations_roles_rels
+  relations_roles: typeof relations_roles
   relations_tenants: typeof relations_tenants
   relations_access_grants: typeof relations_access_grants
   relations_stores_rels: typeof relations_stores_rels

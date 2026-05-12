@@ -1,16 +1,7 @@
 import { tenantWhere } from '@repo/database'
 import type { Access, Where } from 'payload'
 import { getRequestTenantId } from './tenant-access'
-import {
-  getGrantedStoreIds,
-  getGrantedTenantIds,
-  STORE_DELETE_ROLES,
-  STORE_READ_ROLES,
-  STORE_WRITE_ROLES,
-  TENANT_DELETE_ROLES,
-  TENANT_READ_ROLES,
-  TENANT_WRITE_ROLES,
-} from './scoped-access'
+import { getGrantedStoreIds, getGrantedTenantIds } from './scoped-access'
 
 type TargetRelationTo = 'stores' | 'users' | 'reviews' | 'menus' | 'profiles' | 'seats'
 
@@ -229,8 +220,8 @@ async function getOwnProfileIds(req: RequestLike): Promise<Array<string | number
 }
 
 export async function getFeatureTagReadWhere(req: RequestLike): Promise<Where | false> {
-  const tenantIds = await getGrantedTenantIds(req, TENANT_READ_ROLES)
-  const storeIds = await getGrantedStoreIds(req, STORE_READ_ROLES)
+  const tenantIds = await getGrantedTenantIds(req, 'feature_tags', 'read')
+  const storeIds = await getGrantedStoreIds(req, 'feature_tags', 'read')
   const userId = getUserId(req)
 
   return buildOrWhere(
@@ -254,8 +245,8 @@ export async function getFeatureTagReadWhere(req: RequestLike): Promise<Where | 
 }
 
 export async function getFeatureTagWriteWhere(req: RequestLike): Promise<Where | false> {
-  const tenantIds = await getGrantedTenantIds(req, TENANT_WRITE_ROLES)
-  const storeIds = await getGrantedStoreIds(req, STORE_WRITE_ROLES)
+  const tenantIds = await getGrantedTenantIds(req, 'feature_tags', 'update')
+  const storeIds = await getGrantedStoreIds(req, 'feature_tags', 'update')
   const userId = getUserId(req)
 
   return buildOrWhere(
@@ -279,8 +270,8 @@ export async function getFeatureTagWriteWhere(req: RequestLike): Promise<Where |
 }
 
 export async function getFeatureTagDeleteWhere(req: RequestLike): Promise<Where | false> {
-  const tenantIds = await getGrantedTenantIds(req, TENANT_DELETE_ROLES)
-  const storeIds = await getGrantedStoreIds(req, STORE_DELETE_ROLES)
+  const tenantIds = await getGrantedTenantIds(req, 'feature_tags', 'delete')
+  const storeIds = await getGrantedStoreIds(req, 'feature_tags', 'delete')
 
   return buildOrWhere(
     buildAndWhere(
@@ -318,8 +309,8 @@ export async function canCreateFeatureTag(args: {
     return getUserId(args.req) === target.value
   }
 
-  const tenantIds = await getGrantedTenantIds(args.req, TENANT_WRITE_ROLES)
-  const storeIds = await getGrantedStoreIds(args.req, STORE_WRITE_ROLES)
+  const tenantIds = await getGrantedTenantIds(args.req, 'feature_tags', 'create')
+  const storeIds = await getGrantedStoreIds(args.req, 'feature_tags', 'create')
   const tenantId = typeof data?.tenant_id === 'string' ? data.tenant_id : null
 
   if (target.relationTo === 'stores' && storeIds.includes(target.value)) {
@@ -342,8 +333,8 @@ async function getPublicImageWhere(req: RequestLike): Promise<Where | false> {
 }
 
 export async function getImageReadWhere(req: RequestLike): Promise<Where | false> {
-  const tenantIds = await getGrantedTenantIds(req, TENANT_READ_ROLES)
-  const storeIds = await getGrantedStoreIds(req, STORE_READ_ROLES)
+  const tenantIds = await getGrantedTenantIds(req, 'images', 'read')
+  const storeIds = await getGrantedStoreIds(req, 'images', 'read')
   const ownProfileIds = await getOwnProfileIds(req)
 
   return buildOrWhere(
@@ -364,8 +355,8 @@ export async function getImageReadWhere(req: RequestLike): Promise<Where | false
 }
 
 export async function getImageWriteWhere(req: RequestLike): Promise<Where | false> {
-  const tenantIds = await getGrantedTenantIds(req, TENANT_WRITE_ROLES)
-  const storeIds = await getGrantedStoreIds(req, STORE_WRITE_ROLES)
+  const tenantIds = await getGrantedTenantIds(req, 'images', 'update')
+  const storeIds = await getGrantedStoreIds(req, 'images', 'update')
   const ownProfileIds = await getOwnProfileIds(req)
 
   return buildOrWhere(
@@ -385,8 +376,8 @@ export async function getImageWriteWhere(req: RequestLike): Promise<Where | fals
 }
 
 export async function getImageDeleteWhere(req: RequestLike): Promise<Where | false> {
-  const tenantIds = await getGrantedTenantIds(req, TENANT_DELETE_ROLES)
-  const storeIds = await getGrantedStoreIds(req, STORE_DELETE_ROLES)
+  const tenantIds = await getGrantedTenantIds(req, 'images', 'delete')
+  const storeIds = await getGrantedStoreIds(req, 'images', 'delete')
   const ownProfileIds = await getOwnProfileIds(req)
 
   return buildOrWhere(
@@ -423,8 +414,8 @@ export async function canCreateImage(args: {
     return ownProfileIds.includes(target.value)
   }
 
-  const tenantIds = await getGrantedTenantIds(args.req, TENANT_WRITE_ROLES)
-  const storeIds = await getGrantedStoreIds(args.req, STORE_WRITE_ROLES)
+  const tenantIds = await getGrantedTenantIds(args.req, 'images', 'create')
+  const storeIds = await getGrantedStoreIds(args.req, 'images', 'create')
   const tenantId = typeof data?.tenant_id === 'string' ? data.tenant_id : null
 
   if (target.relationTo === 'stores' && storeIds.includes(target.value)) {

@@ -32,6 +32,8 @@ import {
 } from '@/collections/Stores'
 import { FeatureTags } from './collections/System/FeatureTags'
 import { AccessGrants } from './collections/System/AccessGrants'
+import { Permissions } from './collections/System/Permissions'
+import { Roles } from './collections/System/Roles'
 
 import { Tenants } from '@/collections/System/Tenants'
 
@@ -43,6 +45,8 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 const Collections = [
+  Permissions,
+  Roles,
   Tenants,
   AccessGrants,
   Stores,

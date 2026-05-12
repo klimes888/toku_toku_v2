@@ -56,6 +56,10 @@ export const COLLECTION_LABELS = {
     { ko: '결제 수단', ja: '支払い方法', en: 'Payment Method' },
     { ko: '결제 수단', ja: '支払い方法', en: 'Payment Methods' },
   ),
+  permissions: createLabels(
+    { ko: '권한', ja: '権限', en: 'Permission' },
+    { ko: '권한', ja: '権限', en: 'Permissions' },
+  ),
   'popular-times': createLabels(
     { ko: '혼잡 시간', ja: '混雑時間', en: 'Popular Time' },
     { ko: '혼잡 시간', ja: '混雑時間', en: 'Popular Times' },
@@ -79,6 +83,10 @@ export const COLLECTION_LABELS = {
   reviews: createLabels(
     { ko: '리뷰', ja: 'レビュー', en: 'Review' },
     { ko: '리뷰', ja: 'レビュー', en: 'Reviews' },
+  ),
+  roles: createLabels(
+    { ko: '역할', ja: 'ロール', en: 'Role' },
+    { ko: '역할', ja: 'ロール', en: 'Roles' },
   ),
   seats: createLabels(
     { ko: '좌석', ja: '席', en: 'Seat' },

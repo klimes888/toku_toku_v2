@@ -8,8 +8,12 @@ import {
   isSystemOwner,
 } from './roles'
 import {
+  buildStoreWhere,
+  buildTenantWhere,
   canCreateAccessGrant,
   canCreateWithScopedAccess,
+  getGrantedStoreIdsByAuthority,
+  getGrantedTenantIdsByAuthority,
   createScopedDeleteAccess,
   createScopedReadAccess,
   createScopedWriteAccess,
@@ -267,6 +271,92 @@ function createAccessGrantsReadAccess(): Access {
 const accessGrantCreateAccess: Access = async ({ req, data }) =>
   canCreateAccessGrant({ req, data })
 
+const featureStoreReadLevels = ['owner', 'admin', 'manager', 'viewer'] as const
+const featureStoreWriteLevels = ['owner', 'admin', 'manager'] as const
+const featureStoreDeleteLevels = ['owner', 'admin'] as const
+
+function createFeatureStoresScopedReadAccess(): Access {
+  return async ({ req }) => {
+    const tenantWhere = buildTenantWhere(
+      await getGrantedTenantIdsByAuthority(req, featureStoreReadLevels),
+    )
+    const storeWhere = buildStoreWhere(
+      'feature_stores',
+      await getGrantedStoreIdsByAuthority(req, featureStoreReadLevels),
+    )
+
+    return composePolicyAccessAny(
+      tenantWhere ? async () => tenantWhere : undefined,
+      storeWhere ? async () => storeWhere : undefined,
+    )({ req } as never)
+  }
+}
+
+function createFeatureStoresScopedWriteAccess(): Access {
+  return async ({ req }) => {
+    const tenantWhere = buildTenantWhere(
+      await getGrantedTenantIdsByAuthority(req, featureStoreWriteLevels),
+    )
+    const storeWhere = buildStoreWhere(
+      'feature_stores',
+      await getGrantedStoreIdsByAuthority(req, featureStoreWriteLevels),
+    )
+
+    return composePolicyAccessAny(
+      tenantWhere ? async () => tenantWhere : undefined,
+      storeWhere ? async () => storeWhere : undefined,
+    )({ req } as never)
+  }
+}
+
+function createFeatureStoresScopedDeleteAccess(): Access {
+  return async ({ req }) => {
+    const tenantWhere = buildTenantWhere(
+      await getGrantedTenantIdsByAuthority(req, featureStoreDeleteLevels),
+    )
+    const storeWhere = buildStoreWhere(
+      'feature_stores',
+      await getGrantedStoreIdsByAuthority(req, featureStoreDeleteLevels),
+    )
+
+    return composePolicyAccessAny(
+      tenantWhere ? async () => tenantWhere : undefined,
+      storeWhere ? async () => storeWhere : undefined,
+    )({ req } as never)
+  }
+}
+
+const featureStoresCreateAccess: Access = async ({ req, data }) => {
+  const tenantIds = await getGrantedTenantIdsByAuthority(req, featureStoreWriteLevels)
+  const storeIds = await getGrantedStoreIdsByAuthority(req, featureStoreWriteLevels)
+
+  const tenantId =
+    data && typeof data === 'object' && 'tenant_id' in data && typeof data.tenant_id === 'string'
+      ? data.tenant_id
+      : null
+  const storeId =
+    data && typeof data === 'object' && 'store' in data
+      ? typeof data.store === 'string' || typeof data.store === 'number'
+        ? data.store
+        : typeof data.store === 'object' &&
+            data.store !== null &&
+            'id' in data.store &&
+            (typeof data.store.id === 'string' || typeof data.store.id === 'number')
+          ? data.store.id
+          : null
+      : null
+
+  if (tenantId && tenantIds.includes(tenantId)) {
+    return true
+  }
+
+  if (storeId && storeIds.includes(storeId)) {
+    return true
+  }
+
+  return false
+}
+
 export function getPublicReadHelperStatus(slug: string): PublicReadHelperStatus {
   const policy = getCollectionPolicy(slug)
 
@@ -434,6 +524,38 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
         delete: composeAdminAwareAccess({
           admin: adminBypass,
           base: createFeatureTagDeleteAccess(),
+          denyRestrictedWrite: true,
+        }),
+      },
+    }
+  }
+
+  if (slug === 'feature_stores') {
+    const nextAccess = nextConfig.access ?? {}
+    nextConfig = {
+      ...nextConfig,
+      access: {
+        ...nextAccess,
+        read: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: createFeatureStoresScopedReadAccess(),
+        }),
+        create: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: featureStoresCreateAccess,
+          denyRestrictedWrite: true,
+        }),
+        update: composeAdminAwareAccess({
+          admin: adminBypass,
+          operator: operatorBypass,
+          base: createFeatureStoresScopedWriteAccess(),
+          denyRestrictedWrite: true,
+        }),
+        delete: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: createFeatureStoresScopedDeleteAccess(),
           denyRestrictedWrite: true,
         }),
       },

@@ -67,6 +67,8 @@ export interface Config {
   };
   blocks: {};
   collections: {
+    permissions: Permission;
+    roles: Role;
     tenants: Tenant;
     access_grants: AccessGrant;
     stores: Store;
@@ -103,6 +105,8 @@ export interface Config {
     };
   };
   collectionsSelect: {
+    permissions: PermissionsSelect<false> | PermissionsSelect<true>;
+    roles: RolesSelect<false> | RolesSelect<true>;
     tenants: TenantsSelect<false> | TenantsSelect<true>;
     access_grants: AccessGrantsSelect<false> | AccessGrantsSelect<true>;
     stores: StoresSelect<false> | StoresSelect<true>;
@@ -167,6 +171,51 @@ export interface UserAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "permissions".
+ */
+export interface Permission {
+  id: number;
+  key: string;
+  resource:
+    | 'stores'
+    | 'menus'
+    | 'menu-groups'
+    | 'reviews'
+    | 'images'
+    | 'feature_tags'
+    | 'popular-times'
+    | 'store_opening_hours'
+    | 'store_special_hours'
+    | 'store_price_range'
+    | 'ratings'
+    | 'payments'
+    | 'seats';
+  action: 'read' | 'create' | 'update' | 'delete' | 'admin_ui_access';
+  label: string;
+  scope_support: 'tenant' | 'store' | 'both';
+  is_system_managed: boolean;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "roles".
+ */
+export interface Role {
+  id: number;
+  key: string;
+  label: string;
+  scope_type: 'tenant' | 'store';
+  authority_level: 'owner' | 'admin' | 'manager' | 'viewer';
+  permissions: (number | Permission)[];
+  status: 'active' | 'disabled';
+  is_system_template: boolean;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "tenants".
  */
 export interface Tenant {
@@ -194,15 +243,7 @@ export interface AccessGrant {
   id: number;
   tenant_id: string;
   user: number | User;
-  role:
-    | 'tenant_owner'
-    | 'tenant_admin'
-    | 'tenant_manager'
-    | 'tenant_viewer'
-    | 'store_owner'
-    | 'store_admin'
-    | 'store_manager'
-    | 'store_viewer';
+  role: number | Role;
   status: 'active' | 'invited' | 'disabled';
   store?: (number | null) | Store;
   note?: string | null;
@@ -1161,6 +1202,14 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
+        relationTo: 'permissions';
+        value: number | Permission;
+      } | null)
+    | ({
+        relationTo: 'roles';
+        value: number | Role;
+      } | null)
+    | ({
         relationTo: 'tenants';
         value: number | Tenant;
       } | null)
@@ -1301,6 +1350,36 @@ export interface PayloadMigration {
   batch?: number | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "permissions_select".
+ */
+export interface PermissionsSelect<T extends boolean = true> {
+  key?: T;
+  resource?: T;
+  action?: T;
+  label?: T;
+  scope_support?: T;
+  is_system_managed?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "roles_select".
+ */
+export interface RolesSelect<T extends boolean = true> {
+  key?: T;
+  label?: T;
+  scope_type?: T;
+  authority_level?: T;
+  permissions?: T;
+  status?: T;
+  is_system_template?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

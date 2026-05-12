@@ -1,4 +1,6 @@
 export const registeredCollectionSlugs = [
+  'permissions',
+  'roles',
   'tenants',
   'access_grants',
   'stores',
@@ -66,6 +68,26 @@ export const collectionPolicyRegistry: Record<
   RegisteredCollectionSlug,
   CollectionPolicy
 > = {
+  permissions: {
+    scope: 'system',
+    tenantWrapper: 'exclude',
+    publicReadIntent: 'none',
+    sensitivity: 'sensitive',
+    permissionPolicy: 'required',
+    fieldRestriction: 'none',
+    notes: ['System-managed permission catalog.'],
+    exclusionReason: 'system-internal',
+  },
+  roles: {
+    scope: 'system',
+    tenantWrapper: 'exclude',
+    publicReadIntent: 'none',
+    sensitivity: 'sensitive',
+    permissionPolicy: 'required',
+    fieldRestriction: 'none',
+    notes: ['System-managed scoped role templates.'],
+    exclusionReason: 'system-internal',
+  },
   tenants: {
     scope: 'tenant',
     tenantWrapper: 'apply',

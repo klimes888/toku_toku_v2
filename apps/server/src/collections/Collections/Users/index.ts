@@ -51,6 +51,7 @@ export const Users: ExtendCollectType = {
       name: 'account_type',
       type: 'select',
       defaultValue: 'consumer',
+      required: true,
       options: ACCOUNT_TYPE.map((role) => ({
         label: role,
         value: role,

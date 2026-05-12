@@ -7,6 +7,8 @@ export const PERMISSION_ACTIONS = [
 ] as const
 
 export const PERMISSION_RESOURCES = [
+  'permissions',
+  'roles',
   'tenants',
   'access_grants',
   'stores',
@@ -44,4 +46,3 @@ export function toPermission(
 ): Permission {
   return `${resource}.${action}`
 }
-

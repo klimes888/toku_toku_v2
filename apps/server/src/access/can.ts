@@ -6,16 +6,13 @@ import {
   isSystemOwner,
 } from './roles'
 import {
-  getGrantedStoreIds,
-  getGrantedTenantIds,
-  STORE_DELETE_ROLES,
-  STORE_READ_ROLES,
+  canManageTenant,
+  getGrantedStoreIdsByAuthority,
+  getGrantedTenantIdsByAuthority,
+  hasStorePermissionFor,
+  hasTenantPermissionFor,
   STORE_SCOPED_COLLECTION_SLUGS,
-  STORE_WRITE_ROLES,
-  TENANT_DELETE_ROLES,
-  TENANT_READ_ROLES,
   TENANT_SCOPED_COLLECTION_SLUGS,
-  TENANT_WRITE_ROLES,
 } from './scoped-access'
 import { getRequestTenantId } from './tenant-access'
 import type { PermissionAction, PermissionResource } from './permissions'
@@ -104,6 +101,9 @@ const sharedPublicResources = new Set<PermissionResource>([
   'genres',
   'categories',
 ])
+const authorityReadLevels = ['owner', 'admin', 'manager', 'viewer'] as const
+const authorityWriteLevels = ['owner', 'admin', 'manager'] as const
+const authorityDeleteLevels = ['owner', 'admin'] as const
 
 function getUserId(req: RequestLike): string | number | null {
   if (!req || typeof req.user !== 'object' || req.user === null) {
@@ -137,42 +137,20 @@ function canByGlobalRole(
 
 async function hasTenantPermission(
   req: RequestLike,
+  resource: PermissionResource,
   action: PermissionAction,
   tenantId?: string | null,
 ): Promise<boolean> {
-  const roles =
-    action === 'read' || action === 'admin_ui_access'
-      ? TENANT_READ_ROLES
-      : action === 'delete'
-        ? TENANT_DELETE_ROLES
-        : TENANT_WRITE_ROLES
-  const tenantIds = await getGrantedTenantIds(req as never, roles)
-
-  if (!tenantId) {
-    return tenantIds.length > 0
-  }
-
-  return tenantIds.includes(tenantId)
+  return hasTenantPermissionFor(req as never, resource, action, tenantId)
 }
 
 async function hasStorePermission(
   req: RequestLike,
+  resource: PermissionResource,
   action: PermissionAction,
   storeId?: string | number | null,
 ): Promise<boolean> {
-  const roles =
-    action === 'read' || action === 'admin_ui_access'
-      ? STORE_READ_ROLES
-      : action === 'delete'
-        ? STORE_DELETE_ROLES
-        : STORE_WRITE_ROLES
-  const storeIds = await getGrantedStoreIds(req as never, roles)
-
-  if (!storeId) {
-    return storeIds.length > 0
-  }
-
-  return storeIds.includes(storeId)
+  return hasStorePermissionFor(req as never, resource, action, storeId)
 }
 
 function isSelfUserResource(
@@ -222,8 +200,8 @@ async function canFeatureTagTarget(
 ): Promise<boolean> {
   if (check.action === 'admin_ui_access') {
     return (
-      (await hasTenantPermission(req, 'read', check.tenantId)) ||
-      (await hasStorePermission(req, 'read', check.storeId))
+      (await hasTenantPermission(req, 'feature_tags', 'read', check.tenantId)) ||
+      (await hasStorePermission(req, 'feature_tags', 'read', check.storeId))
     )
   }
 
@@ -241,8 +219,8 @@ async function canFeatureTagTarget(
 
   if (check.targetRelationTo === 'stores') {
     return (
-      (await hasStorePermission(req, action, check.storeId)) ||
-      (await hasTenantPermission(req, action, check.tenantId))
+      (await hasStorePermission(req, 'feature_tags', action, check.storeId)) ||
+      (await hasTenantPermission(req, 'feature_tags', action, check.tenantId))
     )
   }
 
@@ -256,8 +234,8 @@ async function canImageTarget(
 ): Promise<boolean> {
   if (action === 'admin_ui_access') {
     return (
-      (await hasStorePermission(req, 'read', check.storeId)) ||
-      (await hasTenantPermission(req, 'read', check.tenantId))
+      (await hasStorePermission(req, 'images', 'read', check.storeId)) ||
+      (await hasTenantPermission(req, 'images', 'read', check.tenantId))
     )
   }
 
@@ -282,8 +260,8 @@ async function canImageTarget(
 
   if (check.targetRelationTo === 'stores') {
     return (
-      (await hasStorePermission(req, action, check.storeId)) ||
-      (await hasTenantPermission(req, action, check.tenantId))
+      (await hasStorePermission(req, 'images', action, check.storeId)) ||
+      (await hasTenantPermission(req, 'images', action, check.tenantId))
     )
   }
 
@@ -292,10 +270,38 @@ async function canImageTarget(
     check.targetRelationTo === 'menus' ||
     check.targetRelationTo === 'seats'
   ) {
-    return hasTenantPermission(req, action, check.tenantId)
+    return hasTenantPermission(req, 'images', action, check.tenantId)
   }
 
   return false
+}
+
+async function canFeatureStoresScoped(
+  req: RequestLike,
+  action: PermissionAction,
+  check: PermissionCheck,
+): Promise<boolean> {
+  const authorityLevels =
+    action === 'read' || action === 'admin_ui_access'
+      ? authorityReadLevels
+      : action === 'delete'
+        ? authorityDeleteLevels
+        : authorityWriteLevels
+
+  const tenantIds = await getGrantedTenantIdsByAuthority(req as never, authorityLevels)
+  const storeIds = await getGrantedStoreIdsByAuthority(req as never, authorityLevels)
+
+  if (check.storeId && storeIds.includes(check.storeId)) {
+    return true
+  }
+
+  if (check.tenantId && tenantIds.includes(check.tenantId)) {
+    return true
+  }
+
+  return !check.storeId && !check.tenantId
+    ? tenantIds.length > 0 || storeIds.length > 0
+    : false
 }
 
 export async function can(
@@ -328,6 +334,10 @@ export async function can(
     return canImageTarget(req, check.action, check)
   }
 
+  if (check.resource === 'feature_stores') {
+    return canFeatureStoresScoped(req, check.action, check)
+  }
+
   if (check.resource === 'access_grants') {
     if (
       check.action === 'read' &&
@@ -337,7 +347,9 @@ export async function can(
       return true
     }
 
-    return hasTenantPermission(req, check.action, check.tenantId)
+    return Boolean(
+      check.tenantId && (await canManageTenant(req as never, check.tenantId)),
+    )
   }
 
   if (await canPublicRead(req, check.resource, check.action, check.tenantId)) {
@@ -347,12 +359,12 @@ export async function can(
   if (tenantScopedResources.has(check.resource)) {
     if (storeScopedResources.has(check.resource)) {
       return (
-        (await hasStorePermission(req, check.action, check.storeId)) ||
-        (await hasTenantPermission(req, check.action, check.tenantId))
+        (await hasStorePermission(req, check.resource, check.action, check.storeId)) ||
+        (await hasTenantPermission(req, check.resource, check.action, check.tenantId))
       )
     }
 
-    return hasTenantPermission(req, check.action, check.tenantId)
+    return hasTenantPermission(req, check.resource, check.action, check.tenantId)
   }
 
   return false
