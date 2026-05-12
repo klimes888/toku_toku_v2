@@ -173,12 +173,20 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * 역할이 실제로 할 수 있는 세부 동작 목록입니다. 보통 직접 만들기보다는, 준비된 항목을 역할에 연결해서 사용합니다.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "permissions".
  */
 export interface Permission {
   id: number;
+  /**
+   * 각 세부 권한을 구분하는 내부 코드입니다.
+   */
   key: string;
+  /**
+   * 어느 영역에 대한 권한인지 나타냅니다. 예: 매장, 메뉴, 리뷰, 권한 관리
+   */
   resource:
     | 'access_grants'
     | 'stores'
@@ -194,27 +202,68 @@ export interface Permission {
     | 'ratings'
     | 'payments'
     | 'seats';
+  /**
+   * 무엇을 할 수 있는지 정합니다. 보기, 등록, 수정, 삭제, 관리자 화면 접근이 여기서 나뉩니다.
+   */
   action: 'read' | 'create' | 'update' | 'delete' | 'admin_ui_access';
+  /**
+   * 화면에서 읽기 쉬운 권한 이름입니다.
+   */
   label: string;
+  /**
+   * 이 권한이 브랜드/그룹 기준인지, 매장 기준인지, 둘 다 가능한지 표시합니다.
+   */
   scope_support: 'tenant' | 'store' | 'both';
+  /**
+   * 시스템이 기본으로 관리하는 항목인지 표시합니다. 일반 운영자는 보통 직접 바꾸지 않습니다.
+   */
   is_system_managed: boolean;
   updatedAt: string;
   createdAt: string;
 }
 /**
+ * 역할 이름과 그 역할이 할 수 있는 일을 정리해두는 곳입니다. 공용 역할도 있고, 특정 브랜드/그룹 안에서만 쓰는 역할도 만들 수 있습니다.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "roles".
  */
 export interface Role {
   id: number;
+  /**
+   * 역할을 구분하기 위한 내부 코드입니다. 같은 브랜드/그룹 안에서는 같은 코드를 중복해서 쓸 수 없습니다.
+   */
   key: string;
+  /**
+   * 화면에서 보이는 역할 이름입니다. 예: 매장 운영자, 리뷰 담당자
+   */
   label: string;
+  /**
+   * 이 역할이 어디까지 적용되는지 정합니다. 브랜드/그룹 전체 역할인지, 특정 매장 역할인지 구분합니다.
+   */
   scope_type: 'tenant' | 'store';
+  /**
+   * 역할의 책임 수준입니다. 소유자 > 관리자 > 담당자 > 조회 전용 순서로 범위가 넓습니다.
+   */
   authority_level: 'owner' | 'admin' | 'manager' | 'viewer';
+  /**
+   * 이 역할이 할 수 있는 일 목록입니다. 예를 들어 조회, 등록, 수정, 삭제, 관리자 화면 접근 여부를 정합니다.
+   */
   permissions: (number | Permission)[];
+  /**
+   * 이 역할을 현재 사용할 수 있는지 정합니다. 사용 중지로 바꾸면 연결된 사람도 이 역할 권한을 더 이상 쓰지 못합니다.
+   */
   status: 'active' | 'disabled';
+  /**
+   * 체크하면 모든 브랜드/그룹에서 공통으로 쓰는 기본 역할입니다. 체크하지 않으면 특정 브랜드/그룹 전용 역할입니다.
+   */
   is_system_template: boolean;
+  /**
+   * 이 역할을 사용할 브랜드/그룹입니다. 공통 역할이면 비워둡니다.
+   */
   tenant?: (number | null) | Tenant;
+  /**
+   * 운영자가 참고할 메모를 남깁니다.
+   */
   note?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -242,30 +291,67 @@ export interface Tenant {
   createdAt: string;
 }
 /**
+ * 어떤 사람에게 어떤 역할을 맡길지 정하는 곳입니다. 브랜드/그룹 전체에 줄 수도 있고, 특정 매장에만 줄 수도 있습니다.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "access_grants".
  */
 export interface AccessGrant {
   id: number;
+  /**
+   * 이 역할을 적용할 브랜드/그룹 식별값입니다. 선택한 역할과 같은 범위여야 합니다.
+   */
   tenant_id: string;
+  /**
+   * 이 역할을 맡길 사람입니다.
+   */
   user: number | User;
+  /**
+   * 이 사람에게 맡길 역할입니다. 공통 역할이나 같은 브랜드/그룹 안에서 만든 역할만 선택할 수 있습니다.
+   */
   role: number | Role;
+  /**
+   * 권한 사용 상태입니다. 사용 중지는 바로 효력이 멈추고, 초대됨은 아직 확정 전 상태로 남겨둔 값입니다.
+   */
   status: 'active' | 'invited' | 'disabled';
+  /**
+   * 특정 매장에만 적용할 역할이면 매장을 선택합니다. 브랜드/그룹 전체 역할이면 비워둡니다.
+   */
   store?: (number | null) | Store;
+  /**
+   * 권한을 준 이유나 운영 메모를 남깁니다.
+   */
   note?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
+ * 서비스를 사용하는 사람의 계정과 기본 상태를 관리합니다. 매장이나 운영 범위에 따른 세부 권한은 아래 권한 부여 내역에서 함께 확인합니다.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
+  /**
+   * 서비스 전체 운영 권한입니다. 플랫폼 전체를 관리하는 상위 관리자에게만 사용합니다.
+   */
   global_roles?: ('system_owner' | 'system_admin' | 'system_operator')[] | null;
+  /**
+   * 계정의 성격을 구분합니다. 운영 계정인지, 내부 직원 계정인지, 일반 사용자 계정인지 표시합니다.
+   */
   account_type: 'system' | 'staff' | 'consumer';
+  /**
+   * 계정 사용 상태입니다. 제한됨은 일부 기능만 막고, 정지됨/차단됨은 대부분의 사용이 불가능합니다.
+   */
   account_status: 'active' | 'restricted' | 'suspended' | 'banned';
+  /**
+   * 회원 등급입니다. 현재는 권한보다는 고객 구분용으로 사용합니다.
+   */
   membership_level: 'member' | 'verified' | 'premium';
+  /**
+   * 이 사용자가 어느 브랜드/그룹이나 매장에서 어떤 역할을 맡고 있는지 보여줍니다.
+   */
   access_grants?: {
     docs?: (number | AccessGrant)[];
     hasNextPage?: boolean;

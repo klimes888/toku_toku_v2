@@ -364,6 +364,8 @@ export const Roles: ExtendCollectType = {
   admin: {
     useAsTitle: 'label',
     group: ADMIN_GROUPS.ACCESS,
+    description:
+      '역할 이름과 그 역할이 할 수 있는 일을 정리해두는 곳입니다. 공용 역할도 있고, 특정 브랜드/그룹 안에서만 쓰는 역할도 만들 수 있습니다.',
     defaultColumns: [
       'key',
       'label',
@@ -389,11 +391,18 @@ export const Roles: ExtendCollectType = {
       type: 'text',
       required: true,
       index: true,
+      admin: {
+        description:
+          '역할을 구분하기 위한 내부 코드입니다. 같은 브랜드/그룹 안에서는 같은 코드를 중복해서 쓸 수 없습니다.',
+      },
     },
     {
       name: 'label',
       type: 'text',
       required: true,
+      admin: {
+        description: '화면에서 보이는 역할 이름입니다. 예: 매장 운영자, 리뷰 담당자',
+      },
     },
     {
       name: 'scope_type',
@@ -404,6 +413,10 @@ export const Roles: ExtendCollectType = {
         value: scope,
       })),
       index: true,
+      admin: {
+        description:
+          '이 역할이 어디까지 적용되는지 정합니다. 브랜드/그룹 전체 역할인지, 특정 매장 역할인지 구분합니다.',
+      },
     },
     {
       name: 'authority_level',
@@ -414,6 +427,10 @@ export const Roles: ExtendCollectType = {
         value: level,
       })),
       index: true,
+      admin: {
+        description:
+          '역할의 책임 수준입니다. 소유자 > 관리자 > 담당자 > 조회 전용 순서로 범위가 넓습니다.',
+      },
     },
     {
       name: 'permissions',
@@ -421,6 +438,10 @@ export const Roles: ExtendCollectType = {
       relationTo: 'permissions',
       hasMany: true,
       required: true,
+      admin: {
+        description:
+          '이 역할이 할 수 있는 일 목록입니다. 예를 들어 조회, 등록, 수정, 삭제, 관리자 화면 접근 여부를 정합니다.',
+      },
     },
     {
       name: 'status',
@@ -432,22 +453,37 @@ export const Roles: ExtendCollectType = {
         value: status,
       })),
       index: true,
+      admin: {
+        description:
+          '이 역할을 현재 사용할 수 있는지 정합니다. 사용 중지로 바꾸면 연결된 사람도 이 역할 권한을 더 이상 쓰지 못합니다.',
+      },
     },
     {
       name: 'is_system_template',
       type: 'checkbox',
       required: true,
       defaultValue: false,
+      admin: {
+        description:
+          '체크하면 모든 브랜드/그룹에서 공통으로 쓰는 기본 역할입니다. 체크하지 않으면 특정 브랜드/그룹 전용 역할입니다.',
+      },
     },
     {
       name: 'tenant',
       type: 'relationship',
       relationTo: 'tenants',
       index: true,
+      admin: {
+        description:
+          '이 역할을 사용할 브랜드/그룹입니다. 공통 역할이면 비워둡니다.',
+      },
     },
     {
       name: 'note',
       type: 'textarea',
+      admin: {
+        description: '운영자가 참고할 메모를 남깁니다.',
+      },
     },
   ],
 }

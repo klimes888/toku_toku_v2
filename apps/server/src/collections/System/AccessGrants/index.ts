@@ -397,6 +397,8 @@ export const AccessGrants: ExtendCollectType = {
   admin: {
     useAsTitle: 'role',
     group: ADMIN_GROUPS.ACCESS,
+    description:
+      '어떤 사람에게 어떤 역할을 맡길지 정하는 곳입니다. 브랜드/그룹 전체에 줄 수도 있고, 특정 매장에만 줄 수도 있습니다.',
     defaultColumns: ['user', 'role', 'tenant_id', 'store', 'status'],
   },
   hooks: {
@@ -408,6 +410,10 @@ export const AccessGrants: ExtendCollectType = {
       type: 'text',
       required: true,
       index: true,
+      admin: {
+        description:
+          '이 역할을 적용할 브랜드/그룹 식별값입니다. 선택한 역할과 같은 범위여야 합니다.',
+      },
     },
     {
       name: 'user',
@@ -415,6 +421,9 @@ export const AccessGrants: ExtendCollectType = {
       relationTo: 'users',
       required: true,
       index: true,
+      admin: {
+        description: '이 역할을 맡길 사람입니다.',
+      },
     },
     {
       name: 'role',
@@ -422,6 +431,10 @@ export const AccessGrants: ExtendCollectType = {
       required: true,
       relationTo: 'roles',
       index: true,
+      admin: {
+        description:
+          '이 사람에게 맡길 역할입니다. 공통 역할이나 같은 브랜드/그룹 안에서 만든 역할만 선택할 수 있습니다.',
+      },
     },
     {
       name: 'status',
@@ -433,16 +446,27 @@ export const AccessGrants: ExtendCollectType = {
         value: status,
       })),
       index: true,
+      admin: {
+        description:
+          '권한 사용 상태입니다. 사용 중지는 바로 효력이 멈추고, 초대됨은 아직 확정 전 상태로 남겨둔 값입니다.',
+      },
     },
     {
       name: 'store',
       type: 'relationship',
       relationTo: 'stores',
       index: true,
+      admin: {
+        description:
+          '특정 매장에만 적용할 역할이면 매장을 선택합니다. 브랜드/그룹 전체 역할이면 비워둡니다.',
+      },
     },
     {
       name: 'note',
       type: 'textarea',
+      admin: {
+        description: '권한을 준 이유나 운영 메모를 남깁니다.',
+      },
     },
   ],
 }

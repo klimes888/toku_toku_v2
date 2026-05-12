@@ -14,6 +14,8 @@ export const Users: ExtendCollectType = {
   admin: {
     useAsTitle: 'email',
     group: ADMIN_GROUPS.ACCESS,
+    description:
+      '서비스를 사용하는 사람의 계정과 기본 상태를 관리합니다. 매장이나 운영 범위에 따른 세부 권한은 아래 권한 부여 내역에서 함께 확인합니다.',
   },
   auth: {
     tokenExpiration: 60 * 60 * 24 * 7,
@@ -44,6 +46,8 @@ export const Users: ExtendCollectType = {
       })),
       admin: {
         position: 'sidebar',
+        description:
+          '서비스 전체 운영 권한입니다. 플랫폼 전체를 관리하는 상위 관리자에게만 사용합니다.',
       },
     },
     {
@@ -58,6 +62,8 @@ export const Users: ExtendCollectType = {
       })),
       admin: {
         position: 'sidebar',
+        description:
+          '계정의 성격을 구분합니다. 운영 계정인지, 내부 직원 계정인지, 일반 사용자 계정인지 표시합니다.',
       },
     },
     {
@@ -71,6 +77,8 @@ export const Users: ExtendCollectType = {
       })),
       admin: {
         position: 'sidebar',
+        description:
+          '계정 사용 상태입니다. 제한됨은 일부 기능만 막고, 정지됨/차단됨은 대부분의 사용이 불가능합니다.',
       },
     },
     {
@@ -84,6 +92,8 @@ export const Users: ExtendCollectType = {
       })),
       admin: {
         position: 'sidebar',
+        description:
+          '회원 등급입니다. 현재는 권한보다는 고객 구분용으로 사용합니다.',
       },
     },
     {
@@ -93,6 +103,8 @@ export const Users: ExtendCollectType = {
       on: 'user',
       admin: {
         defaultColumns: ['role', 'tenant_id', 'store', 'status'],
+        description:
+          '이 사용자가 어느 브랜드/그룹이나 매장에서 어떤 역할을 맡고 있는지 보여줍니다.',
       },
     },
   ],
