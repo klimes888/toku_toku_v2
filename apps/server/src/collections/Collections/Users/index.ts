@@ -106,6 +106,7 @@ export const Users: ExtendCollectType = {
       collection: 'access_grants',
       on: 'user',
       admin: {
+        allowCreate: true,
         defaultColumns: ['role', 'tenant', 'store', 'status'],
         description:
           '이 사용자가 어느 브랜드/그룹이나 매장에서 어떤 역할을 맡고 있는지 보여줍니다.',

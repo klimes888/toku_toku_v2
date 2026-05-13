@@ -145,26 +145,32 @@ async function hydrateGrantRoles(
     pagination: boolean
   }) => Promise<{ docs?: RoleDoc[] }>
 
-  const result = await find({
-    collection: 'roles',
-    where: {
-      id: {
-        in: unresolvedRoleIds,
-      },
-    },
-    limit: unresolvedRoleIds.length,
-    depth: 1,
-    overrideAccess: true,
-    pagination: false,
-  })
+  const roleById = new Map<string, RoleDoc>()
 
-  const roleById = new Map(
-    (result.docs ?? [])
-      .filter(
-        (role): role is RoleDoc & { id: string | number } =>
-          typeof role.id === 'string' || typeof role.id === 'number',
+  await Promise.all(
+    unresolvedRoleIds.map(async (roleId) => {
+      const result = await find({
+        collection: 'roles',
+        where: {
+          id: {
+            equals: roleId,
+          },
+        },
+        limit: 1,
+        depth: 1,
+        overrideAccess: true,
+        pagination: false,
+      })
+
+      const role = result.docs?.find(
+        (candidate): candidate is RoleDoc & { id: string | number } =>
+          typeof candidate.id === 'string' || typeof candidate.id === 'number',
       )
-      .map((role) => [String(role.id), role]),
+
+      if (role) {
+        roleById.set(String(role.id), role)
+      }
+    }),
   )
 
   for (const grant of grants) {
@@ -900,6 +906,48 @@ export async function getAccessGrantAdminWhere(
   return tenantWhere || storeWhere
 }
 
+export async function getManagedUserIdsForAccessGrantScope(
+  req: ScopedRequestLike,
+): Promise<Array<string | number>> {
+  if (!req || typeof req.payload?.find !== 'function') {
+    return []
+  }
+
+  const where = await getAccessGrantAdminWhere(req)
+  if (!where) {
+    return []
+  }
+
+  const find = req.payload.find as (args: {
+    collection: string
+    where: unknown
+    limit: number
+    depth: number
+    overrideAccess: boolean
+    pagination: boolean
+  }) => Promise<{ docs?: AccessGrantDoc[] }>
+
+  const result = await find({
+    collection: 'access_grants',
+    where,
+    limit: 1000,
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+  })
+
+  return [
+    ...new Set(
+      (result.docs ?? [])
+        .map((grant) => normalizeDocId(grant.user))
+        .filter(
+          (userId): userId is string | number =>
+            typeof userId === 'string' || typeof userId === 'number',
+        ),
+    ),
+  ]
+}
+
 export async function canManageTenant(
   req: ScopedRequestLike,
   tenantId: string,
@@ -923,6 +971,25 @@ export async function canCreateAccessGrant(args: {
     (args.data && typeof args.data === 'object'
       ? (args.data as Record<string, unknown>)
       : null)
+
+  if (!data) {
+    const tenantIds = await getGrantedTenantIdsForPermission(
+      args.req,
+      'access_grants',
+      'create',
+    )
+    if (tenantIds.length > 0) {
+      return true
+    }
+
+    const storeIds = await getGrantedStoreIdsForPermission(
+      args.req,
+      'access_grants',
+      'create',
+    )
+    return storeIds.length > 0
+  }
+
   const tenantId = await resolveTenantKey(
     args.req,
     (data?.tenant as TenantValueLike | undefined) ??

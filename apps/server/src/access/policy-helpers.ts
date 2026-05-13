@@ -15,6 +15,7 @@ import {
   getGrantedStoreIdsByMaxRank,
   getGrantedTenantIdsByMaxRank,
   getStoreIdsForTenantIds,
+  getManagedUserIdsForAccessGrantScope,
   createScopedDeleteAccess,
   createScopedReadAccess,
   createScopedWriteAccess,
@@ -154,6 +155,19 @@ const userSelfAccess: Access = async ({ req }) => {
   return {
     id: {
       equals: userId,
+    },
+  }
+}
+
+const managedUsersReadAccess: Access = async ({ req }) => {
+  const userIds = await getManagedUserIdsForAccessGrantScope(req)
+  if (userIds.length === 0) {
+    return false
+  }
+
+  return {
+    id: {
+      in: userIds,
     },
   }
 }
@@ -492,7 +506,10 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
         ...nextAccess,
         read: composeAdminAwareAccess({
           admin: adminBypass,
-          base: composePolicyAccess(userSelfAccess, nextAccess.read),
+          base: composePolicyAccessAny(
+            composePolicyAccess(userSelfAccess, nextAccess.read),
+            managedUsersReadAccess,
+          ),
         }),
         update: composeAdminAwareAccess({
           admin: adminBypass,

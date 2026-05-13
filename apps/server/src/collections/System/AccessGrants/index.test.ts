@@ -1,5 +1,9 @@
+import { getAccessResults } from 'payload'
 import { describe, expect, it } from 'vitest'
 
+import { Permissions } from '@/collections/System/Permissions'
+import { Users } from '@/collections/Collections'
+import { createTenantCollection } from '@/collections/shared'
 import { AccessGrants } from './index'
 
 const beforeValidate = AccessGrants.hooks?.beforeValidate?.[0]
@@ -308,5 +312,105 @@ describe('AccessGrants validation', () => {
         },
       } as never),
     ).rejects.toThrow('선택한 role은 해당 tenant에 속하지 않습니다.')
+  })
+})
+
+describe('Payload permissions snapshot', () => {
+  it('gives tenant-owner style staff create permission for access grants in admin-ui generic checks', async () => {
+    const usersCollection = createTenantCollection(Users)
+    const permissionsCollection = createTenantCollection(Permissions)
+    const accessGrantsCollection = createTenantCollection(AccessGrants)
+
+    const payload = {
+      collections: {
+        [usersCollection.slug]: {
+          config: usersCollection,
+        },
+        [permissionsCollection.slug]: {
+          config: permissionsCollection,
+        },
+        [accessGrantsCollection.slug]: {
+          config: accessGrantsCollection,
+        },
+      },
+      config: {
+        admin: {
+          user: usersCollection.slug,
+        },
+        collections: [usersCollection, permissionsCollection, accessGrantsCollection],
+        globals: [],
+      },
+      find: async ({
+        collection,
+        where,
+      }: {
+        collection: string
+        where?: { id?: { equals?: number | string } }
+      }) => {
+        if (collection === 'access_grants') {
+          return {
+            docs: [
+              {
+                tenant: {
+                  id: 'tenant-doc-a',
+                  tenant_id: 'tenant-a',
+                },
+                role: 9,
+                status: 'active',
+              },
+            ],
+          }
+        }
+
+        if (collection === 'roles' && where?.id?.equals === 9) {
+          return {
+            docs: [
+              {
+                id: 9,
+                key: 'tenant_owner',
+                scope_type: 'tenant',
+                authority_level: 'owner',
+                rank: 1,
+                permissions: [
+                  { key: 'access_grants.read' },
+                  { key: 'access_grants.create' },
+                  { key: 'access_grants.update' },
+                ],
+              },
+            ],
+          }
+        }
+
+        if (collection === 'tenants') {
+          return {
+            docs: [{ id: 'tenant-doc-a', tenant_id: 'tenant-a' }],
+          }
+        }
+
+        return { docs: [] }
+      },
+      findByID: async () => null,
+      findGlobal: async () => null,
+    }
+
+    const req = {
+      user: {
+        id: 12,
+        collection: 'users',
+        global_roles: [],
+        account_type: 'staff',
+        account_status: 'active',
+      },
+      payload,
+    }
+
+    const permissions = await getAccessResults({
+      req: req as never,
+    })
+
+    expect(permissions.canAccessAdmin).toBe(true)
+    expect(permissions.collections?.access_grants).toMatchObject({
+      create: true,
+    })
   })
 })

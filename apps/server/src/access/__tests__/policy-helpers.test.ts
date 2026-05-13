@@ -195,6 +195,78 @@ describe('policy helpers', () => {
     })
 
     await expect(
+      userCollection.access?.read?.({
+        req: {
+          user: {
+            id: 'user-1',
+          },
+          payload: {
+            find: async ({ collection, where }: { collection: string; where?: unknown }) => {
+              if (collection === 'access_grants') {
+                if (
+                  where &&
+                  typeof where === 'object' &&
+                  'and' in where
+                ) {
+                  return {
+                    docs: [
+                      {
+                        tenant: {
+                          id: 'tenant-doc-a',
+                          tenant_id: 'tenant-a',
+                        },
+                        role: 'tenant_admin',
+                        status: 'active',
+                        user: 'user-1',
+                      },
+                    ],
+                  }
+                }
+
+                return {
+                  docs: [
+                    {
+                      user: 'user-1',
+                    },
+                    {
+                      user: 'user-2',
+                    },
+                  ],
+                }
+              }
+
+              if (collection === 'tenants') {
+                return {
+                  docs: [
+                    {
+                      id: 'tenant-doc-a',
+                      tenant_id: 'tenant-a',
+                    },
+                  ],
+                }
+              }
+
+              return { docs: [] }
+            },
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      or: [
+        {
+          id: {
+            equals: 'user-1',
+          },
+        },
+        {
+          id: {
+            in: ['user-1', 'user-2'],
+          },
+        },
+      ],
+    })
+
+    await expect(
       userCollection.access?.create?.({
         req: {},
       } as never),
