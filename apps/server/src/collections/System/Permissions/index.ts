@@ -5,7 +5,10 @@ import {
 import { PERMISSION_ACTIONS } from '@/access/permissions'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
-import { systemAdminAccess } from '@/access/roles'
+import {
+  canAccessAdminByAccountType,
+  systemAdminAccess,
+} from '@/access/roles'
 import { ExtendCollectType } from '@/collections/shared'
 
 export const Permissions: ExtendCollectType = {
@@ -19,7 +22,7 @@ export const Permissions: ExtendCollectType = {
     defaultColumns: ['key', 'resource', 'action', 'scope_support'],
   },
   access: {
-    read: systemAdminAccess,
+    read: ({ req }) => canAccessAdminByAccountType(req),
     create: systemAdminAccess,
     update: systemAdminAccess,
     delete: systemAdminAccess,

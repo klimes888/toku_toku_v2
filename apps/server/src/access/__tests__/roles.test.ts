@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  canAccessAdminByAccountType,
   getAccountStatus,
+  getAccountType,
   getGlobalRoles,
   hasGlobalRole,
   isRestrictedAccount,
@@ -77,5 +79,41 @@ describe('global role helpers', () => {
         },
       }),
     ).toBe(true)
+  })
+
+  it('allows admin access only for staff and system account types', () => {
+    expect(
+      getAccountType({
+        user: {
+          account_type: 'staff',
+        },
+      }),
+    ).toBe('staff')
+
+    expect(
+      canAccessAdminByAccountType({
+        user: {
+          account_type: 'system',
+        },
+      }),
+    ).toBe(true)
+
+    expect(
+      canAccessAdminByAccountType({
+        user: {
+          account_type: 'staff',
+        },
+      }),
+    ).toBe(true)
+
+    expect(
+      canAccessAdminByAccountType({
+        user: {
+          account_type: 'consumer',
+        },
+      }),
+    ).toBe(false)
+
+    expect(canAccessAdminByAccountType(null)).toBe(false)
   })
 })

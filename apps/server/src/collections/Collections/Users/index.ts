@@ -2,6 +2,7 @@ import { ExtendCollectType } from '@/collections/shared'
 import {
   ACCOUNT_STATUSES,
   ACCOUNT_TYPE,
+  canAccessAdminByAccountType,
   GLOBAL_ROLES,
   MEMBERSHIP_LEVELS,
 } from '@/access/roles'
@@ -34,6 +35,9 @@ export const Users: ExtendCollectType = {
     useAPIKey: false,
   },
   bootstrap: true,
+  access: {
+    admin: ({ req }) => canAccessAdminByAccountType(req),
+  },
   fields: [
     {
       name: 'global_roles',

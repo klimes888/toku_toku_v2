@@ -18,12 +18,14 @@ export const ACCOUNT_STATUSES = [
 export const MEMBERSHIP_LEVELS = ['member', 'verified', 'premium'] as const
 
 export type GlobalRole = (typeof GLOBAL_ROLES)[number]
+export type AccountType = (typeof ACCOUNT_TYPE)[number]
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number]
 export type MembershipLevel = (typeof MEMBERSHIP_LEVELS)[number]
 
 type AccessUserLike = {
   id?: string | number
   global_roles?: GlobalRole[] | null
+  account_type?: AccountType | null
   account_status?: AccountStatus | null
 }
 
@@ -74,6 +76,20 @@ export function getAccountStatus(
 ): AccountStatus | null {
   const user = getAccessUser(req)
   return user?.account_status ?? null
+}
+
+export function getAccountType(
+  req: { user?: unknown } | null | undefined,
+): AccountType | null {
+  const user = getAccessUser(req)
+  return user?.account_type ?? null
+}
+
+export function canAccessAdminByAccountType(
+  req: { user?: unknown } | null | undefined,
+): boolean {
+  const accountType = getAccountType(req)
+  return accountType === 'system' || accountType === 'staff'
 }
 
 export function isSuspendedLikeAccount(
