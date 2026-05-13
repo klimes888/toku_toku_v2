@@ -340,6 +340,31 @@ async function getGrantedTenantIdsForPermission(
   ]
 }
 
+export async function getGrantedTenantIdsForPermissionAnyScope(
+  req: ScopedRequestLike,
+  resource: PermissionResource,
+  action: PermissionAction,
+): Promise<string[]> {
+  const grants = await getMatchingPermissionGrants({
+    req,
+    resource,
+    action,
+  })
+
+  return [
+    ...new Set(
+      (
+        await Promise.all(
+          grants.map((grant) => getGrantTenantKey(req, grant)),
+        )
+      ).filter(
+        (tenantId): tenantId is string =>
+          typeof tenantId === 'string' && tenantId.length > 0,
+      ),
+    ),
+  ]
+}
+
 async function getGrantedStoreIdsForPermission(
   req: ScopedRequestLike,
   resource: PermissionResource,

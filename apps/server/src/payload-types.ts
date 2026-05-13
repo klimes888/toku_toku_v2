@@ -188,6 +188,7 @@ export interface Permission {
    * 어느 영역에 대한 권한인지 나타냅니다. 예: 매장, 메뉴, 리뷰, 권한 관리
    */
   resource:
+    | 'roles'
     | 'access_grants'
     | 'stores'
     | 'menus'

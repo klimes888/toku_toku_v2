@@ -7,6 +7,7 @@ import {
 } from './roles'
 import {
   getGrantedStoreIdsByMaxRank,
+  getGrantedTenantIdsForPermissionAnyScope,
   getGrantedTenantIdsByMaxRank,
   hasStorePermissionFor,
   hasTenantPermissionFor,
@@ -104,8 +105,6 @@ const sharedPublicResources = new Set<PermissionResource>([
 const readMaxRank = 4
 const writeMaxRank = 3
 const deleteMaxRank = 2
-const roleDefinitionMaxRank = 2
-
 function getUserId(req: RequestLike): string | number | null {
   if (!req || typeof req.user !== 'object' || req.user === null) {
     return null
@@ -381,17 +380,18 @@ export async function can(
       return false
     }
 
-    const tenantIds = await getGrantedTenantIdsByMaxRank(
-      req as never,
-      roleDefinitionMaxRank,
-    )
-
     if (check.action === 'read' || check.action === 'admin_ui_access') {
+      const tenantIds = await getGrantedTenantIdsForPermissionAnyScope(
+        req as never,
+        'roles',
+        check.action,
+      )
+
       return tenantIds.length > 0
     }
 
     if ((check.action === 'create' || check.action === 'update') && check.tenantId) {
-      return tenantIds.includes(check.tenantId)
+      return hasTenantPermission(req, 'roles', check.action, check.tenantId)
     }
 
     return false

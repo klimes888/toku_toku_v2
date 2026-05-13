@@ -90,6 +90,63 @@ describe('AccessGrants validation', () => {
     ).rejects.toThrow('자기보다 높거나 같은 수준의 권한은 부여할 수 없습니다.')
   })
 
+  it('allows rank-1 tenant owner to assign another owner-level role inside the same tenant', async () => {
+    await expect(
+      beforeValidate?.({
+        data: {
+          tenant: {
+            id: 'tenant-doc-a',
+            tenant_id: 'tenant-a',
+          },
+          user: 'user-2',
+          role: 'store_owner',
+          store: 'store-1',
+        },
+        req: {
+          user: {
+            id: 'owner-1',
+            tenant_id: 'tenant-a',
+          },
+          payload: {
+            find: async ({
+              collection,
+              where,
+            }: {
+              collection: string
+              where?: { and?: Array<{ role?: { equals?: string } }> }
+            }) => {
+              if (collection === 'access_grants') {
+                const duplicateRole = where?.and?.find((clause) => clause.role)?.role?.equals
+                if (duplicateRole === 'store_owner') {
+                  return { docs: [] }
+                }
+
+                return {
+                  docs: [
+                    {
+                      tenant: {
+                        id: 'tenant-doc-a',
+                        tenant_id: 'tenant-a',
+                      },
+                      role: 'tenant_owner',
+                      status: 'active',
+                    },
+                  ],
+                }
+              }
+
+              return { docs: [] }
+            },
+          },
+        },
+      } as never),
+    ).resolves.toMatchObject({
+      role: 'store_owner',
+      store: 'store-1',
+      user: 'user-2',
+    })
+  })
+
   it('allows store_admin to assign lower store roles only inside the same store', async () => {
     await expect(
       beforeValidate?.({

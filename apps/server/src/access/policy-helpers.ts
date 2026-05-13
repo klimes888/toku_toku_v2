@@ -197,6 +197,7 @@ function canCreateUserAccount(req: { user?: unknown } | null | undefined): boole
 }
 
 const systemAdminManagedSlugs = new Set([
+  'roles',
   'tenants',
   'access_grants',
   'users',
@@ -454,6 +455,35 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
     }
   }
 
+  if (slug === 'roles') {
+    const nextAccess = nextConfig.access ?? {}
+    nextConfig = {
+      ...nextConfig,
+      access: {
+        ...nextAccess,
+        read: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: nextAccess.read,
+        }),
+        create: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: nextAccess.create,
+          denyRestrictedWrite: true,
+        }),
+        update: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: nextAccess.update,
+          denyRestrictedWrite: true,
+        }),
+        delete: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: nextAccess.delete,
+          denyRestrictedWrite: true,
+        }),
+      },
+    }
+  }
+
   if (slug === 'users') {
     const nextAccess = nextConfig.access ?? {}
     nextConfig = {
@@ -608,6 +638,7 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
     isScopedManagedSlug(slug) &&
     slug !== 'feature_tags' &&
     slug !== 'images' &&
+    slug !== 'roles' &&
     slug !== 'access_grants'
   ) {
     const nextAccess = nextConfig.access ?? {}

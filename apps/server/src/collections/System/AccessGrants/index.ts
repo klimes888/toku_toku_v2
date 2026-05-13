@@ -38,6 +38,8 @@ type RequesterScopedRole = {
   storeId: string | number | null
 }
 
+const topRoleRank = 1
+
 function normalizeStoreId(value: unknown): string | number | null {
   if (typeof value === 'string' || typeof value === 'number') {
     return value
@@ -328,6 +330,10 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
           (roleDoc.scope_type !== 'store' || requesterStoreId !== storeId)
         ) {
           return false
+        }
+
+        if (requesterRank === topRoleRank) {
+          return true
         }
 
         return requesterRank < targetRank

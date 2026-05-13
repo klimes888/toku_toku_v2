@@ -2,6 +2,7 @@ import type { Permission, PermissionAction, PermissionResource } from './permiss
 import { PERMISSION_ACTIONS, toPermission } from './permissions'
 
 export const MANAGED_PERMISSION_RESOURCES = [
+  'roles',
   'access_grants',
   'stores',
   'menus',
@@ -76,6 +77,7 @@ export function getAuthorityLevelRank(
 }
 
 const STORE_SCOPED_PERMISSION_RESOURCES = new Set<ManagedPermissionResource>([
+  'roles',
   'access_grants',
   'stores',
   'menus',
@@ -169,6 +171,16 @@ const MANAGED_OPERATIONAL_RESOURCES = [
 ] as const satisfies readonly ManagedPermissionResource[]
 
 const GRANT_MANAGEMENT_RESOURCE = ['access_grants'] as const satisfies readonly ManagedPermissionResource[]
+const ROLE_DEFINITION_RESOURCE = ['roles'] as const satisfies readonly ManagedPermissionResource[]
+const roleDefinitionStoreReadActions = [
+  'read',
+] as const satisfies readonly PermissionAction[]
+const roleDefinitionWriteActions = [
+  'read',
+  'create',
+  'update',
+  'admin_ui_access',
+] as const satisfies readonly PermissionAction[]
 
 export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
   {
@@ -180,6 +192,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     status: 'active',
     is_system_template: true,
     permissions: [
+      ...buildPermissions(ROLE_DEFINITION_RESOURCE, roleDefinitionWriteActions),
       ...buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
       ...buildPermissions(GRANT_MANAGEMENT_RESOURCE, adminCrudActions),
     ],
@@ -193,6 +206,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     status: 'active',
     is_system_template: true,
     permissions: [
+      ...buildPermissions(ROLE_DEFINITION_RESOURCE, roleDefinitionWriteActions),
       ...buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
       ...buildPermissions(GRANT_MANAGEMENT_RESOURCE, adminCrudActions),
     ],
@@ -226,6 +240,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     status: 'active',
     is_system_template: true,
     permissions: [
+      ...buildPermissions(ROLE_DEFINITION_RESOURCE, roleDefinitionStoreReadActions),
       ...buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
       ...buildPermissions(GRANT_MANAGEMENT_RESOURCE, adminCrudActions),
     ],
@@ -239,6 +254,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     status: 'active',
     is_system_template: true,
     permissions: [
+      ...buildPermissions(ROLE_DEFINITION_RESOURCE, roleDefinitionStoreReadActions),
       ...buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminCrudActions),
       ...buildPermissions(GRANT_MANAGEMENT_RESOURCE, adminCrudActions),
     ],

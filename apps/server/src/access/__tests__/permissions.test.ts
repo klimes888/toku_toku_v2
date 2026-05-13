@@ -7,6 +7,7 @@ import {
 } from '../permissions'
 import {
   DEFAULT_ROLE_DEFINITIONS,
+  buildManagedPermissionDefinitions,
   getAuthorityLevelRank,
 } from '../permission-catalog'
 
@@ -41,5 +42,28 @@ describe('permissions', () => {
     expect(
       DEFAULT_ROLE_DEFINITIONS.find((role) => role.key === 'store_viewer')?.rank,
     ).toBe(4)
+  })
+
+  it('includes role-definition permissions in the managed catalog and default admin roles', () => {
+    const definitions = buildManagedPermissionDefinitions()
+
+    expect(
+      definitions.some((definition) => definition.key === 'roles.read'),
+    ).toBe(true)
+    expect(
+      definitions.some(
+        (definition) => definition.key === 'roles.admin_ui_access',
+      ),
+    ).toBe(true)
+
+    expect(
+      DEFAULT_ROLE_DEFINITIONS.find((role) => role.key === 'tenant_admin')?.permissions,
+    ).toContain('roles.read')
+    expect(
+      DEFAULT_ROLE_DEFINITIONS.find((role) => role.key === 'tenant_admin')?.permissions,
+    ).toContain('roles.create')
+    expect(
+      DEFAULT_ROLE_DEFINITIONS.find((role) => role.key === 'store_admin')?.permissions,
+    ).toContain('roles.read')
   })
 })

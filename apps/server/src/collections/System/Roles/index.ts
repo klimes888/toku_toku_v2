@@ -6,7 +6,10 @@ import {
   ROLE_STATUSES,
   type RoleScopeType,
 } from '@/access/permission-catalog'
-import { getUserAccessGrants } from '@/access/scoped-access'
+import {
+  getGrantedTenantIdsForPermissionAnyScope,
+  getUserAccessGrants,
+} from '@/access/scoped-access'
 import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from '@/access/tenant-access'
 import { isSystemAdmin } from '@/access/roles'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
@@ -19,6 +22,7 @@ type RoleDoc = {
   scope_type?: RoleScopeType | null
   authority_level?: string | null
   rank?: number | null
+  permissions?: Array<{ key?: string | null } | string | number> | null
 }
 
 type AccessGrantDoc = {
@@ -29,6 +33,7 @@ type AccessGrantDoc = {
 }
 
 const roleManagementMaxRank = 2
+const topRoleRank = 1
 
 function normalizeRoleDoc(role: AccessGrantDoc['role']): RoleDoc | null {
   if (typeof role === 'object' && role !== null) {
@@ -52,6 +57,49 @@ function normalizeRoleDoc(role: AccessGrantDoc['role']): RoleDoc | null {
   return null
 }
 
+async function resolveGrantRoleDoc(
+  req: Parameters<Access>[0]['req'],
+  roleValue: AccessGrantDoc['role'],
+): Promise<RoleDoc | null> {
+  const embedded = normalizeRoleDoc(roleValue)
+  if (embedded) {
+    return embedded
+  }
+
+  const roleId =
+    typeof roleValue === 'string' || typeof roleValue === 'number'
+      ? roleValue
+      : null
+
+  if (roleId == null || typeof req.payload?.find !== 'function') {
+    return null
+  }
+
+  const find = req.payload.find as (args: {
+    collection: string
+    where: unknown
+    limit: number
+    depth: number
+    overrideAccess: boolean
+    pagination: boolean
+  }) => Promise<{ docs?: RoleDoc[] }>
+
+  const result = await find({
+    collection: 'roles',
+    where: {
+      id: {
+        equals: roleId,
+      },
+    },
+    limit: 1,
+    depth: 1,
+    overrideAccess: true,
+    pagination: false,
+  })
+
+  return result.docs?.[0] ?? null
+}
+
 function getRoleRank(role: RoleDoc | null): number | null {
   if (typeof role?.rank === 'number' && Number.isFinite(role.rank)) {
     return role.rank
@@ -65,6 +113,37 @@ function getRoleRank(role: RoleDoc | null): number | null {
   }
 
   return null
+}
+
+function roleHasPermission(
+  role: RoleDoc | null,
+  permissionKey: string,
+): boolean {
+  const embeddedPermissions = role?.permissions ?? []
+  const embeddedPermissionKeys = embeddedPermissions
+    .map((permission) => {
+      if (
+        typeof permission === 'object' &&
+        permission !== null &&
+        'key' in permission
+      ) {
+        return typeof permission.key === 'string' ? permission.key : null
+      }
+
+      return typeof permission === 'string' ? permission : null
+    })
+    .filter((key): key is string => typeof key === 'string')
+
+  if (embeddedPermissionKeys.includes(permissionKey)) {
+    return true
+  }
+
+  if (typeof role?.key !== 'string') {
+    return false
+  }
+
+  const fallback = getDefaultRoleDefinition(role.key)
+  return fallback?.permissions.includes(permissionKey as never) ?? false
 }
 
 function normalizeTenantId(value: unknown): string | number | null {
@@ -90,37 +169,9 @@ function getRequestData(
     : null
 }
 
-async function getRoleReadableTenantKeys(
-  req: Parameters<Access>[0]['req'],
-): Promise<string[]> {
-  const grants = await getUserAccessGrants(req)
-
-  return [
-    ...new Set(
-      (
-        await Promise.all(
-          grants
-            .filter((grant) => {
-              if (grant.status !== 'active') {
-                return false
-              }
-
-              const role = normalizeRoleDoc(grant.role)
-              const rank = getRoleRank(role)
-              return rank != null && rank <= roleManagementMaxRank
-            })
-            .map((grant) => resolveTenantKey(req, grant.tenant ?? grant.tenant_id)),
-        )
-      ).filter(
-        (tenantId): tenantId is string =>
-          typeof tenantId === 'string' && tenantId.length > 0,
-      ),
-    ),
-  ]
-}
-
 async function getRoleWritableTenantKeys(
   req: Parameters<Access>[0]['req'],
+  action: 'create' | 'update',
 ): Promise<string[]> {
   const grants = await getUserAccessGrants(req)
 
@@ -129,20 +180,25 @@ async function getRoleWritableTenantKeys(
       (
         await Promise.all(
           grants
-            .filter((grant) => {
+            .map(async (grant) => {
               if (grant.status !== 'active') {
-                return false
+                return null
               }
 
-              const role = normalizeRoleDoc(grant.role)
+              const role = await resolveGrantRoleDoc(req, grant.role)
               const rank = getRoleRank(role)
-              return Boolean(
+              const allowed = Boolean(
                 role?.scope_type === 'tenant' &&
                   rank != null &&
-                  rank <= roleManagementMaxRank,
+                  rank <= roleManagementMaxRank &&
+                  roleHasPermission(role, `roles.${action}`),
               )
-            })
-            .map((grant) => resolveTenantKey(req, grant.tenant ?? grant.tenant_id)),
+              if (!allowed) {
+                return null
+              }
+
+              return resolveTenantKey(req, grant.tenant ?? grant.tenant_id)
+            }),
         )
       ).filter(
         (tenantId): tenantId is string =>
@@ -182,12 +238,14 @@ async function getBestWritableRoleRankForTenant(
           return null
         }
 
-        const role = normalizeRoleDoc(grant.role)
+        const role = await resolveGrantRoleDoc(req, grant.role)
         const rank = getRoleRank(role)
         if (
           role?.scope_type !== 'tenant' ||
           rank == null ||
-          rank > roleManagementMaxRank
+          rank > roleManagementMaxRank ||
+          (!roleHasPermission(role, 'roles.create') &&
+            !roleHasPermission(role, 'roles.update'))
         ) {
           return null
         }
@@ -214,7 +272,11 @@ const readAccess: Access = async ({ req }) => {
     return true
   }
 
-  const readableTenantKeys = await getRoleReadableTenantKeys(req)
+  const readableTenantKeys = await getGrantedTenantIdsForPermissionAnyScope(
+    req,
+    'roles',
+    'read',
+  )
   if (readableTenantKeys.length === 0) {
     return false
   }
@@ -249,12 +311,16 @@ const createAccess: Access = async ({ req, data }) => {
     return true
   }
 
-  const writableTenantKeys = await getRoleWritableTenantKeys(req)
+  const writableTenantKeys = await getRoleWritableTenantKeys(req, 'create')
   if (writableTenantKeys.length === 0) {
     return false
   }
 
   const roleData = getRequestData(data)
+  if (!roleData) {
+    return true
+  }
+
   if (roleData?.is_system_template === true) {
     return false
   }
@@ -273,7 +339,7 @@ const updateAccess: Access = async ({ req }) => {
     return true
   }
 
-  const writableTenantKeys = await getRoleWritableTenantKeys(req)
+  const writableTenantKeys = await getRoleWritableTenantKeys(req, 'update')
   if (writableTenantKeys.length === 0) {
     return false
   }
@@ -352,7 +418,7 @@ const validateRole: CollectionBeforeValidateHook = async ({
       throw new Error('system template role은 system admin만 관리할 수 있습니다.')
     }
 
-    const writableTenantKeys = await getRoleWritableTenantKeys(req)
+    const writableTenantKeys = await getRoleWritableTenantKeys(req, 'update')
     const tenantDocIds = await resolveTenantDocIds(req, writableTenantKeys)
 
     if (!tenantId || !tenantDocIds.includes(tenantId)) {
@@ -369,7 +435,10 @@ const validateRole: CollectionBeforeValidateHook = async ({
       targetTenantKey,
     )
 
-    if (requesterRank == null || rank <= requesterRank) {
+    if (
+      requesterRank == null ||
+      (requesterRank !== topRoleRank && rank <= requesterRank)
+    ) {
       throw new Error('자기보다 높거나 같은 등급의 역할은 만들거나 수정할 수 없습니다.')
     }
   }
