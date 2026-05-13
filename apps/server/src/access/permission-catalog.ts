@@ -54,9 +54,25 @@ export type RoleDefinition = {
   label: string
   scope_type: RoleScopeType
   authority_level: RoleAuthorityLevel
+  rank: number
   status: RoleStatus
   is_system_template: boolean
   permissions: Permission[]
+}
+
+export const ROLE_RANK_BY_AUTHORITY_LEVEL: Readonly<
+  Record<RoleAuthorityLevel, number>
+> = {
+  owner: 1,
+  admin: 2,
+  manager: 3,
+  viewer: 4,
+}
+
+export function getAuthorityLevelRank(
+  level: RoleAuthorityLevel,
+): number {
+  return ROLE_RANK_BY_AUTHORITY_LEVEL[level]
 }
 
 const STORE_SCOPED_PERMISSION_RESOURCES = new Set<ManagedPermissionResource>([
@@ -160,6 +176,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     label: 'Tenant Owner',
     scope_type: 'tenant',
     authority_level: 'owner',
+    rank: getAuthorityLevelRank('owner'),
     status: 'active',
     is_system_template: true,
     permissions: [
@@ -172,6 +189,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     label: 'Tenant Admin',
     scope_type: 'tenant',
     authority_level: 'admin',
+    rank: getAuthorityLevelRank('admin'),
     status: 'active',
     is_system_template: true,
     permissions: [
@@ -184,6 +202,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     label: 'Tenant Manager',
     scope_type: 'tenant',
     authority_level: 'manager',
+    rank: getAuthorityLevelRank('manager'),
     status: 'active',
     is_system_template: true,
     permissions: buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminRwActions),
@@ -193,6 +212,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     label: 'Tenant Viewer',
     scope_type: 'tenant',
     authority_level: 'viewer',
+    rank: getAuthorityLevelRank('viewer'),
     status: 'active',
     is_system_template: true,
     permissions: buildPermissions(MANAGED_OPERATIONAL_RESOURCES, viewerActions),
@@ -202,6 +222,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     label: 'Store Owner',
     scope_type: 'store',
     authority_level: 'owner',
+    rank: getAuthorityLevelRank('owner'),
     status: 'active',
     is_system_template: true,
     permissions: [
@@ -214,6 +235,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     label: 'Store Admin',
     scope_type: 'store',
     authority_level: 'admin',
+    rank: getAuthorityLevelRank('admin'),
     status: 'active',
     is_system_template: true,
     permissions: [
@@ -226,6 +248,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     label: 'Store Manager',
     scope_type: 'store',
     authority_level: 'manager',
+    rank: getAuthorityLevelRank('manager'),
     status: 'active',
     is_system_template: true,
     permissions: buildPermissions(MANAGED_OPERATIONAL_RESOURCES, adminRwActions),
@@ -235,6 +258,7 @@ export const DEFAULT_ROLE_DEFINITIONS: RoleDefinition[] = [
     label: 'Store Viewer',
     scope_type: 'store',
     authority_level: 'viewer',
+    rank: getAuthorityLevelRank('viewer'),
     status: 'active',
     is_system_template: true,
     permissions: buildPermissions(MANAGED_OPERATIONAL_RESOURCES, viewerActions),

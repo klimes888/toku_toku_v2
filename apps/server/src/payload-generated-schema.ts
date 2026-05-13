@@ -16,9 +16,9 @@ import {
   varchar,
   boolean,
   timestamp,
+  numeric,
   integer,
   jsonb,
-  numeric,
   type AnyPgColumn,
   pgEnum,
 } from '@payloadcms/db-postgres/drizzle/pg-core'
@@ -255,6 +255,7 @@ export const roles = pgTable(
     label: varchar('label').notNull(),
     scope_type: enum_roles_scope_type('scope_type').notNull(),
     authority_level: enum_roles_authority_level('authority_level').notNull(),
+    rank: numeric('rank', { mode: 'number' }).notNull(),
     status: enum_roles_status('status').notNull().default('active'),
     is_system_template: boolean('is_system_template').notNull().default(false),
     tenant: integer('tenant_id').references(() => tenants.id, {
@@ -280,6 +281,7 @@ export const roles = pgTable(
     index('roles_key_idx').on(columns.key),
     index('roles_scope_type_idx').on(columns.scope_type),
     index('roles_authority_level_idx').on(columns.authority_level),
+    index('roles_rank_idx').on(columns.rank),
     index('roles_status_idx').on(columns.status),
     index('roles_tenant_idx').on(columns.tenant),
     index('roles_updated_at_idx').on(columns.updatedAt),

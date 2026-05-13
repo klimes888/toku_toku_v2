@@ -1,11 +1,11 @@
 import { getDefaultRoleDefinition } from '@/access/permission-catalog'
+import { getAuthorityLevelRank } from '@/access/permission-catalog'
 import {
   ACCESS_GRANT_STATUSES,
   getUserAccessGrants,
 } from '@/access/scoped-access'
 import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from '@/access/tenant-access'
 import type {
-  RoleAuthorityLevel,
   RoleScopeType,
 } from '@/access/permission-catalog'
 import { isSystemAdmin } from '@/access/roles'
@@ -18,7 +18,8 @@ type RoleDoc = {
   id?: string | number | null
   key?: string | null
   scope_type?: RoleScopeType | null
-  authority_level?: RoleAuthorityLevel | null
+  authority_level?: string | null
+  rank?: number | null
   permissions?: Array<{ key?: string | null } | string | number> | null
   is_system_template?: boolean | null
   tenant?:
@@ -35,13 +36,6 @@ type RequesterScopedRole = {
   tenantKey: string
   role: RoleDoc
   storeId: string | number | null
-}
-
-const ROLE_PRIORITY: Record<RoleAuthorityLevel, number> = {
-  viewer: 0,
-  manager: 1,
-  admin: 2,
-  owner: 3,
 }
 
 function normalizeStoreId(value: unknown): string | number | null {
@@ -130,6 +124,7 @@ function normalizeRequesterRole(value: unknown): RoleDoc | null {
         key: fallback.key,
         scope_type: fallback.scope_type,
         authority_level: fallback.authority_level,
+        rank: fallback.rank,
         is_system_template: true,
         permissions: fallback.permissions.map((permission) => ({
           key: permission,
@@ -152,6 +147,7 @@ async function resolveRoleDoc(
         key: fallback.key,
         scope_type: fallback.scope_type,
         authority_level: fallback.authority_level,
+        rank: fallback.rank,
         permissions: fallback.permissions.map((permission) => ({
           key: permission,
         })),
@@ -160,7 +156,7 @@ async function resolveRoleDoc(
   }
 
   const embedded = normalizeRoleDoc(roleValue)
-  if (embedded?.scope_type && embedded?.authority_level) {
+  if (embedded?.scope_type && (embedded?.rank || embedded?.authority_level)) {
     return embedded
   }
 
@@ -194,6 +190,26 @@ async function resolveRoleDoc(
   return result.docs?.[0] ?? null
 }
 
+function getRoleRank(role: RoleDoc | null): number | null {
+  if (typeof role?.rank === 'number' && Number.isFinite(role.rank)) {
+    return role.rank
+  }
+
+  if (typeof role?.authority_level === 'string') {
+    switch (role.authority_level) {
+      case 'owner':
+      case 'admin':
+      case 'manager':
+      case 'viewer':
+        return getAuthorityLevelRank(role.authority_level)
+      default:
+        return null
+    }
+  }
+
+  return null
+}
+
 const validateAccessGrant: CollectionBeforeValidateHook = async ({
   data,
   originalDoc,
@@ -221,7 +237,7 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
     tenantDocId == null ||
     !userId ||
     !roleDoc?.scope_type ||
-    !roleDoc?.authority_level
+    getRoleRank(roleDoc) == null
   ) {
     return data
   }
@@ -261,7 +277,8 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
       if (
         tenantKey !== tenantId ||
         grant.status !== 'active' ||
-        !role?.authority_level ||
+        role == null ||
+        getRoleRank(role) == null ||
         !role.scope_type
       ) {
         continue
@@ -295,12 +312,10 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
 
     const canAssign = requesterRoles.some(
       ({ role, storeId: requesterStoreId }) => {
-        if (!role.scope_type || !role.authority_level) {
-          return false
-        }
+        const requesterRank = getRoleRank(role)
+        const targetRank = getRoleRank(roleDoc)
 
-        const targetAuthority = roleDoc.authority_level
-        if (!targetAuthority) {
+        if (!role.scope_type || requesterRank == null || targetRank == null) {
           return false
         }
 
@@ -315,36 +330,7 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
           return false
         }
 
-        if (
-          role.scope_type === 'tenant' &&
-          roleDoc.scope_type === 'tenant' &&
-          role.authority_level === 'admin' &&
-          ROLE_PRIORITY[targetAuthority] >= ROLE_PRIORITY.admin
-        ) {
-          return false
-        }
-
-        if (
-          role.scope_type === 'tenant' &&
-          roleDoc.scope_type === 'store' &&
-          role.authority_level === 'admin' &&
-          ROLE_PRIORITY[targetAuthority] >= ROLE_PRIORITY.owner
-        ) {
-          return false
-        }
-
-        if (
-          role.scope_type === 'store' &&
-          roleDoc.scope_type === 'store' &&
-          role.authority_level === 'admin' &&
-          ROLE_PRIORITY[targetAuthority] >= ROLE_PRIORITY.admin
-        ) {
-          return false
-        }
-
-        return (
-          ROLE_PRIORITY[role.authority_level] > ROLE_PRIORITY[targetAuthority]
-        )
+        return requesterRank < targetRank
       },
     )
 

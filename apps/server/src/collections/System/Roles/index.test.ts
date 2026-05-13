@@ -172,6 +172,7 @@ describe('Roles collection access', () => {
           key: 'tenant-custom-role',
           tenant: 'tenant-doc-a',
           is_system_template: false,
+          rank: 3,
         },
       } as never),
     ).resolves.toBe(true)
@@ -183,6 +184,7 @@ describe('Roles collection access', () => {
           key: 'tenant-custom-role',
           tenant: 'tenant-doc-b',
           is_system_template: false,
+          rank: 3,
         },
       } as never),
     ).resolves.toBe(false)
@@ -239,6 +241,7 @@ describe('Roles validation', () => {
         data: {
           key: 'tenant-role-no-tenant',
           is_system_template: false,
+          rank: 3,
         },
         req,
       } as never),
@@ -249,6 +252,7 @@ describe('Roles validation', () => {
         data: {
           key: 'tenant-tries-template',
           is_system_template: true,
+          rank: 3,
         },
         req,
       } as never),
@@ -270,9 +274,32 @@ describe('Roles validation', () => {
           key: 'duplicate-role',
           tenant: 'tenant-doc-a',
           is_system_template: false,
+          rank: 3,
         },
         req,
       } as never),
     ).rejects.toThrow('같은 tenant 안에 동일한 key의 role이 이미 존재합니다.')
+  })
+
+  it('prevents tenant admin from creating a same-rank tenant role', async () => {
+    const req = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'tenant_admin',
+        status: 'active',
+      },
+    ])
+
+    await expect(
+      beforeValidate?.({
+        data: {
+          key: 'tenant-admin-like-role',
+          tenant: 'tenant-doc-a',
+          is_system_template: false,
+          rank: 2,
+        },
+        req,
+      } as never),
+    ).rejects.toThrow('자기보다 높거나 같은 등급의 역할은 만들거나 수정할 수 없습니다.')
   })
 })

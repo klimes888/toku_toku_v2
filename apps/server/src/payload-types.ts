@@ -246,6 +246,10 @@ export interface Role {
    */
   authority_level: 'owner' | 'admin' | 'manager' | 'viewer';
   /**
+   * 역할의 등급입니다. 1등급이 가장 높고 숫자가 커질수록 낮아집니다. 같은 브랜드/그룹 안에서는 자기보다 높은 역할만 만들거나 맡길 수 있습니다.
+   */
+  rank: number;
+  /**
    * 이 역할이 할 수 있는 일 목록입니다. 예를 들어 조회, 등록, 수정, 삭제, 관리자 화면 접근 여부를 정합니다.
    */
   permissions: (number | Permission)[];
@@ -1426,6 +1430,7 @@ export interface RolesSelect<T extends boolean = true> {
   label?: T;
   scope_type?: T;
   authority_level?: T;
+  rank?: T;
   permissions?: T;
   status?: T;
   is_system_template?: T;

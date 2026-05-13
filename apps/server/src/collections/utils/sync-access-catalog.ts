@@ -91,6 +91,7 @@ export async function syncRoles(payload: Payload) {
       label: definition.label,
       scope_type: definition.scope_type,
       authority_level: definition.authority_level,
+      rank: definition.rank,
       status: definition.status,
       is_system_template: definition.is_system_template,
       tenant: null,

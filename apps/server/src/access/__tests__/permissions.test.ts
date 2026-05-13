@@ -5,6 +5,10 @@ import {
   PERMISSION_RESOURCES,
   toPermission,
 } from '../permissions'
+import {
+  DEFAULT_ROLE_DEFINITIONS,
+  getAuthorityLevelRank,
+} from '../permission-catalog'
 
 describe('permissions', () => {
   it('defines the core action set including admin ui access', () => {
@@ -23,5 +27,19 @@ describe('permissions', () => {
       'stores.admin_ui_access',
     )
     expect(toPermission('reviews', 'update')).toBe('reviews.update')
+  })
+
+  it('defines lower numeric rank as higher role level', () => {
+    expect(getAuthorityLevelRank('owner')).toBe(1)
+    expect(getAuthorityLevelRank('admin')).toBe(2)
+    expect(getAuthorityLevelRank('manager')).toBe(3)
+    expect(getAuthorityLevelRank('viewer')).toBe(4)
+
+    expect(
+      DEFAULT_ROLE_DEFINITIONS.find((role) => role.key === 'tenant_admin')?.rank,
+    ).toBe(2)
+    expect(
+      DEFAULT_ROLE_DEFINITIONS.find((role) => role.key === 'store_viewer')?.rank,
+    ).toBe(4)
   })
 })

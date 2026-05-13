@@ -1,7 +1,7 @@
 import {
   getDefaultRoleDefinition,
+  getAuthorityLevelRank,
   MANAGED_PERMISSION_RESOURCES,
-  type RoleAuthorityLevel,
   type RoleScopeType,
 } from './permission-catalog'
 import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from './tenant-access'
@@ -26,7 +26,8 @@ type RoleDoc = {
   id?: string | number
   key?: string | null
   scope_type?: RoleScopeType | null
-  authority_level?: RoleAuthorityLevel | null
+  authority_level?: string | null
+  rank?: number | null
   status?: 'active' | 'disabled' | null
   permissions?: Array<string | number | PermissionDoc> | null
 }
@@ -150,10 +151,31 @@ function normalizeRoleDoc(role: AccessGrantDoc['role']): RoleDoc | null {
       key: fallback.key,
       scope_type: fallback.scope_type,
       authority_level: fallback.authority_level,
+      rank: fallback.rank,
       status: fallback.status,
       permissions: fallback.permissions.map((permission) => ({
         key: permission,
       })),
+    }
+  }
+
+  return null
+}
+
+function getRoleRank(role: RoleDoc | null): number | null {
+  if (typeof role?.rank === 'number' && Number.isFinite(role.rank)) {
+    return role.rank
+  }
+
+  if (typeof role?.authority_level === 'string') {
+    switch (role.authority_level) {
+      case 'owner':
+      case 'admin':
+      case 'manager':
+      case 'viewer':
+        return getAuthorityLevelRank(role.authority_level)
+      default:
+        return null
     }
   }
 
@@ -202,14 +224,13 @@ function hasScopeType(
   return roleDoc?.scope_type === scopeType
 }
 
-function hasAuthorityLevel(
+function hasRankAtMost(
   grant: AccessGrantDoc,
-  levels: readonly RoleAuthorityLevel[],
+  maxRank: number,
 ): boolean {
   const roleDoc = normalizeRoleDoc(grant.role)
-  return Boolean(
-    roleDoc?.authority_level && levels.includes(roleDoc.authority_level),
-  )
+  const rank = getRoleRank(roleDoc)
+  return rank != null && rank <= maxRank
 }
 
 function hasPermission(
@@ -632,9 +653,9 @@ export async function canCreateWithScopedAccess(args: {
   return false
 }
 
-export async function getGrantedTenantIdsByAuthority(
+export async function getGrantedTenantIdsByMaxRank(
   req: ScopedRequestLike,
-  levels: readonly RoleAuthorityLevel[],
+  maxRank: number,
 ): Promise<string[]> {
   const grants = await getUserAccessGrants(req)
 
@@ -647,7 +668,7 @@ export async function getGrantedTenantIdsByAuthority(
               (grant) =>
                 isGrantActive(grant) &&
                 hasScopeType(grant, 'tenant') &&
-                hasAuthorityLevel(grant, levels),
+                hasRankAtMost(grant, maxRank),
             )
             .map((grant) => getGrantTenantKey(req, grant)),
         )
@@ -659,9 +680,9 @@ export async function getGrantedTenantIdsByAuthority(
   ]
 }
 
-export async function getGrantedStoreIdsByAuthority(
+export async function getGrantedStoreIdsByMaxRank(
   req: ScopedRequestLike,
-  levels: readonly RoleAuthorityLevel[],
+  maxRank: number,
 ): Promise<Array<string | number>> {
   const grants = await getUserAccessGrants(req)
 
@@ -672,7 +693,7 @@ export async function getGrantedStoreIdsByAuthority(
           (grant) =>
             isGrantActive(grant) &&
             hasScopeType(grant, 'store') &&
-            hasAuthorityLevel(grant, levels),
+            hasRankAtMost(grant, maxRank),
         )
         .map((grant) => normalizeStoreId(grant.store))
         .filter(

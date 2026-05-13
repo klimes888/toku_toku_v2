@@ -12,8 +12,8 @@ import {
   buildStoreWhere,
   canCreateAccessGrant,
   canCreateWithScopedAccess,
-  getGrantedStoreIdsByAuthority,
-  getGrantedTenantIdsByAuthority,
+  getGrantedStoreIdsByMaxRank,
+  getGrantedTenantIdsByMaxRank,
   getStoreIdsForTenantIds,
   createScopedDeleteAccess,
   createScopedReadAccess,
@@ -286,19 +286,19 @@ function createAccessGrantsReadAccess(): Access {
 const accessGrantCreateAccess: Access = async ({ req, data }) =>
   canCreateAccessGrant({ req, data })
 
-const featureStoreReadLevels = ['owner', 'admin', 'manager', 'viewer'] as const
-const featureStoreWriteLevels = ['owner', 'admin', 'manager'] as const
-const featureStoreDeleteLevels = ['owner', 'admin'] as const
+const featureStoreReadMaxRank = 4
+const featureStoreWriteMaxRank = 3
+const featureStoreDeleteMaxRank = 2
 
 function createFeatureStoresScopedReadAccess(): Access {
   return async ({ req }) => {
     const tenantStoreIds = await getStoreIdsForTenantIds(
       req,
-      await getGrantedTenantIdsByAuthority(req, featureStoreReadLevels),
+      await getGrantedTenantIdsByMaxRank(req, featureStoreReadMaxRank),
     )
-    const grantedStoreIds = await getGrantedStoreIdsByAuthority(
+    const grantedStoreIds = await getGrantedStoreIdsByMaxRank(
       req,
-      featureStoreReadLevels,
+      featureStoreReadMaxRank,
     )
 
     return buildStoreWhere('feature_stores', [
@@ -311,11 +311,11 @@ function createFeatureStoresScopedWriteAccess(): Access {
   return async ({ req }) => {
     const tenantStoreIds = await getStoreIdsForTenantIds(
       req,
-      await getGrantedTenantIdsByAuthority(req, featureStoreWriteLevels),
+      await getGrantedTenantIdsByMaxRank(req, featureStoreWriteMaxRank),
     )
-    const grantedStoreIds = await getGrantedStoreIdsByAuthority(
+    const grantedStoreIds = await getGrantedStoreIdsByMaxRank(
       req,
-      featureStoreWriteLevels,
+      featureStoreWriteMaxRank,
     )
 
     return buildStoreWhere('feature_stores', [
@@ -328,11 +328,11 @@ function createFeatureStoresScopedDeleteAccess(): Access {
   return async ({ req }) => {
     const tenantStoreIds = await getStoreIdsForTenantIds(
       req,
-      await getGrantedTenantIdsByAuthority(req, featureStoreDeleteLevels),
+      await getGrantedTenantIdsByMaxRank(req, featureStoreDeleteMaxRank),
     )
-    const grantedStoreIds = await getGrantedStoreIdsByAuthority(
+    const grantedStoreIds = await getGrantedStoreIdsByMaxRank(
       req,
-      featureStoreDeleteLevels,
+      featureStoreDeleteMaxRank,
     )
 
     return buildStoreWhere('feature_stores', [
@@ -342,8 +342,8 @@ function createFeatureStoresScopedDeleteAccess(): Access {
 }
 
 const featureStoresCreateAccess: Access = async ({ req, data }) => {
-  const tenantIds = await getGrantedTenantIdsByAuthority(req, featureStoreWriteLevels)
-  const storeIds = await getGrantedStoreIdsByAuthority(req, featureStoreWriteLevels)
+  const tenantIds = await getGrantedTenantIdsByMaxRank(req, featureStoreWriteMaxRank)
+  const storeIds = await getGrantedStoreIdsByMaxRank(req, featureStoreWriteMaxRank)
   const tenantStoreIds = await getStoreIdsForTenantIds(req, tenantIds)
   const storeId =
     data && typeof data === 'object' && 'store' in data

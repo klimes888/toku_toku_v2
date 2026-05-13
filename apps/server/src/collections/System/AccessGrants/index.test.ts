@@ -9,7 +9,10 @@ describe('AccessGrants validation', () => {
     await expect(
       beforeValidate?.({
         data: {
-          tenant_id: 'tenant-a',
+          tenant: {
+            id: 'tenant-doc-a',
+            tenant_id: 'tenant-a',
+          },
           user: 'user-2',
           role: 'tenant_viewer',
         },
@@ -24,7 +27,10 @@ describe('AccessGrants validation', () => {
                 return {
                   docs: [
                     {
-                      tenant_id: 'tenant-a',
+                      tenant: {
+                        id: 'tenant-doc-a',
+                        tenant_id: 'tenant-a',
+                      },
                       role: 'tenant_owner',
                       status: 'active',
                     },
@@ -46,7 +52,10 @@ describe('AccessGrants validation', () => {
     await expect(
       beforeValidate?.({
         data: {
-          tenant_id: 'tenant-a',
+          tenant: {
+            id: 'tenant-doc-a',
+            tenant_id: 'tenant-a',
+          },
           user: 'user-2',
           role: 'store_owner',
           store: 'store-1',
@@ -62,7 +71,10 @@ describe('AccessGrants validation', () => {
                 return {
                   docs: [
                     {
-                      tenant_id: 'tenant-a',
+                      tenant: {
+                        id: 'tenant-doc-a',
+                        tenant_id: 'tenant-a',
+                      },
                       role: 'tenant_admin',
                       status: 'active',
                     },
@@ -82,7 +94,10 @@ describe('AccessGrants validation', () => {
     await expect(
       beforeValidate?.({
         data: {
-          tenant_id: 'tenant-a',
+          tenant: {
+            id: 'tenant-doc-a',
+            tenant_id: 'tenant-a',
+          },
           user: 'user-2',
           role: 'store_manager',
           store: 'store-1',
@@ -109,7 +124,10 @@ describe('AccessGrants validation', () => {
                 return {
                   docs: [
                     {
-                      tenant_id: 'tenant-a',
+                      tenant: {
+                        id: 'tenant-doc-a',
+                        tenant_id: 'tenant-a',
+                      },
                       role: 'store_admin',
                       status: 'active',
                       store: 'store-1',
@@ -124,7 +142,10 @@ describe('AccessGrants validation', () => {
         },
       } as never),
     ).resolves.toMatchObject({
-      tenant_id: 'tenant-a',
+      tenant: {
+        id: 'tenant-doc-a',
+        tenant_id: 'tenant-a',
+      },
       role: 'store_manager',
       store: 'store-1',
       user: 'user-2',
@@ -135,7 +156,10 @@ describe('AccessGrants validation', () => {
     await expect(
       beforeValidate?.({
         data: {
-          tenant_id: 'tenant-a',
+          tenant: {
+            id: 'tenant-doc-a',
+            tenant_id: 'tenant-a',
+          },
           user: 'user-2',
           role: 'store_admin',
           store: 'store-1',
@@ -162,7 +186,10 @@ describe('AccessGrants validation', () => {
                 return {
                   docs: [
                     {
-                      tenant_id: 'tenant-a',
+                      tenant: {
+                        id: 'tenant-doc-a',
+                        tenant_id: 'tenant-a',
+                      },
                       role: 'store_admin',
                       status: 'active',
                       store: 'store-1',
@@ -183,7 +210,10 @@ describe('AccessGrants validation', () => {
     await expect(
       beforeValidate?.({
         data: {
-          tenant_id: 'tenant-a',
+          tenant: {
+            id: 'tenant-doc-a',
+            tenant_id: 'tenant-a',
+          },
           user: 'user-2',
           role: {
             id: 'tenant-custom-role',
@@ -204,6 +234,7 @@ describe('AccessGrants validation', () => {
                       id: 'tenant-custom-role',
                       scope_type: 'tenant',
                       authority_level: 'manager',
+                      rank: 3,
                       is_system_template: false,
                       tenant: {
                         id: 'tenant-doc-b',

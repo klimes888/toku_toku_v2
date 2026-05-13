@@ -92,5 +92,5 @@ The code combines helpers in this practical order:
 - [Sensitive Fields](./sensitive-fields.md)
 - [Role Matrix](./role-matrix.md)
 - [Collection Matrix](./collection-matrix.md)
+- [Korean Test Manual](./test-manual-ko.md)
 - [TODOs](./todos.md)
-

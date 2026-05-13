@@ -6,8 +6,8 @@ import {
   isSystemOwner,
 } from './roles'
 import {
-  getGrantedStoreIdsByAuthority,
-  getGrantedTenantIdsByAuthority,
+  getGrantedStoreIdsByMaxRank,
+  getGrantedTenantIdsByMaxRank,
   hasStorePermissionFor,
   hasTenantPermissionFor,
   STORE_SCOPED_COLLECTION_SLUGS,
@@ -101,10 +101,10 @@ const sharedPublicResources = new Set<PermissionResource>([
   'genres',
   'categories',
 ])
-const authorityReadLevels = ['owner', 'admin', 'manager', 'viewer'] as const
-const authorityWriteLevels = ['owner', 'admin', 'manager'] as const
-const authorityDeleteLevels = ['owner', 'admin'] as const
-const roleDefinitionLevels = ['owner', 'admin'] as const
+const readMaxRank = 4
+const writeMaxRank = 3
+const deleteMaxRank = 2
+const roleDefinitionMaxRank = 2
 
 function getUserId(req: RequestLike): string | number | null {
   if (!req || typeof req.user !== 'object' || req.user === null) {
@@ -282,15 +282,15 @@ async function canFeatureStoresScoped(
   action: PermissionAction,
   check: PermissionCheck,
 ): Promise<boolean> {
-  const authorityLevels =
+  const maxRank =
     action === 'read' || action === 'admin_ui_access'
-      ? authorityReadLevels
+      ? readMaxRank
       : action === 'delete'
-        ? authorityDeleteLevels
-        : authorityWriteLevels
+        ? deleteMaxRank
+        : writeMaxRank
 
-  const tenantIds = await getGrantedTenantIdsByAuthority(req as never, authorityLevels)
-  const storeIds = await getGrantedStoreIdsByAuthority(req as never, authorityLevels)
+  const tenantIds = await getGrantedTenantIdsByMaxRank(req as never, maxRank)
+  const storeIds = await getGrantedStoreIdsByMaxRank(req as never, maxRank)
 
   if (check.storeId && storeIds.includes(check.storeId)) {
     return true
@@ -381,9 +381,9 @@ export async function can(
       return false
     }
 
-    const tenantIds = await getGrantedTenantIdsByAuthority(
+    const tenantIds = await getGrantedTenantIdsByMaxRank(
       req as never,
-      roleDefinitionLevels,
+      roleDefinitionMaxRank,
     )
 
     if (check.action === 'read' || check.action === 'admin_ui_access') {
