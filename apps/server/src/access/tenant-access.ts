@@ -9,6 +9,8 @@ type TenantRequestLike = {
   payload?: {
     find?: unknown
   }
+  __publicTenantIdCache?: string | null
+  __tenantDocCache?: Record<string, TenantDocLike | null>
 } | null
 
 type TenantDocLike = {
@@ -122,13 +124,23 @@ function getPublicTenantSlugHint(req: TenantRequestLike): string | null {
 export async function getPublicTenantId(
   req: TenantRequestLike,
 ): Promise<string | null> {
+  if (req && '__publicTenantIdCache' in req) {
+    return req.__publicTenantIdCache ?? null
+  }
+
   const directTenantId = getPublicTenantIdHint(req)
   if (directTenantId) {
+    if (req) {
+      req.__publicTenantIdCache = directTenantId
+    }
     return directTenantId
   }
 
   const tenantSlug = getPublicTenantSlugHint(req)
   if (!tenantSlug || typeof req?.payload?.find !== 'function') {
+    if (req) {
+      req.__publicTenantIdCache = null
+    }
     return null
   }
 
@@ -154,21 +166,71 @@ export async function getPublicTenantId(
     pagination: false,
   })
 
-  return result.docs?.[0]?.tenant_id ?? null
+  const tenantId = result.docs?.[0]?.tenant_id ?? null
+  req.__publicTenantIdCache = tenantId
+  return tenantId
+}
+
+function getTenantCacheKey(value: TenantValueLike): string | null {
+  if (typeof value === 'string') {
+    return `string:${value}`
+  }
+
+  if (typeof value === 'number') {
+    return `number:${value}`
+  }
+
+  if (typeof value === 'object' && value !== null) {
+    const tenantId =
+      typeof value.tenant_id === 'string' && value.tenant_id.length > 0
+        ? value.tenant_id
+        : null
+    const id =
+      typeof value.id === 'string' || typeof value.id === 'number'
+        ? String(value.id)
+        : null
+
+    if (tenantId && id) {
+      return `object:${id}:${tenantId}`
+    }
+
+    if (tenantId) {
+      return `object-tenant:${tenantId}`
+    }
+
+    if (id) {
+      return `object-id:${id}`
+    }
+  }
+
+  return null
 }
 
 export async function resolveTenantDoc(
   req: TenantRequestLike,
   value: TenantValueLike,
 ): Promise<TenantDocLike | null> {
+  const cacheKey = getTenantCacheKey(value)
+  if (req && cacheKey) {
+    req.__tenantDocCache ??= {}
+    if (cacheKey in req.__tenantDocCache) {
+      return req.__tenantDocCache[cacheKey] ?? null
+    }
+  }
+
   const embeddedTenantKey = getEmbeddedTenantKey(value)
   const embeddedTenantId = getEmbeddedTenantDocId(value)
 
   if (embeddedTenantKey) {
-    return {
+    const embedded = {
       id: embeddedTenantId,
       tenant_id: embeddedTenantKey,
     }
+    if (req && cacheKey) {
+      req.__tenantDocCache ??= {}
+      req.__tenantDocCache[cacheKey] = embedded
+    }
+    return embedded
   }
 
   if (!req?.payload?.find) {
@@ -199,6 +261,10 @@ export async function resolveTenantDoc(
     })
 
     if (byId.docs?.[0]) {
+      if (cacheKey) {
+        req.__tenantDocCache ??= {}
+        req.__tenantDocCache[cacheKey] = byId.docs[0]
+      }
       return byId.docs[0]
     }
   }
@@ -218,10 +284,18 @@ export async function resolveTenantDoc(
     })
 
     if (byTenantKey.docs?.[0]) {
+      if (cacheKey) {
+        req.__tenantDocCache ??= {}
+        req.__tenantDocCache[cacheKey] = byTenantKey.docs[0]
+      }
       return byTenantKey.docs[0]
     }
   }
 
+  if (cacheKey) {
+    req.__tenantDocCache ??= {}
+    req.__tenantDocCache[cacheKey] = null
+  }
   return null
 }
 

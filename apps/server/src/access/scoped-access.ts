@@ -48,6 +48,8 @@ type ScopedRequestLike = {
     find?: unknown
   }
   __accessGrantsCache?: AccessGrantDoc[]
+  __grantedStoreIdsCache?: Record<string, Array<string | number>>
+  __grantedTenantIdsCache?: Record<string, string[]>
   __tenantScopedStoreIdsCache?: Record<string, Array<string | number>>
 } | null
 
@@ -108,6 +110,73 @@ function normalizeStoreId(
   }
 
   return null
+}
+
+async function hydrateGrantRoles(
+  req: ScopedRequestLike,
+  grants: AccessGrantDoc[],
+): Promise<void> {
+  if (grants.length === 0 || typeof req?.payload?.find !== 'function') {
+    return
+  }
+
+  const unresolvedRoleIds = [
+    ...new Set(
+      grants
+        .map((grant) => grant.role)
+        .filter(
+          (role): role is string | number =>
+            (typeof role === 'string' || typeof role === 'number') &&
+            !getDefaultRoleDefinition(String(role)),
+        ),
+    ),
+  ]
+
+  if (unresolvedRoleIds.length === 0) {
+    return
+  }
+
+  const find = req.payload.find as (args: {
+    collection: string
+    where: unknown
+    limit: number
+    depth: number
+    overrideAccess: boolean
+    pagination: boolean
+  }) => Promise<{ docs?: RoleDoc[] }>
+
+  const result = await find({
+    collection: 'roles',
+    where: {
+      id: {
+        in: unresolvedRoleIds,
+      },
+    },
+    limit: unresolvedRoleIds.length,
+    depth: 1,
+    overrideAccess: true,
+    pagination: false,
+  })
+
+  const roleById = new Map(
+    (result.docs ?? [])
+      .filter(
+        (role): role is RoleDoc & { id: string | number } =>
+          typeof role.id === 'string' || typeof role.id === 'number',
+      )
+      .map((role) => [String(role.id), role]),
+  )
+
+  for (const grant of grants) {
+    if (typeof grant.role !== 'string' && typeof grant.role !== 'number') {
+      continue
+    }
+
+    const hydrated = roleById.get(String(grant.role))
+    if (hydrated) {
+      grant.role = hydrated
+    }
+  }
 }
 
 function normalizeDocId(value: unknown): string | number | null {
@@ -186,7 +255,19 @@ async function getGrantTenantKey(
   req: ScopedRequestLike,
   grant: AccessGrantDoc,
 ): Promise<string | null> {
+  if (typeof grant.tenant_id === 'string' && grant.tenant_id.length > 0) {
+    return grant.tenant_id
+  }
+
   return resolveTenantKey(req, grant.tenant ?? grant.tenant_id)
+}
+
+function getPermissionCacheKey(
+  resource: PermissionResource,
+  action: PermissionAction,
+  scopeType?: RoleScopeType,
+): string {
+  return `${resource}:${action}:${scopeType ?? 'any'}`
 }
 
 function getGrantPermissionKeys(grant: AccessGrantDoc): Permission[] {
@@ -284,12 +365,13 @@ export async function getUserAccessGrants(
       ],
     },
     limit: 200,
-    depth: 2,
+    depth: 0,
     overrideAccess: true,
     pagination: false,
   })
 
   const docs = result.docs ?? []
+  await hydrateGrantRoles(req, docs)
   req.__accessGrantsCache = docs
   return docs
 }
@@ -319,6 +401,15 @@ async function getGrantedTenantIdsForPermission(
   resource: PermissionResource,
   action: PermissionAction,
 ): Promise<string[]> {
+  if (req) {
+    const cacheKey = getPermissionCacheKey(resource, action, 'tenant')
+    req.__grantedTenantIdsCache ??= {}
+    const cached = req.__grantedTenantIdsCache[cacheKey]
+    if (Array.isArray(cached)) {
+      return cached
+    }
+  }
+
   const grants = await getMatchingPermissionGrants({
     req,
     resource,
@@ -326,7 +417,7 @@ async function getGrantedTenantIdsForPermission(
     scopeType: 'tenant',
   })
 
-  return [
+  const tenantIds = [
     ...new Set(
       (
         await Promise.all(
@@ -338,6 +429,11 @@ async function getGrantedTenantIdsForPermission(
       ),
     ),
   ]
+  if (req) {
+    req.__grantedTenantIdsCache ??= {}
+    req.__grantedTenantIdsCache[getPermissionCacheKey(resource, action, 'tenant')] = tenantIds
+  }
+  return tenantIds
 }
 
 export async function getGrantedTenantIdsForPermissionAnyScope(
@@ -345,13 +441,22 @@ export async function getGrantedTenantIdsForPermissionAnyScope(
   resource: PermissionResource,
   action: PermissionAction,
 ): Promise<string[]> {
+  if (req) {
+    const cacheKey = getPermissionCacheKey(resource, action)
+    req.__grantedTenantIdsCache ??= {}
+    const cached = req.__grantedTenantIdsCache[cacheKey]
+    if (Array.isArray(cached)) {
+      return cached
+    }
+  }
+
   const grants = await getMatchingPermissionGrants({
     req,
     resource,
     action,
   })
 
-  return [
+  const tenantIds = [
     ...new Set(
       (
         await Promise.all(
@@ -363,6 +468,11 @@ export async function getGrantedTenantIdsForPermissionAnyScope(
       ),
     ),
   ]
+  if (req) {
+    req.__grantedTenantIdsCache ??= {}
+    req.__grantedTenantIdsCache[getPermissionCacheKey(resource, action)] = tenantIds
+  }
+  return tenantIds
 }
 
 async function getGrantedStoreIdsForPermission(
@@ -370,6 +480,15 @@ async function getGrantedStoreIdsForPermission(
   resource: PermissionResource,
   action: PermissionAction,
 ): Promise<Array<string | number>> {
+  if (req) {
+    const cacheKey = getPermissionCacheKey(resource, action, 'store')
+    req.__grantedStoreIdsCache ??= {}
+    const cached = req.__grantedStoreIdsCache[cacheKey]
+    if (Array.isArray(cached)) {
+      return cached
+    }
+  }
+
   const grants = await getMatchingPermissionGrants({
     req,
     resource,
@@ -377,7 +496,7 @@ async function getGrantedStoreIdsForPermission(
     scopeType: 'store',
   })
 
-  return [
+  const storeIds = [
     ...new Set(
       grants
         .map((grant) => normalizeStoreId(grant.store))
@@ -387,6 +506,11 @@ async function getGrantedStoreIdsForPermission(
         ),
     ),
   ]
+  if (req) {
+    req.__grantedStoreIdsCache ??= {}
+    req.__grantedStoreIdsCache[getPermissionCacheKey(resource, action, 'store')] = storeIds
+  }
+  return storeIds
 }
 
 export async function hasScopedRole(
