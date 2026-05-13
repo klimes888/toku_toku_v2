@@ -6,6 +6,8 @@ import {
   canManageStore,
   canManageTenant,
   getAccessGrantAdminWhere,
+  getGrantedStoreIds,
+  getGrantedTenantIds,
   getScopedReadWhere,
   getScopedWriteWhere,
   hasScopedRole,
@@ -251,6 +253,35 @@ describe('scoped access helpers', () => {
         in: ['tenant-a-doc'],
       },
     })
+  })
+
+  it('reuses one access context across repeated permission lookups in the same request', async () => {
+    const req = createScopedReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'tenant_admin',
+        status: 'active',
+      },
+    ])
+
+    await expect(getGrantedTenantIds(req, 'stores', 'read')).resolves.toEqual([
+      'tenant-a',
+    ])
+    await expect(getGrantedTenantIds(req, 'stores', 'update')).resolves.toEqual([
+      'tenant-a',
+    ])
+    await expect(getGrantedStoreIds(req, 'stores', 'read')).resolves.toEqual([])
+
+    const findCalls = (req.payload.find as ReturnType<typeof vi.fn>).mock.calls
+    const accessGrantCalls = findCalls.filter(
+      ([args]) => args && typeof args === 'object' && args.collection === 'access_grants',
+    )
+    const roleCalls = findCalls.filter(
+      ([args]) => args && typeof args === 'object' && args.collection === 'roles',
+    )
+
+    expect(accessGrantCalls).toHaveLength(1)
+    expect(roleCalls).toHaveLength(0)
   })
 
   it('returns store-scoped where filters for store admin access grant administration', async () => {
