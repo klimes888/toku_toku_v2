@@ -263,11 +263,6 @@ describe('policy helpers', () => {
             in: ['user-1', 'user-2'],
           },
         },
-        {
-          account_type: {
-            in: ['staff', 'system'],
-          },
-        },
       ],
     })
 
@@ -479,7 +474,7 @@ describe('policy helpers', () => {
     })
   })
 
-  it('allows grant managers to read staff and system accounts for assignment forms', async () => {
+  it('allows grant managers to read only users inside their managed tenant scope', async () => {
     const userCollection = withCollectionPolicyAccess({
       slug: 'users',
       access: {},
@@ -488,13 +483,60 @@ describe('policy helpers', () => {
 
     await expect(
       userCollection.access?.read?.({
-        req: createGrantReq([
-          {
-            tenant_id: 'tenant-a',
-            role: 'tenant_admin',
-            status: 'active',
+        req: {
+          user: {
+            id: 'user-1',
           },
-        ]),
+          payload: {
+            find: async ({ collection, where }: { collection: string; where?: unknown }) => {
+              if (collection === 'access_grants') {
+                if (
+                  where &&
+                  typeof where === 'object' &&
+                  'and' in where
+                ) {
+                  return {
+                    docs: [
+                      {
+                        tenant: {
+                          id: 'tenant-doc-a',
+                          tenant_id: 'tenant-a',
+                        },
+                        role: 'tenant_admin',
+                        status: 'active',
+                        user: 'user-1',
+                      },
+                    ],
+                  }
+                }
+
+                return {
+                  docs: [
+                    {
+                      user: 'user-1',
+                    },
+                    {
+                      user: 'user-2',
+                    },
+                  ],
+                }
+              }
+
+              if (collection === 'tenants') {
+                return {
+                  docs: [
+                    {
+                      id: 'tenant-doc-a',
+                      tenant_id: 'tenant-a',
+                    },
+                  ],
+                }
+              }
+
+              return { docs: [] }
+            },
+          },
+        },
       } as never),
     ).resolves.toEqual({
       or: [
@@ -504,8 +546,8 @@ describe('policy helpers', () => {
           },
         },
         {
-          account_type: {
-            in: ['staff', 'system'],
+          id: {
+            in: ['user-1', 'user-2'],
           },
         },
       ],

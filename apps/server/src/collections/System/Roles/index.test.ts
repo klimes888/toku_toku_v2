@@ -10,6 +10,13 @@ const readAccess = Roles.access?.read
 const createAccess = Roles.access?.create
 const updateAccess = Roles.access?.update
 const beforeValidate = Roles.hooks?.beforeValidate?.[0]
+const tenantField = Roles.fields?.find(
+  (field) => 'name' in field && field.name === 'tenant',
+) as
+  | {
+      filterOptions?: (args: { req: unknown }) => Promise<unknown>
+    }
+  | undefined
 
 function createReq(
   grants: unknown[],
@@ -208,6 +215,26 @@ describe('Roles collection access', () => {
         req,
       } as never),
     ).resolves.toBe(true)
+  })
+
+  it('limits tenant relationship options to writable tenants for tenant admins', async () => {
+    const req = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'tenant_admin',
+        status: 'active',
+      },
+    ])
+
+    await expect(
+      tenantField?.filterOptions?.({
+        req,
+      } as never),
+    ).resolves.toEqual({
+      id: {
+        in: ['tenant-doc-a'],
+      },
+    })
   })
 
   it('keeps tenant admin from creating system template roles and limits update scope', async () => {

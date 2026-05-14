@@ -227,6 +227,23 @@ async function resolveTenantDocIds(
   )
 }
 
+async function getRoleTenantFilterOptions(
+  req: Parameters<Access>[0]['req'],
+): Promise<true | Where> {
+  if (isSystemAdmin(req)) {
+    return true
+  }
+
+  const writableTenantKeys = await getRoleWritableTenantKeys(req, 'create')
+  const tenantDocIds = await resolveTenantDocIds(req, writableTenantKeys)
+
+  return {
+    id: {
+      in: tenantDocIds,
+    },
+  }
+}
+
 async function getBestWritableRoleRankForTenant(
   req: Parameters<Access>[0]['req'],
   tenantKey: string,
@@ -647,6 +664,7 @@ export const Roles: ExtendCollectType = {
       type: 'relationship',
       relationTo: 'tenants',
       index: true,
+      filterOptions: async ({ req }) => getRoleTenantFilterOptions(req),
       admin: {
         description:
           '이 역할을 사용할 브랜드/그룹입니다. 공통 역할이면 비워둡니다.',

@@ -202,34 +202,6 @@ const managedUsersReadAccess: Access = async ({ req }) => {
   }
 }
 
-const grantManagedStaffUsersReadAccess: Access = async ({ req }) => {
-  const writableTenantIds = await getGrantedTenantIdsForPermissionAnyScope(
-    req,
-    'access_grants',
-    'update',
-  )
-  const creatableTenantIds = await getGrantedTenantIdsForPermissionAnyScope(
-    req,
-    'access_grants',
-    'create',
-  )
-  const manageableStoreIds = await getGrantedStoreIdsByMaxRank(req, 2)
-
-  if (
-    writableTenantIds.length === 0 &&
-    creatableTenantIds.length === 0 &&
-    manageableStoreIds.length === 0
-  ) {
-    return false
-  }
-
-  return {
-    account_type: {
-      in: ['staff', 'system'],
-    },
-  }
-}
-
 const grantManagedStoresReadAccess: Access = async ({ req }) => {
   const writableTenantIds = await getGrantedTenantIdsForPermissionAnyScope(
     req,
@@ -659,7 +631,6 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
           base: composePolicyAccessAny(
             composePolicyAccess(userSelfAccess, nextAccess.read),
             managedUsersReadAccess,
-            grantManagedStaffUsersReadAccess,
           ),
         }),
         update: composeAdminAwareAccess({
