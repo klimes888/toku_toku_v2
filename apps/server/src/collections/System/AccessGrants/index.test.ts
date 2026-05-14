@@ -10,6 +10,13 @@ import { createTenantCollection } from '@/collections/shared'
 import { AccessGrants } from './index'
 
 const beforeValidate = AccessGrants.hooks?.beforeValidate?.[0]
+const roleField = AccessGrants.fields?.find(
+  (field) => 'name' in field && field.name === 'role',
+) as
+  | {
+      filterOptions?: (args: { req: unknown }) => Promise<unknown>
+    }
+  | undefined
 
 describe('AccessGrants validation', () => {
   it('blocks duplicate grants', async () => {
@@ -213,6 +220,58 @@ describe('AccessGrants validation', () => {
       role: 'store_manager',
       store: 'store-1',
       user: 'user-2',
+    })
+  })
+
+  it('limits role relationship options to system templates and same-tenant roles', async () => {
+    await expect(
+      roleField?.filterOptions?.({
+        req: {
+          user: {
+            id: 'owner-1',
+            tenant_id: 'tenant-a',
+          },
+          payload: {
+            find: async ({ collection }: { collection: string }) => {
+              if (collection === 'access_grants') {
+                return {
+                  docs: [
+                    {
+                      tenant: {
+                        id: 'tenant-doc-a',
+                        tenant_id: 'tenant-a',
+                      },
+                      role: 'tenant_owner',
+                      status: 'active',
+                    },
+                  ],
+                }
+              }
+
+              if (collection === 'tenants') {
+                return {
+                  docs: [{ id: 'tenant-doc-a', tenant_id: 'tenant-a' }],
+                }
+              }
+
+              return { docs: [] }
+            },
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      or: [
+        {
+          is_system_template: {
+            equals: true,
+          },
+        },
+        {
+          tenant: {
+            in: ['tenant-doc-a'],
+          },
+        },
+      ],
     })
   })
 

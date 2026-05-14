@@ -251,20 +251,7 @@ describe('policy helpers', () => {
           },
         },
       } as never),
-    ).resolves.toEqual({
-      or: [
-        {
-          id: {
-            equals: 'user-1',
-          },
-        },
-        {
-          id: {
-            in: ['user-1', 'user-2'],
-          },
-        },
-      ],
-    })
+    ).resolves.toBe(true)
 
     await expect(
       userCollection.access?.create?.({
@@ -474,7 +461,7 @@ describe('policy helpers', () => {
     })
   })
 
-  it('allows grant managers to read only users inside their managed tenant scope', async () => {
+  it('allows grant managers to read all users for access grant assignment forms', async () => {
     const userCollection = withCollectionPolicyAccess({
       slug: 'users',
       access: {},
@@ -483,75 +470,15 @@ describe('policy helpers', () => {
 
     await expect(
       userCollection.access?.read?.({
-        req: {
-          user: {
-            id: 'user-1',
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-a',
+            role: 'tenant_admin',
+            status: 'active',
           },
-          payload: {
-            find: async ({ collection, where }: { collection: string; where?: unknown }) => {
-              if (collection === 'access_grants') {
-                if (
-                  where &&
-                  typeof where === 'object' &&
-                  'and' in where
-                ) {
-                  return {
-                    docs: [
-                      {
-                        tenant: {
-                          id: 'tenant-doc-a',
-                          tenant_id: 'tenant-a',
-                        },
-                        role: 'tenant_admin',
-                        status: 'active',
-                        user: 'user-1',
-                      },
-                    ],
-                  }
-                }
-
-                return {
-                  docs: [
-                    {
-                      user: 'user-1',
-                    },
-                    {
-                      user: 'user-2',
-                    },
-                  ],
-                }
-              }
-
-              if (collection === 'tenants') {
-                return {
-                  docs: [
-                    {
-                      id: 'tenant-doc-a',
-                      tenant_id: 'tenant-a',
-                    },
-                  ],
-                }
-              }
-
-              return { docs: [] }
-            },
-          },
-        },
+        ]),
       } as never),
-    ).resolves.toEqual({
-      or: [
-        {
-          id: {
-            equals: 'user-1',
-          },
-        },
-        {
-          id: {
-            in: ['user-1', 'user-2'],
-          },
-        },
-      ],
-    })
+    ).resolves.toBe(true)
   })
 
   it('allows tenant and store scoped staff to read only their managed tenants', async () => {

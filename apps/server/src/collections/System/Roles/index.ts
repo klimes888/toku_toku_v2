@@ -345,7 +345,16 @@ const createAccess: Access = async ({ req, data }) => {
       }
 
       const roleData = getRequestData(data)
-      if (!roleData) {
+      const hasRoleCreateInput =
+        !!roleData &&
+        ('key' in roleData ||
+          'tenant' in roleData ||
+          'is_system_template' in roleData ||
+          'rank' in roleData ||
+          'scope_type' in roleData ||
+          'permissions' in roleData)
+
+      if (!hasRoleCreateInput) {
         return true
       }
 

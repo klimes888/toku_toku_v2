@@ -217,6 +217,23 @@ describe('Roles collection access', () => {
     ).resolves.toBe(true)
   })
 
+  it('treats empty create-page draft data as a generic create check', async () => {
+    const req = createReq([
+      {
+        tenant_id: 'tenant-a',
+        role: 'tenant_owner',
+        status: 'active',
+      },
+    ])
+
+    await expect(
+      createAccess?.({
+        req,
+        data: {},
+      } as never),
+    ).resolves.toBe(true)
+  })
+
   it('limits tenant relationship options to writable tenants for tenant admins', async () => {
     const req = createReq([
       {

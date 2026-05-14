@@ -2,6 +2,7 @@ import { getDefaultRoleDefinition } from '@/access/permission-catalog'
 import { getAuthorityLevelRank } from '@/access/permission-catalog'
 import {
   ACCESS_GRANT_STATUSES,
+  getGrantedTenantIdsForPermissionAnyScope,
   getUserAccessGrants,
 } from '@/access/scoped-access'
 import { traceAccessStep } from '@/access/access-trace'
@@ -13,7 +14,7 @@ import { isSystemAdmin } from '@/access/roles'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { ExtendCollectType } from '@/collections/shared'
-import type { CollectionBeforeValidateHook } from 'payload'
+import type { CollectionBeforeValidateHook, Where } from 'payload'
 
 type RoleDoc = {
   id?: string | number | null
@@ -40,6 +41,51 @@ type RequesterScopedRole = {
 }
 
 const topRoleRank = 1
+
+async function getRoleFilterOptions(
+  req: Parameters<CollectionBeforeValidateHook>[0]['req'],
+): Promise<true | Where> {
+  if (isSystemAdmin(req)) {
+    return true
+  }
+
+  const readableTenantKeys = await getGrantedTenantIdsForPermissionAnyScope(
+    req,
+    'roles',
+    'read',
+  )
+  const tenantDocIds = (
+    await Promise.all(
+      readableTenantKeys.map((tenantKey) => resolveTenantDocId(req, tenantKey)),
+    )
+  ).filter(
+    (tenantId): tenantId is string | number =>
+      typeof tenantId === 'string' || typeof tenantId === 'number',
+  )
+
+  if (tenantDocIds.length === 0) {
+    return {
+      is_system_template: {
+        equals: true,
+      },
+    } as Where
+  }
+
+  return {
+    or: [
+      {
+        is_system_template: {
+          equals: true,
+        },
+      },
+      {
+        tenant: {
+          in: tenantDocIds,
+        },
+      },
+    ],
+  } as Where
+}
 
 function normalizeStoreId(value: unknown): string | number | null {
   if (typeof value === 'string' || typeof value === 'number') {
@@ -459,6 +505,7 @@ export const AccessGrants: ExtendCollectType = {
       required: true,
       relationTo: 'roles',
       index: true,
+      filterOptions: async ({ req }) => getRoleFilterOptions(req),
       admin: {
         description:
           '이 사람에게 맡길 역할입니다. 공통 역할이나 같은 브랜드/그룹 안에서 만든 역할만 선택할 수 있습니다.',
