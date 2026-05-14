@@ -263,6 +263,11 @@ describe('policy helpers', () => {
             in: ['user-1', 'user-2'],
           },
         },
+        {
+          account_type: {
+            in: ['staff', 'system'],
+          },
+        },
       ],
     })
 
@@ -471,6 +476,275 @@ describe('policy helpers', () => {
       store: {
         in: ['store-1'],
       },
+    })
+  })
+
+  it('allows grant managers to read staff and system accounts for assignment forms', async () => {
+    const userCollection = withCollectionPolicyAccess({
+      slug: 'users',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      userCollection.access?.read?.({
+        req: createGrantReq([
+          {
+            tenant_id: 'tenant-a',
+            role: 'tenant_admin',
+            status: 'active',
+          },
+        ]),
+      } as never),
+    ).resolves.toEqual({
+      or: [
+        {
+          id: {
+            equals: 'user-1',
+          },
+        },
+        {
+          account_type: {
+            in: ['staff', 'system'],
+          },
+        },
+      ],
+    })
+  })
+
+  it('allows tenant and store scoped staff to read only their managed tenants', async () => {
+    const tenantsCollection = withCollectionPolicyAccess({
+      slug: 'tenants',
+      access: {
+        read: async () => false,
+      },
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      tenantsCollection.access?.read?.({
+        req: {
+          user: {
+            id: 'staff-1',
+          },
+          payload: {
+            find: async ({
+              collection,
+              where,
+            }: {
+              collection: string
+              where?: unknown
+            }) => {
+              if (collection === 'access_grants') {
+                return {
+                  docs: [
+                    {
+                      tenant: {
+                        id: 10,
+                        tenant_id: 'tenant-a',
+                      },
+                      role: 'tenant_admin',
+                      status: 'active',
+                    },
+                  ],
+                }
+              }
+
+              if (collection === 'tenants') {
+                if (
+                  where &&
+                  typeof where === 'object' &&
+                  'tenant_id' in where &&
+                  where.tenant_id &&
+                  typeof where.tenant_id === 'object' &&
+                  'equals' in where.tenant_id &&
+                  where.tenant_id.equals === 'tenant-a'
+                ) {
+                  return {
+                    docs: [
+                      {
+                        id: 10,
+                        tenant_id: 'tenant-a',
+                      },
+                    ],
+                  }
+                }
+
+                return { docs: [] }
+              }
+
+              return { docs: [] }
+            },
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      id: {
+        in: [10],
+      },
+    })
+
+    await expect(
+      tenantsCollection.access?.read?.({
+        req: {
+          user: {
+            id: 'staff-2',
+          },
+          payload: {
+            find: async ({
+              collection,
+              where,
+            }: {
+              collection: string
+              where?: unknown
+            }) => {
+              if (collection === 'access_grants') {
+                return {
+                  docs: [
+                    {
+                      tenant: {
+                        id: 11,
+                        tenant_id: 'tenant-b',
+                      },
+                      role: 'store_admin',
+                      status: 'active',
+                      store: 'store-1',
+                    },
+                  ],
+                }
+              }
+
+              if (collection === 'tenants') {
+                if (
+                  where &&
+                  typeof where === 'object' &&
+                  'tenant_id' in where &&
+                  where.tenant_id &&
+                  typeof where.tenant_id === 'object' &&
+                  'equals' in where.tenant_id &&
+                  where.tenant_id.equals === 'tenant-b'
+                ) {
+                  return {
+                    docs: [
+                      {
+                        id: 11,
+                        tenant_id: 'tenant-b',
+                      },
+                    ],
+                  }
+                }
+
+                return { docs: [] }
+              }
+
+              return { docs: [] }
+            },
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      id: {
+        in: [11],
+      },
+    })
+
+    await expect(
+      tenantsCollection.access?.read?.({
+        req: {
+          user: {
+            id: 'staff-3',
+          },
+          payload: {
+            find: async () => ({ docs: [] }),
+          },
+        },
+      } as never),
+    ).resolves.toBe(false)
+  })
+
+  it('allows grant managers to read stores needed for access grant assignment forms', async () => {
+    const storesCollection = withCollectionPolicyAccess({
+      slug: 'stores',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+
+    await expect(
+      storesCollection.access?.read?.({
+        req: createGrantReq([
+          {
+            tenant: {
+              id: 10,
+              tenant_id: 'tenant-a',
+            },
+            role: {
+              key: 'custom-tenant-grant-manager',
+              scope_type: 'tenant',
+              rank: 2,
+              status: 'active',
+              permissions: [{ key: 'access_grants.create' }],
+            },
+            status: 'active',
+          },
+        ]),
+      } as never),
+    ).resolves.toEqual({
+      or: [
+        {
+          tenant_id: {
+            equals: 'tenant-a',
+          },
+        },
+        {
+          tenant_id: {
+            in: ['tenant-a'],
+          },
+        },
+      ],
+    })
+
+    await expect(
+      storesCollection.access?.read?.({
+        req: createGrantReq([
+          {
+            tenant: {
+              id: 10,
+              tenant_id: 'tenant-a',
+            },
+            role: {
+              key: 'custom-store-grant-manager',
+              scope_type: 'store',
+              rank: 2,
+              status: 'active',
+              permissions: [{ key: 'access_grants.update' }],
+            },
+            status: 'active',
+            store: 'store-1',
+          },
+        ]),
+      } as never),
+    ).resolves.toEqual({
+      or: [
+        {
+          tenant_id: {
+            equals: 'tenant-a',
+          },
+        },
+        {
+          or: [
+            {
+              tenant_id: {
+                in: ['tenant-a'],
+              },
+            },
+            {
+              id: {
+                in: ['store-1'],
+              },
+            },
+          ],
+        },
+      ],
     })
   })
 

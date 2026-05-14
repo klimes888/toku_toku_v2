@@ -1002,7 +1002,15 @@ export async function canCreateAccessGrant(args: {
       ? (args.data as Record<string, unknown>)
       : null)
 
-  if (!data) {
+  const hasScopedCreateInput =
+    !!data &&
+    ('tenant' in data ||
+      'tenant_id' in data ||
+      'store' in data ||
+      'role' in data ||
+      'user' in data)
+
+  if (!hasScopedCreateInput) {
     const tenantIds = await getGrantedTenantIdsForPermission(
       args.req,
       'access_grants',

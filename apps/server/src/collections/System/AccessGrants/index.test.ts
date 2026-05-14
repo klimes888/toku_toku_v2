@@ -2,6 +2,9 @@ import { getAccessResults } from 'payload'
 import { describe, expect, it } from 'vitest'
 
 import { Permissions } from '@/collections/System/Permissions'
+import { Roles } from '@/collections/System/Roles'
+import { Tenants } from '@/collections/System/Tenants'
+import { Stores } from '@/collections/Stores/Stores'
 import { Users } from '@/collections/Collections'
 import { createTenantCollection } from '@/collections/shared'
 import { AccessGrants } from './index'
@@ -320,6 +323,134 @@ describe('Payload permissions snapshot', () => {
     const usersCollection = createTenantCollection(Users)
     const permissionsCollection = createTenantCollection(Permissions)
     const accessGrantsCollection = createTenantCollection(AccessGrants)
+    const rolesCollection = createTenantCollection(Roles)
+    const tenantsCollection = createTenantCollection(Tenants)
+    const storesCollection = createTenantCollection(Stores)
+
+    const payload = {
+      collections: {
+        [usersCollection.slug]: {
+          config: usersCollection,
+        },
+        [permissionsCollection.slug]: {
+          config: permissionsCollection,
+        },
+        [accessGrantsCollection.slug]: {
+          config: accessGrantsCollection,
+        },
+        [rolesCollection.slug]: {
+          config: rolesCollection,
+        },
+        [tenantsCollection.slug]: {
+          config: tenantsCollection,
+        },
+        [storesCollection.slug]: {
+          config: storesCollection,
+        },
+      },
+      config: {
+        admin: {
+          user: usersCollection.slug,
+        },
+        collections: [
+          usersCollection,
+          permissionsCollection,
+          rolesCollection,
+          tenantsCollection,
+          storesCollection,
+          accessGrantsCollection,
+        ],
+        globals: [],
+      },
+      find: async ({
+        collection,
+        where,
+      }: {
+        collection: string
+        where?: { id?: { equals?: number | string } }
+      }) => {
+        if (collection === 'access_grants') {
+          return {
+            docs: [
+              {
+                tenant: {
+                  id: 'tenant-doc-a',
+                  tenant_id: 'tenant-a',
+                },
+                role: 9,
+                status: 'active',
+              },
+            ],
+          }
+        }
+
+        if (collection === 'roles' && where?.id?.equals === 9) {
+          return {
+            docs: [
+              {
+                id: 9,
+                key: 'tenant_owner',
+                scope_type: 'tenant',
+                authority_level: 'owner',
+                rank: 1,
+                permissions: [
+                  { key: 'roles.admin_ui_access' },
+                  { key: 'access_grants.read' },
+                  { key: 'access_grants.admin_ui_access' },
+                  { key: 'access_grants.create' },
+                  { key: 'access_grants.update' },
+                  { key: 'stores.read' },
+                ],
+              },
+            ],
+          }
+        }
+
+        if (collection === 'tenants') {
+          return {
+            docs: [{ id: 'tenant-doc-a', tenant_id: 'tenant-a' }],
+          }
+        }
+
+        return { docs: [] }
+      },
+      findByID: async () => null,
+      findGlobal: async () => null,
+    }
+
+    const req = {
+      user: {
+        id: 12,
+        collection: 'users',
+        global_roles: [],
+        account_type: 'staff',
+        account_status: 'active',
+      },
+      payload,
+    }
+
+    const permissions = await getAccessResults({
+      req: req as never,
+    })
+
+    expect(permissions.canAccessAdmin).toBe(true)
+    expect(permissions.collections?.access_grants).toMatchObject({
+      create: true,
+      read: {
+        permission: true,
+      },
+    })
+    expect(permissions.collections?.roles?.create).toBe(true)
+    expect(permissions.collections?.roles?.read).not.toBe(false)
+    expect(permissions.collections?.tenants?.read).not.toBe(false)
+    expect(permissions.collections?.stores?.read).not.toBe(false)
+    expect(permissions.collections?.users?.read).not.toBe(false)
+  })
+
+  it('treats empty create-page draft data as a generic create check', async () => {
+    const usersCollection = createTenantCollection(Users)
+    const permissionsCollection = createTenantCollection(Permissions)
+    const accessGrantsCollection = createTenantCollection(AccessGrants)
 
     const payload = {
       collections: {
@@ -371,11 +502,7 @@ describe('Payload permissions snapshot', () => {
                 scope_type: 'tenant',
                 authority_level: 'owner',
                 rank: 1,
-                permissions: [
-                  { key: 'access_grants.read' },
-                  { key: 'access_grants.create' },
-                  { key: 'access_grants.update' },
-                ],
+                permissions: [{ key: 'access_grants.create' }],
               },
             ],
           }
@@ -393,24 +520,23 @@ describe('Payload permissions snapshot', () => {
       findGlobal: async () => null,
     }
 
-    const req = {
-      user: {
-        id: 12,
-        collection: 'users',
-        global_roles: [],
-        account_type: 'staff',
-        account_status: 'active',
-      },
-      payload,
-    }
+    const collection = createTenantCollection(AccessGrants)
 
-    const permissions = await getAccessResults({
-      req: req as never,
-    })
-
-    expect(permissions.canAccessAdmin).toBe(true)
-    expect(permissions.collections?.access_grants).toMatchObject({
-      create: true,
-    })
+    await expect(
+      collection.access?.create?.({
+        req: {
+          user: {
+            id: 12,
+            collection: 'users',
+            global_roles: [],
+            account_type: 'staff',
+            account_status: 'active',
+          },
+          payload,
+          url: 'http://localhost:8000/admin/collections/access_grants/create',
+        },
+        data: {},
+      } as never),
+    ).resolves.toBe(true)
   })
 })

@@ -1,6 +1,7 @@
 import type { Access, CollectionConfig, Where } from 'payload'
+import { logAccessTrace, traceAccessStep } from './access-trace'
 import { tenantReadAccess } from './tenant-access'
-import { getRequestTenantId } from './tenant-access'
+import { getRequestTenantId, resolveTenantDocId } from './tenant-access'
 import {
   isRestrictedAccount,
   isSuspendedLikeAccount,
@@ -12,6 +13,8 @@ import {
   buildStoreWhere,
   canCreateAccessGrant,
   canCreateWithScopedAccess,
+  getGrantedStoreIds,
+  getGrantedTenantIdsForPermissionAnyScope,
   getGrantedStoreIdsByMaxRank,
   getGrantedTenantIdsByMaxRank,
   getStoreIdsForTenantIds,
@@ -86,6 +89,33 @@ function composePolicyAccess(base?: Access, extra?: Access): Access {
     }
 
     return baseResult && extraResult
+  }
+}
+
+function traceNamedAccess(slug: string, action: string, access: Access): Access {
+  return async (args) => {
+    const result = await traceAccessStep({
+      req: args.req,
+      stage: `policy-helpers.${slug}.${action}`,
+      run: () => access(args),
+    })
+
+    logAccessTrace(args.req, `policy-helpers.${slug}.${action}:result`, {
+      result:
+        result === false
+          ? false
+          : result === true
+            ? true
+            : {
+                type: 'where',
+                keys:
+                  result && typeof result === 'object'
+                    ? Object.keys(result)
+                    : [],
+              },
+    })
+
+    return result
   }
 }
 
@@ -172,6 +202,71 @@ const managedUsersReadAccess: Access = async ({ req }) => {
   }
 }
 
+const grantManagedStaffUsersReadAccess: Access = async ({ req }) => {
+  const writableTenantIds = await getGrantedTenantIdsForPermissionAnyScope(
+    req,
+    'access_grants',
+    'update',
+  )
+  const creatableTenantIds = await getGrantedTenantIdsForPermissionAnyScope(
+    req,
+    'access_grants',
+    'create',
+  )
+  const manageableStoreIds = await getGrantedStoreIdsByMaxRank(req, 2)
+
+  if (
+    writableTenantIds.length === 0 &&
+    creatableTenantIds.length === 0 &&
+    manageableStoreIds.length === 0
+  ) {
+    return false
+  }
+
+  return {
+    account_type: {
+      in: ['staff', 'system'],
+    },
+  }
+}
+
+const grantManagedStoresReadAccess: Access = async ({ req }) => {
+  const writableTenantIds = await getGrantedTenantIdsForPermissionAnyScope(
+    req,
+    'access_grants',
+    'update',
+  )
+  const creatableTenantIds = await getGrantedTenantIdsForPermissionAnyScope(
+    req,
+    'access_grants',
+    'create',
+  )
+  const writableStoreIds = await getGrantedStoreIds(req, 'access_grants', 'update')
+  const creatableStoreIds = await getGrantedStoreIds(req, 'access_grants', 'create')
+
+  const tenantWhere = {
+    tenant_id: {
+      in: [...new Set([...writableTenantIds, ...creatableTenantIds])],
+    },
+  }
+  const storeWhere = buildStoreWhere('stores', [
+    ...new Set([...writableStoreIds, ...creatableStoreIds]),
+  ])
+
+  const hasTenantWhere = tenantWhere.tenant_id.in.length > 0
+  if (hasTenantWhere && storeWhere) {
+    return {
+      or: [tenantWhere, storeWhere],
+    }
+  }
+
+  if (hasTenantWhere) {
+    return tenantWhere
+  }
+
+  return storeWhere
+}
+
 const profileSelfAccess: Access = async ({ req }) => {
   const userId = req.user?.id
   if (!userId) {
@@ -182,6 +277,32 @@ const profileSelfAccess: Access = async ({ req }) => {
     user: {
       equals: userId,
     },
+  }
+}
+
+function createManagedTenantsReadAccess(): Access {
+  return async ({ req }) => {
+    const tenantKeys = await getGrantedTenantIdsByMaxRank(req, 4)
+    if (tenantKeys.length === 0) {
+      return false
+    }
+
+    const tenantDocIds = (
+      await Promise.all(tenantKeys.map((tenantKey) => resolveTenantDocId(req, tenantKey)))
+    ).filter(
+      (tenantDocId): tenantDocId is string | number =>
+        typeof tenantDocId === 'string' || typeof tenantDocId === 'number',
+    )
+
+    if (tenantDocIds.length === 0) {
+      return false
+    }
+
+    return {
+      id: {
+        in: tenantDocIds,
+      },
+    }
   }
 }
 
@@ -498,6 +619,35 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
     }
   }
 
+  if (slug === 'tenants') {
+    const nextAccess = nextConfig.access ?? {}
+    nextConfig = {
+      ...nextConfig,
+      access: {
+        ...nextAccess,
+        read: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: createManagedTenantsReadAccess(),
+        }),
+        create: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: nextAccess.create,
+          denyRestrictedWrite: true,
+        }),
+        update: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: nextAccess.update,
+          denyRestrictedWrite: true,
+        }),
+        delete: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: nextAccess.delete,
+          denyRestrictedWrite: true,
+        }),
+      },
+    }
+  }
+
   if (slug === 'users') {
     const nextAccess = nextConfig.access ?? {}
     nextConfig = {
@@ -509,6 +659,7 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
           base: composePolicyAccessAny(
             composePolicyAccess(userSelfAccess, nextAccess.read),
             managedUsersReadAccess,
+            grantManagedStaffUsersReadAccess,
           ),
         }),
         update: composeAdminAwareAccess({
@@ -670,9 +821,21 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
         read: composeAdminAwareAccess({
           admin: adminBypass,
           operator: operatorBypass,
-          base: isPublicReadPolicyEnabled(slug)
-            ? composePolicyAccessAny(createPublicTenantReadAccess(slug), scopedReadAccess)
-            : scopedReadAccess,
+          base:
+            slug === 'stores'
+              ? composePolicyAccessAny(
+                  isPublicReadPolicyEnabled(slug)
+                    ? createPublicTenantReadAccess(slug)
+                    : undefined,
+                  scopedReadAccess,
+                  grantManagedStoresReadAccess,
+                )
+              : isPublicReadPolicyEnabled(slug)
+                ? composePolicyAccessAny(
+                    createPublicTenantReadAccess(slug),
+                    scopedReadAccess,
+                  )
+                : scopedReadAccess,
         }),
         create: composeAdminAwareAccess({
           admin: adminBypass,
@@ -700,6 +863,7 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
     slug !== 'profiles' &&
     slug !== 'feature_tags' &&
     slug !== 'images' &&
+    slug !== 'tenants' &&
     slug !== 'access_grants' &&
     !isScopedManagedSlug(slug)
   ) {
@@ -734,7 +898,27 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
     }
   }
 
-  return withPermissionAccessSkeleton(nextConfig)
+  const wrappedConfig = withPermissionAccessSkeleton(nextConfig)
+  const wrappedAccess = wrappedConfig.access ?? {}
+
+  return {
+    ...wrappedConfig,
+    access: {
+      ...wrappedAccess,
+      read: wrappedAccess.read
+        ? traceNamedAccess(wrappedConfig.slug, 'read', wrappedAccess.read)
+        : wrappedAccess.read,
+      create: wrappedAccess.create
+        ? traceNamedAccess(wrappedConfig.slug, 'create', wrappedAccess.create)
+        : wrappedAccess.create,
+      update: wrappedAccess.update
+        ? traceNamedAccess(wrappedConfig.slug, 'update', wrappedAccess.update)
+        : wrappedAccess.update,
+      delete: wrappedAccess.delete
+        ? traceNamedAccess(wrappedConfig.slug, 'delete', wrappedAccess.delete)
+        : wrappedAccess.delete,
+    },
+  } as T
 }
 
 export function withCollectionPolicySkeleton<T extends CollectionConfig>(
