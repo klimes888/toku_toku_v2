@@ -4,6 +4,7 @@ import {
   MANAGED_PERMISSION_RESOURCES,
   type RoleScopeType,
 } from './permission-catalog'
+import { logAccessTrace, traceAccessStep } from './access-trace'
 import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from './tenant-access'
 import type {
   Permission,
@@ -49,6 +50,7 @@ type ScopedRequestLike = {
   }
   __accessGrantsCache?: AccessGrantDoc[]
   __accessContextCache?: AccessContext
+  __accessContextPromise?: Promise<AccessContext>
   __grantedStoreIdsCache?: Record<string, Array<string | number>>
   __grantedTenantIdsCache?: Record<string, string[]>
   __tenantScopedStoreIdsCache?: Record<string, Array<string | number>>
@@ -332,153 +334,179 @@ async function buildAccessContext(
   }
 
   if (req.__accessContextCache) {
+    logAccessTrace(req, 'scoped-access.buildAccessContext:cache-hit')
     return req.__accessContextCache
   }
 
-  const userId = getUserId(req)
-  if (!userId || typeof req.payload?.find !== 'function') {
-    const emptyContext: AccessContext = {
-      grants: [],
-      permissionTenantIdsByScope: {},
-      permissionTenantIdsAnyScope: {},
-      permissionStoreIdsByScope: {},
-      tenantIdsByMaxRank: {},
-      storeIdsByMaxRank: {},
-    }
-    req.__accessContextCache = emptyContext
-    req.__accessGrantsCache = []
-    return emptyContext
+  if (req.__accessContextPromise) {
+    logAccessTrace(req, 'scoped-access.buildAccessContext:promise-hit')
+    return req.__accessContextPromise
   }
 
-  const find = req.payload.find as (args: {
-    collection: string
-    where: unknown
-    limit: number
-    depth: number
-    overrideAccess: boolean
-    pagination: boolean
-  }) => Promise<{ docs?: AccessGrantDoc[] }>
+  const pendingContext = traceAccessStep({
+    req,
+    stage: 'scoped-access.buildAccessContext',
+    run: async () => {
+      const userId = getUserId(req)
+      if (!userId || typeof req.payload?.find !== 'function') {
+        const emptyContext: AccessContext = {
+          grants: [],
+          permissionTenantIdsByScope: {},
+          permissionTenantIdsAnyScope: {},
+          permissionStoreIdsByScope: {},
+          tenantIdsByMaxRank: {},
+          storeIdsByMaxRank: {},
+        }
+        req.__accessContextCache = emptyContext
+        req.__accessGrantsCache = []
+        return emptyContext
+      }
 
-  const result = await find({
-    collection: 'access_grants',
-    where: {
-      and: [
-        {
-          user: {
-            equals: userId,
-          },
+      const find = req.payload.find as (args: {
+        collection: string
+        where: unknown
+        limit: number
+        depth: number
+        overrideAccess: boolean
+        pagination: boolean
+      }) => Promise<{ docs?: AccessGrantDoc[] }>
+
+      const result = await find({
+        collection: 'access_grants',
+        where: {
+          and: [
+            {
+              user: {
+                equals: userId,
+              },
+            },
+            {
+              status: {
+                equals: 'active',
+              },
+            },
+          ],
         },
-        {
-          status: {
-            equals: 'active',
-          },
-        },
-      ],
+        limit: 200,
+        depth: 0,
+        overrideAccess: true,
+        pagination: false,
+      })
+
+      const grants = result.docs ?? []
+      await hydrateGrantRoles(req, grants)
+
+      const permissionTenantIdsByScope = new Map<string, Set<string>>()
+      const permissionTenantIdsAnyScope = new Map<string, Set<string>>()
+      const permissionStoreIdsByScope = new Map<string, Set<string | number>>()
+      const tenantIdsByMaxRank = new Map<string, Set<string>>()
+      const storeIdsByMaxRank = new Map<string, Set<string | number>>()
+
+      for (const grant of grants) {
+        if (!isGrantActive(grant)) {
+          continue
+        }
+
+        const roleDoc = normalizeRoleDoc(grant.role)
+        const scopeType = roleDoc?.scope_type
+        const rank = getRoleRank(roleDoc)
+        const tenantKey = await getGrantTenantKey(req, grant)
+        const storeId = normalizeStoreId(grant.store)
+        const permissionKeys = getGrantPermissionKeys(grant)
+
+        if (scopeType && tenantKey) {
+          for (const permissionKey of permissionKeys) {
+            const scopedKey = getPermissionMapKey(permissionKey, scopeType)
+            const anyScopeKey = getPermissionMapKey(permissionKey)
+
+            permissionTenantIdsByScope.set(
+              scopedKey,
+              (permissionTenantIdsByScope.get(scopedKey) ?? new Set()).add(tenantKey),
+            )
+            permissionTenantIdsAnyScope.set(
+              anyScopeKey,
+              (permissionTenantIdsAnyScope.get(anyScopeKey) ?? new Set()).add(tenantKey),
+            )
+          }
+        }
+
+        if (scopeType === 'store' && storeId) {
+          for (const permissionKey of permissionKeys) {
+            const storePermissionKey = getPermissionMapKey(permissionKey, 'store')
+            permissionStoreIdsByScope.set(
+              storePermissionKey,
+              (permissionStoreIdsByScope.get(storePermissionKey) ?? new Set()).add(storeId),
+            )
+          }
+        }
+
+        if (rank != null && tenantKey) {
+          for (let currentRank = rank; currentRank <= 4; currentRank += 1) {
+            const key = getRankCacheKey(currentRank, 'tenant')
+            tenantIdsByMaxRank.set(
+              key,
+              (tenantIdsByMaxRank.get(key) ?? new Set()).add(tenantKey),
+            )
+          }
+        }
+
+        if (rank != null && storeId && scopeType === 'store') {
+          for (let currentRank = rank; currentRank <= 4; currentRank += 1) {
+            const key = getRankCacheKey(currentRank, 'store')
+            storeIdsByMaxRank.set(
+              key,
+              (storeIdsByMaxRank.get(key) ?? new Set()).add(storeId),
+            )
+          }
+        }
+      }
+
+      const context: AccessContext = {
+        grants,
+        permissionTenantIdsByScope: Object.fromEntries(
+          [...permissionTenantIdsByScope.entries()].map(([key, ids]) => [
+            key,
+            [...ids],
+          ]),
+        ),
+        permissionTenantIdsAnyScope: Object.fromEntries(
+          [...permissionTenantIdsAnyScope.entries()].map(([key, ids]) => [
+            key,
+            [...ids],
+          ]),
+        ),
+        permissionStoreIdsByScope: Object.fromEntries(
+          [...permissionStoreIdsByScope.entries()].map(([key, ids]) => [
+            key,
+            [...ids],
+          ]),
+        ),
+        tenantIdsByMaxRank: Object.fromEntries(
+          [...tenantIdsByMaxRank.entries()].map(([key, ids]) => [key, [...ids]]),
+        ),
+        storeIdsByMaxRank: Object.fromEntries(
+          [...storeIdsByMaxRank.entries()].map(([key, ids]) => [key, [...ids]]),
+        ),
+      }
+
+      req.__accessContextCache = context
+      req.__accessGrantsCache = grants
+      logAccessTrace(req, 'scoped-access.buildAccessContext:summary', {
+        grantCount: grants.length,
+        tenantPermissionKeyCount: Object.keys(context.permissionTenantIdsByScope).length,
+        storePermissionKeyCount: Object.keys(context.permissionStoreIdsByScope).length,
+      })
+      return context
     },
-    limit: 200,
-    depth: 0,
-    overrideAccess: true,
-    pagination: false,
   })
 
-  const grants = result.docs ?? []
-  await hydrateGrantRoles(req, grants)
+  req.__accessContextPromise = pendingContext
 
-  const permissionTenantIdsByScope = new Map<string, Set<string>>()
-  const permissionTenantIdsAnyScope = new Map<string, Set<string>>()
-  const permissionStoreIdsByScope = new Map<string, Set<string | number>>()
-  const tenantIdsByMaxRank = new Map<string, Set<string>>()
-  const storeIdsByMaxRank = new Map<string, Set<string | number>>()
-
-  for (const grant of grants) {
-    if (!isGrantActive(grant)) {
-      continue
-    }
-
-    const roleDoc = normalizeRoleDoc(grant.role)
-    const scopeType = roleDoc?.scope_type
-    const rank = getRoleRank(roleDoc)
-    const tenantKey = await getGrantTenantKey(req, grant)
-    const storeId = normalizeStoreId(grant.store)
-    const permissionKeys = getGrantPermissionKeys(grant)
-
-    if (scopeType && tenantKey) {
-      for (const permissionKey of permissionKeys) {
-        const scopedKey = getPermissionMapKey(permissionKey, scopeType)
-        const anyScopeKey = getPermissionMapKey(permissionKey)
-
-        permissionTenantIdsByScope.set(
-          scopedKey,
-          (permissionTenantIdsByScope.get(scopedKey) ?? new Set()).add(tenantKey),
-        )
-        permissionTenantIdsAnyScope.set(
-          anyScopeKey,
-          (permissionTenantIdsAnyScope.get(anyScopeKey) ?? new Set()).add(tenantKey),
-        )
-      }
-    }
-
-    if (scopeType === 'store' && storeId) {
-      for (const permissionKey of permissionKeys) {
-        permissionStoreIdsByScope.set(
-          `${permissionKey}:store`,
-          (permissionStoreIdsByScope.get(getPermissionMapKey(permissionKey, 'store')) ?? new Set()).add(storeId),
-        )
-      }
-    }
-
-    if (rank != null && tenantKey) {
-      for (let currentRank = rank; currentRank <= 4; currentRank += 1) {
-        const key = getRankCacheKey(currentRank, 'tenant')
-        tenantIdsByMaxRank.set(
-          key,
-          (tenantIdsByMaxRank.get(key) ?? new Set()).add(tenantKey),
-        )
-      }
-    }
-
-    if (rank != null && storeId && scopeType === 'store') {
-      for (let currentRank = rank; currentRank <= 4; currentRank += 1) {
-        const key = getRankCacheKey(currentRank, 'store')
-        storeIdsByMaxRank.set(
-          key,
-          (storeIdsByMaxRank.get(key) ?? new Set()).add(storeId),
-        )
-      }
-    }
+  try {
+    return await pendingContext
+  } finally {
+    req.__accessContextPromise = undefined
   }
-
-  const context: AccessContext = {
-    grants,
-    permissionTenantIdsByScope: Object.fromEntries(
-      [...permissionTenantIdsByScope.entries()].map(([key, ids]) => [
-        key,
-        [...ids],
-      ]),
-    ),
-    permissionTenantIdsAnyScope: Object.fromEntries(
-      [...permissionTenantIdsAnyScope.entries()].map(([key, ids]) => [
-        key,
-        [...ids],
-      ]),
-    ),
-    permissionStoreIdsByScope: Object.fromEntries(
-      [...permissionStoreIdsByScope.entries()].map(([key, ids]) => [
-        key,
-        [...ids],
-      ]),
-    ),
-    tenantIdsByMaxRank: Object.fromEntries(
-      [...tenantIdsByMaxRank.entries()].map(([key, ids]) => [key, [...ids]]),
-    ),
-    storeIdsByMaxRank: Object.fromEntries(
-      [...storeIdsByMaxRank.entries()].map(([key, ids]) => [key, [...ids]]),
-    ),
-  }
-
-  req.__accessContextCache = context
-  req.__accessGrantsCache = grants
-  return context
 }
 
 export async function getUserAccessGrants(
@@ -557,6 +585,10 @@ export async function getStoreIdsForTenantIds(
   req.__tenantScopedStoreIdsCache ??= {}
   const cached = req.__tenantScopedStoreIdsCache[cacheKey]
   if (Array.isArray(cached)) {
+    logAccessTrace(req, 'scoped-access.getStoreIdsForTenantIds:cache-hit', {
+      tenantIds,
+      storeCount: cached.length,
+    })
     return cached
   }
 
@@ -569,17 +601,25 @@ export async function getStoreIdsForTenantIds(
     pagination: boolean
   }) => Promise<{ docs?: Array<{ id?: string | number | null }> }>
 
-  const result = await find({
-    collection: 'stores',
-    where: {
-      tenant_id: {
-        in: tenantIds,
-      },
+  const result = await traceAccessStep({
+    req,
+    stage: 'scoped-access.getStoreIdsForTenantIds.findStores',
+    details: {
+      tenantIds,
     },
-    limit: 1000,
-    depth: 0,
-    overrideAccess: true,
-    pagination: false,
+    run: () =>
+      find({
+        collection: 'stores',
+        where: {
+          tenant_id: {
+            in: tenantIds,
+          },
+        },
+        limit: 1000,
+        depth: 0,
+        overrideAccess: true,
+        pagination: false,
+      }),
   })
 
   const storeIds = (result.docs ?? [])
@@ -886,6 +926,9 @@ export async function getManagedUserIdsForAccessGrantScope(
   }
 
   if (Array.isArray(req.__managedUserIdsForGrantScopeCache)) {
+    logAccessTrace(req, 'scoped-access.getManagedUserIdsForAccessGrantScope:cache-hit', {
+      userCount: req.__managedUserIdsForGrantScopeCache.length,
+    })
     return req.__managedUserIdsForGrantScopeCache
   }
 
@@ -903,13 +946,21 @@ export async function getManagedUserIdsForAccessGrantScope(
     pagination: boolean
   }) => Promise<{ docs?: AccessGrantDoc[] }>
 
-  const result = await find({
-    collection: 'access_grants',
-    where,
-    limit: 1000,
-    depth: 0,
-    overrideAccess: true,
-    pagination: false,
+  const result = await traceAccessStep({
+    req,
+    stage: 'scoped-access.getManagedUserIdsForAccessGrantScope.findAccessGrants',
+    details: {
+      where,
+    },
+    run: () =>
+      find({
+        collection: 'access_grants',
+        where,
+        limit: 1000,
+        depth: 0,
+        overrideAccess: true,
+        pagination: false,
+      }),
   })
 
   const managedUserIds = [

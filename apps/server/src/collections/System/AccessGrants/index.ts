@@ -4,6 +4,7 @@ import {
   ACCESS_GRANT_STATUSES,
   getUserAccessGrants,
 } from '@/access/scoped-access'
+import { traceAccessStep } from '@/access/access-trace'
 import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from '@/access/tenant-access'
 import type {
   RoleScopeType,
@@ -217,21 +218,25 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
   originalDoc,
   req,
 }) => {
-  if (!data || typeof data !== 'object') {
-    return data
-  }
+  return traceAccessStep({
+    req,
+    stage: 'access-grants.validateAccessGrant',
+    run: async () => {
+      if (!data || typeof data !== 'object') {
+        return data
+      }
 
-  const roleId = normalizeRoleId(data.role)
-  const tenantValue =
-    ((data as { tenant?: TenantValueLike }).tenant as TenantValueLike | undefined) ??
-    (typeof (data as { tenant_id?: unknown }).tenant_id === 'string'
-      ? (data as { tenant_id: string }).tenant_id
-      : null)
-  const tenantId = await resolveTenantKey(req, tenantValue)
-  const tenantDocId = await resolveTenantDocId(req, tenantValue)
-  const storeId = normalizeStoreId(data.store)
-  const userId = normalizeStoreId(data.user)
-  const roleDoc = await resolveRoleDoc(req, data.role)
+      const roleId = normalizeRoleId(data.role)
+      const tenantValue =
+        ((data as { tenant?: TenantValueLike }).tenant as TenantValueLike | undefined) ??
+        (typeof (data as { tenant_id?: unknown }).tenant_id === 'string'
+          ? (data as { tenant_id: string }).tenant_id
+          : null)
+      const tenantId = await resolveTenantKey(req, tenantValue)
+      const tenantDocId = await resolveTenantDocId(req, tenantValue)
+      const storeId = normalizeStoreId(data.store)
+      const userId = normalizeStoreId(data.user)
+      const roleDoc = await resolveRoleDoc(req, data.role)
 
   if (
     !roleId ||
@@ -408,7 +413,9 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
     }
   }
 
-  return data
+      return data
+    },
+  })
 }
 
 export const AccessGrants: ExtendCollectType = {

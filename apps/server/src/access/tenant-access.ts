@@ -1,5 +1,6 @@
 import { tenantWhere } from '@repo/database'
 import type { Access, FieldHook } from 'payload'
+import { logAccessTrace, traceAccessStep } from './access-trace'
 import { isSystemAdmin } from './roles'
 
 type TenantRequestLike = {
@@ -125,6 +126,9 @@ export async function getPublicTenantId(
   req: TenantRequestLike,
 ): Promise<string | null> {
   if (req && '__publicTenantIdCache' in req) {
+    logAccessTrace(req, 'tenant-access.getPublicTenantId:cache-hit', {
+      tenantId: req.__publicTenantIdCache ?? null,
+    })
     return req.__publicTenantIdCache ?? null
   }
 
@@ -153,17 +157,25 @@ export async function getPublicTenantId(
     pagination: boolean
   }) => Promise<{ docs?: Array<{ tenant_id?: string | null }> }>
 
-  const result = await find({
-    collection: 'tenants',
-    where: {
-      slug: {
-        equals: tenantSlug,
-      },
+  const result = await traceAccessStep({
+    req,
+    stage: 'tenant-access.getPublicTenantId.findTenantBySlug',
+    details: {
+      tenantSlug,
     },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-    pagination: false,
+    run: () =>
+      find({
+        collection: 'tenants',
+        where: {
+          slug: {
+            equals: tenantSlug,
+          },
+        },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+        pagination: false,
+      }),
   })
 
   const tenantId = result.docs?.[0]?.tenant_id ?? null
@@ -214,6 +226,9 @@ export async function resolveTenantDoc(
   if (req && cacheKey) {
     req.__tenantDocCache ??= {}
     if (cacheKey in req.__tenantDocCache) {
+      logAccessTrace(req, 'tenant-access.resolveTenantDoc:cache-hit', {
+        cacheKey,
+      })
       return req.__tenantDocCache[cacheKey] ?? null
     }
   }
@@ -247,17 +262,25 @@ export async function resolveTenantDoc(
   }) => Promise<{ docs?: TenantDocLike[] }>
 
   if (embeddedTenantId != null) {
-    const byId = await find({
-      collection: 'tenants',
-      where: {
-        id: {
-          equals: embeddedTenantId,
-        },
+    const byId = await traceAccessStep({
+      req,
+      stage: 'tenant-access.resolveTenantDoc.findById',
+      details: {
+        tenantDocId: embeddedTenantId,
       },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-      pagination: false,
+      run: () =>
+        find({
+          collection: 'tenants',
+          where: {
+            id: {
+              equals: embeddedTenantId,
+            },
+          },
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+          pagination: false,
+        }),
     })
 
     if (byId.docs?.[0]) {
@@ -270,17 +293,25 @@ export async function resolveTenantDoc(
   }
 
   if (typeof value === 'string' && value.length > 0) {
-    const byTenantKey = await find({
-      collection: 'tenants',
-      where: {
-        tenant_id: {
-          equals: value,
-        },
+    const byTenantKey = await traceAccessStep({
+      req,
+      stage: 'tenant-access.resolveTenantDoc.findByTenantKey',
+      details: {
+        tenantKey: value,
       },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-      pagination: false,
+      run: () =>
+        find({
+          collection: 'tenants',
+          where: {
+            tenant_id: {
+              equals: value,
+            },
+          },
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+          pagination: false,
+        }),
     })
 
     if (byTenantKey.docs?.[0]) {

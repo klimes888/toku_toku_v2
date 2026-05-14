@@ -14,6 +14,7 @@ import {
   STORE_SCOPED_COLLECTION_SLUGS,
   TENANT_SCOPED_COLLECTION_SLUGS,
 } from './scoped-access'
+import { traceAccessStep } from './access-trace'
 import { getRequestTenantId } from './tenant-access'
 import type { PermissionAction, PermissionResource } from './permissions'
 
@@ -308,111 +309,125 @@ export async function can(
   req: RequestLike,
   check: PermissionCheck,
 ): Promise<boolean> {
-  if (isSuspendedLikeAccount(req)) {
-    return false
-  }
+  return traceAccessStep({
+    req,
+    stage: 'can.evaluate',
+    details: {
+      resource: check.resource,
+      action: check.action,
+      tenantId: check.tenantId ?? null,
+      storeId: check.storeId ?? null,
+      subjectUserId: check.subjectUserId ?? null,
+      targetRelationTo: check.targetRelationTo ?? null,
+    },
+    run: async () => {
+      if (isSuspendedLikeAccount(req)) {
+        return false
+      }
 
-  if (isRestrictedAccount(req) && isWriteAction(check.action)) {
-    return false
-  }
+      if (isRestrictedAccount(req) && isWriteAction(check.action)) {
+        return false
+      }
 
-  if (canByGlobalRole(req, check.resource)) {
-    return true
-  }
+      if (canByGlobalRole(req, check.resource)) {
+        return true
+      }
 
-  if (
-    isSelfUserResource(req, check.resource, check.action, check.subjectUserId)
-  ) {
-    return true
-  }
+      if (
+        isSelfUserResource(req, check.resource, check.action, check.subjectUserId)
+      ) {
+        return true
+      }
 
-  if (check.resource === 'feature_tags') {
-    return canFeatureTagTarget(req, check.action, check)
-  }
+      if (check.resource === 'feature_tags') {
+        return canFeatureTagTarget(req, check.action, check)
+      }
 
-  if (check.resource === 'images') {
-    return canImageTarget(req, check.action, check)
-  }
+      if (check.resource === 'images') {
+        return canImageTarget(req, check.action, check)
+      }
 
-  if (check.resource === 'feature_stores') {
-    return canFeatureStoresScoped(req, check.action, check)
-  }
+      if (check.resource === 'feature_stores') {
+        return canFeatureStoresScoped(req, check.action, check)
+      }
 
-  if (check.resource === 'access_grants') {
-    if (
-      check.action === 'read' &&
-      check.subjectUserId &&
-      check.subjectUserId === getUserId(req)
-    ) {
-      return true
-    }
+      if (check.resource === 'access_grants') {
+        if (
+          check.action === 'read' &&
+          check.subjectUserId &&
+          check.subjectUserId === getUserId(req)
+        ) {
+          return true
+        }
 
-    if (check.storeId) {
-      return hasStorePermission(
-        req,
-        'access_grants',
-        check.action,
-        check.storeId,
-      )
-    }
+        if (check.storeId) {
+          return hasStorePermission(
+            req,
+            'access_grants',
+            check.action,
+            check.storeId,
+          )
+        }
 
-    if (check.tenantId) {
-      return hasTenantPermission(
-        req,
-        'access_grants',
-        check.action,
-        check.tenantId,
-      )
-    }
+        if (check.tenantId) {
+          return hasTenantPermission(
+            req,
+            'access_grants',
+            check.action,
+            check.tenantId,
+          )
+        }
 
-    if (check.action === 'read' || check.action === 'admin_ui_access') {
-      return (
-        (await hasTenantPermission(req, 'access_grants', check.action)) ||
-        (await hasStorePermission(req, 'access_grants', check.action))
-      )
-    }
+        if (check.action === 'read' || check.action === 'admin_ui_access') {
+          return (
+            (await hasTenantPermission(req, 'access_grants', check.action)) ||
+            (await hasStorePermission(req, 'access_grants', check.action))
+          )
+        }
 
-    return false
-  }
+        return false
+      }
 
-  if (check.resource === 'roles') {
-    if (check.action === 'delete') {
+      if (check.resource === 'roles') {
+        if (check.action === 'delete') {
+          return false
+        }
+
+        if (check.action === 'read' || check.action === 'admin_ui_access') {
+          const tenantIds = await getGrantedTenantIdsForPermissionAnyScope(
+            req as never,
+            'roles',
+            check.action,
+          )
+
+          return tenantIds.length > 0
+        }
+
+        if ((check.action === 'create' || check.action === 'update') && check.tenantId) {
+          return hasTenantPermission(req, 'roles', check.action, check.tenantId)
+        }
+
+        return false
+      }
+
+      if (await canPublicRead(req, check.resource, check.action, check.tenantId)) {
+        return true
+      }
+
+      if (tenantScopedResources.has(check.resource)) {
+        if (storeScopedResources.has(check.resource)) {
+          return (
+            (await hasStorePermission(req, check.resource, check.action, check.storeId)) ||
+            (await hasTenantPermission(req, check.resource, check.action, check.tenantId))
+          )
+        }
+
+        return hasTenantPermission(req, check.resource, check.action, check.tenantId)
+      }
+
       return false
-    }
-
-    if (check.action === 'read' || check.action === 'admin_ui_access') {
-      const tenantIds = await getGrantedTenantIdsForPermissionAnyScope(
-        req as never,
-        'roles',
-        check.action,
-      )
-
-      return tenantIds.length > 0
-    }
-
-    if ((check.action === 'create' || check.action === 'update') && check.tenantId) {
-      return hasTenantPermission(req, 'roles', check.action, check.tenantId)
-    }
-
-    return false
-  }
-
-  if (await canPublicRead(req, check.resource, check.action, check.tenantId)) {
-    return true
-  }
-
-  if (tenantScopedResources.has(check.resource)) {
-    if (storeScopedResources.has(check.resource)) {
-      return (
-        (await hasStorePermission(req, check.resource, check.action, check.storeId)) ||
-        (await hasTenantPermission(req, check.resource, check.action, check.tenantId))
-      )
-    }
-
-    return hasTenantPermission(req, check.resource, check.action, check.tenantId)
-  }
-
-  return false
+    },
+  })
 }
 
 export async function canAccessAdminUi(

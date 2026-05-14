@@ -10,6 +10,7 @@ import {
   getGrantedTenantIdsForPermissionAnyScope,
   getUserAccessGrants,
 } from '@/access/scoped-access'
+import { traceAccessStep } from '@/access/access-trace'
 import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from '@/access/tenant-access'
 import { isSystemAdmin } from '@/access/roles'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
@@ -268,70 +269,82 @@ async function getBestWritableRoleRankForTenant(
 }
 
 const readAccess: Access = async ({ req }) => {
-  if (isSystemAdmin(req)) {
-    return true
-  }
-
-  const readableTenantKeys = await getGrantedTenantIdsForPermissionAnyScope(
+  return traceAccessStep({
     req,
-    'roles',
-    'read',
-  )
-  if (readableTenantKeys.length === 0) {
-    return false
-  }
+    stage: 'roles.readAccess',
+    run: async () => {
+      if (isSystemAdmin(req)) {
+        return true
+      }
 
-  const tenantDocIds = await resolveTenantDocIds(req, readableTenantKeys)
-  if (tenantDocIds.length === 0) {
-    return {
-      is_system_template: {
-        equals: true,
-      },
-    } as Where
-  }
+      const readableTenantKeys = await getGrantedTenantIdsForPermissionAnyScope(
+        req,
+        'roles',
+        'read',
+      )
+      if (readableTenantKeys.length === 0) {
+        return false
+      }
 
-  return {
-    or: [
-      {
-        is_system_template: {
-          equals: true,
-        },
-      } as Where,
-      {
-        tenant: {
-          in: tenantDocIds,
-        },
-      } as Where,
-    ],
-  }
+      const tenantDocIds = await resolveTenantDocIds(req, readableTenantKeys)
+      if (tenantDocIds.length === 0) {
+        return {
+          is_system_template: {
+            equals: true,
+          },
+        } as Where
+      }
+
+      return {
+        or: [
+          {
+            is_system_template: {
+              equals: true,
+            },
+          } as Where,
+          {
+            tenant: {
+              in: tenantDocIds,
+            },
+          } as Where,
+        ],
+      }
+    },
+  })
 }
 
 const createAccess: Access = async ({ req, data }) => {
-  if (isSystemAdmin(req)) {
-    return true
-  }
+  return traceAccessStep({
+    req,
+    stage: 'roles.createAccess',
+    run: async () => {
+      if (isSystemAdmin(req)) {
+        return true
+      }
 
-  const writableTenantKeys = await getRoleWritableTenantKeys(req, 'create')
-  if (writableTenantKeys.length === 0) {
-    return false
-  }
+      const writableTenantKeys = await getRoleWritableTenantKeys(req, 'create')
+      if (writableTenantKeys.length === 0) {
+        return false
+      }
 
-  const roleData = getRequestData(data)
-  if (!roleData) {
-    return true
-  }
+      const roleData = getRequestData(data)
+      if (!roleData) {
+        return true
+      }
 
-  if (roleData?.is_system_template === true) {
-    return false
-  }
+      if (roleData?.is_system_template === true) {
+        return false
+      }
 
-  const targetTenantId = normalizeTenantId(roleData?.tenant)
-  if (!targetTenantId) {
-    return false
-  }
+      const targetTenantId = normalizeTenantId(roleData?.tenant)
+      if (!targetTenantId) {
+        return false
+      }
 
-  const tenantDocIds = await resolveTenantDocIds(req, writableTenantKeys)
-  return tenantDocIds.includes(targetTenantId)
+      const tenantDocIds = await resolveTenantDocIds(req, writableTenantKeys)
+      return tenantDocIds.includes(targetTenantId)
+    },
+  })
 }
 
 const updateAccess: Access = async ({ req }) => {
@@ -371,6 +384,10 @@ const validateRole: CollectionBeforeValidateHook = async ({
   originalDoc,
   req,
 }) => {
+  return traceAccessStep({
+    req,
+    stage: 'roles.validateRole',
+    run: async () => {
   const shouldBypassAccessCatalogValidation = Boolean(
     (context &&
       typeof context === 'object' &&
@@ -498,7 +515,9 @@ const validateRole: CollectionBeforeValidateHook = async ({
     throw new Error('같은 tenant 안에 동일한 key의 role이 이미 존재합니다.')
   }
 
-  return data
+      return data
+    },
+  })
 }
 
 export const Roles: ExtendCollectType = {
