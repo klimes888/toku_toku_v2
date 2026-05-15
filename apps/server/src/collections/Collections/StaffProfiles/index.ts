@@ -168,6 +168,19 @@ export const StaffProfiles: ExtendCollectType = {
               },
               type: 'textarea',
             },
+            {
+              name: 'approved_by',
+              label: {
+                en: 'Approved by',
+                ja: '承認者',
+                ko: '승인자',
+              },
+              type: 'relationship',
+              relationTo: 'users',
+              admin: {
+                readOnly: true,
+              },
+            },
           ],
         },
         {

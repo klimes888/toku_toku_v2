@@ -989,6 +989,7 @@ export interface StaffProfile {
   update_at?: string | null;
   memo?: string | null;
   inquire_memo?: string | null;
+  approved_by?: (number | null) | User;
   /**
    * 이 인사 프로필과 연결된 로그인 계정입니다. 현재는 직원 계정과 시스템 계정만 선택할 수 있습니다.
    */
@@ -1782,6 +1783,7 @@ export interface StaffProfilesSelect<T extends boolean = true> {
   update_at?: T;
   memo?: T;
   inquire_memo?: T;
+  approved_by?: T;
   user?: T;
   tenant?: T;
   primary_store?: T;
