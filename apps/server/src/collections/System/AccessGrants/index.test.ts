@@ -51,6 +51,12 @@ describe('AccessGrants validation', () => {
           },
           payload: {
             find: async ({ collection }: { collection: string }) => {
+              if (collection === 'staff-profiles') {
+                return {
+                  docs: [{ id: 'staff-profile-1', approval: 'approved' }],
+                }
+              }
+
               if (collection === 'access_grants') {
                 return {
                   docs: [
@@ -95,6 +101,12 @@ describe('AccessGrants validation', () => {
           },
           payload: {
             find: async ({ collection }: { collection: string }) => {
+              if (collection === 'staff-profiles') {
+                return {
+                  docs: [{ id: 'staff-profile-1', approval: 'approved' }],
+                }
+              }
+
               if (collection === 'access_grants') {
                 return {
                   docs: [
@@ -143,6 +155,12 @@ describe('AccessGrants validation', () => {
               collection: string
               where?: { and?: Array<{ role?: { equals?: string } }> }
             }) => {
+              if (collection === 'staff-profiles') {
+                return {
+                  docs: [{ id: 'staff-profile-1', approval: 'approved' }],
+                }
+              }
+
               if (collection === 'access_grants') {
                 const duplicateRole = where?.and?.find((clause) => clause.role)?.role?.equals
                 if (duplicateRole === 'store_owner') {
@@ -200,6 +218,12 @@ describe('AccessGrants validation', () => {
               collection: string
               where?: { and?: Array<{ role?: { equals?: string } }> }
             }) => {
+              if (collection === 'staff-profiles') {
+                return {
+                  docs: [{ id: 'staff-profile-1', approval: 'approved' }],
+                }
+              }
+
               if (collection === 'access_grants') {
                 const duplicateRole = where?.and?.find((clause) => clause.role)?.role?.equals
                 if (duplicateRole === 'store_manager') {
@@ -247,6 +271,12 @@ describe('AccessGrants validation', () => {
           },
           payload: {
             find: async ({ collection }: { collection: string }) => {
+              if (collection === 'staff-profiles') {
+                return {
+                  docs: [{ id: 'staff-profile-1', approval: 'approved' }],
+                }
+              }
+
               if (collection === 'access_grants') {
                 return {
                   docs: [
@@ -297,6 +327,12 @@ describe('AccessGrants validation', () => {
       },
       payload: {
         find: async ({ collection }: { collection: string }) => {
+          if (collection === 'staff-profiles') {
+            return {
+              docs: [{ id: 'staff-profile-1', approval: 'approved' }],
+            }
+          }
+
           if (collection === 'access_grants') {
             return {
               docs: [
@@ -375,6 +411,12 @@ describe('AccessGrants validation', () => {
               collection: string
               where?: { and?: Array<{ role?: { equals?: string } }> }
             }) => {
+              if (collection === 'staff-profiles') {
+                return {
+                  docs: [{ id: 'staff-profile-1', approval: 'approved' }],
+                }
+              }
+
               if (collection === 'access_grants') {
                 const duplicateRole = where?.and?.find((clause) => clause.role)?.role?.equals
                 if (duplicateRole === 'store_admin') {
@@ -425,6 +467,12 @@ describe('AccessGrants validation', () => {
           },
           payload: {
             find: async ({ collection }: { collection: string }) => {
+              if (collection === 'staff-profiles') {
+                return {
+                  docs: [{ id: 'staff-profile-1', approval: 'approved' }],
+                }
+              }
+
               if (collection === 'roles') {
                 return {
                   docs: [
@@ -449,6 +497,55 @@ describe('AccessGrants validation', () => {
         },
       } as never),
     ).rejects.toThrow('선택한 role은 해당 tenant에 속하지 않습니다.')
+  })
+
+  it('blocks grants when the linked staff profile is not approved', async () => {
+    await expect(
+      beforeValidate?.({
+        data: {
+          tenant: {
+            id: 'tenant-doc-a',
+            tenant_id: 'tenant-a',
+          },
+          user: 'user-2',
+          role: 'tenant_viewer',
+        },
+        req: {
+          user: {
+            id: 'owner-1',
+            tenant_id: 'tenant-a',
+          },
+          payload: {
+            find: async ({ collection }: { collection: string }) => {
+              if (collection === 'staff-profiles') {
+                return {
+                  docs: [{ id: 'staff-profile-1', approval: 'pending' }],
+                }
+              }
+
+              if (collection === 'access_grants') {
+                return {
+                  docs: [
+                    {
+                      tenant: {
+                        id: 'tenant-doc-a',
+                        tenant_id: 'tenant-a',
+                      },
+                      role: 'tenant_owner',
+                      status: 'active',
+                    },
+                  ],
+                }
+              }
+
+              return { docs: [] }
+            },
+          },
+        },
+      } as never),
+    ).rejects.toThrow(
+      '승인 완료된 staff profile이 없는 사용자에게는 권한을 부여할 수 없습니다.',
+    )
   })
 })
 

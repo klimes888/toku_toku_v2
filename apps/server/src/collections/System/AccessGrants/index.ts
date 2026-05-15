@@ -46,7 +46,54 @@ type RequesterScopedRole = {
   storeId: string | number | null
 }
 
+type StaffProfileApprovalDoc = {
+  approval?: string | null
+  id?: string | number | null
+}
+
 const topRoleRank = 1
+
+async function ensureApprovedStaffProfile(args: {
+  req: Parameters<CollectionBeforeValidateHook>[0]['req']
+  userId: string | number
+}) {
+  const { req, userId } = args
+
+  if (typeof req.payload?.find !== 'function') {
+    return
+  }
+
+  const find = req.payload.find as (args: {
+    collection: string
+    where: unknown
+    limit: number
+    depth: number
+    overrideAccess: boolean
+    pagination: boolean
+  }) => Promise<{ docs?: StaffProfileApprovalDoc[] }>
+
+  const result = await find({
+    collection: 'staff-profiles',
+    where: {
+      user: {
+        equals: userId,
+      },
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+  })
+
+  const profile = result.docs?.[0] ?? null
+  if (profile?.approval === 'approved') {
+    return
+  }
+
+  throw new Error(
+    '승인 완료된 staff profile이 없는 사용자에게는 권한을 부여할 수 없습니다.',
+  )
+}
 
 async function getRoleFilterOptions(
   req: Parameters<CollectionBeforeValidateHook>[0]['req'],
@@ -263,6 +310,11 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
       ) {
         return data
       }
+
+      await ensureApprovedStaffProfile({
+        req,
+        userId,
+      })
 
       if (roleDoc.scope_type === 'store' && !storeId) {
         throw new Error('store scope role에는 store가 필요합니다.')
