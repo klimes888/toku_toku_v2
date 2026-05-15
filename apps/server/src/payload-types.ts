@@ -982,6 +982,13 @@ export interface StoreRankingFactor {
  */
 export interface StaffProfile {
   id: number;
+  approval: 'approved' | 'pending' | 'on_hold' | 'rejected';
+  /**
+   * 승인 단계가 변경되면 자동으로 현재 시간이 기록됩니다.
+   */
+  update_at?: string | null;
+  memo?: string | null;
+  inquire_memo?: string | null;
   /**
    * 이 인사 프로필과 연결된 로그인 계정입니다. 현재는 직원 계정과 시스템 계정만 선택할 수 있습니다.
    */
@@ -1010,8 +1017,6 @@ export interface StaffProfile {
   address?: string | null;
   phone?: string | null;
   company_phone?: string | null;
-  department?: string | null;
-  job_title?: string | null;
   hired_at?: string | null;
   left_at?: string | null;
   employment_status:
@@ -1021,21 +1026,8 @@ export interface StaffProfile {
     | 'business_trip'
     | 'parental_leave'
     | 'maternity_leave'
-    | 'paternity_leave'
-    | 'suspended'
-    | 'resigned'
-    | 'terminated'
-    | 'contract_ended'
-    | 'retired';
+    | 'resigned';
   note?: string | null;
-  approval_phase?:
-    | {
-        approval: 'approved' | 'pending' | 'on_hold' | 'rejected';
-        update_at?: string | null;
-        memo?: string | null;
-        id?: string | null;
-      }[]
-    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1786,6 +1778,10 @@ export interface ProfilesSelect<T extends boolean = true> {
  * via the `definition` "staff-profiles_select".
  */
 export interface StaffProfilesSelect<T extends boolean = true> {
+  approval?: T;
+  update_at?: T;
+  memo?: T;
+  inquire_memo?: T;
   user?: T;
   tenant?: T;
   primary_store?: T;
@@ -1798,20 +1794,10 @@ export interface StaffProfilesSelect<T extends boolean = true> {
   address?: T;
   phone?: T;
   company_phone?: T;
-  department?: T;
-  job_title?: T;
   hired_at?: T;
   left_at?: T;
   employment_status?: T;
   note?: T;
-  approval_phase?:
-    | T
-    | {
-        approval?: T;
-        update_at?: T;
-        memo?: T;
-        id?: T;
-      };
   updatedAt?: T;
   createdAt?: T;
 }
