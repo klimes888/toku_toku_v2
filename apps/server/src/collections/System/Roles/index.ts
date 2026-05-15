@@ -10,8 +10,16 @@ import {
   getGrantedTenantIdsForPermissionAnyScope,
   getUserAccessGrants,
 } from '@/access/scoped-access'
+import {
+  canOpenCreatePageForPermission,
+  getManagedTenantFilterWhere,
+} from '@/access/lightweight-access'
 import { traceAccessStep } from '@/access/access-trace'
-import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from '@/access/tenant-access'
+import {
+  resolveTenantDocId,
+  resolveTenantKey,
+  type TenantValueLike,
+} from '@/access/tenant-access'
 import { isSystemAdmin } from '@/access/roles'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
@@ -162,9 +170,7 @@ function normalizeTenantId(value: unknown): string | number | null {
   return null
 }
 
-function getRequestData(
-  data: unknown,
-): Record<string, unknown> | null {
+function getRequestData(data: unknown): Record<string, unknown> | null {
   return data && typeof data === 'object'
     ? (data as Record<string, unknown>)
     : null
@@ -180,26 +186,25 @@ async function getRoleWritableTenantKeys(
     ...new Set(
       (
         await Promise.all(
-          grants
-            .map(async (grant) => {
-              if (grant.status !== 'active') {
-                return null
-              }
+          grants.map(async (grant) => {
+            if (grant.status !== 'active') {
+              return null
+            }
 
-              const role = await resolveGrantRoleDoc(req, grant.role)
-              const rank = getRoleRank(role)
-              const allowed = Boolean(
-                role?.scope_type === 'tenant' &&
-                  rank != null &&
-                  rank <= roleManagementMaxRank &&
-                  roleHasPermission(role, `roles.${action}`),
-              )
-              if (!allowed) {
-                return null
-              }
+            const role = await resolveGrantRoleDoc(req, grant.role)
+            const rank = getRoleRank(role)
+            const allowed = Boolean(
+              role?.scope_type === 'tenant' &&
+              rank != null &&
+              rank <= roleManagementMaxRank &&
+              roleHasPermission(role, `roles.${action}`),
+            )
+            if (!allowed) {
+              return null
+            }
 
-              return resolveTenantKey(req, grant.tenant ?? grant.tenant_id)
-            }),
+            return resolveTenantKey(req, grant.tenant ?? grant.tenant_id)
+          }),
         )
       ).filter(
         (tenantId): tenantId is string =>
@@ -230,18 +235,11 @@ async function resolveTenantDocIds(
 async function getRoleTenantFilterOptions(
   req: Parameters<Access>[0]['req'],
 ): Promise<true | Where> {
-  if (isSystemAdmin(req)) {
-    return true
-  }
-
-  const writableTenantKeys = await getRoleWritableTenantKeys(req, 'create')
-  const tenantDocIds = await resolveTenantDocIds(req, writableTenantKeys)
-
-  return {
-    id: {
-      in: tenantDocIds,
-    },
-  }
+  return getManagedTenantFilterWhere({
+    req,
+    resource: 'roles',
+    action: 'create',
+  })
 }
 
 async function getBestWritableRoleRankForTenant(
@@ -339,8 +337,7 @@ const createAccess: Access = async ({ req, data }) => {
         return true
       }
 
-      const writableTenantKeys = await getRoleWritableTenantKeys(req, 'create')
-      if (writableTenantKeys.length === 0) {
+      if (!(await canOpenCreatePageForPermission(req, 'roles'))) {
         return false
       }
 
@@ -367,6 +364,11 @@ const createAccess: Access = async ({ req, data }) => {
         return false
       }
 
+      const writableTenantKeys = await getGrantedTenantIdsForPermissionAnyScope(
+        req,
+        'roles',
+        'create',
+      )
       const tenantDocIds = await resolveTenantDocIds(req, writableTenantKeys)
       return tenantDocIds.includes(targetTenantId)
     },
@@ -378,7 +380,11 @@ const updateAccess: Access = async ({ req }) => {
     return true
   }
 
-  const writableTenantKeys = await getRoleWritableTenantKeys(req, 'update')
+  const writableTenantKeys = await getGrantedTenantIdsForPermissionAnyScope(
+    req,
+    'roles',
+    'update',
+  )
   if (writableTenantKeys.length === 0) {
     return false
   }
@@ -390,16 +396,16 @@ const updateAccess: Access = async ({ req }) => {
 
   return {
     and: [
-      ({
+      {
         is_system_template: {
           equals: false,
         },
-      } as Where),
-      ({
+      } as Where,
+      {
         tenant: {
           in: tenantDocIds,
         },
-      } as Where),
+      } as Where,
     ],
   }
 }
@@ -414,132 +420,142 @@ const validateRole: CollectionBeforeValidateHook = async ({
     req,
     stage: 'roles.validateRole',
     run: async () => {
-  const shouldBypassAccessCatalogValidation = Boolean(
-    (context &&
-      typeof context === 'object' &&
-      'syncAccessCatalog' in context &&
-      context.syncAccessCatalog === true) ||
-      (req.context &&
-        typeof req.context === 'object' &&
-        'syncAccessCatalog' in req.context &&
-        req.context.syncAccessCatalog === true),
-  )
+      const shouldBypassAccessCatalogValidation = Boolean(
+        (context &&
+          typeof context === 'object' &&
+          'syncAccessCatalog' in context &&
+          context.syncAccessCatalog === true) ||
+        (req.context &&
+          typeof req.context === 'object' &&
+          'syncAccessCatalog' in req.context &&
+          req.context.syncAccessCatalog === true),
+      )
 
-  if (!data || typeof data !== 'object') {
-    return data
-  }
+      if (!data || typeof data !== 'object') {
+        return data
+      }
 
-  const nextData = data as Record<string, unknown>
-  const key =
-    (typeof nextData.key === 'string' ? nextData.key : null) ??
-    (typeof originalDoc?.key === 'string' ? originalDoc.key : null)
-  const isSystemTemplate =
-    typeof nextData.is_system_template === 'boolean'
-      ? nextData.is_system_template
-      : Boolean(originalDoc?.is_system_template)
-  const tenantId =
-    normalizeTenantId(nextData.tenant) ?? normalizeTenantId(originalDoc?.tenant)
-  const rank =
-    typeof nextData.rank === 'number'
-      ? nextData.rank
-      : typeof originalDoc?.rank === 'number'
-        ? originalDoc.rank
-        : null
+      const nextData = data as Record<string, unknown>
+      const key =
+        (typeof nextData.key === 'string' ? nextData.key : null) ??
+        (typeof originalDoc?.key === 'string' ? originalDoc.key : null)
+      const isSystemTemplate =
+        typeof nextData.is_system_template === 'boolean'
+          ? nextData.is_system_template
+          : Boolean(originalDoc?.is_system_template)
+      const tenantId =
+        normalizeTenantId(nextData.tenant) ??
+        normalizeTenantId(originalDoc?.tenant)
+      const rank =
+        typeof nextData.rank === 'number'
+          ? nextData.rank
+          : typeof originalDoc?.rank === 'number'
+            ? originalDoc.rank
+            : null
 
-  if (isSystemTemplate) {
-    nextData.tenant = null
-  } else if (!tenantId) {
-    throw new Error('tenant custom role에는 tenant가 필요합니다.')
-  }
+      if (isSystemTemplate) {
+        nextData.tenant = null
+      } else if (!tenantId) {
+        throw new Error('tenant custom role에는 tenant가 필요합니다.')
+      }
 
-  if (rank == null || !Number.isInteger(rank) || rank < 1) {
-    throw new Error('role rank는 1 이상의 정수여야 합니다.')
-  }
+      if (rank == null || !Number.isInteger(rank) || rank < 1) {
+        throw new Error('role rank는 1 이상의 정수여야 합니다.')
+      }
 
-  if (!isSystemAdmin(req) && !shouldBypassAccessCatalogValidation) {
-    if (isSystemTemplate) {
-      throw new Error('system template role은 system admin만 관리할 수 있습니다.')
-    }
-
-    const writableTenantKeys = await getRoleWritableTenantKeys(req, 'update')
-    const tenantDocIds = await resolveTenantDocIds(req, writableTenantKeys)
-
-    if (!tenantId || !tenantDocIds.includes(tenantId)) {
-      throw new Error('자신이 관리하는 tenant의 role만 생성하거나 수정할 수 있습니다.')
-    }
-
-    const targetTenantKey = await resolveTenantKey(req, tenantId)
-    if (!targetTenantKey) {
-      throw new Error('role tenant를 확인할 수 없습니다.')
-    }
-
-    const requesterRank = await getBestWritableRoleRankForTenant(
-      req,
-      targetTenantKey,
-    )
-
-    if (
-      requesterRank == null ||
-      (requesterRank !== topRoleRank && rank <= requesterRank)
-    ) {
-      throw new Error('자기보다 높거나 같은 등급의 역할은 만들거나 수정할 수 없습니다.')
-    }
-  }
-
-  if (typeof req.payload?.find !== 'function' || !key) {
-    return data
-  }
-
-  const find = req.payload.find as (args: {
-    collection: string
-    where: unknown
-    limit: number
-    depth: number
-    overrideAccess: boolean
-    pagination: boolean
-  }) => Promise<{ docs?: Array<{ id?: string | number | null }> }>
-
-  const duplicateClauses: unknown[] = [
-    {
-      key: {
-        equals: key,
-      },
-    },
-    isSystemTemplate
-      ? {
-          is_system_template: {
-            equals: true,
-          },
+      if (!isSystemAdmin(req) && !shouldBypassAccessCatalogValidation) {
+        if (isSystemTemplate) {
+          throw new Error(
+            'system template role은 system admin만 관리할 수 있습니다.',
+          )
         }
-      : {
-          tenant: {
-            equals: tenantId,
+
+        const writableTenantKeys = await getRoleWritableTenantKeys(
+          req,
+          'update',
+        )
+        const tenantDocIds = await resolveTenantDocIds(req, writableTenantKeys)
+
+        if (!tenantId || !tenantDocIds.includes(tenantId)) {
+          throw new Error(
+            '자신이 관리하는 tenant의 role만 생성하거나 수정할 수 있습니다.',
+          )
+        }
+
+        const targetTenantKey = await resolveTenantKey(req, tenantId)
+        if (!targetTenantKey) {
+          throw new Error('role tenant를 확인할 수 없습니다.')
+        }
+
+        const requesterRank = await getBestWritableRoleRankForTenant(
+          req,
+          targetTenantKey,
+        )
+
+        if (
+          requesterRank == null ||
+          (requesterRank !== topRoleRank && rank <= requesterRank)
+        ) {
+          throw new Error(
+            '자기보다 높거나 같은 등급의 역할은 만들거나 수정할 수 없습니다.',
+          )
+        }
+      }
+
+      if (typeof req.payload?.find !== 'function' || !key) {
+        return data
+      }
+
+      const find = req.payload.find as (args: {
+        collection: string
+        where: unknown
+        limit: number
+        depth: number
+        overrideAccess: boolean
+        pagination: boolean
+      }) => Promise<{ docs?: Array<{ id?: string | number | null }> }>
+
+      const duplicateClauses: unknown[] = [
+        {
+          key: {
+            equals: key,
           },
         },
-  ]
+        isSystemTemplate
+          ? {
+              is_system_template: {
+                equals: true,
+              },
+            }
+          : {
+              tenant: {
+                equals: tenantId,
+              },
+            },
+      ]
 
-  if (originalDoc?.id) {
-    duplicateClauses.push({
-      id: {
-        not_equals: originalDoc.id,
-      },
-    })
-  }
+      if (originalDoc?.id) {
+        duplicateClauses.push({
+          id: {
+            not_equals: originalDoc.id,
+          },
+        })
+      }
 
-  const duplicateCheck = await find({
-    collection: 'roles',
-    where: {
-      and: duplicateClauses,
-    },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-    pagination: false,
-  })
+      const duplicateCheck = await find({
+        collection: 'roles',
+        where: {
+          and: duplicateClauses,
+        },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+        pagination: false,
+      })
 
-  if ((duplicateCheck.docs?.length ?? 0) > 0) {
-    throw new Error('같은 tenant 안에 동일한 key의 role이 이미 존재합니다.')
-  }
+      if ((duplicateCheck.docs?.length ?? 0) > 0) {
+        throw new Error('같은 tenant 안에 동일한 key의 role이 이미 존재합니다.')
+      }
 
       return data
     },
@@ -590,7 +606,8 @@ export const Roles: ExtendCollectType = {
       type: 'text',
       required: true,
       admin: {
-        description: '화면에서 보이는 역할 이름입니다. 예: 매장 운영자, 리뷰 담당자',
+        description:
+          '화면에서 보이는 역할 이름입니다. 예: 매장 운영자, 리뷰 담당자',
       },
     },
     {

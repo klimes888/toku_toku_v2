@@ -16,8 +16,33 @@ const ACCESS_TRACE_ENV_KEYS = [
   'DEBUG_ACCESS_TRACE',
 ] as const
 
+const FOCUSED_TRACE_STAGE_PREFIXES = [
+  'policy-helpers.access_grants',
+  'policy-helpers.roles',
+  'lightweight-access.',
+  'roles.createAccess',
+  'roles.validateRole',
+  'access-grants.validateAccessGrant',
+] as const
+
 function isEnabled(): boolean {
   return ACCESS_TRACE_ENV_KEYS.some((key) => process.env[key] === '1')
+}
+
+function isVerbose(): boolean {
+  return process.env.ACCESS_TRACE_VERBOSE === '1'
+}
+
+function shouldLogStage(stage: string): boolean {
+  if (isVerbose()) {
+    return true
+  }
+
+  if (stage.endsWith(':cache-hit') || stage.endsWith(':promise-hit')) {
+    return false
+  }
+
+  return FOCUSED_TRACE_STAGE_PREFIXES.some((prefix) => stage.startsWith(prefix))
 }
 
 function getReqUser(req: TraceRequestLike): Record<string, unknown> | null {
@@ -70,7 +95,7 @@ export function logAccessTrace(
   stage: string,
   details: TraceDetails = {},
 ): void {
-  if (!isEnabled()) {
+  if (!isEnabled() || !shouldLogStage(stage)) {
     return
   }
 

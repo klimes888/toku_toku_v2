@@ -2,9 +2,13 @@ import { getDefaultRoleDefinition } from '@/access/permission-catalog'
 import { getAuthorityLevelRank } from '@/access/permission-catalog'
 import {
   ACCESS_GRANT_STATUSES,
-  getGrantedTenantIdsForPermissionAnyScope,
   getUserAccessGrants,
 } from '@/access/scoped-access'
+import {
+  getManagedRoleFilterWhereForAccessGrant,
+  getManagedStoreFilterWhere,
+  getManagedTenantFilterWhere,
+} from '@/access/lightweight-access'
 import { traceAccessStep } from '@/access/access-trace'
 import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from '@/access/tenant-access'
 import type {
@@ -45,46 +49,7 @@ const topRoleRank = 1
 async function getRoleFilterOptions(
   req: Parameters<CollectionBeforeValidateHook>[0]['req'],
 ): Promise<true | Where> {
-  if (isSystemAdmin(req)) {
-    return true
-  }
-
-  const readableTenantKeys = await getGrantedTenantIdsForPermissionAnyScope(
-    req,
-    'roles',
-    'read',
-  )
-  const tenantDocIds = (
-    await Promise.all(
-      readableTenantKeys.map((tenantKey) => resolveTenantDocId(req, tenantKey)),
-    )
-  ).filter(
-    (tenantId): tenantId is string | number =>
-      typeof tenantId === 'string' || typeof tenantId === 'number',
-  )
-
-  if (tenantDocIds.length === 0) {
-    return {
-      is_system_template: {
-        equals: true,
-      },
-    } as Where
-  }
-
-  return {
-    or: [
-      {
-        is_system_template: {
-          equals: true,
-        },
-      },
-      {
-        tenant: {
-          in: tenantDocIds,
-        },
-      },
-    ],
-  } as Where
+  return getManagedRoleFilterWhereForAccessGrant(req)
 }
 
 function normalizeStoreId(value: unknown): string | number | null {
@@ -484,6 +449,12 @@ export const AccessGrants: ExtendCollectType = {
       relationTo: 'tenants',
       required: true,
       index: true,
+      filterOptions: async ({ req }) =>
+        getManagedTenantFilterWhere({
+          req,
+          resource: 'access_grants',
+          action: 'create',
+        }),
       admin: {
         description:
           '이 역할을 적용할 브랜드/그룹입니다. 선택한 역할과 같은 범위여야 합니다.',
@@ -531,6 +502,12 @@ export const AccessGrants: ExtendCollectType = {
       type: 'relationship',
       relationTo: 'stores',
       index: true,
+      filterOptions: async ({ req }) =>
+        getManagedStoreFilterWhere({
+          req,
+          resource: 'access_grants',
+          action: 'create',
+        }),
       admin: {
         description:
           '특정 매장에만 적용할 역할이면 매장을 선택합니다. 브랜드/그룹 전체 역할이면 비워둡니다.',

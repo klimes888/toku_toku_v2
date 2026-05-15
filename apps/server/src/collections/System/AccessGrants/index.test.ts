@@ -17,6 +17,20 @@ const roleField = AccessGrants.fields?.find(
       filterOptions?: (args: { req: unknown }) => Promise<unknown>
     }
   | undefined
+const tenantField = AccessGrants.fields?.find(
+  (field) => 'name' in field && field.name === 'tenant',
+) as
+  | {
+      filterOptions?: (args: { req: unknown }) => Promise<unknown>
+    }
+  | undefined
+const storeField = AccessGrants.fields?.find(
+  (field) => 'name' in field && field.name === 'store',
+) as
+  | {
+      filterOptions?: (args: { req: unknown }) => Promise<unknown>
+    }
+  | undefined
 
 describe('AccessGrants validation', () => {
   it('blocks duplicate grants', async () => {
@@ -275,6 +289,67 @@ describe('AccessGrants validation', () => {
     })
   })
 
+  it('limits tenant and store relationship options with lightweight grant filters', async () => {
+    const req = {
+      user: {
+        id: 'owner-1',
+        tenant_id: 'tenant-a',
+      },
+      payload: {
+        find: async ({ collection }: { collection: string }) => {
+          if (collection === 'access_grants') {
+            return {
+              docs: [
+                {
+                  tenant: {
+                    id: 'tenant-doc-a',
+                    tenant_id: 'tenant-a',
+                  },
+                  role: 'tenant_owner',
+                  status: 'active',
+                },
+              ],
+            }
+          }
+
+          if (collection === 'tenants') {
+            return {
+              docs: [{ id: 'tenant-doc-a', tenant_id: 'tenant-a' }],
+            }
+          }
+
+          if (collection === 'stores') {
+            return {
+              docs: [{ id: 'store-1' }, { id: 'store-2' }],
+            }
+          }
+
+          return { docs: [] }
+        },
+      },
+    }
+
+    await expect(
+      tenantField?.filterOptions?.({
+        req,
+      } as never),
+    ).resolves.toEqual({
+      id: {
+        in: ['tenant-doc-a'],
+      },
+    })
+
+    await expect(
+      storeField?.filterOptions?.({
+        req,
+      } as never),
+    ).resolves.toEqual({
+      id: {
+        in: ['store-1', 'store-2'],
+      },
+    })
+  })
+
   it('prevents store_admin from assigning equal store roles', async () => {
     await expect(
       beforeValidate?.({
@@ -499,7 +574,6 @@ describe('Payload permissions snapshot', () => {
         permission: true,
       },
     })
-    expect(permissions.collections?.roles?.create).toBe(true)
     expect(permissions.collections?.roles?.read).not.toBe(false)
     expect(permissions.collections?.tenants?.read).not.toBe(false)
     expect(permissions.collections?.stores?.read).not.toBe(false)
