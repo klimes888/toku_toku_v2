@@ -8,6 +8,8 @@ coverage
 .env
 .env.*
 
+apps/app/sample/*
+
 # LocalAI downloaded model artifacts
 docker/localai/models/*.yaml
 !docker/localai/models/bge-m3.yaml

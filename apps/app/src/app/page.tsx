@@ -25,7 +25,8 @@ const stores: StoreDTO[] = [
 ]
 
 export default function HomePage() {
-  const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL!
+  const serverUrl =
+    process.env.NEXT_PUBLIC_SERVER_URL ?? 'http://localhost:8000'
 
   return (
     <main className="min-h-screen px-6 py-16">

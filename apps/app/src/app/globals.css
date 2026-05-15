@@ -1,34 +1,191 @@
-@import "tailwindcss";
-@source "../../../../packages/ui/src";
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
-@theme {
-  --font-sans: "IBM Plex Sans", sans-serif;
-  --color-ink-950: #08111f;
-  --color-ink-900: #0f172a;
-  --color-ink-700: #334155;
-  --color-mist-100: #f8fafc;
-  --color-mist-200: #eef2ff;
-  --color-sky-glow: rgba(14, 165, 233, 0.16);
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+}
+/* @media (prefers-color-scheme: dark) {
+  :root {
+    --background: #fff;
+    --foreground: #ededed;
+  }
+} */
+
+:root {
+  /* Lantern Warmth - Light mode */
+  --background: #fff8f3;
+  --foreground: #2b2623;
+  --card: #fff1e7;
+  --card-foreground: #2b2623;
+  --popover: #fff8f3;
+  --popover-foreground: #2b2623;
+  --primary: #d54a3a;
+  --primary-foreground: #ffffff;
+  --secondary: #f2b446;
+  --secondary-foreground: #2b2623;
+  --muted: #eed9c8;
+  --muted-foreground: #6b625e;
+  --accent: #7a4e2a;
+  --accent-foreground: #fff8f3;
+  --destructive: #8f2a1f;
+  --destructive-foreground: #ffffff;
+  --border: rgba(43, 38, 35, 0.14);
+  --input: rgba(43, 38, 35, 0.18);
+  --ring: rgba(242, 180, 70, 0.28);
+  --chart-1: #d54a3a;
+  --chart-2: #f2b446;
+  --chart-3: #7a4e2a;
+  --chart-4: #6b625e;
+  --chart-5: #2b2623;
+  --sidebar: #fff1e7;
+  --sidebar-foreground: #2b2623;
+  --sidebar-primary: #d54a3a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f2b446;
+  --sidebar-accent-foreground: #2b2623;
+  --sidebar-border: rgba(43, 38, 35, 0.14);
+  --sidebar-ring: rgba(242, 180, 70, 0.28);
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+  --radius: 0.5rem;
+  --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-sm:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow-md:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
+  --shadow-lg:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
+  --shadow-xl:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
+  --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
+}
+
+.dark {
+  /* Lantern Warmth - Dark mode */
+  --background: #111; /* 지정 요청값 */
+  --foreground: #f9e9d5;
+  --card: #261c18;
+  --card-foreground: #f9e9d5;
+  --popover: #261c18;
+  --popover-foreground: #f9e9d5;
+  --primary: #c24131;
+  --primary-foreground: #ffffff;
+  --secondary: #e0aa48;
+  --secondary-foreground: #1e1714;
+  --muted: #2a2019;
+  --muted-foreground: #c9b7ae;
+  --accent: #7a4e2a;
+  --accent-foreground: #fff8f3;
+  --destructive: #8f2a1f;
+  --destructive-foreground: #ffffff;
+  --border: rgba(249, 233, 213, 0.16);
+  --input: rgba(249, 233, 213, 0.22);
+  --ring: rgba(242, 180, 70, 0.32);
+  --chart-1: #c24131;
+  --chart-2: #e0aa48;
+  --chart-3: #7a4e2a;
+  --chart-4: #c9b7ae;
+  --chart-5: #f9e9d5;
+  --sidebar: #1e1714;
+  --sidebar-foreground: #f9e9d5;
+  --sidebar-primary: #c24131;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e0aa48;
+  --sidebar-accent-foreground: #1e1714;
+  --sidebar-border: rgba(249, 233, 213, 0.16);
+  --sidebar-ring: rgba(242, 180, 70, 0.32);
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+  --radius: 0.5rem;
+  --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-sm:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow-md:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
+  --shadow-lg:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
+  --shadow-xl:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
+  --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
 }
 
 @layer base {
-  :root {
-    color-scheme: light;
+  button {
+    cursor: pointer;
   }
 
   * {
-    box-sizing: border-box;
+    @apply border-border outline-ring/50;
   }
-
-  html {
-    @apply bg-mist-100;
-  }
-
   body {
-    @apply min-h-screen bg-[radial-gradient(circle_at_top_left,var(--color-sky-glow),transparent_32%),linear-gradient(180deg,#f8fafc_0%,#eef2ff_100%)] text-ink-900 antialiased;
-  }
-
-  a {
-    @apply text-inherit no-underline;
+    background-color: var(--background);
+    color: var(--foreground);
   }
 }
