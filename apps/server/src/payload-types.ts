@@ -81,6 +81,7 @@ export interface Config {
     'popular-times': PopularTime;
     images: Image;
     profiles: Profile;
+    'staff-profiles': StaffProfile;
     'menu-groups': MenuGroup;
     menus: Menu;
     store_price_range: StorePriceRange;
@@ -103,6 +104,9 @@ export interface Config {
     users: {
       access_grants: 'access_grants';
     };
+    'staff-profiles': {
+      access_grants: 'access_grants';
+    };
     genres: {
       stores: 'stores';
     };
@@ -122,6 +126,7 @@ export interface Config {
     'popular-times': PopularTimesSelect<false> | PopularTimesSelect<true>;
     images: ImagesSelect<false> | ImagesSelect<true>;
     profiles: ProfilesSelect<false> | ProfilesSelect<true>;
+    'staff-profiles': StaffProfilesSelect<false> | StaffProfilesSelect<true>;
     'menu-groups': MenuGroupsSelect<false> | MenuGroupsSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
     store_price_range: StorePriceRangeSelect<false> | StorePriceRangeSelect<true>;
@@ -970,6 +975,71 @@ export interface StoreRankingFactor {
   createdAt: string;
 }
 /**
+ * 직원과 관리자 정보를 관리하는 인사 프로필입니다. 로그인 계정, 소속 브랜드, 주 매장, 인사 메모를 함께 관리합니다.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "staff-profiles".
+ */
+export interface StaffProfile {
+  id: number;
+  /**
+   * 이 인사 프로필과 연결된 로그인 계정입니다. 현재는 직원 계정과 시스템 계정만 선택할 수 있습니다.
+   */
+  user: number | User;
+  /**
+   * 이 직원이 소속된 브랜드/그룹입니다. 현재 로그인한 관리자가 관리할 수 있는 브랜드만 선택할 수 있습니다.
+   */
+  tenant: number | Tenant;
+  /**
+   * 이 직원이 주로 근무하는 매장입니다. 매장 단위 관리자 권한과 연결할 때 사용합니다.
+   */
+  primary_store?: (number | null) | Store;
+  /**
+   * 이 직원 계정에 현재 부여된 역할 목록입니다. 권한 정보의 원본은 Access Grants이며, 이 화면에서는 참고용으로 연결됩니다.
+   */
+  access_grants?: {
+    docs?: (number | AccessGrant)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  thumbnail?: (number | null) | Image;
+  full_name: string;
+  display_name?: string | null;
+  family_name?: string | null;
+  birth_date?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  company_phone?: string | null;
+  department?: string | null;
+  job_title?: string | null;
+  hired_at?: string | null;
+  left_at?: string | null;
+  employment_status:
+    | 'active'
+    | 'probation'
+    | 'vacation'
+    | 'business_trip'
+    | 'parental_leave'
+    | 'maternity_leave'
+    | 'paternity_leave'
+    | 'suspended'
+    | 'resigned'
+    | 'terminated'
+    | 'contract_ended'
+    | 'retired';
+  note?: string | null;
+  approval_phase?:
+    | {
+        approval: 'approved' | 'pending' | 'on_hold' | 'rejected';
+        update_at?: string | null;
+        memo?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "location-categories".
  */
@@ -1314,6 +1384,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'profiles';
         value: number | Profile;
+      } | null)
+    | ({
+        relationTo: 'staff-profiles';
+        value: number | StaffProfile;
       } | null)
     | ({
         relationTo: 'menu-groups';
@@ -1704,6 +1778,40 @@ export interface ProfilesSelect<T extends boolean = true> {
   relationshipStatus?: T;
   visibility?: T;
   lastActiveAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "staff-profiles_select".
+ */
+export interface StaffProfilesSelect<T extends boolean = true> {
+  user?: T;
+  tenant?: T;
+  primary_store?: T;
+  access_grants?: T;
+  thumbnail?: T;
+  full_name?: T;
+  display_name?: T;
+  family_name?: T;
+  birth_date?: T;
+  address?: T;
+  phone?: T;
+  company_phone?: T;
+  department?: T;
+  job_title?: T;
+  hired_at?: T;
+  left_at?: T;
+  employment_status?: T;
+  note?: T;
+  approval_phase?:
+    | T
+    | {
+        approval?: T;
+        update_at?: T;
+        memo?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

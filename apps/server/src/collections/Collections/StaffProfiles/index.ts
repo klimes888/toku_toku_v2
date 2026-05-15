@@ -1,7 +1,66 @@
-import { getManagedStoreFilterWhere, getManagedTenantFilterWhere } from '@/access/lightweight-access'
+import {
+  getManagedStoreFilterWhere,
+  getManagedTenantFilterWhere,
+} from '@/access/lightweight-access'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { ExtendCollectType } from '@/collections/shared'
+import type { CollectionBeforeChangeHook } from 'payload'
+
+type ApprovalPhaseEntry = {
+  id?: string | number | null
+  approval?: string | null
+  update_at?: string | null
+  memo?: string | null
+}
+
+const setApprovalPhaseUpdateAt: CollectionBeforeChangeHook = async ({
+  data,
+  originalDoc,
+}) => {
+  if (!data || typeof data !== 'object') {
+    return data
+  }
+
+  const nextPhases = Array.isArray(data.approval_phase)
+    ? (data.approval_phase as ApprovalPhaseEntry[])
+    : null
+
+  if (!nextPhases) {
+    return data
+  }
+
+  const originalPhases = Array.isArray(originalDoc?.approval_phase)
+    ? (originalDoc.approval_phase as ApprovalPhaseEntry[])
+    : []
+
+  const originalById = new Map<string, ApprovalPhaseEntry>()
+  originalPhases.forEach((phase) => {
+    if (phase?.id != null) {
+      originalById.set(String(phase.id), phase)
+    }
+  })
+
+  data.approval_phase = nextPhases.map((phase, index) => {
+    const originalPhase =
+      phase?.id != null
+        ? originalById.get(String(phase.id))
+        : originalPhases[index]
+
+    const approvalChanged = originalPhase?.approval !== phase.approval
+
+    if (!phase.update_at || approvalChanged) {
+      return {
+        ...phase,
+        update_at: new Date().toISOString(),
+      }
+    }
+
+    return phase
+  })
+
+  return data
+}
 
 export const StaffProfiles: ExtendCollectType = {
   slug: 'staff-profiles',
@@ -12,12 +71,22 @@ export const StaffProfiles: ExtendCollectType = {
     create: () => true,
     delete: () => true,
   },
+  hooks: {
+    beforeChange: [setApprovalPhaseUpdateAt],
+  },
   admin: {
     useAsTitle: 'full_name',
     group: ADMIN_GROUPS.ACCESS,
     description:
       '직원과 관리자 정보를 관리하는 인사 프로필입니다. 로그인 계정, 소속 브랜드, 주 매장, 인사 메모를 함께 관리합니다.',
-    defaultColumns: ['full_name', 'tenant', 'primary_store', 'employment_status'],
+    defaultColumns: [
+      'full_name',
+      'user',
+      'tenant',
+      'primary_store',
+      'job_title',
+      'employment_status',
+    ],
   },
   endpoints: [],
   fields: [
@@ -64,6 +133,11 @@ export const StaffProfiles: ExtendCollectType = {
     },
     {
       name: 'primary_store',
+      label: {
+        en: 'Primary store',
+        ja: '主所属店舗',
+        ko: '소속 매장',
+      },
       type: 'relationship',
       relationTo: 'stores',
       index: true,
@@ -81,6 +155,11 @@ export const StaffProfiles: ExtendCollectType = {
     },
     {
       name: 'access_grants',
+      label: {
+        en: 'Assigned roles',
+        ja: '付与済みロール',
+        ko: '부여된 역할',
+      },
       type: 'join',
       collection: 'access_grants',
       on: 'user',
@@ -231,7 +310,11 @@ export const StaffProfiles: ExtendCollectType = {
           value: 'maternity_leave',
         },
         {
-          label: { en: 'Paternity Leave', ja: '配偶者出産休暇', ko: '배우자 출산휴가' },
+          label: {
+            en: 'Paternity Leave',
+            ja: '配偶者出産休暇',
+            ko: '배우자 출산휴가',
+          },
           value: 'paternity_leave',
         },
         {
@@ -264,6 +347,72 @@ export const StaffProfiles: ExtendCollectType = {
         ko: '메모',
       },
       type: 'textarea',
+    },
+    {
+      name: 'approval_phase',
+      label: 'Approval phase',
+      type: 'array',
+      fields: [
+        {
+          name: 'approval',
+          label: {
+            en: 'approval',
+            ja: '承認段階',
+            ko: '승인 단계',
+          },
+          type: 'select',
+          required: true,
+          defaultValue: 'pending',
+          options: [
+            {
+              label: { en: 'Approved', ja: '承認完了', ko: '승인 완료' },
+              value: 'approved',
+            },
+            {
+              label: {
+                en: 'Pending Approval',
+                ja: '承認待ち',
+                ko: '승인 대기',
+              },
+              value: 'pending',
+            },
+            {
+              label: { en: 'On Hold', ja: '承認保留', ko: '승인 보류' },
+              value: 'on_hold',
+            },
+            {
+              label: { en: 'Rejected', ja: '承認拒否', ko: '승인 거절' },
+              value: 'rejected',
+            },
+          ],
+        },
+        {
+          name: 'update_at',
+          label: {
+            en: 'Update date',
+            ja: '変更日',
+            ko: '변경일',
+          },
+          type: 'date',
+          admin: {
+            readOnly: true,
+            description:
+              '승인 단계가 변경되면 자동으로 현재 시간이 기록됩니다.',
+            date: {
+              pickerAppearance: 'dayAndTime',
+            },
+          },
+        },
+        {
+          name: 'memo',
+          label: {
+            en: 'memo',
+            ja: '承認メモ',
+            ko: '승인 메모',
+          },
+          type: 'textarea',
+        },
+      ],
     },
   ],
 }

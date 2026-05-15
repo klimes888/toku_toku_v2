@@ -24,12 +24,14 @@ import {
 } from '@payloadcms/db-postgres/drizzle/pg-core'
 import { sql, relations } from '@payloadcms/db-postgres/drizzle'
 export const enum_permissions_resource = pgEnum('enum_permissions_resource', [
+  'roles',
   'access_grants',
   'stores',
   'menus',
   'menu-groups',
   'reviews',
   'images',
+  'staff-profiles',
   'feature_tags',
   'popular-times',
   'store_opening_hours',
@@ -102,6 +104,7 @@ export const enum_images_type = pgEnum('enum_images_type', [
   'menu',
   'profile',
   'seats',
+  'staff-profile',
 ])
 export const enum_images_source_type = pgEnum('enum_images_source_type', [
   'crawler',
@@ -136,6 +139,23 @@ export const enum_profiles_visibility = pgEnum('enum_profiles_visibility', [
   'public',
   'private',
 ])
+export const enum_staff_profiles_employment_status = pgEnum(
+  'enum_staff_profiles_employment_status',
+  [
+    'active',
+    'probation',
+    'vacation',
+    'business_trip',
+    'parental_leave',
+    'maternity_leave',
+    'paternity_leave',
+    'suspended',
+    'resigned',
+    'terminated',
+    'contract_ended',
+    'retired',
+  ],
+)
 export const enum_menus_type = pgEnum('enum_menus_type', [
   'food',
   'party',
@@ -1106,6 +1126,80 @@ export const profiles = pgTable(
   ],
 )
 
+export const staff_profiles = pgTable(
+  'staff_profiles',
+  {
+    id: serial('id').primaryKey(),
+    user: integer('user_id')
+      .notNull()
+      .references(() => users.id, {
+        onDelete: 'set null',
+      }),
+    tenant: integer('tenant_id')
+      .notNull()
+      .references(() => tenants.id, {
+        onDelete: 'set null',
+      }),
+    primary_store: integer('primary_store_id').references(() => stores.id, {
+      onDelete: 'set null',
+    }),
+    thumbnail: integer('thumbnail_id').references(() => images.id, {
+      onDelete: 'set null',
+    }),
+    full_name: varchar('full_name').notNull(),
+    display_name: varchar('display_name'),
+    family_name: varchar('family_name'),
+    birth_date: timestamp('birth_date', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    address: varchar('address'),
+    phone: varchar('phone'),
+    company_phone: varchar('company_phone'),
+    department: varchar('department'),
+    job_title: varchar('job_title'),
+    hired_at: timestamp('hired_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    left_at: timestamp('left_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    employment_status: enum_staff_profiles_employment_status(
+      'employment_status',
+    )
+      .notNull()
+      .default('active'),
+    note: varchar('note'),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    uniqueIndex('staff_profiles_user_idx').on(columns.user),
+    index('staff_profiles_tenant_idx').on(columns.tenant),
+    index('staff_profiles_primary_store_idx').on(columns.primary_store),
+    index('staff_profiles_thumbnail_idx').on(columns.thumbnail),
+    index('staff_profiles_updated_at_idx').on(columns.updatedAt),
+    index('staff_profiles_created_at_idx').on(columns.createdAt),
+  ],
+)
+
 export const menu_groups = pgTable(
   'menu_groups',
   {
@@ -1885,6 +1979,7 @@ export const payload_locked_documents_rels = pgTable(
     'popular-timesID': integer('popular_times_id'),
     imagesID: integer('images_id'),
     profilesID: integer('profiles_id'),
+    'staff-profilesID': integer('staff_profiles_id'),
     'menu-groupsID': integer('menu_groups_id'),
     menusID: integer('menus_id'),
     store_price_rangeID: integer('store_price_range_id'),
@@ -1932,6 +2027,9 @@ export const payload_locked_documents_rels = pgTable(
     index('payload_locked_documents_rels_images_id_idx').on(columns.imagesID),
     index('payload_locked_documents_rels_profiles_id_idx').on(
       columns.profilesID,
+    ),
+    index('payload_locked_documents_rels_staff_profiles_id_idx').on(
+      columns['staff-profilesID'],
     ),
     index('payload_locked_documents_rels_menu_groups_id_idx').on(
       columns['menu-groupsID'],
@@ -2038,6 +2136,11 @@ export const payload_locked_documents_rels = pgTable(
       columns: [columns['profilesID']],
       foreignColumns: [profiles.id],
       name: 'payload_locked_documents_rels_profiles_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['staff-profilesID']],
+      foreignColumns: [staff_profiles.id],
+      name: 'payload_locked_documents_rels_staff_profiles_fk',
     }).onDelete('cascade'),
     foreignKey({
       columns: [columns['menu-groupsID']],
@@ -2438,6 +2541,31 @@ export const relations_profiles = relations(profiles, ({ one }) => ({
     relationName: 'thumbnail',
   }),
 }))
+export const relations_staff_profiles = relations(
+  staff_profiles,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [staff_profiles.user],
+      references: [users.id],
+      relationName: 'user',
+    }),
+    tenant: one(tenants, {
+      fields: [staff_profiles.tenant],
+      references: [tenants.id],
+      relationName: 'tenant',
+    }),
+    primary_store: one(stores, {
+      fields: [staff_profiles.primary_store],
+      references: [stores.id],
+      relationName: 'primary_store',
+    }),
+    thumbnail: one(images, {
+      fields: [staff_profiles.thumbnail],
+      references: [images.id],
+      relationName: 'thumbnail',
+    }),
+  }),
+)
 export const relations_menu_groups = relations(menu_groups, ({ one }) => ({
   store: one(stores, {
     fields: [menu_groups.store],
@@ -2725,6 +2853,11 @@ export const relations_payload_locked_documents_rels = relations(
       references: [profiles.id],
       relationName: 'profiles',
     }),
+    'staff-profilesID': one(staff_profiles, {
+      fields: [payload_locked_documents_rels['staff-profilesID']],
+      references: [staff_profiles.id],
+      relationName: 'staff-profiles',
+    }),
     'menu-groupsID': one(menu_groups, {
       fields: [payload_locked_documents_rels['menu-groupsID']],
       references: [menu_groups.id],
@@ -2849,6 +2982,7 @@ type DatabaseSchema = {
   enum_profiles_language_preference: typeof enum_profiles_language_preference
   enum_profiles_relationship_status: typeof enum_profiles_relationship_status
   enum_profiles_visibility: typeof enum_profiles_visibility
+  enum_staff_profiles_employment_status: typeof enum_staff_profiles_employment_status
   enum_menus_type: typeof enum_menus_type
   enum_store_opening_hours_day_of_week: typeof enum_store_opening_hours_day_of_week
   enum_seats_type: typeof enum_seats_type
@@ -2877,6 +3011,7 @@ type DatabaseSchema = {
   images: typeof images
   images_rels: typeof images_rels
   profiles: typeof profiles
+  staff_profiles: typeof staff_profiles
   menu_groups: typeof menu_groups
   menus: typeof menus
   menus_rels: typeof menus_rels
@@ -2921,6 +3056,7 @@ type DatabaseSchema = {
   relations_images_rels: typeof relations_images_rels
   relations_images: typeof relations_images
   relations_profiles: typeof relations_profiles
+  relations_staff_profiles: typeof relations_staff_profiles
   relations_menu_groups: typeof relations_menu_groups
   relations_menus_rels: typeof relations_menus_rels
   relations_menus: typeof relations_menus

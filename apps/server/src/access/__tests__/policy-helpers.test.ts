@@ -1047,7 +1047,10 @@ describe('policy helpers', () => {
     await expect(
       staffProfilesCollection.access?.update?.({
         req: {
-          ...req,
+          user: {
+            id: 'user-1',
+            tenant_id: 'tenant-a',
+          },
           payload: {
             find: async ({
               collection,
@@ -1085,7 +1088,14 @@ describe('policy helpers', () => {
                 docs: [
                   {
                     tenant_id: 'tenant-a',
-                    role: 'store_admin',
+                    role: {
+                      key: 'store_admin',
+                      scope_type: 'store',
+                      authority_level: 'admin',
+                      rank: 2,
+                      status: 'active',
+                      permissions: [{ key: 'staff-profiles.update' }],
+                    },
                     status: 'active',
                     store: 'store-1',
                   },
@@ -1104,7 +1114,10 @@ describe('policy helpers', () => {
     await expect(
       staffProfilesCollection.access?.create?.({
         req: {
-          ...req,
+          user: {
+            id: 'user-1',
+            tenant_id: 'tenant-a',
+          },
           payload: {
             find: async ({ collection }: { collection?: string }) => {
               if (collection === 'tenants') {

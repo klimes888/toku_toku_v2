@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { getDefaultRoleDefinition } from '@/access/permission-catalog'
 import { StaffProfiles } from './index'
 
 const userField = StaffProfiles.fields.find(
@@ -21,6 +22,18 @@ const primaryStoreField = StaffProfiles.fields.find(
   | undefined
 
 describe('StaffProfiles collection', () => {
+  it('adds staff profile permissions to default tenant/store roles', () => {
+    expect(getDefaultRoleDefinition('tenant_admin')?.permissions).toContain(
+      'staff-profiles.create',
+    )
+    expect(getDefaultRoleDefinition('tenant_viewer')?.permissions).toContain(
+      'staff-profiles.read',
+    )
+    expect(getDefaultRoleDefinition('store_admin')?.permissions).toContain(
+      'staff-profiles.update',
+    )
+  })
+
   it('limits selectable users to staff and system accounts', () => {
     expect(userField).toMatchObject({
       filterOptions: {
