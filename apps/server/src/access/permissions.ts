@@ -21,6 +21,7 @@ export const PERMISSION_RESOURCES = [
   'popular-times',
   'images',
   'profiles',
+  'staff-profiles',
   'menu-groups',
   'menus',
   'store_price_range',

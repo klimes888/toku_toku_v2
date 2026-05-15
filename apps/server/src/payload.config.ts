@@ -6,7 +6,7 @@ import { ja } from 'payload/i18n/ja'
 import { ko } from 'payload/i18n/ko'
 import { buildConfig } from 'payload'
 import { Images } from '@/collections/Assets'
-import { Profiles, Users } from '@/collections/Collections'
+import { Profiles, StaffProfiles, Users } from '@/collections/Collections'
 import {
   RankingFactors,
   RankingSegments,
@@ -59,6 +59,7 @@ const Collections = [
   PopularTimes,
   Images,
   Profiles,
+  StaffProfiles,
   MenuGroups,
   Menus,
   StorePriceRange,

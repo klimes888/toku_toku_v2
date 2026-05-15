@@ -9,6 +9,7 @@ export const MANAGED_PERMISSION_RESOURCES = [
   'menu-groups',
   'reviews',
   'images',
+  'staff-profiles',
   'feature_tags',
   'popular-times',
   'store_opening_hours',
@@ -79,6 +80,7 @@ export function getAuthorityLevelRank(
 const STORE_SCOPED_PERMISSION_RESOURCES = new Set<ManagedPermissionResource>([
   'roles',
   'access_grants',
+  'staff-profiles',
   'stores',
   'menus',
   'menu-groups',
@@ -160,6 +162,7 @@ const MANAGED_OPERATIONAL_RESOURCES = [
   'menu-groups',
   'reviews',
   'images',
+  'staff-profiles',
   'feature_tags',
   'popular-times',
   'store_opening_hours',

@@ -10,10 +10,12 @@ import {
   getManagedTenantFilterWhere,
 } from '@/access/lightweight-access'
 import { traceAccessStep } from '@/access/access-trace'
-import { resolveTenantDocId, resolveTenantKey, type TenantValueLike } from '@/access/tenant-access'
-import type {
-  RoleScopeType,
-} from '@/access/permission-catalog'
+import {
+  resolveTenantDocId,
+  resolveTenantKey,
+  type TenantValueLike,
+} from '@/access/tenant-access'
+import type { RoleScopeType } from '@/access/permission-catalog'
 import { isSystemAdmin } from '@/access/roles'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
@@ -239,7 +241,9 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
 
       const roleId = normalizeRoleId(data.role)
       const tenantValue =
-        ((data as { tenant?: TenantValueLike }).tenant as TenantValueLike | undefined) ??
+        ((data as { tenant?: TenantValueLike }).tenant as
+          | TenantValueLike
+          | undefined) ??
         (typeof (data as { tenant_id?: unknown }).tenant_id === 'string'
           ? (data as { tenant_id: string }).tenant_id
           : null)
@@ -249,180 +253,188 @@ const validateAccessGrant: CollectionBeforeValidateHook = async ({
       const userId = normalizeStoreId(data.user)
       const roleDoc = await resolveRoleDoc(req, data.role)
 
-  if (
-    !roleId ||
-    !tenantId ||
-    tenantDocId == null ||
-    !userId ||
-    !roleDoc?.scope_type ||
-    getRoleRank(roleDoc) == null
-  ) {
-    return data
-  }
-
-  if (roleDoc.scope_type === 'store' && !storeId) {
-    throw new Error('store scope role에는 store가 필요합니다.')
-  }
-
-  if (roleDoc.scope_type === 'tenant' && storeId) {
-    throw new Error('tenant scope role에는 store를 지정할 수 없습니다.')
-  }
-
-  const roleTenantKey = getRoleTenantKey(roleDoc)
-  if (roleDoc.is_system_template === false) {
-    if (!roleTenantKey) {
-      throw new Error('tenant custom role에는 tenant가 필요합니다.')
-    }
-
-    if (roleTenantKey !== tenantId) {
-      throw new Error('선택한 role은 해당 tenant에 속하지 않습니다.')
-    }
-  }
-
-  if (!isSystemAdmin(req)) {
-    const requesterGrants = await getUserAccessGrants(req)
-    const requesterRoles: RequesterScopedRole[] = []
-
-    for (const grant of requesterGrants) {
-      const tenantKey = await resolveTenantKey(
-        req,
-        ((grant as { tenant?: TenantValueLike }).tenant as
-          | TenantValueLike
-          | undefined) ?? grant.tenant_id,
-      )
-      const role = normalizeRequesterRole(grant.role)
-
       if (
-        tenantKey !== tenantId ||
-        grant.status !== 'active' ||
-        role == null ||
-        getRoleRank(role) == null ||
-        !role.scope_type
+        !roleId ||
+        !tenantId ||
+        tenantDocId == null ||
+        !userId ||
+        !roleDoc?.scope_type ||
+        getRoleRank(roleDoc) == null
       ) {
-        continue
+        return data
       }
 
-      requesterRoles.push({
-        tenantKey,
-        role,
-        storeId: normalizeStoreId(grant.store),
-      })
-    }
+      if (roleDoc.scope_type === 'store' && !storeId) {
+        throw new Error('store scope role에는 store가 필요합니다.')
+      }
 
-    const canManageTargetTenant = requesterRoles.some(
-      ({ role }) =>
-        role.scope_type === 'tenant' &&
-        roleHasPermission(role, 'access_grants.update'),
-    )
+      if (roleDoc.scope_type === 'tenant' && storeId) {
+        throw new Error('tenant scope role에는 store를 지정할 수 없습니다.')
+      }
 
-    const canManageTargetStore =
-      storeId != null &&
-      requesterRoles.some(
-        ({ role, storeId: requesterStoreId }) =>
-          role.scope_type === 'store' &&
-          requesterStoreId === storeId &&
-          roleHasPermission(role, 'access_grants.update'),
-      )
-
-    if (!canManageTargetTenant && !canManageTargetStore) {
-      throw new Error('이 tenant의 접근 권한을 관리할 수 없습니다.')
-    }
-
-    const canAssign = requesterRoles.some(
-      ({ role, storeId: requesterStoreId }) => {
-        const requesterRank = getRoleRank(role)
-        const targetRank = getRoleRank(roleDoc)
-
-        if (!role.scope_type || requesterRank == null || targetRank == null) {
-          return false
+      const roleTenantKey = getRoleTenantKey(roleDoc)
+      if (roleDoc.is_system_template === false) {
+        if (!roleTenantKey) {
+          throw new Error('tenant custom role에는 tenant가 필요합니다.')
         }
 
-        if (!roleHasPermission(role, 'access_grants.create')) {
-          return false
+        if (roleTenantKey !== tenantId) {
+          throw new Error('선택한 role은 해당 tenant에 속하지 않습니다.')
         }
+      }
 
-        if (
-          role.scope_type === 'store' &&
-          (roleDoc.scope_type !== 'store' || requesterStoreId !== storeId)
-        ) {
-          return false
-        }
+      if (!isSystemAdmin(req)) {
+        const requesterGrants = await getUserAccessGrants(req)
+        const requesterRoles: RequesterScopedRole[] = []
 
-        if (requesterRank === topRoleRank) {
-          return true
-        }
+        for (const grant of requesterGrants) {
+          const tenantKey = await resolveTenantKey(
+            req,
+            ((grant as { tenant?: TenantValueLike }).tenant as
+              | TenantValueLike
+              | undefined) ?? grant.tenant_id,
+          )
+          const role = normalizeRequesterRole(grant.role)
 
-        return requesterRank < targetRank
-      },
-    )
-
-    if (!canAssign) {
-      throw new Error('자기보다 높거나 같은 수준의 권한은 부여할 수 없습니다.')
-    }
-  }
-
-  if (typeof req.payload?.find === 'function') {
-    const find = req.payload.find as (args: {
-      collection: string
-      where: unknown
-      limit: number
-      depth: number
-      overrideAccess: boolean
-      pagination: boolean
-    }) => Promise<{ docs?: Array<{ id?: string | number | null }> }>
-
-    const duplicateClauses: unknown[] = [
-      {
-        user: {
-          equals: userId,
-        },
-      },
-      {
-        tenant: {
-          equals: tenantDocId,
-        },
-      },
-      {
-        role: {
-          equals: roleId,
-        },
-      },
-      storeId
-        ? {
-            store: {
-              equals: storeId,
-            },
+          if (
+            tenantKey !== tenantId ||
+            grant.status !== 'active' ||
+            role == null ||
+            getRoleRank(role) == null ||
+            !role.scope_type
+          ) {
+            continue
           }
-        : {
-            store: {
-              exists: false,
+
+          requesterRoles.push({
+            tenantKey,
+            role,
+            storeId: normalizeStoreId(grant.store),
+          })
+        }
+
+        const canManageTargetTenant = requesterRoles.some(
+          ({ role }) =>
+            role.scope_type === 'tenant' &&
+            roleHasPermission(role, 'access_grants.update'),
+        )
+
+        const canManageTargetStore =
+          storeId != null &&
+          requesterRoles.some(
+            ({ role, storeId: requesterStoreId }) =>
+              role.scope_type === 'store' &&
+              requesterStoreId === storeId &&
+              roleHasPermission(role, 'access_grants.update'),
+          )
+
+        if (!canManageTargetTenant && !canManageTargetStore) {
+          throw new Error('이 tenant의 접근 권한을 관리할 수 없습니다.')
+        }
+
+        const canAssign = requesterRoles.some(
+          ({ role, storeId: requesterStoreId }) => {
+            const requesterRank = getRoleRank(role)
+            const targetRank = getRoleRank(roleDoc)
+
+            if (
+              !role.scope_type ||
+              requesterRank == null ||
+              targetRank == null
+            ) {
+              return false
+            }
+
+            if (!roleHasPermission(role, 'access_grants.create')) {
+              return false
+            }
+
+            if (
+              role.scope_type === 'store' &&
+              (roleDoc.scope_type !== 'store' || requesterStoreId !== storeId)
+            ) {
+              return false
+            }
+
+            if (requesterRank === topRoleRank) {
+              return true
+            }
+
+            return requesterRank < targetRank
+          },
+        )
+
+        if (!canAssign) {
+          throw new Error(
+            '자기보다 높거나 같은 수준의 권한은 부여할 수 없습니다.',
+          )
+        }
+      }
+
+      if (typeof req.payload?.find === 'function') {
+        const find = req.payload.find as (args: {
+          collection: string
+          where: unknown
+          limit: number
+          depth: number
+          overrideAccess: boolean
+          pagination: boolean
+        }) => Promise<{ docs?: Array<{ id?: string | number | null }> }>
+
+        const duplicateClauses: unknown[] = [
+          {
+            user: {
+              equals: userId,
             },
           },
-    ]
+          {
+            tenant: {
+              equals: tenantDocId,
+            },
+          },
+          {
+            role: {
+              equals: roleId,
+            },
+          },
+          storeId
+            ? {
+                store: {
+                  equals: storeId,
+                },
+              }
+            : {
+                store: {
+                  exists: false,
+                },
+              },
+        ]
 
-    if (originalDoc?.id) {
-      duplicateClauses.push({
-        id: {
-          not_equals: originalDoc.id,
-        },
-      })
-    }
+        if (originalDoc?.id) {
+          duplicateClauses.push({
+            id: {
+              not_equals: originalDoc.id,
+            },
+          })
+        }
 
-    const duplicateCheck = await find({
-      collection: 'access_grants',
-      where: {
-        and: duplicateClauses,
-      },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-      pagination: false,
-    })
+        const duplicateCheck = await find({
+          collection: 'access_grants',
+          where: {
+            and: duplicateClauses,
+          },
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+          pagination: false,
+        })
 
-    if ((duplicateCheck.docs?.length ?? 0) > 0) {
-      throw new Error('동일한 user/tenant/role/store grant가 이미 존재합니다.')
-    }
-  }
+        if ((duplicateCheck.docs?.length ?? 0) > 0) {
+          throw new Error(
+            '동일한 user/tenant/role/store grant가 이미 존재합니다.',
+          )
+        }
+      }
 
       return data
     },

@@ -195,6 +195,7 @@ export interface Permission {
     | 'menu-groups'
     | 'reviews'
     | 'images'
+    | 'staff-profiles'
     | 'feature_tags'
     | 'popular-times'
     | 'store_opening_hours'
@@ -588,7 +589,7 @@ export interface Image {
         relationTo: 'seats';
         value: number | Seat;
       };
-  type: 'thumbnail' | 'gallery' | 'review' | 'menu' | 'profile' | 'seats';
+  type: 'thumbnail' | 'gallery' | 'review' | 'menu' | 'profile' | 'seats' | 'staff-profile';
   order?: number | null;
   caption?:
     | {

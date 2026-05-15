@@ -68,6 +68,10 @@ export const COLLECTION_LABELS = {
     { ko: '프로필', ja: 'プロフィール', en: 'Profile' },
     { ko: '프로필', ja: 'プロフィール', en: 'Profiles' },
   ),
+  'staff-profiles': createLabels(
+    { ko: '직원 프로필', ja: 'スタッフプロフィール', en: 'Staff Profile' },
+    { ko: '직원 프로필', ja: 'スタッフプロフィール', en: 'Staff Profiles' },
+  ),
   ranking_factors: createLabels(
     { ko: '랭킹 요소', ja: 'ランキング要素', en: 'Ranking Factor' },
     { ko: '랭킹 요소', ja: 'ランキング要素', en: 'Ranking Factors' },
@@ -105,7 +109,11 @@ export const COLLECTION_LABELS = {
     { ko: '가격대', ja: '価格帯', en: 'Price Ranges' },
   ),
   store_ranking_factors: createLabels(
-    { ko: '매장 랭킹 요소', ja: '店舗ランキング要素', en: 'Store Ranking Factor' },
+    {
+      ko: '매장 랭킹 요소',
+      ja: '店舗ランキング要素',
+      en: 'Store Ranking Factor',
+    },
     {
       ko: '매장 랭킹 요소',
       ja: '店舗ランキング要素',

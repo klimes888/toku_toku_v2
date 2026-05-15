@@ -42,6 +42,7 @@ const systemAdminManagedResources = new Set<PermissionResource>([
   'access_grants',
   'users',
   'profiles',
+  'staff-profiles',
   'feature_stores',
   'feature_tags',
   'images',

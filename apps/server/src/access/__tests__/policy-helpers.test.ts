@@ -976,4 +976,162 @@ describe('policy helpers', () => {
       } as never),
     ).resolves.toBe(true)
   })
+
+  it('scopes staff-profiles by tenant and primary store permissions', async () => {
+    const staffProfilesCollection = withCollectionPolicyAccess({
+      slug: 'staff-profiles',
+      access: {},
+      fields: [],
+    } as CollectionConfig)
+    const req = {
+      user: {
+        id: 'user-1',
+        tenant_id: 'tenant-a',
+      },
+      payload: {
+        find: async ({
+          collection,
+          where,
+        }: {
+          collection?: string
+          where?: unknown
+        }) => {
+          if (collection === 'stores') {
+            const tenantIds =
+              where &&
+              typeof where === 'object' &&
+              'tenant_id' in where &&
+              where.tenant_id &&
+              typeof where.tenant_id === 'object' &&
+              'in' in where.tenant_id &&
+              Array.isArray(where.tenant_id.in)
+                ? where.tenant_id.in
+                : []
+
+            return {
+              docs: [{ id: 'store-1', tenant_id: 'tenant-a' }].filter((store) =>
+                tenantIds.includes(store.tenant_id),
+              ),
+            }
+          }
+
+          if (collection === 'tenants') {
+            return {
+              docs: [{ id: 'tenant-doc-a', tenant_id: 'tenant-a' }],
+            }
+          }
+
+          return {
+            docs: [
+              {
+                tenant_id: 'tenant-a',
+                role: 'tenant_viewer',
+                status: 'active',
+              },
+            ],
+          }
+        },
+      },
+    }
+
+    await expect(
+      staffProfilesCollection.access?.read?.({
+        req,
+      } as never),
+    ).resolves.toEqual({
+      tenant: {
+        in: ['tenant-doc-a'],
+      },
+    })
+
+    await expect(
+      staffProfilesCollection.access?.update?.({
+        req: {
+          ...req,
+          payload: {
+            find: async ({
+              collection,
+              where,
+            }: {
+              collection?: string
+              where?: unknown
+            }) => {
+              if (collection === 'stores') {
+                const tenantIds =
+                  where &&
+                  typeof where === 'object' &&
+                  'tenant_id' in where &&
+                  where.tenant_id &&
+                  typeof where.tenant_id === 'object' &&
+                  'in' in where.tenant_id &&
+                  Array.isArray(where.tenant_id.in)
+                    ? where.tenant_id.in
+                    : []
+
+                return {
+                  docs: [{ id: 'store-1', tenant_id: 'tenant-a' }].filter((store) =>
+                    tenantIds.includes(store.tenant_id),
+                  ),
+                }
+              }
+
+              if (collection === 'tenants') {
+                return {
+                  docs: [{ id: 'tenant-doc-a', tenant_id: 'tenant-a' }],
+                }
+              }
+
+              return {
+                docs: [
+                  {
+                    tenant_id: 'tenant-a',
+                    role: 'store_admin',
+                    status: 'active',
+                    store: 'store-1',
+                  },
+                ],
+              }
+            },
+          },
+        },
+      } as never),
+    ).resolves.toEqual({
+      primary_store: {
+        in: ['store-1'],
+      },
+    })
+
+    await expect(
+      staffProfilesCollection.access?.create?.({
+        req: {
+          ...req,
+          payload: {
+            find: async ({ collection }: { collection?: string }) => {
+              if (collection === 'tenants') {
+                return {
+                  docs: [{ id: 'tenant-doc-a', tenant_id: 'tenant-a' }],
+                }
+              }
+
+              return {
+                docs: [
+                  {
+                    tenant_id: 'tenant-a',
+                    role: 'tenant_admin',
+                    status: 'active',
+                  },
+                ],
+              }
+            },
+          },
+        },
+        data: {
+          tenant: {
+            id: 'tenant-doc-a',
+            tenant_id: 'tenant-a',
+          },
+        },
+      } as never),
+    ).resolves.toBe(true)
+  })
 })

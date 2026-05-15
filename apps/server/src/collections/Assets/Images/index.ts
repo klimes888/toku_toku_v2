@@ -56,6 +56,7 @@ export const Images: ExtendCollectType = {
         { label: 'Menu', value: 'menu' },
         { label: 'Profile', value: 'profile' },
         { label: 'Seats', value: 'seats' },
+        { label: 'StaffProfile', value: 'staff-profile' },
       ],
     },
     {

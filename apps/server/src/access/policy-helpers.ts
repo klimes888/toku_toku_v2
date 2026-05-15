@@ -1,7 +1,7 @@
 import type { Access, CollectionConfig, Where } from 'payload'
 import { logAccessTrace, traceAccessStep } from './access-trace'
 import { tenantReadAccess } from './tenant-access'
-import { getRequestTenantId, resolveTenantDocId } from './tenant-access'
+import { getRequestTenantId, resolveTenantDocId, resolveTenantKey } from './tenant-access'
 import {
   isRestrictedAccount,
   isSuspendedLikeAccount,
@@ -14,6 +14,7 @@ import {
   canCreateAccessGrant,
   canCreateWithScopedAccess,
   getGrantedStoreIds,
+  getGrantedTenantIds,
   getGrantedTenantIdsForPermissionAnyScope,
   getGrantedStoreIdsByMaxRank,
   getGrantedTenantIdsByMaxRank,
@@ -276,6 +277,121 @@ const profileSelfAccess: Access = async ({ req }) => {
   }
 }
 
+function buildPrimaryStoreWhere(
+  storeIds: Array<string | number>,
+): Where | false {
+  if (storeIds.length === 0) {
+    return false
+  }
+
+  return {
+    primary_store: {
+      in: storeIds,
+    },
+  }
+}
+
+function createStaffProfilesScopedReadAccess(): Access {
+  return async ({ req }) => {
+    const tenantKeys = await getGrantedTenantIds(req, 'staff-profiles', 'read')
+    const tenantDocIds = (
+      await Promise.all(tenantKeys.map((tenantKey) => resolveTenantDocId(req, tenantKey)))
+    ).filter(
+      (tenantDocId): tenantDocId is string | number =>
+        typeof tenantDocId === 'string' || typeof tenantDocId === 'number',
+    )
+    const storeIds = await getGrantedStoreIds(req, 'staff-profiles', 'read')
+
+    const tenantWhere =
+      tenantDocIds.length > 0
+        ? ({
+            tenant: {
+              in: tenantDocIds,
+            },
+          } as Where)
+        : false
+    const storeWhere = buildPrimaryStoreWhere(storeIds)
+
+    if (tenantWhere && storeWhere) {
+      return {
+        or: [tenantWhere, storeWhere],
+      }
+    }
+
+    return tenantWhere || storeWhere
+  }
+}
+
+function createStaffProfilesScopedWriteAccess(
+  action: 'update' | 'delete',
+): Access {
+  return async ({ req }) => {
+    const tenantKeys = await getGrantedTenantIds(req, 'staff-profiles', action)
+    const tenantDocIds = (
+      await Promise.all(tenantKeys.map((tenantKey) => resolveTenantDocId(req, tenantKey)))
+    ).filter(
+      (tenantDocId): tenantDocId is string | number =>
+        typeof tenantDocId === 'string' || typeof tenantDocId === 'number',
+    )
+    const storeIds = await getGrantedStoreIds(req, 'staff-profiles', action)
+
+    const tenantWhere =
+      tenantDocIds.length > 0
+        ? ({
+            tenant: {
+              in: tenantDocIds,
+            },
+          } as Where)
+        : false
+    const storeWhere = buildPrimaryStoreWhere(storeIds)
+
+    if (tenantWhere && storeWhere) {
+      return {
+        or: [tenantWhere, storeWhere],
+      }
+    }
+
+    return tenantWhere || storeWhere
+  }
+}
+
+const staffProfilesCreateAccess: Access = async ({ req, data }) => {
+  const tenantKeys = await getGrantedTenantIds(req, 'staff-profiles', 'create')
+  const storeIds = await getGrantedStoreIds(req, 'staff-profiles', 'create')
+  const dataRecord =
+    data && typeof data === 'object' ? (data as Record<string, unknown>) : null
+
+  if (
+    !dataRecord ||
+    (!('tenant' in dataRecord) && !('tenant_id' in dataRecord) && !('primary_store' in dataRecord))
+  ) {
+    return tenantKeys.length > 0 || storeIds.length > 0
+  }
+
+  const tenantKey = await resolveTenantKey(
+    req,
+    (dataRecord.tenant as Parameters<typeof resolveTenantKey>[1]) ??
+      (typeof dataRecord.tenant_id === 'string' ? dataRecord.tenant_id : null),
+  )
+  if (tenantKey && tenantKeys.includes(tenantKey)) {
+    return true
+  }
+
+  const primaryStoreId =
+    typeof dataRecord.primary_store === 'string' ||
+    typeof dataRecord.primary_store === 'number'
+      ? dataRecord.primary_store
+      : typeof dataRecord.primary_store === 'object' &&
+          dataRecord.primary_store !== null &&
+          'id' in dataRecord.primary_store &&
+          (typeof dataRecord.primary_store.id === 'string' ||
+            typeof dataRecord.primary_store.id === 'number')
+        ? dataRecord.primary_store.id
+        : null
+
+  return Boolean(primaryStoreId && storeIds.includes(primaryStoreId))
+}
+
 function createManagedTenantsReadAccess(): Access {
   return async ({ req }) => {
     const tenantKeys = await getGrantedTenantIdsByMaxRank(req, 4)
@@ -333,6 +449,7 @@ const systemAdminManagedSlugs = new Set([
   'access_grants',
   'users',
   'profiles',
+  'staff-profiles',
   'feature_stores',
   'feature_tags',
   'images',
@@ -351,6 +468,7 @@ const systemAdminManagedSlugs = new Set([
   'ratings',
   'payments',
   'seats',
+  'staff-profiles',
 ])
 
 const systemOperatorManagedSlugs = new Set([
@@ -702,6 +820,35 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
     }
   }
 
+  if (slug === 'staff-profiles') {
+    const nextAccess = nextConfig.access ?? {}
+    nextConfig = {
+      ...nextConfig,
+      access: {
+        ...nextAccess,
+        read: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: createStaffProfilesScopedReadAccess(),
+        }),
+        create: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: staffProfilesCreateAccess,
+          denyRestrictedWrite: true,
+        }),
+        update: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: createStaffProfilesScopedWriteAccess('update'),
+          denyRestrictedWrite: true,
+        }),
+        delete: composeAdminAwareAccess({
+          admin: adminBypass,
+          base: createStaffProfilesScopedWriteAccess('delete'),
+          denyRestrictedWrite: true,
+        }),
+      },
+    }
+  }
+
   if (slug === 'feature_tags') {
     const nextAccess = nextConfig.access ?? {}
     nextConfig = {
@@ -802,6 +949,7 @@ export function withCollectionPolicyAccess<T extends CollectionConfig>(
     isScopedManagedSlug(slug) &&
     slug !== 'feature_tags' &&
     slug !== 'images' &&
+    slug !== 'staff-profiles' &&
     slug !== 'roles' &&
     slug !== 'access_grants'
   ) {
