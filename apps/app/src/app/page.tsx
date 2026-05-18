@@ -50,7 +50,10 @@ export default function HomePage() {
                 @repo/ui
               </code>
               . The dedicated Payload server lives separately at{' '}
-              <a href={serverUrl} className="underline decoration-2 underline-offset-4">
+              <a
+                href={serverUrl}
+                className="underline decoration-2 underline-offset-4"
+              >
                 {serverUrl}
               </a>
               .
@@ -67,7 +70,9 @@ export default function HomePage() {
               <p className="m-0 text-sm font-medium tracking-[0.14em] text-slate-500 uppercase">
                 {store.category}
               </p>
-              <h2 className="mb-2 text-2xl font-semibold text-slate-950">{store.name}</h2>
+              <h2 className="mb-2 text-2xl font-semibold text-slate-950">
+                {store.name}
+              </h2>
               <p className="m-0 text-slate-700">{store.address}</p>
             </article>
           ))}

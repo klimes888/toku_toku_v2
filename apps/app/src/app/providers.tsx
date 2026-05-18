@@ -1,0 +1,15 @@
+'use client'
+
+import * as React from 'react'
+
+import type { AppLocale } from '@/i18n/locales'
+import { I18nProvider } from '@/i18n/i18nProvider'
+
+export type ProvidersProps = Readonly<{
+  initialLocale?: AppLocale
+  children: React.ReactNode
+}>
+
+export function Providers({ initialLocale, children }: ProvidersProps) {
+  return <I18nProvider initialLocale={initialLocale}>{children}</I18nProvider>
+}

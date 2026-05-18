@@ -1,0 +1,29 @@
+{
+  "auth": {
+    "login": {
+      "brand": "Toku Toku",
+      "title": "Where should we go for izakaya tonight?",
+      "subtitle": "Sign in to continue with warm recommendations.",
+      "emailLabel": "Email",
+      "emailPlaceholder": "Enter your email",
+      "emailHint": "e.g. hello@toku-toku.app",
+      "emailRequired": "Please enter your email.",
+      "emailInvalid": "Please enter a valid email address.",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Enter your password",
+      "passwordRequired": "Please enter your password.",
+      "passwordMin": "Please enter at least 8 characters.",
+      "forgotPassword": "Forgot your password?",
+      "remember": "Keep me signed in",
+      "submit": "Sign in",
+      "submitting": "Signing in...",
+      "continueWithGoogle": "Continue with Google",
+      "newHere": "New here?",
+      "signup": "Sign up",
+      "demoSent": "Request sent. Please wait a moment.",
+      "demoMode": "Demo: signing in as {email}",
+      "genericError": "Sign-in failed. Please try again later.",
+      "help": "Having trouble signing in? Try again later or contact your admin."
+    }
+  }
+}

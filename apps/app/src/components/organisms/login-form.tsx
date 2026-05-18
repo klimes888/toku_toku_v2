@@ -3,6 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
+import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/atoms/button'
 import { TextInput } from '@/components/atoms/text-input'
@@ -33,6 +34,7 @@ function normalize(values: LoginFormValues): LoginPayload {
 }
 
 export function LoginForm({ onSubmitPayload }: LoginFormProps) {
+  const t = useTranslations('auth.login')
   const {
     register,
     handleSubmit,
@@ -52,20 +54,20 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
     try {
       if (onSubmitPayload) {
         await onSubmitPayload(payload)
-        setSubmitMessage('로그인 요청을 보냈어요. 잠시만 기다려 주세요.')
+        setSubmitMessage(t('demoSent'))
         return
       }
 
       // 백엔드 연결 전까지는 형태 검증만 수행한다.
       await new Promise((resolve) => setTimeout(resolve, 450))
-      setSubmitMessage(`데모 모드: ${payload.email}로 로그인 시도`)
+      setSubmitMessage(t('demoMode', { email: payload.email }))
     } catch (error) {
       setError('root', {
         type: 'server',
         message:
           error instanceof Error
             ? error.message
-            : '로그인에 실패했어요. 잠시 후 다시 시도해 주세요.',
+            : t('genericError'),
       })
     }
   })
@@ -74,32 +76,32 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
     <form onSubmit={onSubmit} className="grid gap-6">
       <div className="grid gap-4">
         <FormField
-          label="이메일"
+          label={t('emailLabel')}
           htmlFor="login-email"
           error={errors.email?.message}
-          hint="예: hello@toku-toku.app"
+          hint={t('emailHint')}
         >
           <TextInput
             id="login-email"
             autoComplete="email"
             inputMode="email"
-            placeholder="이메일을 입력해 주세요"
+            placeholder={t('emailPlaceholder')}
             invalid={Boolean(errors.email)}
             {...register('email', {
-              required: '이메일을 입력해 주세요.',
+              required: t('emailRequired'),
               validate: (value) =>
-                value.includes('@') || '이메일 형식이 올바르지 않아요.',
+                value.includes('@') || t('emailInvalid'),
             })}
           />
         </FormField>
 
         <FormField
-          label="비밀번호"
+          label={t('passwordLabel')}
           htmlFor="login-password"
           error={errors.password?.message}
           rightSlot={
             <Link href="/forgot-password" className="underline underline-offset-4">
-              비밀번호를 잊으셨나요?
+              {t('forgotPassword')}
             </Link>
           }
         >
@@ -107,11 +109,11 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
             id="login-password"
             type="password"
             autoComplete="current-password"
-            placeholder="비밀번호를 입력해 주세요"
+            placeholder={t('passwordPlaceholder')}
             invalid={Boolean(errors.password)}
             {...register('password', {
-              required: '비밀번호를 입력해 주세요.',
-              minLength: { value: 8, message: '8자 이상 입력해 주세요.' },
+              required: t('passwordRequired'),
+              minLength: { value: 8, message: t('passwordMin') },
             })}
           />
         </FormField>
@@ -122,7 +124,7 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
             className="h-4 w-4 rounded border-input bg-background text-primary accent-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
             {...register('remember')}
           />
-          로그인 상태 유지
+          {t('remember')}
         </label>
       </div>
 
@@ -138,20 +140,19 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
 
       <div className="grid gap-3">
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? '로그인 중...' : '로그인'}
+          {isSubmitting ? t('submitting') : t('submit')}
         </Button>
         <Button type="button" variant="outline">
-          Google로 계속하기
+          {t('continueWithGoogle')}
         </Button>
       </div>
 
       <p className="text-center text-sm text-muted-foreground">
-        처음이신가요?{' '}
+        {t('newHere')}{' '}
         <Link href="/signup" className="font-semibold text-foreground underline underline-offset-4">
-          회원가입
+          {t('signup')}
         </Link>
       </p>
     </form>
   )
 }
-

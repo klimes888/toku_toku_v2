@@ -1,0 +1,29 @@
+{
+  "auth": {
+    "login": {
+      "brand": "Toku Toku",
+      "title": "오늘은 어떤 이자카야로 갈까요?",
+      "subtitle": "계정으로 로그인하고, 따뜻한 추천 흐름을 이어가요.",
+      "emailLabel": "이메일",
+      "emailPlaceholder": "이메일을 입력해 주세요",
+      "emailHint": "예: hello@toku-toku.app",
+      "emailRequired": "이메일을 입력해 주세요.",
+      "emailInvalid": "이메일 형식이 올바르지 않아요.",
+      "passwordLabel": "비밀번호",
+      "passwordPlaceholder": "비밀번호를 입력해 주세요",
+      "passwordRequired": "비밀번호를 입력해 주세요.",
+      "passwordMin": "8자 이상 입력해 주세요.",
+      "forgotPassword": "비밀번호를 잊으셨나요?",
+      "remember": "로그인 상태 유지",
+      "submit": "로그인",
+      "submitting": "로그인 중...",
+      "continueWithGoogle": "Google로 계속하기",
+      "newHere": "처음이신가요?",
+      "signup": "회원가입",
+      "demoSent": "로그인 요청을 보냈어요. 잠시만 기다려 주세요.",
+      "demoMode": "데모 모드: {email}로 로그인 시도",
+      "genericError": "로그인에 실패했어요. 잠시 후 다시 시도해 주세요.",
+      "help": "로그인에 문제가 있나요? 잠시 후 다시 시도하거나 관리자에게 문의해 주세요."
+    }
+  }
+}

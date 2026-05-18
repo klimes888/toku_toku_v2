@@ -1,0 +1,29 @@
+{
+  "auth": {
+    "login": {
+      "brand": "Toku Toku",
+      "title": "今夜はどの居酒屋に行く？",
+      "subtitle": "ログインして、あたたかいおすすめを続けましょう。",
+      "emailLabel": "メールアドレス",
+      "emailPlaceholder": "メールアドレスを入力してください",
+      "emailHint": "例: hello@toku-toku.app",
+      "emailRequired": "メールアドレスを入力してください。",
+      "emailInvalid": "メールアドレスの形式が正しくありません。",
+      "passwordLabel": "パスワード",
+      "passwordPlaceholder": "パスワードを入力してください",
+      "passwordRequired": "パスワードを入力してください。",
+      "passwordMin": "8文字以上で入力してください。",
+      "forgotPassword": "パスワードをお忘れですか？",
+      "remember": "ログイン状態を保持",
+      "submit": "ログイン",
+      "submitting": "ログイン中...",
+      "continueWithGoogle": "Googleで続行",
+      "newHere": "はじめてですか？",
+      "signup": "新規登録",
+      "demoSent": "リクエストを送信しました。少しお待ちください。",
+      "demoMode": "デモ: {email}でログイン試行",
+      "genericError": "ログインに失敗しました。しばらくしてから再試行してください。",
+      "help": "ログインでお困りですか？しばらくしてから再試行するか、管理者にお問い合わせください。"
+    }
+  }
+}
