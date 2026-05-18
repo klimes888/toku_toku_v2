@@ -3,7 +3,9 @@
     "common": {
       "login": "ログイン",
       "signup": "新規登録",
-      "language": "言語"
+      "language": "言語",
+      "theme": "ダーク",
+      "account": "アカウント"
     },
     "login": {
       "brand": "Toku Toku",
@@ -65,6 +67,33 @@
       "demoMode": "デモ: {email}で登録試行",
       "genericError": "登録に失敗しました。しばらくしてから再試行してください。",
       "help": "登録でお困りですか？しばらくしてから再試行するか、管理者にお問い合わせください。"
+    },
+    "forgotPassword": {
+      "brand": "Reset",
+      "title": "パスワードを再設定しましょう。",
+      "subtitle": "登録済みメールアドレスを入力すると、トークン付き再設定メールを送信します。",
+      "notice": "セキュリティのため、リクエスト履歴を保存する場合があり、リンクには有効期限があります。",
+      "emailLabel": "メールアドレス",
+      "emailPlaceholder": "登録済みメールアドレスを入力してください",
+      "emailHint": "例: hello@toku-toku.app",
+      "emailRequired": "メールアドレスを入力してください。",
+      "emailInvalid": "メールアドレスの形式が正しくありません。",
+      "submit": "再設定メールを送信",
+      "submitting": "送信中...",
+      "backToLogin": "ログインに戻る",
+      "demoMode": "デモ: {email}へトークンリンク送信",
+      "genericError": "リクエストに失敗しました。しばらくしてから再試行してください。",
+      "help": "メールが届かない場合は迷惑メールフォルダをご確認ください。"
+    },
+    "forgotPasswordSend": {
+      "brand": "Email Sent",
+      "title": "パスワード再設定メールを送信しました。",
+      "subtitle": "入力したメールアドレスに再設定リンクを送信しました。受信箱をご確認ください。",
+      "checkInbox": "見つからない場合は迷惑メール/プロモーションフォルダもご確認ください。",
+      "tokenNotice": "メールには本人確認用トークンが含まれ、有効期限内のみ利用できます。",
+      "backToLogin": "ログインへ",
+      "retry": "メールアドレスを再入力",
+      "help": "まだ届かない場合は、少し時間をおいて再試行してください。"
     }
   }
 }

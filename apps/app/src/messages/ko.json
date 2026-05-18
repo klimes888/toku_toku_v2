@@ -3,7 +3,9 @@
     "common": {
       "login": "로그인",
       "signup": "회원가입",
-      "language": "언어"
+      "language": "언어",
+      "theme": "다크",
+      "account": "계정"
     },
     "login": {
       "brand": "Toku Toku",
@@ -65,6 +67,33 @@
       "demoMode": "데모 모드: {email}로 가입 시도",
       "genericError": "가입에 실패했어요. 잠시 후 다시 시도해 주세요.",
       "help": "회원가입이 되지 않나요? 잠시 후 다시 시도하거나 관리자에게 문의해 주세요."
+    },
+    "forgotPassword": {
+      "brand": "Reset",
+      "title": "비밀번호를 다시 설정할게요.",
+      "subtitle": "가입한 이메일을 입력하면 재설정 토큰이 담긴 안내 메일을 보내드려요.",
+      "notice": "보안을 위해 요청 기록이 저장될 수 있으며, 링크는 일정 시간 후 만료됩니다.",
+      "emailLabel": "이메일",
+      "emailPlaceholder": "가입한 이메일을 입력해 주세요",
+      "emailHint": "예: hello@toku-toku.app",
+      "emailRequired": "이메일을 입력해 주세요.",
+      "emailInvalid": "이메일 형식이 올바르지 않아요.",
+      "submit": "재설정 메일 보내기",
+      "submitting": "전송 중...",
+      "backToLogin": "로그인으로 돌아가기",
+      "demoMode": "데모 모드: {email}로 토큰 전송 시도",
+      "genericError": "요청에 실패했어요. 잠시 후 다시 시도해 주세요.",
+      "help": "메일이 오지 않으면 스팸함을 확인하거나 다시 요청해 주세요."
+    },
+    "forgotPasswordSend": {
+      "brand": "Email Sent",
+      "title": "비밀번호 재설정 메일을 보냈어요.",
+      "subtitle": "입력하신 이메일로 재설정 링크를 전송했습니다. 메일함을 확인해 주세요.",
+      "checkInbox": "메일이 보이지 않으면 스팸함/프로모션함도 확인해 주세요.",
+      "tokenNotice": "메일에는 본인 확인용 재설정 토큰이 포함되며, 유효 시간 내에만 사용할 수 있습니다.",
+      "backToLogin": "로그인으로 이동",
+      "retry": "이메일 다시 입력하기",
+      "help": "여전히 메일을 받지 못하면 잠시 후 다시 시도해 주세요."
     }
   }
 }

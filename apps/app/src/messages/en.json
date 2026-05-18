@@ -3,7 +3,9 @@
     "common": {
       "login": "Sign in",
       "signup": "Sign up",
-      "language": "Language"
+      "language": "Language",
+      "theme": "Dark",
+      "account": "Account"
     },
     "login": {
       "brand": "Toku Toku",
@@ -65,6 +67,33 @@
       "demoMode": "Demo: signing up as {email}",
       "genericError": "Sign-up failed. Please try again later.",
       "help": "Having trouble signing up? Try again later or contact your admin."
+    },
+    "forgotPassword": {
+      "brand": "Reset",
+      "title": "Let’s reset your password.",
+      "subtitle": "Enter your account email and we’ll send a reset link with a token.",
+      "notice": "For security, requests may be logged and reset links expire after a limited time.",
+      "emailLabel": "Email",
+      "emailPlaceholder": "Enter your account email",
+      "emailHint": "e.g. hello@toku-toku.app",
+      "emailRequired": "Please enter your email.",
+      "emailInvalid": "Please enter a valid email address.",
+      "submit": "Send reset email",
+      "submitting": "Sending...",
+      "backToLogin": "Back to sign in",
+      "demoMode": "Demo: sending token link to {email}",
+      "genericError": "Request failed. Please try again later.",
+      "help": "If you don’t receive the email, check spam or try again."
+    },
+    "forgotPasswordSend": {
+      "brand": "Email Sent",
+      "title": "Password reset email sent.",
+      "subtitle": "We sent a reset link to your email. Please check your inbox.",
+      "checkInbox": "If you don’t see it, check your spam or promotions folder.",
+      "tokenNotice": "The message includes a reset token and can be used only within its validity window.",
+      "backToLogin": "Go to sign in",
+      "retry": "Enter email again",
+      "help": "If the email still doesn’t arrive, please try again shortly."
     }
   }
 }
