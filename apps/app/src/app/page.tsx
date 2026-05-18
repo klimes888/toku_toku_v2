@@ -19,6 +19,23 @@ import { TextInput } from '@/components/atoms/text-input'
 type ViewMode = 'card' | 'map'
 type OpenState = 'all' | 'open' | 'closed'
 
+declare global {
+  interface Window {
+    google?: {
+      maps?: {
+        Map: new (
+          element: HTMLElement,
+          options: Record<string, unknown>,
+        ) => unknown
+        Marker: new (options: Record<string, unknown>) => unknown
+        SymbolPath: {
+          CIRCLE: unknown
+        }
+      }
+    }
+  }
+}
+
 const STORE_CATEGORIES = ['전체', '이자카야', '야키토리', '선술집', '사케바']
 const DRINK_CATEGORIES = ['전체', '사케', '하이볼', '맥주', '소주', '와인']
 const PRICE_CATEGORIES = [
@@ -31,7 +48,7 @@ const PRICE_CATEGORIES = [
   '5만엔 이상',
 ]
 
-const MARKERS = [
+const FALLBACK_MARKERS = [
   { id: 1, x: '32%', y: '35%' },
   { id: 2, x: '54%', y: '29%' },
   { id: 3, x: '61%', y: '40%' },
@@ -39,6 +56,27 @@ const MARKERS = [
   { id: 5, x: '69%', y: '63%' },
   { id: 6, x: '84%', y: '54%' },
 ]
+
+let googleMapsPromise: Promise<void> | null = null
+
+function loadGoogleMapsApi(apiKey: string): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve()
+  if (window.google?.maps) return Promise.resolve()
+  if (googleMapsPromise) return googleMapsPromise
+
+  googleMapsPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&language=ko&region=JP`
+    script.async = true
+    script.defer = true
+    script.onload = () => resolve()
+    script.onerror = () =>
+      reject(new Error('Google Maps JavaScript API 로딩 실패'))
+    document.head.appendChild(script)
+  })
+
+  return googleMapsPromise
+}
 
 function SliderField({
   label,
@@ -135,6 +173,9 @@ export default function HomePage() {
   const [drinkCategory, setDrinkCategory] = React.useState(DRINK_CATEGORIES[0])
   const [priceCategory, setPriceCategory] = React.useState(PRICE_CATEGORIES[0])
   const [openState, setOpenState] = React.useState<OpenState>('all')
+  const [mapLoading, setMapLoading] = React.useState(true)
+  const [mapError, setMapError] = React.useState<string | null>(null)
+  const mapRef = React.useRef<HTMLDivElement | null>(null)
 
   const resetFilters = () => {
     setQuery('')
@@ -146,6 +187,100 @@ export default function HomePage() {
     setPriceCategory(PRICE_CATEGORIES[0])
     setOpenState('all')
   }
+
+  React.useEffect(() => {
+    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+    if (!apiKey) {
+      setMapError('NEXT_PUBLIC_GOOGLE_MAPS_API_KEY가 설정되지 않았습니다.')
+      setMapLoading(false)
+      return
+    }
+
+    let mounted = true
+    const setupMap = async () => {
+      try {
+        await loadGoogleMapsApi(apiKey)
+        if (!mounted || !mapRef.current || !window.google?.maps) return
+
+        const map = new window.google.maps.Map(mapRef.current, {
+          center: { lat: 35.6895, lng: 139.6917 },
+          zoom: 12,
+          disableDefaultUI: true,
+          zoomControl: true,
+          streetViewControl: false,
+          fullscreenControl: false,
+          mapTypeControl: false,
+          styles: [
+            { elementType: 'geometry', stylers: [{ color: '#0f1012' }] },
+            {
+              elementType: 'labels.text.fill',
+              stylers: [{ color: '#a1917a' }],
+            },
+            {
+              elementType: 'labels.text.stroke',
+              stylers: [{ color: '#0f1012' }],
+            },
+            {
+              featureType: 'road',
+              elementType: 'geometry',
+              stylers: [{ color: '#232428' }],
+            },
+            {
+              featureType: 'road.arterial',
+              elementType: 'geometry',
+              stylers: [{ color: '#2a2c30' }],
+            },
+            {
+              featureType: 'water',
+              elementType: 'geometry',
+              stylers: [{ color: '#11161b' }],
+            },
+            {
+              featureType: 'poi',
+              elementType: 'labels.icon',
+              stylers: [{ visibility: 'off' }],
+            },
+            { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+          ],
+        })
+
+        const markerIcon = {
+          path: window.google.maps.SymbolPath.CIRCLE,
+          fillColor: '#e04d3a',
+          fillOpacity: 1,
+          strokeColor: '#f5eede',
+          strokeWeight: 1.5,
+          scale: 7,
+        }
+
+        ;[
+          { lat: 35.693, lng: 139.7004 },
+          { lat: 35.6812, lng: 139.7671 },
+          { lat: 35.6586, lng: 139.7454 },
+          { lat: 35.6721, lng: 139.7636 },
+          { lat: 35.706, lng: 139.6503 },
+          { lat: 35.689, lng: 139.72 },
+        ].forEach((position) => {
+          new window.google.maps.Marker({ position, map, icon: markerIcon })
+        })
+
+        setMapLoading(false)
+      } catch (error) {
+        if (!mounted) return
+        setMapError(
+          error instanceof Error
+            ? error.message
+            : '지도를 불러오지 못했습니다.',
+        )
+        setMapLoading(false)
+      }
+    }
+
+    setupMap()
+    return () => {
+      mounted = false
+    }
+  }, [])
 
   return (
     <main className="dark h-screen overflow-hidden bg-background text-foreground">
@@ -211,33 +346,58 @@ export default function HomePage() {
 
         <section className="absolute inset-0 z-10 pt-16">
           <div className="relative h-full w-full overflow-hidden">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_36%_44%,rgba(224,77,58,0.14)_0%,transparent_28%),radial-gradient(circle_at_64%_54%,rgba(224,170,72,0.12)_0%,transparent_28%),linear-gradient(180deg,rgba(15,15,16,0.45)_0%,rgba(11,11,12,0.78)_100%)]" />
-            <div className="pointer-events-none absolute right-4 bottom-4 rounded-xl border border-border bg-[rgba(18,18,20,0.82)] px-3 py-2 text-[11px] text-muted-foreground backdrop-blur-sm">
-              Google Maps API Placeholder
-            </div>
+            <div ref={mapRef} className="absolute inset-0" />
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_36%_44%,rgba(224,77,58,0.14)_0%,transparent_28%),radial-gradient(circle_at_64%_54%,rgba(224,170,72,0.12)_0%,transparent_28%),linear-gradient(180deg,rgba(15,15,16,0.26)_0%,rgba(11,11,12,0.58)_100%)]" />
+            <div className="pointer-events-none absolute top-0 right-0 left-0 h-16 bg-[linear-gradient(to_bottom,rgba(11,11,12,0.42),transparent)]" />
+            <div className="pointer-events-none absolute right-0 bottom-0 left-0 h-24 bg-[linear-gradient(to_top,rgba(11,11,12,0.42),transparent)]" />
 
-            {MARKERS.map((marker) => (
-              <button
-                key={marker.id}
-                type="button"
-                className="absolute -translate-x-1/2 -translate-y-1/2 transition hover:scale-105"
-                style={{ left: marker.x, top: marker.y }}
-                aria-label={`매장 마커 ${marker.id}`}
-              >
-                <span className="absolute inset-0 -z-10 rounded-full bg-primary/30 blur-md" />
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-primary bg-[rgba(28,14,12,0.92)] text-primary-foreground shadow-[0_8px_28px_rgba(224,77,58,0.4)]">
-                  <UtensilsCrossed className="h-4 w-4" />
-                </span>
-              </button>
-            ))}
+            {mapLoading || mapError ? (
+              <div className="pointer-events-none absolute right-4 bottom-4 rounded-xl border border-border bg-[rgba(18,18,20,0.82)] px-3 py-2 text-[11px] text-muted-foreground backdrop-blur-sm">
+                {mapError ? `지도 오류: ${mapError}` : 'Google Maps 로딩 중...'}
+              </div>
+            ) : (
+              <div className="pointer-events-none absolute right-4 bottom-4 rounded-xl border border-border bg-[rgba(18,18,20,0.82)] px-3 py-2 text-[11px] text-muted-foreground backdrop-blur-sm">
+                Google Maps 연동됨
+              </div>
+            )}
 
-            <div className="absolute right-[26%] bottom-[34%] hidden w-56 rounded-2xl border border-border bg-[rgba(18,18,20,0.9)] p-3 shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-sm lg:block">
-              <p className="text-sm font-semibold">이자카야 토쿠</p>
-              <p className="mt-1 text-xs text-muted-foreground">★ 4.6 (128)</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                ¥¥ · 이자카야 · 신주쿠
-              </p>
-            </div>
+            {mapError ? (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="rounded-2xl border border-border bg-[rgba(18,18,20,0.9)] px-5 py-4 text-sm text-muted-foreground">
+                  환경변수 `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` 설정 후
+                  새로고침하면 지도가 표시됩니다.
+                </div>
+              </div>
+            ) : null}
+
+            {mapLoading || mapError
+              ? FALLBACK_MARKERS.map((marker) => (
+                  <button
+                    key={marker.id}
+                    type="button"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 transition hover:scale-105"
+                    style={{ left: marker.x, top: marker.y }}
+                    aria-label={`매장 마커 ${marker.id}`}
+                  >
+                    <span className="absolute inset-0 -z-10 rounded-full bg-primary/30 blur-md" />
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-primary bg-[rgba(28,14,12,0.92)] text-primary-foreground shadow-[0_8px_28px_rgba(224,77,58,0.4)]">
+                      <UtensilsCrossed className="h-4 w-4" />
+                    </span>
+                  </button>
+                ))
+              : null}
+
+            {!mapLoading && !mapError ? (
+              <div className="absolute right-[26%] bottom-[34%] hidden w-56 rounded-2xl border border-border bg-[rgba(18,18,20,0.9)] p-3 shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-sm lg:block">
+                <p className="text-sm font-semibold">이자카야 토쿠</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  ★ 4.6 (128)
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  ¥¥ · 이자카야 · 신주쿠
+                </p>
+              </div>
+            ) : null}
           </div>
         </section>
 
@@ -263,7 +423,7 @@ export default function HomePage() {
           <div
             className={
               panelCollapsed
-                ? 'opacity-0 pointer-events-none'
+                ? 'pointer-events-none opacity-0'
                 : 'opacity-100 transition'
             }
           >
