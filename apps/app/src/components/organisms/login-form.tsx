@@ -4,6 +4,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
+import { CircleAlert, LockKeyhole, LogIn, Mail, Sparkles } from 'lucide-react'
 
 import { Button } from '@/components/atoms/button'
 import { TextInput } from '@/components/atoms/text-input'
@@ -81,18 +82,22 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
           error={errors.email?.message}
           hint={t('emailHint')}
         >
-          <TextInput
-            id="login-email"
-            autoComplete="email"
-            inputMode="email"
-            placeholder={t('emailPlaceholder')}
-            invalid={Boolean(errors.email)}
-            {...register('email', {
-              required: t('emailRequired'),
-              validate: (value) =>
-                value.includes('@') || t('emailInvalid'),
-            })}
-          />
+          <div className="relative">
+            <Mail className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <TextInput
+              id="login-email"
+              autoComplete="email"
+              inputMode="email"
+              placeholder={t('emailPlaceholder')}
+              invalid={Boolean(errors.email)}
+              className="pl-11"
+              {...register('email', {
+                required: t('emailRequired'),
+                validate: (value) =>
+                  value.includes('@') || t('emailInvalid'),
+              })}
+            />
+          </div>
         </FormField>
 
         <FormField
@@ -105,17 +110,21 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
             </Link>
           }
         >
-          <TextInput
-            id="login-password"
-            type="password"
-            autoComplete="current-password"
-            placeholder={t('passwordPlaceholder')}
-            invalid={Boolean(errors.password)}
-            {...register('password', {
-              required: t('passwordRequired'),
-              minLength: { value: 8, message: t('passwordMin') },
-            })}
-          />
+          <div className="relative">
+            <LockKeyhole className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <TextInput
+              id="login-password"
+              type="password"
+              autoComplete="current-password"
+              placeholder={t('passwordPlaceholder')}
+              invalid={Boolean(errors.password)}
+              className="pl-11"
+              {...register('password', {
+                required: t('passwordRequired'),
+                minLength: { value: 8, message: t('passwordMin') },
+              })}
+            />
+          </div>
         </FormField>
 
         <label className="flex items-center gap-3 text-sm text-foreground">
@@ -129,17 +138,20 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
       </div>
 
       {errors.root?.message ? (
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div className="flex items-start gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
           {errors.root.message}
         </div>
       ) : submitMessage ? (
-        <div className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground">
+        <div className="flex items-start gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground">
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />
           {submitMessage}
         </div>
       ) : null}
 
       <div className="grid gap-3">
         <Button type="submit" disabled={isSubmitting}>
+          <LogIn className="h-4 w-4" />
           {isSubmitting ? t('submitting') : t('submit')}
         </Button>
         <Button type="button" variant="outline">

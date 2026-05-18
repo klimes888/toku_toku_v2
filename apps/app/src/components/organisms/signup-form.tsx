@@ -4,6 +4,14 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
+import {
+  BadgeCheck,
+  CircleAlert,
+  LockKeyhole,
+  Mail,
+  Sparkles,
+  UserRound,
+} from 'lucide-react'
 
 import { Button } from '@/components/atoms/button'
 import { TextInput } from '@/components/atoms/text-input'
@@ -82,16 +90,20 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
           htmlFor="signup-name"
           error={errors.name?.message}
         >
-          <TextInput
-            id="signup-name"
-            autoComplete="name"
-            placeholder={t('namePlaceholder')}
-            invalid={Boolean(errors.name)}
-            {...register('name', {
-              required: t('nameRequired'),
-              minLength: { value: 2, message: t('nameMin') },
-            })}
-          />
+          <div className="relative">
+            <UserRound className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <TextInput
+              id="signup-name"
+              autoComplete="name"
+              placeholder={t('namePlaceholder')}
+              invalid={Boolean(errors.name)}
+              className="pl-11"
+              {...register('name', {
+                required: t('nameRequired'),
+                minLength: { value: 2, message: t('nameMin') },
+              })}
+            />
+          </div>
         </FormField>
 
         <FormField
@@ -100,17 +112,21 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
           error={errors.email?.message}
           hint={t('emailHint')}
         >
-          <TextInput
-            id="signup-email"
-            autoComplete="email"
-            inputMode="email"
-            placeholder={t('emailPlaceholder')}
-            invalid={Boolean(errors.email)}
-            {...register('email', {
-              required: t('emailRequired'),
-              validate: (value) => value.includes('@') || t('emailInvalid'),
-            })}
-          />
+          <div className="relative">
+            <Mail className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <TextInput
+              id="signup-email"
+              autoComplete="email"
+              inputMode="email"
+              placeholder={t('emailPlaceholder')}
+              invalid={Boolean(errors.email)}
+              className="pl-11"
+              {...register('email', {
+                required: t('emailRequired'),
+                validate: (value) => value.includes('@') || t('emailInvalid'),
+              })}
+            />
+          </div>
         </FormField>
 
         <FormField
@@ -119,21 +135,26 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
           error={errors.password?.message}
           hint={t('passwordHint')}
         >
-          <TextInput
-            id="signup-password"
-            type="password"
-            autoComplete="new-password"
-            placeholder={t('passwordPlaceholder')}
-            invalid={Boolean(errors.password)}
-            {...register('password', {
-              required: t('passwordRequired'),
-              minLength: { value: 8, message: t('passwordMin') },
-            })}
-          />
+          <div className="relative">
+            <LockKeyhole className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <TextInput
+              id="signup-password"
+              type="password"
+              autoComplete="new-password"
+              placeholder={t('passwordPlaceholder')}
+              invalid={Boolean(errors.password)}
+              className="pl-11"
+              {...register('password', {
+                required: t('passwordRequired'),
+                minLength: { value: 8, message: t('passwordMin') },
+              })}
+            />
+          </div>
         </FormField>
 
         {password ? (
-          <p className="rounded-2xl border border-border bg-background px-4 py-3 text-xs text-muted-foreground">
+          <p className="flex items-start gap-2 rounded-2xl border border-border bg-background px-4 py-3 text-xs text-muted-foreground">
+            <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />
             {t('passwordRule')}
           </p>
         ) : null}
@@ -143,17 +164,21 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
           htmlFor="signup-password-confirm"
           error={errors.passwordConfirm?.message}
         >
-          <TextInput
-            id="signup-password-confirm"
-            type="password"
-            autoComplete="new-password"
-            placeholder={t('passwordConfirmPlaceholder')}
-            invalid={Boolean(errors.passwordConfirm)}
-            {...register('passwordConfirm', {
-              required: t('passwordConfirmRequired'),
-              validate: (value) => value === watch('password') || t('passwordConfirmInvalid'),
-            })}
-          />
+          <div className="relative">
+            <LockKeyhole className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <TextInput
+              id="signup-password-confirm"
+              type="password"
+              autoComplete="new-password"
+              placeholder={t('passwordConfirmPlaceholder')}
+              invalid={Boolean(errors.passwordConfirm)}
+              className="pl-11"
+              {...register('passwordConfirm', {
+                required: t('passwordConfirmRequired'),
+                validate: (value) => value === watch('password') || t('passwordConfirmInvalid'),
+              })}
+            />
+          </div>
         </FormField>
 
         <label className="flex items-start gap-3 text-sm leading-6 text-foreground">
@@ -177,17 +202,20 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
       </div>
 
       {errors.root?.message ? (
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div className="flex items-start gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
           {errors.root.message}
         </div>
       ) : submitMessage ? (
-        <div className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground">
+        <div className="flex items-start gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground">
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />
           {submitMessage}
         </div>
       ) : null}
 
       <div className="grid gap-3">
         <Button type="submit" disabled={isSubmitting}>
+          <UserRound className="h-4 w-4" />
           {isSubmitting ? t('submitting') : t('submit')}
         </Button>
         <Button type="button" variant="outline">
