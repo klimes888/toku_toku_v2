@@ -1,5 +1,10 @@
 {
   "auth": {
+    "common": {
+      "login": "ログイン",
+      "signup": "新規登録",
+      "language": "言語"
+    },
     "login": {
       "brand": "Toku Toku",
       "title": "今夜はどの居酒屋に行く？",

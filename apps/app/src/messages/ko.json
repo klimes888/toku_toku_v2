@@ -1,5 +1,10 @@
 {
   "auth": {
+    "common": {
+      "login": "로그인",
+      "signup": "회원가입",
+      "language": "언어"
+    },
     "login": {
       "brand": "Toku Toku",
       "title": "오늘은 어떤 이자카야로 갈까요?",

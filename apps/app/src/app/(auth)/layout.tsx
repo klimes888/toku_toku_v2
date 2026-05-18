@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { AuthHeader } from '@/components/organisms/auth-header'
+
 export default function AuthLayout({
   children,
 }: Readonly<{
@@ -14,8 +16,11 @@ export default function AuthLayout({
         <div className="absolute right-[-5rem] top-20 h-80 w-80 rounded-full bg-[#c76732]/14 blur-3xl" />
         <div className="absolute bottom-[-6rem] left-[-3rem] h-80 w-80 rounded-full bg-[#8b5d37]/12 blur-3xl" />
       </div>
-      <div className="relative mx-auto flex min-h-screen w-full max-w-7xl items-center justify-center px-6 py-10">
-        {children}
+      <div className="relative z-10 flex min-h-screen flex-col">
+        <AuthHeader />
+        <div className="mx-auto flex w-full max-w-7xl flex-1 items-center justify-center px-6 py-10">
+          {children}
+        </div>
       </div>
     </main>
   )

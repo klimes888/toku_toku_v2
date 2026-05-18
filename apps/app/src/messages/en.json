@@ -1,5 +1,10 @@
 {
   "auth": {
+    "common": {
+      "login": "Sign in",
+      "signup": "Sign up",
+      "language": "Language"
+    },
     "login": {
       "brand": "Toku Toku",
       "title": "Where should we go for izakaya tonight?",
