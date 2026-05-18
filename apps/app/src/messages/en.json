@@ -94,6 +94,23 @@
       "backToLogin": "Go to sign in",
       "retry": "Enter email again",
       "help": "If the email still doesn’t arrive, please try again shortly."
+    },
+    "token": {
+      "success": {
+        "brand": "Verified",
+        "title": "Token verification complete.",
+        "subtitle": "Identity check was successful. You can safely continue to sign in.",
+        "notice": "For security, the same verification link may not be reusable.",
+        "goLogin": "Go to sign in"
+      },
+      "fail": {
+        "brand": "Verification Failed",
+        "title": "Token verification failed.",
+        "subtitle": "The link may be expired or the request is invalid.",
+        "notice": "Request a new reset email to receive a fresh token link.",
+        "retry": "Request reset email again",
+        "goLogin": "Go to sign in"
+      }
     }
   }
 }
