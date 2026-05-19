@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Languages,
   MapPinned,
   Search,
   Settings2,
@@ -143,8 +144,9 @@ function SelectField({
 }
 
 export default function HomePage() {
-  const { locale } = useI18n()
+  const { locale, setLocale } = useI18n()
   const [viewMode, setViewMode] = React.useState<ViewMode>('map')
+  const [languageMenuOpen, setLanguageMenuOpen] = React.useState(false)
   const [mobileFilterOpen, setMobileFilterOpen] = React.useState(false)
   const [panelCollapsed, setPanelCollapsed] = React.useState(false)
   const [query, setQuery] = React.useState('')
@@ -162,6 +164,18 @@ export default function HomePage() {
   const [mapError, setMapError] = React.useState<string | null>(null)
   const mapRef = React.useRef<HTMLDivElement | null>(null)
   const mapKey = React.useMemo(() => `map-${locale}`, [locale])
+  const languageMenuRef = React.useRef<HTMLDivElement | null>(null)
+
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!languageMenuRef.current) return
+      if (!languageMenuRef.current.contains(event.target as Node)) {
+        setLanguageMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
 
   const resetFilters = () => {
     setQuery('')
@@ -235,6 +249,44 @@ export default function HomePage() {
             </div>
 
             <div className="flex items-center gap-2">
+              <div className="relative" ref={languageMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setLanguageMenuOpen((prev) => !prev)}
+                  aria-expanded={languageMenuOpen}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-[rgba(18,18,20,0.8)] px-2.5 text-xs font-semibold text-foreground transition hover:bg-card focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+                >
+                  <Languages className="h-3.5 w-3.5 text-secondary" />
+                  {locale.toUpperCase()}
+                </button>
+                {languageMenuOpen ? (
+                  <div className="absolute top-11 right-0 z-50 grid min-w-[140px] gap-1 rounded-xl border border-border bg-[rgba(18,18,20,0.96)] p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.45)] backdrop-blur-sm">
+                    {[
+                      { key: 'ko', label: '한국어' },
+                      { key: 'en', label: 'English' },
+                      { key: 'ja', label: '日本語' },
+                    ].map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => {
+                          setLocale(item.key as 'ko' | 'en' | 'ja')
+                          setLanguageMenuOpen(false)
+                        }}
+                        className={[
+                          'h-8 rounded-lg px-2 text-left text-xs font-semibold transition',
+                          locale === item.key
+                            ? 'bg-primary text-primary-foreground'
+                            : 'text-foreground hover:bg-card',
+                        ].join(' ')}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+
               <button
                 type="button"
                 aria-pressed={viewMode === 'card'}
