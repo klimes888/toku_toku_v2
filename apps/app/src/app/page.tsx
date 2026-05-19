@@ -3,13 +3,9 @@
 import * as React from 'react'
 
 import { DiscoveryHeader } from '@/components/organisms/discovery-header'
+import { DiscoveryCardContent } from '@/components/organisms/discovery-card-content'
+import { DiscoveryMapView } from '@/components/organisms/discovery-map-view'
 import { DiscoveryNav } from '@/components/organisms/discovery-nav'
-import {
-  FUKUOKA_CENTER,
-  GOOGLE_MAPS_DARK_STYLES,
-  GOOGLE_MAPS_DEFAULT_ZOOM,
-  loadGoogleMapsApi,
-} from '@/config/google-maps'
 import { useI18n } from '@/i18n/i18nProvider'
 
 type ViewMode = 'card' | 'map'
@@ -43,10 +39,6 @@ export default function HomePage() {
   const [drinkCategory, setDrinkCategory] = React.useState<string>(DRINK_CATEGORIES[0] ?? '전체')
   const [priceCategory, setPriceCategory] = React.useState<string>(PRICE_CATEGORIES[0] ?? '전체')
   const [openState, setOpenState] = React.useState<OpenState>('all')
-  const [mapLoading, setMapLoading] = React.useState(true)
-  const [mapError, setMapError] = React.useState<string | null>(null)
-  const mapRef = React.useRef<HTMLDivElement | null>(null)
-  const mapKey = React.useMemo(() => `map-${locale}`, [locale])
 
   const resetFilters = () => {
     setQuery('')
@@ -62,47 +54,6 @@ export default function HomePage() {
     setOpenState('all')
   }
 
-  React.useEffect(() => {
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
-    if (!apiKey) {
-      setMapError('NEXT_PUBLIC_GOOGLE_MAPS_API_KEY가 설정되지 않았습니다.')
-      setMapLoading(false)
-      return
-    }
-
-    let mounted = true
-    const setupMap = async () => {
-      try {
-        setMapLoading(true)
-        setMapError(null)
-        await loadGoogleMapsApi(apiKey, locale)
-        if (!mounted || !mapRef.current || !window.google?.maps) return
-
-        new window.google.maps.Map(mapRef.current, {
-          center: FUKUOKA_CENTER,
-          zoom: GOOGLE_MAPS_DEFAULT_ZOOM,
-          disableDefaultUI: true,
-          zoomControl: true,
-          streetViewControl: false,
-          fullscreenControl: false,
-          mapTypeControl: false,
-          styles: GOOGLE_MAPS_DARK_STYLES,
-        })
-
-        setMapLoading(false)
-      } catch (error) {
-        if (!mounted) return
-        setMapError(error instanceof Error ? error.message : '지도를 불러오지 못했습니다.')
-        setMapLoading(false)
-      }
-    }
-
-    setupMap()
-    return () => {
-      mounted = false
-    }
-  }, [locale])
-
   return (
     <main className="dark h-screen overflow-hidden bg-background text-foreground">
       <div className="relative h-full w-full">
@@ -114,57 +65,61 @@ export default function HomePage() {
           onOpenMobileFilter={() => setMobileFilterOpen(true)}
         />
 
-        <section className="absolute inset-0 z-10 pt-16">
-          <div className="relative h-full w-full overflow-hidden">
-            <div key={mapKey} ref={mapRef} className="absolute inset-0" />
-            {mapLoading ? (
-              <div className="pointer-events-none absolute right-4 bottom-4 rounded-xl border border-border bg-[rgba(18,18,20,0.82)] px-3 py-2 text-[11px] text-muted-foreground backdrop-blur-sm">
-                Google Maps 로딩 중...
-              </div>
-            ) : null}
-
-            {mapError ? (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="rounded-2xl border border-border bg-[rgba(18,18,20,0.9)] px-5 py-4 text-sm text-muted-foreground">
-                  환경변수 `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` 설정 후 새로고침하면 지도가 표시됩니다.
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </section>
-
-        <DiscoveryNav
-          panelCollapsed={panelCollapsed}
-          onTogglePanelCollapsed={() => setPanelCollapsed((prev) => !prev)}
-          query={query}
-          onChangeQuery={setQuery}
-          soloLevelEnabled={soloLevelEnabled}
-          onToggleSoloLevelEnabled={setSoloLevelEnabled}
-          soloLevel={soloLevel}
-          onChangeSoloLevel={setSoloLevel}
-          talkFreedomEnabled={talkFreedomEnabled}
-          onToggleTalkFreedomEnabled={setTalkFreedomEnabled}
-          talkFreedom={talkFreedom}
-          onChangeTalkFreedom={setTalkFreedom}
-          localVibeEnabled={localVibeEnabled}
-          onToggleLocalVibeEnabled={setLocalVibeEnabled}
-          localVibe={localVibe}
-          onChangeLocalVibe={setLocalVibe}
-          storeCategory={storeCategory}
-          onChangeStoreCategory={setStoreCategory}
-          drinkCategory={drinkCategory}
-          onChangeDrinkCategory={setDrinkCategory}
-          priceCategory={priceCategory}
-          onChangePriceCategory={setPriceCategory}
-          openState={openState}
-          onChangeOpenState={setOpenState}
-          onResetFilters={resetFilters}
-          mobileFilterOpen={mobileFilterOpen}
-          onCloseMobileFilter={() => setMobileFilterOpen(false)}
-          storeCategories={STORE_CATEGORIES}
-          drinkCategories={DRINK_CATEGORIES}
-          priceCategories={PRICE_CATEGORIES}
-        />
+        {viewMode === 'map' ? (
+          <>
+            <DiscoveryMapView locale={locale} />
+            <DiscoveryNav
+              panelCollapsed={panelCollapsed}
+              onTogglePanelCollapsed={() => setPanelCollapsed((prev) => !prev)}
+              query={query}
+              onChangeQuery={setQuery}
+              soloLevelEnabled={soloLevelEnabled}
+              onToggleSoloLevelEnabled={setSoloLevelEnabled}
+              soloLevel={soloLevel}
+              onChangeSoloLevel={setSoloLevel}
+              talkFreedomEnabled={talkFreedomEnabled}
+              onToggleTalkFreedomEnabled={setTalkFreedomEnabled}
+              talkFreedom={talkFreedom}
+              onChangeTalkFreedom={setTalkFreedom}
+              localVibeEnabled={localVibeEnabled}
+              onToggleLocalVibeEnabled={setLocalVibeEnabled}
+              localVibe={localVibe}
+              onChangeLocalVibe={setLocalVibe}
+              storeCategory={storeCategory}
+              onChangeStoreCategory={setStoreCategory}
+              drinkCategory={drinkCategory}
+              onChangeDrinkCategory={setDrinkCategory}
+              priceCategory={priceCategory}
+              onChangePriceCategory={setPriceCategory}
+              openState={openState}
+              onChangeOpenState={setOpenState}
+              onResetFilters={resetFilters}
+              mobileFilterOpen={mobileFilterOpen}
+              onCloseMobileFilter={() => setMobileFilterOpen(false)}
+              storeCategories={STORE_CATEGORIES}
+              drinkCategories={DRINK_CATEGORIES}
+              priceCategories={PRICE_CATEGORIES}
+            />
+          </>
+        ) : (
+          <DiscoveryCardContent
+            locale={locale}
+            query={query}
+            onChangeQuery={setQuery}
+            storeCategory={storeCategory}
+            onChangeStoreCategory={setStoreCategory}
+            drinkCategory={drinkCategory}
+            onChangeDrinkCategory={setDrinkCategory}
+            priceCategory={priceCategory}
+            onChangePriceCategory={setPriceCategory}
+            openState={openState}
+            onChangeOpenState={setOpenState}
+            onResetFilters={resetFilters}
+            storeCategories={STORE_CATEGORIES}
+            drinkCategories={DRINK_CATEGORIES}
+            priceCategories={PRICE_CATEGORIES}
+          />
+        )}
       </div>
     </main>
   )
