@@ -27,10 +27,6 @@ declare global {
           element: HTMLElement,
           options: Record<string, unknown>,
         ) => unknown
-        Marker: new (options: Record<string, unknown>) => unknown
-        SymbolPath: {
-          CIRCLE: unknown
-        }
       }
     }
   }
@@ -46,15 +42,6 @@ const PRICE_CATEGORIES = [
   '5,000엔 ~ 10,000엔',
   '1만엔 ~ 5만엔',
   '5만엔 이상',
-]
-
-const FALLBACK_MARKERS = [
-  { id: 1, x: '32%', y: '35%' },
-  { id: 2, x: '54%', y: '29%' },
-  { id: 3, x: '61%', y: '40%' },
-  { id: 4, x: '74%', y: '35%' },
-  { id: 5, x: '69%', y: '63%' },
-  { id: 6, x: '84%', y: '54%' },
 ]
 
 let googleMapsPromise: Promise<void> | null = null
@@ -202,9 +189,9 @@ export default function HomePage() {
         await loadGoogleMapsApi(apiKey)
         if (!mounted || !mapRef.current || !window.google?.maps) return
 
-        const map = new window.google.maps.Map(mapRef.current, {
-          center: { lat: 35.6895, lng: 139.6917 },
-          zoom: 12,
+        new window.google.maps.Map(mapRef.current, {
+          center: { lat: 33.5902, lng: 130.4017 },
+          zoom: 13,
           disableDefaultUI: true,
           zoomControl: true,
           streetViewControl: false,
@@ -244,26 +231,6 @@ export default function HomePage() {
           ],
         })
 
-        const markerIcon = {
-          path: window.google.maps.SymbolPath.CIRCLE,
-          fillColor: '#e04d3a',
-          fillOpacity: 1,
-          strokeColor: '#f5eede',
-          strokeWeight: 1.5,
-          scale: 7,
-        }
-
-        ;[
-          { lat: 35.693, lng: 139.7004 },
-          { lat: 35.6812, lng: 139.7671 },
-          { lat: 35.6586, lng: 139.7454 },
-          { lat: 35.6721, lng: 139.7636 },
-          { lat: 35.706, lng: 139.6503 },
-          { lat: 35.689, lng: 139.72 },
-        ].forEach((position) => {
-          new window.google.maps.Marker({ position, map, icon: markerIcon })
-        })
-
         setMapLoading(false)
       } catch (error) {
         if (!mounted) return
@@ -285,8 +252,6 @@ export default function HomePage() {
   return (
     <main className="dark h-screen overflow-hidden bg-background text-foreground">
       <div className="relative h-full w-full">
-        <div className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_16%_14%,color-mix(in_oklab,var(--secondary)_16%,transparent)_0%,transparent_36%),radial-gradient(circle_at_78%_18%,color-mix(in_oklab,var(--primary)_14%,transparent)_0%,transparent_33%),linear-gradient(160deg,#0b0b0c_0%,#121214_58%,#0f0f10_100%)]" />
-        <div className="absolute inset-0 z-0 bg-[linear-gradient(rgba(249,233,213,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(249,233,213,0.02)_1px,transparent_1px)] bg-[size:96px_96px]" />
 
         <header className="absolute top-0 right-0 left-0 z-30 border-b border-border bg-[rgba(14,14,16,0.78)] backdrop-blur-sm">
           <div className="mx-auto flex h-16 w-full items-center justify-between px-4 md:px-6">
@@ -347,19 +312,11 @@ export default function HomePage() {
         <section className="absolute inset-0 z-10 pt-16">
           <div className="relative h-full w-full overflow-hidden">
             <div ref={mapRef} className="absolute inset-0" />
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_36%_44%,rgba(224,77,58,0.14)_0%,transparent_28%),radial-gradient(circle_at_64%_54%,rgba(224,170,72,0.12)_0%,transparent_28%),linear-gradient(180deg,rgba(15,15,16,0.26)_0%,rgba(11,11,12,0.58)_100%)]" />
-            <div className="pointer-events-none absolute top-0 right-0 left-0 h-16 bg-[linear-gradient(to_bottom,rgba(11,11,12,0.42),transparent)]" />
-            <div className="pointer-events-none absolute right-0 bottom-0 left-0 h-24 bg-[linear-gradient(to_top,rgba(11,11,12,0.42),transparent)]" />
-
-            {mapLoading || mapError ? (
+            {mapLoading ? (
               <div className="pointer-events-none absolute right-4 bottom-4 rounded-xl border border-border bg-[rgba(18,18,20,0.82)] px-3 py-2 text-[11px] text-muted-foreground backdrop-blur-sm">
-                {mapError ? `지도 오류: ${mapError}` : 'Google Maps 로딩 중...'}
+                Google Maps 로딩 중...
               </div>
-            ) : (
-              <div className="pointer-events-none absolute right-4 bottom-4 rounded-xl border border-border bg-[rgba(18,18,20,0.82)] px-3 py-2 text-[11px] text-muted-foreground backdrop-blur-sm">
-                Google Maps 연동됨
-              </div>
-            )}
+            ) : null}
 
             {mapError ? (
               <div className="absolute inset-0 flex items-center justify-center">
@@ -367,35 +324,6 @@ export default function HomePage() {
                   환경변수 `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` 설정 후
                   새로고침하면 지도가 표시됩니다.
                 </div>
-              </div>
-            ) : null}
-
-            {mapLoading || mapError
-              ? FALLBACK_MARKERS.map((marker) => (
-                  <button
-                    key={marker.id}
-                    type="button"
-                    className="absolute -translate-x-1/2 -translate-y-1/2 transition hover:scale-105"
-                    style={{ left: marker.x, top: marker.y }}
-                    aria-label={`매장 마커 ${marker.id}`}
-                  >
-                    <span className="absolute inset-0 -z-10 rounded-full bg-primary/30 blur-md" />
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-primary bg-[rgba(28,14,12,0.92)] text-primary-foreground shadow-[0_8px_28px_rgba(224,77,58,0.4)]">
-                      <UtensilsCrossed className="h-4 w-4" />
-                    </span>
-                  </button>
-                ))
-              : null}
-
-            {!mapLoading && !mapError ? (
-              <div className="absolute right-[26%] bottom-[34%] hidden w-56 rounded-2xl border border-border bg-[rgba(18,18,20,0.9)] p-3 shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-sm lg:block">
-                <p className="text-sm font-semibold">이자카야 토쿠</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  ★ 4.6 (128)
-                </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  ¥¥ · 이자카야 · 신주쿠
-                </p>
               </div>
             ) : null}
           </div>
