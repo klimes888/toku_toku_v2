@@ -12,7 +12,6 @@ declare global {
 }
 
 export const GOOGLE_MAPS_SCRIPT_OPTIONS = {
-  language: 'ko',
   region: 'JP',
 } as const
 
@@ -57,20 +56,46 @@ export const GOOGLE_MAPS_DARK_STYLES: Array<Record<string, unknown>> = [
 ]
 
 let googleMapsPromise: Promise<void> | null = null
+let loadedLanguage: string | null = null
 
-export function loadGoogleMapsApi(apiKey: string): Promise<void> {
+function removeGoogleMapsScriptTags() {
+  const scripts = document.querySelectorAll(
+    'script[src*="maps.googleapis.com/maps/api/js"]',
+  )
+  scripts.forEach((script) => script.remove())
+}
+
+export function loadGoogleMapsApi(
+  apiKey: string,
+  language: string,
+): Promise<void> {
   if (typeof window === 'undefined') return Promise.resolve()
-  if (window.google?.maps) return Promise.resolve()
+  if (window.google?.maps && loadedLanguage === language)
+    return Promise.resolve()
+
+  if (window.google?.maps && loadedLanguage !== language) {
+    removeGoogleMapsScriptTags()
+    googleMapsPromise = null
+    loadedLanguage = null
+    delete window.google
+  }
+
   if (googleMapsPromise) return googleMapsPromise
 
   googleMapsPromise = new Promise((resolve, reject) => {
     const script = document.createElement('script')
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&language=${GOOGLE_MAPS_SCRIPT_OPTIONS.language}&region=${GOOGLE_MAPS_SCRIPT_OPTIONS.region}`
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&language=${language}&region=${GOOGLE_MAPS_SCRIPT_OPTIONS.region}`
     script.async = true
     script.defer = true
-    script.onload = () => resolve()
-    script.onerror = () =>
+    script.onload = () => {
+      loadedLanguage = language
+      resolve()
+    }
+    script.onerror = () => {
+      googleMapsPromise = null
+      loadedLanguage = null
       reject(new Error('Google Maps JavaScript API 로딩 실패'))
+    }
     document.head.appendChild(script)
   })
 

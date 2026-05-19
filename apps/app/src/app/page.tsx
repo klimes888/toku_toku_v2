@@ -21,6 +21,7 @@ import {
   GOOGLE_MAPS_DEFAULT_ZOOM,
   loadGoogleMapsApi,
 } from '@/config/google-maps'
+import { useI18n } from '@/i18n/i18nProvider'
 
 type ViewMode = 'card' | 'map'
 type OpenState = 'all' | 'open' | 'closed'
@@ -142,6 +143,7 @@ function SelectField({
 }
 
 export default function HomePage() {
+  const { locale } = useI18n()
   const [viewMode, setViewMode] = React.useState<ViewMode>('map')
   const [mobileFilterOpen, setMobileFilterOpen] = React.useState(false)
   const [panelCollapsed, setPanelCollapsed] = React.useState(false)
@@ -159,6 +161,7 @@ export default function HomePage() {
   const [mapLoading, setMapLoading] = React.useState(true)
   const [mapError, setMapError] = React.useState<string | null>(null)
   const mapRef = React.useRef<HTMLDivElement | null>(null)
+  const mapKey = React.useMemo(() => `map-${locale}`, [locale])
 
   const resetFilters = () => {
     setQuery('')
@@ -185,7 +188,9 @@ export default function HomePage() {
     let mounted = true
     const setupMap = async () => {
       try {
-        await loadGoogleMapsApi(apiKey)
+        setMapLoading(true)
+        setMapError(null)
+        await loadGoogleMapsApi(apiKey, locale)
         if (!mounted || !mapRef.current || !window.google?.maps) return
 
         new window.google.maps.Map(mapRef.current, {
@@ -215,7 +220,7 @@ export default function HomePage() {
     return () => {
       mounted = false
     }
-  }, [])
+  }, [locale])
 
   return (
     <main className="dark h-screen overflow-hidden bg-background text-foreground">
@@ -278,7 +283,7 @@ export default function HomePage() {
 
         <section className="absolute inset-0 z-10 pt-16">
           <div className="relative h-full w-full overflow-hidden">
-            <div ref={mapRef} className="absolute inset-0" />
+            <div key={mapKey} ref={mapRef} className="absolute inset-0" />
             {mapLoading ? (
               <div className="pointer-events-none absolute right-4 bottom-4 rounded-xl border border-border bg-[rgba(18,18,20,0.82)] px-3 py-2 text-[11px] text-muted-foreground backdrop-blur-sm">
                 Google Maps 로딩 중...
