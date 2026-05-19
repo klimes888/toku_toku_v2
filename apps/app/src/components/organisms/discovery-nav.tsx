@@ -12,7 +12,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
 import { Slider } from '@/components/ui/slider'
 
 type OpenState = 'all' | 'open' | 'closed'
@@ -249,10 +254,20 @@ export function DiscoveryNav({
           className="absolute -right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
           aria-label={panelCollapsed ? '필터 패널 펼치기' : '필터 패널 접기'}
         >
-          {panelCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          {panelCollapsed ? (
+            <ChevronRight className="h-4 w-4" />
+          ) : (
+            <ChevronLeft className="h-4 w-4" />
+          )}
         </button>
 
-        <ScrollArea className={panelCollapsed ? 'pointer-events-none opacity-0' : 'h-full opacity-100 transition'}>
+        <ScrollArea
+          className={
+            panelCollapsed
+              ? 'pointer-events-none opacity-0'
+              : 'h-full opacity-100 transition'
+          }
+        >
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-xs font-semibold">필터</h2>
           </div>
@@ -333,7 +348,11 @@ export function DiscoveryNav({
             </div>
 
             <div className="flex gap-1.5 pt-0.5">
-              <Button type="button" size="sm" className="h-8 flex-1 rounded-lg px-2 text-[11px]">
+              <Button
+                type="button"
+                size="sm"
+                className="h-8 flex-1 rounded-lg px-2 text-[11px]"
+              >
                 검색
               </Button>
               <Button
@@ -378,7 +397,10 @@ export function DiscoveryNav({
               onChange={onChangeSoloLevel}
             />
             <div className="grid grid-cols-3 gap-2">
-              <Select value={storeCategory} onValueChange={onChangeStoreCategory}>
+              <Select
+                value={storeCategory}
+                onValueChange={onChangeStoreCategory}
+              >
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
@@ -390,7 +412,10 @@ export function DiscoveryNav({
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={drinkCategory} onValueChange={onChangeDrinkCategory}>
+              <Select
+                value={drinkCategory}
+                onValueChange={onChangeDrinkCategory}
+              >
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
@@ -402,7 +427,10 @@ export function DiscoveryNav({
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={priceCategory} onValueChange={onChangePriceCategory}>
+              <Select
+                value={priceCategory}
+                onValueChange={onChangePriceCategory}
+              >
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
@@ -459,7 +487,12 @@ export function DiscoveryNav({
               <Button type="button" className="h-9 flex-1 rounded-lg text-sm">
                 검색
               </Button>
-              <Button type="button" variant="outline" className="h-9 flex-1 rounded-lg text-sm" onClick={onResetFilters}>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9 flex-1 rounded-lg text-sm"
+                onClick={onResetFilters}
+              >
                 초기화
               </Button>
             </div>
