@@ -71,38 +71,55 @@ function SliderField({
   onChange,
 }: {
   label: string
-  value: number
-  onChange: (next: number) => void
+  value: number | null
+  onChange: (next: number | null) => void
 }) {
-  const percentage = ((value - 1) / 4) * 100
+  const current = value ?? 3
+  const percentage = ((current - 1) / 4) * 100
   return (
-    <label className="grid gap-2">
+    <label className="grid gap-1.5">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
           {label}
         </span>
-        <span className="rounded-full border border-border bg-background/70 px-2 py-0.5 text-[11px] text-foreground">
-          {value}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className={[
+              'h-6 rounded-md border px-1.5 text-[10px] font-semibold transition',
+              value === null
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-background/70 text-muted-foreground hover:bg-card',
+            ].join(' ')}
+          >
+            전체
+          </button>
+          <span className="rounded-full border border-border bg-background/70 px-1.5 py-0.5 text-[10px] text-foreground">
+            {value ?? '-'}
+          </span>
+        </div>
       </div>
-      <div className="relative h-7">
-        <div className="absolute top-1/2 h-1.5 w-full -translate-y-1/2 rounded-full bg-muted" />
+      <div className="relative h-6">
+        <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-muted" />
         <div
-          className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-primary transition-all duration-300 ease-out"
-          style={{ width: `${percentage}%` }}
+          className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary transition-all duration-300 ease-out"
+          style={{ width: value === null ? '0%' : `${percentage}%` }}
         />
         <input
           type="range"
           min={1}
           max={5}
           step={1}
-          value={value}
+          value={current}
           onChange={(event) => onChange(Number(event.currentTarget.value))}
+          disabled={value === null}
           className="absolute inset-0 w-full cursor-pointer appearance-none bg-transparent
-          [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none
+          disabled:cursor-not-allowed disabled:opacity-50
+          [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none
           [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-primary
-          [&::-webkit-slider-thumb]:bg-primary-foreground [&::-webkit-slider-thumb]:shadow-[0_0_0_5px_rgba(224,77,58,0.2)]
-          [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full
+          [&::-webkit-slider-thumb]:bg-primary-foreground [&::-webkit-slider-thumb]:shadow-[0_0_0_4px_rgba(224,77,58,0.18)]
+          [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:rounded-full
           [&::-moz-range-thumb]:border [&::-moz-range-thumb]:border-primary [&::-moz-range-thumb]:bg-primary-foreground"
         />
       </div>
@@ -129,14 +146,14 @@ function SelectField({
   onChange: (next: string) => void
 }) {
   return (
-    <label className="grid gap-2">
+    <label className="grid gap-1.5">
       <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
         {label}
       </span>
       <select
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
-        className="h-10 rounded-xl border border-input bg-background/65 px-3 text-xs text-foreground outline-none transition focus-visible:ring-4 focus-visible:ring-ring"
+        className="h-9 rounded-lg border border-input bg-background/65 px-2.5 text-xs text-foreground outline-none transition focus-visible:ring-4 focus-visible:ring-ring"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -153,9 +170,9 @@ export default function HomePage() {
   const [mobileFilterOpen, setMobileFilterOpen] = React.useState(false)
   const [panelCollapsed, setPanelCollapsed] = React.useState(false)
   const [query, setQuery] = React.useState('')
-  const [soloLevel, setSoloLevel] = React.useState(3)
-  const [talkFreedom, setTalkFreedom] = React.useState(3)
-  const [localVibe, setLocalVibe] = React.useState(3)
+  const [soloLevel, setSoloLevel] = React.useState<number | null>(null)
+  const [talkFreedom, setTalkFreedom] = React.useState<number | null>(null)
+  const [localVibe, setLocalVibe] = React.useState<number | null>(null)
   const [storeCategory, setStoreCategory] = React.useState(STORE_CATEGORIES[0])
   const [drinkCategory, setDrinkCategory] = React.useState(DRINK_CATEGORIES[0])
   const [priceCategory, setPriceCategory] = React.useState(PRICE_CATEGORIES[0])
@@ -166,9 +183,9 @@ export default function HomePage() {
 
   const resetFilters = () => {
     setQuery('')
-    setSoloLevel(3)
-    setTalkFreedom(3)
-    setLocalVibe(3)
+    setSoloLevel(null)
+    setTalkFreedom(null)
+    setLocalVibe(null)
     setStoreCategory(STORE_CATEGORIES[0])
     setDrinkCategory(DRINK_CATEGORIES[0])
     setPriceCategory(PRICE_CATEGORIES[0])
@@ -331,7 +348,7 @@ export default function HomePage() {
 
         <aside
           className={[
-            'absolute top-20 bottom-4 left-4 z-20 hidden w-[290px] rounded-2xl border border-border bg-[rgba(18,18,20,0.85)] p-3 shadow-[0_16px_60px_rgba(0,0,0,0.5)] backdrop-blur-md transition-all duration-300 md:block',
+            'absolute top-20 bottom-4 left-4 z-20 hidden w-[272px] overflow-y-auto rounded-2xl border border-border bg-[rgba(18,18,20,0.85)] p-2.5 shadow-[0_16px_60px_rgba(0,0,0,0.5)] backdrop-blur-md transition-all duration-300 md:block',
             panelCollapsed ? 'translate-x-[-247px]' : 'translate-x-0',
           ].join(' ')}
         >
@@ -355,18 +372,18 @@ export default function HomePage() {
                 : 'opacity-100 transition'
             }
           >
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold">필터</h2>
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-xs font-semibold">필터</h2>
             </div>
 
-            <div className="grid gap-3">
+            <div className="grid gap-2.5">
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                 <TextInput
                   value={query}
                   onChange={(event) => setQuery(event.currentTarget.value)}
                   placeholder="매장명, 설명, 분위기, 태그"
-                  className="h-10 rounded-xl bg-background/65 pl-9 text-xs"
+                  className="h-9 rounded-lg bg-background/65 pl-8 text-xs"
                 />
               </div>
 
@@ -404,11 +421,11 @@ export default function HomePage() {
                 onChange={setLocalVibe}
               />
 
-              <div className="grid gap-2">
+              <div className="grid gap-1.5">
                 <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                   현재 운영중 여부
                 </span>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-1.5">
                   {[
                     { key: 'all', label: '전체' },
                     { key: 'open', label: '운영중' },
@@ -420,7 +437,7 @@ export default function HomePage() {
                       aria-pressed={openState === item.key}
                       onClick={() => setOpenState(item.key as OpenState)}
                       className={[
-                        'h-9 rounded-xl border text-xs font-semibold transition',
+                        'h-8 rounded-lg border text-[11px] font-semibold transition',
                         openState === item.key
                           ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-border bg-background/65 text-foreground hover:bg-card',
@@ -432,20 +449,20 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="flex gap-2 pt-1">
+              <div className="flex gap-1.5 pt-0.5">
                 <Button
                   type="button"
-                  className="h-10 flex-1 rounded-xl text-xs"
+                  className="h-9 flex-1 rounded-lg text-[11px]"
                 >
                   검색
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-10 flex-1 rounded-xl text-xs"
+                  className="h-9 flex-1 rounded-lg text-[11px]"
                   onClick={resetFilters}
                 >
-                  <Settings2 className="mr-1 h-3.5 w-3.5" />
+                  <Settings2 className="mr-1 h-3 w-3" />
                   초기화
                 </Button>
               </div>
