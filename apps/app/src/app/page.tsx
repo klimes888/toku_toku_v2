@@ -15,22 +15,15 @@ import {
 
 import { Button } from '@/components/atoms/button'
 import { TextInput } from '@/components/atoms/text-input'
+import {
+  FUKUOKA_CENTER,
+  GOOGLE_MAPS_DARK_STYLES,
+  GOOGLE_MAPS_DEFAULT_ZOOM,
+  loadGoogleMapsApi,
+} from '@/config/google-maps'
 
 type ViewMode = 'card' | 'map'
 type OpenState = 'all' | 'open' | 'closed'
-
-declare global {
-  interface Window {
-    google?: {
-      maps?: {
-        Map: new (
-          element: HTMLElement,
-          options: Record<string, unknown>,
-        ) => unknown
-      }
-    }
-  }
-}
 
 const STORE_CATEGORIES = ['전체', '이자카야', '야키토리', '선술집', '사케바']
 const DRINK_CATEGORIES = ['전체', '사케', '하이볼', '맥주', '소주', '와인']
@@ -43,27 +36,6 @@ const PRICE_CATEGORIES = [
   '1만엔 ~ 5만엔',
   '5만엔 이상',
 ]
-
-let googleMapsPromise: Promise<void> | null = null
-
-function loadGoogleMapsApi(apiKey: string): Promise<void> {
-  if (typeof window === 'undefined') return Promise.resolve()
-  if (window.google?.maps) return Promise.resolve()
-  if (googleMapsPromise) return googleMapsPromise
-
-  googleMapsPromise = new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&language=ko&region=JP`
-    script.async = true
-    script.defer = true
-    script.onload = () => resolve()
-    script.onerror = () =>
-      reject(new Error('Google Maps JavaScript API 로딩 실패'))
-    document.head.appendChild(script)
-  })
-
-  return googleMapsPromise
-}
 
 function SliderField({
   label,
@@ -217,45 +189,14 @@ export default function HomePage() {
         if (!mounted || !mapRef.current || !window.google?.maps) return
 
         new window.google.maps.Map(mapRef.current, {
-          center: { lat: 33.5902, lng: 130.4017 },
-          zoom: 13,
+          center: FUKUOKA_CENTER,
+          zoom: GOOGLE_MAPS_DEFAULT_ZOOM,
           disableDefaultUI: true,
           zoomControl: true,
           streetViewControl: false,
           fullscreenControl: false,
           mapTypeControl: false,
-          styles: [
-            { elementType: 'geometry', stylers: [{ color: '#0f1012' }] },
-            {
-              elementType: 'labels.text.fill',
-              stylers: [{ color: '#a1917a' }],
-            },
-            {
-              elementType: 'labels.text.stroke',
-              stylers: [{ color: '#0f1012' }],
-            },
-            {
-              featureType: 'road',
-              elementType: 'geometry',
-              stylers: [{ color: '#232428' }],
-            },
-            {
-              featureType: 'road.arterial',
-              elementType: 'geometry',
-              stylers: [{ color: '#2a2c30' }],
-            },
-            {
-              featureType: 'water',
-              elementType: 'geometry',
-              stylers: [{ color: '#11161b' }],
-            },
-            {
-              featureType: 'poi',
-              elementType: 'labels.icon',
-              stylers: [{ visibility: 'off' }],
-            },
-            { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-          ],
+          styles: GOOGLE_MAPS_DARK_STYLES,
         })
 
         setMapLoading(false)

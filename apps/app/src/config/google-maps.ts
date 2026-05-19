@@ -1,0 +1,78 @@
+declare global {
+  interface Window {
+    google?: {
+      maps?: {
+        Map: new (
+          element: HTMLElement,
+          options: Record<string, unknown>,
+        ) => unknown
+      }
+    }
+  }
+}
+
+export const GOOGLE_MAPS_SCRIPT_OPTIONS = {
+  language: 'ko',
+  region: 'JP',
+} as const
+
+export const FUKUOKA_CENTER = {
+  lat: 33.5902,
+  lng: 130.4017,
+} as const
+
+export const GOOGLE_MAPS_DEFAULT_ZOOM = 13
+
+export const GOOGLE_MAPS_DARK_STYLES: Array<Record<string, unknown>> = [
+  { elementType: 'geometry', stylers: [{ color: '#0f1012' }] },
+  {
+    elementType: 'labels.text.fill',
+    stylers: [{ color: '#a1917a' }],
+  },
+  {
+    elementType: 'labels.text.stroke',
+    stylers: [{ color: '#0f1012' }],
+  },
+  {
+    featureType: 'road',
+    elementType: 'geometry',
+    stylers: [{ color: '#232428' }],
+  },
+  {
+    featureType: 'road.arterial',
+    elementType: 'geometry',
+    stylers: [{ color: '#2a2c30' }],
+  },
+  {
+    featureType: 'water',
+    elementType: 'geometry',
+    stylers: [{ color: '#11161b' }],
+  },
+  {
+    featureType: 'poi',
+    elementType: 'labels.icon',
+    stylers: [{ visibility: 'off' }],
+  },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+]
+
+let googleMapsPromise: Promise<void> | null = null
+
+export function loadGoogleMapsApi(apiKey: string): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve()
+  if (window.google?.maps) return Promise.resolve()
+  if (googleMapsPromise) return googleMapsPromise
+
+  googleMapsPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&language=${GOOGLE_MAPS_SCRIPT_OPTIONS.language}&region=${GOOGLE_MAPS_SCRIPT_OPTIONS.region}`
+    script.async = true
+    script.defer = true
+    script.onload = () => resolve()
+    script.onerror = () =>
+      reject(new Error('Google Maps JavaScript API 로딩 실패'))
+    document.head.appendChild(script)
+  })
+
+  return googleMapsPromise
+}
