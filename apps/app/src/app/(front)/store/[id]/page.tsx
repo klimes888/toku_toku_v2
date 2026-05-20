@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 
 import {
   StoreDetailHeader,
@@ -46,9 +46,18 @@ const DUMMY_STORE: StoreHeaderModel = {
   telephone: '+81-00-0000-0000',
 }
 
+const TAB_KEYS = ['details', 'menu', 'reviews', 'photos', 'matching'] as const
+type TabKey = (typeof TAB_KEYS)[number]
+
+function isTabKey(value: string | null): value is TabKey {
+  return value != null && (TAB_KEYS as readonly string[]).includes(value)
+}
+
 export default function StoreDetailPage() {
   const { locale } = useI18n()
   const params = useParams<{ id: string }>()
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const id = params?.id ?? 'unknown'
 
   const store = React.useMemo<StoreHeaderModel>(
@@ -56,13 +65,27 @@ export default function StoreDetailPage() {
     [id],
   )
 
+  const tabParam = searchParams.get('tab')
+  const activeTab: TabKey = isTabKey(tabParam) ? tabParam : 'details'
+
+  const setActiveTab = (next: TabKey) => {
+    const nextParams = new URLSearchParams(searchParams.toString())
+    nextParams.set('tab', next)
+    const qs = nextParams.toString()
+    router.replace(qs ? `?${qs}` : '?', { scroll: false })
+  }
+
   return (
     <main className="dark min-h-screen bg-background text-foreground">
       <div className="relative">
         <StoreDetailHeader locale={locale} store={store} />
 
         <section className="mx-auto w-full max-w-[960px] px-4 pb-20 md:px-6">
-          <Tabs defaultValue="details" className="w-full">
+          <Tabs
+            value={activeTab}
+            onValueChange={(v) => setActiveTab(v as TabKey)}
+            className="w-full"
+          >
             <div className="sticky top-0 z-10 -mx-4 border-b border-border bg-[rgba(14,14,16,0.78)] px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
               <TabsList className="h-9 w-full justify-start overflow-x-auto">
                 <TabsTrigger value="details" className="px-3 text-xs">

@@ -35,9 +35,15 @@ export default function HomePage() {
   const [soloLevel, setSoloLevel] = React.useState(3)
   const [talkFreedom, setTalkFreedom] = React.useState(3)
   const [localVibe, setLocalVibe] = React.useState(3)
-  const [storeCategory, setStoreCategory] = React.useState<string>(STORE_CATEGORIES[0] ?? '전체')
-  const [drinkCategory, setDrinkCategory] = React.useState<string>(DRINK_CATEGORIES[0] ?? '전체')
-  const [priceCategory, setPriceCategory] = React.useState<string>(PRICE_CATEGORIES[0] ?? '전체')
+  const [storeCategory, setStoreCategory] = React.useState<string>(
+    STORE_CATEGORIES[0] ?? '전체',
+  )
+  const [drinkCategory, setDrinkCategory] = React.useState<string>(
+    DRINK_CATEGORIES[0] ?? '전체',
+  )
+  const [priceCategory, setPriceCategory] = React.useState<string>(
+    PRICE_CATEGORIES[0] ?? '전체',
+  )
   const [openState, setOpenState] = React.useState<OpenState>('all')
 
   const resetFilters = () => {
