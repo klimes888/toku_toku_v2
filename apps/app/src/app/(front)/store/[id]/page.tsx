@@ -3,56 +3,17 @@
 import * as React from 'react'
 import { useParams } from 'next/navigation'
 
-import { StoreDetailHeader, type StoreHeaderModel } from '@/components/organisms/store-detail-header'
+import {
+  StoreDetailHeader,
+  type StoreHeaderModel,
+} from '@/components/organisms/store-detail-header'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/i18n/i18nProvider'
 
 function dummyStoreImage(seed: string) {
-  const svg = `
-  <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
-    <defs>
-      <linearGradient id="bg" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#0b0b0c"/>
-        <stop offset="1" stop-color="#141012"/>
-      </linearGradient>
-      <radialGradient id="lantern" cx="35%" cy="25%" r="55%">
-        <stop offset="0" stop-color="#e04d3a" stop-opacity="0.70"/>
-        <stop offset="0.55" stop-color="#e04d3a" stop-opacity="0.10"/>
-        <stop offset="1" stop-color="#000000" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="glow" cx="78%" cy="42%" r="55%">
-        <stop offset="0" stop-color="#f4624a" stop-opacity="0.45"/>
-        <stop offset="0.6" stop-color="#f4624a" stop-opacity="0.08"/>
-        <stop offset="1" stop-color="#000000" stop-opacity="0"/>
-      </radialGradient>
-      <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-        <feGaussianBlur stdDeviation="12"/>
-      </filter>
-    </defs>
-
-    <rect width="1600" height="900" fill="url(#bg)"/>
-    <rect width="1600" height="900" fill="url(#lantern)"/>
-    <rect width="1600" height="900" fill="url(#glow)"/>
-
-    <g opacity="0.12" filter="url(#soft)">
-      <path d="M0 650 C 250 560, 420 720, 760 640 C 1060 570, 1220 620, 1600 560 L1600 900 L0 900 Z" fill="#fff"/>
-    </g>
-
-    <g opacity="0.35">
-      <circle cx="280" cy="220" r="56" fill="#e04d3a"/>
-      <rect x="250" y="155" width="60" height="22" rx="11" fill="#f5eede" opacity="0.7"/>
-      <rect x="238" y="290" width="84" height="10" rx="5" fill="#f4624a" opacity="0.55"/>
-    </g>
-
-    <g opacity="0.18">
-      <text x="80" y="820" font-size="54" font-family="ui-sans-serif, system-ui" fill="#f5eede">${seed}</text>
-    </g>
-  </svg>`.trim()
-
-  // Keep it simple: encode only the characters that will break a data URI.
-  const encoded = encodeURIComponent(svg).replace(/'/g, '%27').replace(/"/g, '%22')
-  return `data:image/svg+xml,${encoded}`
+  // Public placeholder image URL. Replace with real image URLs from server later.
+  return `https://placehold.co/1600x900/png?text=${encodeURIComponent(seed)}`
 }
 
 const DUMMY_STORE: StoreHeaderModel = {
@@ -90,7 +51,10 @@ export default function StoreDetailPage() {
   const params = useParams<{ id: string }>()
   const id = params?.id ?? 'unknown'
 
-  const store = React.useMemo<StoreHeaderModel>(() => ({ ...DUMMY_STORE, id }), [id])
+  const store = React.useMemo<StoreHeaderModel>(
+    () => ({ ...DUMMY_STORE, id }),
+    [id],
+  )
 
   return (
     <main className="dark min-h-screen bg-background text-foreground">
@@ -129,7 +93,9 @@ export default function StoreDetailPage() {
               <TabsContent key={tab.key} value={tab.key} className="mt-4">
                 <Card className="bg-card/55">
                   <CardContent className="p-6">
-                    <p className="text-sm text-muted-foreground">{tab.title} 영역은 준비 중입니다.</p>
+                    <p className="text-sm text-muted-foreground">
+                      {tab.title} 영역은 준비 중입니다.
+                    </p>
                   </CardContent>
                 </Card>
               </TabsContent>

@@ -108,21 +108,37 @@ export function StoreDetailHeader({
               type="button"
               size="icon"
               variant="outline"
-              className={cn('h-8 w-8 bg-card/70 backdrop-blur-sm', favorited && 'border-primary/70 bg-primary/15')}
+              className={cn(
+                'h-8 w-8 bg-card/70 backdrop-blur-sm',
+                favorited && 'border-primary/70 bg-primary/15',
+              )}
               aria-pressed={favorited}
               onClick={() => setFavorited((v) => !v)}
             >
-              <Heart className={cn('h-4 w-4', favorited ? 'text-primary' : 'text-secondary')} />
+              <Heart
+                className={cn(
+                  'h-4 w-4',
+                  favorited ? 'text-primary' : 'text-secondary',
+                )}
+              />
             </Button>
             <Button
               type="button"
               size="icon"
               variant="outline"
-              className={cn('h-8 w-8 bg-card/70 backdrop-blur-sm', liked && 'border-primary/70 bg-primary/15')}
+              className={cn(
+                'h-8 w-8 bg-card/70 backdrop-blur-sm',
+                liked && 'border-primary/70 bg-primary/15',
+              )}
               aria-pressed={liked}
               onClick={() => setLiked((v) => !v)}
             >
-              <ThumbsUp className={cn('h-4 w-4', liked ? 'text-primary' : 'text-secondary')} />
+              <ThumbsUp
+                className={cn(
+                  'h-4 w-4',
+                  liked ? 'text-primary' : 'text-secondary',
+                )}
+              />
             </Button>
             <Button
               type="button"
@@ -131,7 +147,9 @@ export function StoreDetailHeader({
               className="h-8 w-8 bg-card/70 backdrop-blur-sm"
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(globalThis.location?.href ?? '')
+                  await navigator.clipboard.writeText(
+                    globalThis.location?.href ?? '',
+                  )
                 } catch {
                   // ignore
                 }
@@ -171,14 +189,29 @@ export function StoreDetailHeader({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" size="sm" className="h-9 rounded-xl px-3 text-xs">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-9 rounded-xl px-3 text-xs"
+                  >
                     리뷰 쓰기
                   </Button>
-                  <Button type="button" size="sm" variant="outline" className="h-9 rounded-xl px-3 text-xs bg-card/60">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-9 rounded-xl px-3 text-xs bg-card/60"
+                  >
                     예약 링크
                   </Button>
                   {store.telephone ? (
-                    <Button asChild type="button" size="sm" variant="outline" className="h-9 rounded-xl px-3 text-xs bg-card/60">
+                    <Button
+                      asChild
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-9 rounded-xl px-3 text-xs bg-card/60"
+                    >
                       <a href={`tel:${store.telephone}`}>
                         <Phone className="mr-1.5 h-4 w-4" />
                         전화하기
@@ -212,11 +245,17 @@ export function StoreDetailHeader({
                 <Card className="bg-background/35">
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-muted-foreground">자체 리뷰</p>
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        자체 리뷰
+                      </p>
                       <div className="flex items-center gap-1 text-xs">
                         <Star className="h-4 w-4 text-primary" />
-                        <span className="font-semibold">{store.internal_rating.score.toFixed(1)}</span>
-                        <span className="text-muted-foreground">({store.internal_rating.count})</span>
+                        <span className="font-semibold">
+                          {store.internal_rating.score.toFixed(1)}
+                        </span>
+                        <span className="text-muted-foreground">
+                          ({store.internal_rating.count})
+                        </span>
                       </div>
                     </div>
                   </CardContent>
@@ -224,11 +263,17 @@ export function StoreDetailHeader({
                 <Card className="bg-background/35">
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-muted-foreground">Google</p>
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        Google
+                      </p>
                       <div className="flex items-center gap-1 text-xs">
                         <Star className="h-4 w-4 text-secondary" />
-                        <span className="font-semibold">{store.google_rating.score.toFixed(1)}</span>
-                        <span className="text-muted-foreground">({store.google_rating.count})</span>
+                        <span className="font-semibold">
+                          {store.google_rating.score.toFixed(1)}
+                        </span>
+                        <span className="text-muted-foreground">
+                          ({store.google_rating.count})
+                        </span>
                       </div>
                     </div>
                   </CardContent>
@@ -260,10 +305,14 @@ export function StoreDetailHeader({
                     <div className="h-2 flex-1 overflow-hidden rounded-full border border-border bg-background/50">
                       <div
                         className="h-full bg-primary/75 transition-[width] duration-300"
-                        style={{ width: `${(store.popularity_now.level / 5) * 100}%` }}
+                        style={{
+                          width: `${(store.popularity_now.level / 5) * 100}%`,
+                        }}
                       />
                     </div>
-                    <span className="text-xs text-muted-foreground">{store.popularity_now.level}/5</span>
+                    <span className="text-xs text-muted-foreground">
+                      {store.popularity_now.level}/5
+                    </span>
                   </div>
                   <p className="mt-2 text-[11px] text-muted-foreground">
                     지금 분위기를 가볍게 참고해보세요.
