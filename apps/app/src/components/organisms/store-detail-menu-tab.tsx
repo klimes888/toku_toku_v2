@@ -31,6 +31,7 @@ export type StoreMenuItemModel = {
   group: string // group id
   type: 'food' | 'drink' | 'party'
   is_signature?: boolean
+  is_popular?: boolean
   categories: string[]
   thumbnail?: { src: string; alt?: string } | null
   title: LocalizedText
@@ -44,6 +45,7 @@ export type StoreMenuItemModel = {
 type FilterKey =
   | 'all'
   | 'signature'
+  | 'popular'
   | 'food'
   | 'drink'
   | 'party'
@@ -140,7 +142,7 @@ function MenuThumb({
 }) {
   if (thumbnail?.src) {
     return (
-      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-background/25">
+      <div className="relative h-full w-full overflow-hidden">
         <img
           src={thumbnail.src}
           alt={thumbnail.alt || title}
@@ -152,8 +154,8 @@ function MenuThumb({
   }
 
   return (
-    <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-background/25 text-muted-foreground">
-      <ImageIcon className="h-5 w-5" />
+    <div className="grid h-full w-full place-items-center text-muted-foreground">
+      <ImageIcon className="h-7 w-7" />
     </div>
   )
 }
@@ -170,19 +172,28 @@ function MenuItemRow({
   const price = formatPrice(item)
 
   return (
-    <div className="flex gap-3 rounded-2xl border border-border bg-background/25 p-3">
-      <MenuThumb thumbnail={item.thumbnail} title={title} />
+    <div className="flex overflow-hidden rounded-2xl border border-border bg-background/25">
+      <div className="relative aspect-square w-[44%] min-w-[160px] border-r border-border bg-background/20">
+        <MenuThumb thumbnail={item.thumbnail} title={title} />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.08),rgba(0,0,0,0.35))]" />
+      </div>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="p-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-[15px] font-semibold leading-tight">
+              <p className="truncate text-base font-semibold leading-tight">
                 {title}
               </p>
               {item.is_signature ? (
                 <Badge className="bg-primary/18 text-primary border border-primary/30">
                   <Sparkles className="mr-1 h-3.5 w-3.5" />
                   시그니처
+                </Badge>
+              ) : null}
+              {item.is_popular ? (
+                <Badge variant="secondary" className="border border-border/70">
+                  인기
                 </Badge>
               ) : null}
             </div>
@@ -205,20 +216,21 @@ function MenuItemRow({
               </p>
             ) : null}
           </div>
-        </div>
+          </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline" className="text-xs">
-            <span className="mr-1 inline-flex items-center text-muted-foreground">
-              {typeIcon(item.type)}
-            </span>
-            {typeLabel(item.type)}
-          </Badge>
-          {item.categories.slice(0, 4).map((c) => (
-            <Badge key={c} variant="outline" className="text-xs">
-              {c}
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <Badge variant="outline" className="text-xs">
+              <span className="mr-1 inline-flex items-center text-muted-foreground">
+                {typeIcon(item.type)}
+              </span>
+              {typeLabel(item.type)}
             </Badge>
-          ))}
+            {item.categories.slice(0, 4).map((c) => (
+              <Badge key={c} variant="outline" className="text-xs">
+                {c}
+              </Badge>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -240,9 +252,10 @@ function SignatureCard({
     <Card className="bg-card/55">
       <CardContent className="p-4">
         <div className="flex gap-3">
-          <div className="relative">
+          <div className="relative aspect-square w-[44%] min-w-[168px] overflow-hidden rounded-2xl border border-border bg-background/20">
             <MenuThumb thumbnail={item.thumbnail} title={title} />
-            <div className="pointer-events-none absolute -right-1 -top-1 rounded-full border border-primary/30 bg-primary/20 px-2 py-0.5 text-[10px] font-semibold text-primary">
+            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.08),rgba(0,0,0,0.35))]" />
+            <div className="pointer-events-none absolute left-2 top-2 rounded-full border border-primary/30 bg-primary/20 px-2 py-0.5 text-[10px] font-semibold text-primary">
               SIGN
             </div>
           </div>
@@ -326,10 +339,15 @@ export function StoreDetailMenuTab({
     return menusSorted.filter((m) => m.is_signature)
   }, [menusSorted])
 
+  const popularMenus = React.useMemo(() => {
+    return menusSorted.filter((m) => m.is_popular)
+  }, [menusSorted])
+
   const filteredMenus = React.useMemo(() => {
     return menusSorted.filter((m) => {
       if (filter === 'all') return true
       if (filter === 'signature') return Boolean(m.is_signature)
+      if (filter === 'popular') return Boolean(m.is_popular)
       if (filter === 'food') return m.type === 'food'
       if (filter === 'drink') return m.type === 'drink'
       if (filter === 'party') return m.type === 'party'
@@ -384,8 +402,32 @@ export function StoreDetailMenuTab({
               시그니처 메뉴 정보를 준비 중입니다.
             </p>
           ) : (
-            <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <div className="mt-3 grid gap-3 lg:grid-cols-2">
               {signatureMenus.slice(0, 4).map((item) => (
+                <SignatureCard key={item.id} locale={locale} item={item} />
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="bg-card/55">
+        <CardContent className="p-5">
+          <div className="flex items-center gap-2">
+            <Tags className="h-4 w-4 text-primary" />
+            <h3 className="text-base font-semibold">인기 메뉴</h3>
+            <Badge variant="outline" className="ml-auto">
+              {popularMenus.length}개
+            </Badge>
+          </div>
+
+          {popularMenus.length === 0 ? (
+            <p className="mt-3 text-[15px] text-muted-foreground">
+              인기 메뉴 정보를 준비 중입니다.
+            </p>
+          ) : (
+            <div className="mt-3 grid gap-3 lg:grid-cols-2">
+              {popularMenus.slice(0, 4).map((item) => (
                 <SignatureCard key={item.id} locale={locale} item={item} />
               ))}
             </div>
@@ -409,6 +451,12 @@ export function StoreDetailMenuTab({
               onClick={() => setFilter('signature')}
             >
               시그니처
+            </Chip>
+            <Chip
+              active={filter === 'popular'}
+              onClick={() => setFilter('popular')}
+            >
+              인기
             </Chip>
             <Chip active={filter === 'food'} onClick={() => setFilter('food')}>
               음식
@@ -502,7 +550,7 @@ export function StoreDetailMenuTab({
                   </CardContent>
                 </Card>
               ) : (
-                <div className="flex flex-col gap-2.5">
+                <div className="grid gap-2.5 md:grid-cols-2">
                   {list.map((item) => (
                     <MenuItemRow key={item.id} locale={locale} item={item} />
                   ))}
