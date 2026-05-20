@@ -305,18 +305,3 @@ export const Stores: ExtendCollectType = {
     },
   ],
 }
-
-// id
-// name_json
-// description_json
-// summary_json
-
-// address_json
-// lat
-// lng
-
-// google_place_id
-// tabelog_store_id
-
-// phone
-// website_json

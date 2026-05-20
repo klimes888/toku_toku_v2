@@ -477,6 +477,15 @@ export async function loadMergedStoreSeedUnit(
         storePayload.genres ?? extractStorePayload.store?.genres,
       ),
       googlePlaceId: normalizeText(storePayload.google_place_id),
+      googlePlaceUrl: normalizeText(googleExtract?.url),
+      googleRating:
+        typeof googleExtract?.place_rating === 'number'
+          ? googleExtract.place_rating
+          : null,
+      googleReviewTotalCount:
+        typeof googleExtract?.place_review_total_count === 'number'
+          ? googleExtract.place_review_total_count
+          : null,
       lat: normalizeText(storePayload.lat) ?? '',
       lng: normalizeText(storePayload.lng) ?? '',
       name: mergeLocalizedText(storePayload.name, aiStoreContent?.name),

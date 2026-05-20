@@ -102,17 +102,23 @@ export const seedStores = async ({
       unit,
     })
 
-    const rating_summaries: Store['rating_summaries'] =
-      unit.store.tabelogUrl && unit.store.totalRating != null
-        ? [
-            {
-              service_type: 'tabelog',
-              service_url: unit.store.tabelogUrl,
-              review_count: unit.store.tabelogReviewCount ?? 0,
-              rating: unit.store.totalRating,
-            },
-          ]
-        : []
+    const rating_summaries: Store['rating_summaries'] = []
+    if (unit.store.tabelogUrl && unit.store.totalRating != null) {
+      rating_summaries.push({
+        service_type: 'tabelog',
+        service_url: unit.store.tabelogUrl,
+        review_count: unit.store.tabelogReviewCount ?? 0,
+        rating: unit.store.totalRating,
+      })
+    }
+    if (unit.store.googlePlaceUrl && unit.store.googleRating != null) {
+      rating_summaries.push({
+        service_type: 'google',
+        service_url: unit.store.googlePlaceUrl,
+        review_count: unit.store.googleReviewTotalCount ?? 0,
+        rating: unit.store.googleRating,
+      })
+    }
 
     const aiRating =
       unit.ratings.find((item) => item.type === 'total')?.ratings ?? null

@@ -178,6 +178,8 @@ export type GoogleExtractOutput = {
     days?: GoogleExtractPopularTimeDay[] | null
   } | null
   query?: string | null
+  place_rating?: number | null
+  place_review_total_count?: number | null
   review_count?: number | null
   reviews?: Array<{
     author_meta?: string | null
@@ -533,6 +535,9 @@ export type MergedStoreSeedUnit = {
     descript: LocalizedTextSeed
     genres: string[]
     googlePlaceId: string | null
+    googlePlaceUrl: string | null
+    googleRating: number | null
+    googleReviewTotalCount: number | null
     lat: string
     lng: string
     name: LocalizedTextSeed
