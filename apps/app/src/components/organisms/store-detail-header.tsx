@@ -194,10 +194,10 @@ export function StoreDetailHeader({
                         등록 이미지 {store.images.length}장
                       </div>
                     </div>
-                    <h1 className="truncate text-2xl font-semibold tracking-tight md:text-3xl">
+                    <h1 className="truncate text-3xl font-semibold tracking-tight md:text-4xl">
                       {name}
                     </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="mt-1 text-base text-muted-foreground">
                       {store.location_summary} · 1인 {store.price_per_person}
                     </p>
                   </div>
@@ -260,10 +260,10 @@ export function StoreDetailHeader({
                 <Card className="bg-background/35">
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-muted-foreground">
+                      <p className="text-sm font-semibold text-muted-foreground">
                         자체 평가
                       </p>
-                      <div className="flex items-center gap-1 text-xs">
+                      <div className="flex items-center gap-1 text-sm">
                         <Star className="h-4 w-4 text-primary" />
                         <span className="font-semibold">
                           {store.rating.toFixed(1)}
@@ -276,10 +276,10 @@ export function StoreDetailHeader({
                 <Card className="bg-background/35">
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-muted-foreground">
+                      <p className="text-sm font-semibold text-muted-foreground">
                         Tabelog
                       </p>
-                      <div className="flex items-center gap-1 text-xs">
+                      <div className="flex items-center gap-1 text-sm">
                         <Star className="h-4 w-4 text-secondary" />
                         <span className="font-semibold">
                           {typeof tabelogSummary?.rating === 'number'
@@ -296,10 +296,10 @@ export function StoreDetailHeader({
                 <Card className="bg-background/35">
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-muted-foreground">
+                      <p className="text-sm font-semibold text-muted-foreground">
                         Google
                       </p>
-                      <div className="flex items-center gap-1 text-xs">
+                      <div className="flex items-center gap-1 text-sm">
                         <Star className="h-4 w-4 text-secondary" />
                         <span className="font-semibold">
                           {typeof googleSummary?.rating === 'number'
@@ -321,16 +321,16 @@ export function StoreDetailHeader({
                 <div className="rounded-2xl border border-border bg-background/25 p-3">
                   <div className="mb-1 flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-primary" />
-                    <p className="text-xs font-semibold">AI 요약</p>
+                    <p className="text-sm font-semibold">AI 요약</p>
                   </div>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
+                  <p className="text-base text-muted-foreground leading-relaxed">
                     {aiSummary || '이 매장의 분위기와 포인트를 정리 중입니다.'}
                   </p>
                 </div>
 
                 <div className="rounded-2xl border border-border bg-background/25 p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <p className="text-xs font-semibold">인기 시간대</p>
+                    <p className="text-sm font-semibold">인기 시간대</p>
                     <Badge variant="outline">
                       <Timer className="h-3.5 w-3.5" />
                       {store.popularity_now.label}
@@ -349,7 +349,7 @@ export function StoreDetailHeader({
                       {store.popularity_now.level}/5
                     </span>
                   </div>
-                  <p className="mt-2 text-[11px] text-muted-foreground">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     지금 분위기를 가볍게 참고해보세요.
                   </p>
                 </div>
