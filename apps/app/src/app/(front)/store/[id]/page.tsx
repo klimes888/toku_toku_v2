@@ -16,6 +16,10 @@ import {
   type StoreMenuGroupModel,
   type StoreMenuItemModel,
 } from '@/components/organisms/store-detail-menu-tab'
+import {
+  StoreDetailReviewsTab,
+  type StoreReviewModel,
+} from '@/components/organisms/store-detail-reviews-tab'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/i18n/i18nProvider'
@@ -227,6 +231,112 @@ const DUMMY_MENUS: StoreMenuItemModel[] = [
   },
 ]
 
+function dummyReviewImage(seed: string) {
+  return `https://placehold.co/900x900/png?text=${encodeURIComponent(seed)}`
+}
+
+const DUMMY_REVIEWS: StoreReviewModel[] = [
+  {
+    id: 'r1',
+    profile: {
+      id: 'p1',
+      nickname: '텐진혼술러',
+      avatar_url: null,
+    },
+    ratings: { drink: 4.6, mood: 4.8, food: 4.4, value: 4.2, overall: 4.6 },
+    body: '카운터석이 편하고 사케 추천이 정말 좋았어요. 조용히 한 잔하기 좋은 톤이라 재방문 의사 있습니다.',
+    average_spend: 4200,
+    images: [
+      { id: 'r1i1', src: dummyReviewImage('REVIEW-1') },
+      { id: 'r1i2', src: dummyReviewImage('REVIEW-2') },
+    ],
+    like_count: 12,
+    liked_by_me: true,
+    createdAt: '2026-05-12T19:12:00.000Z',
+    updatedAt: '2026-05-13T09:10:00.000Z',
+  },
+  {
+    id: 'r2',
+    profile: {
+      id: 'p2',
+      nickname: '사케초보',
+      avatar_url: null,
+    },
+    ratings: { drink: 4.2, mood: 4.3, food: 4.1, value: 4.0, overall: 4.2 },
+    body: '테이스팅 세트로 취향 찾기 좋았습니다. 설명도 부담 없었고, 안주가 깔끔해요.',
+    average_spend: 3800,
+    images: [{ id: 'r2i1', src: dummyReviewImage('SAKE-SET') }],
+    like_count: 5,
+    liked_by_me: false,
+    createdAt: '2026-05-10T17:30:00.000Z',
+    updatedAt: null,
+  },
+  {
+    id: 'r3',
+    profile: {
+      id: 'p3',
+      nickname: '하카타러버',
+      avatar_url: null,
+    },
+    ratings: { drink: 4.0, mood: 4.5, food: 4.2, value: 3.8, overall: 4.1 },
+    body: '피크타임엔 조금 붐비지만 분위기는 따뜻합니다. 가라아게 추천!',
+    average_spend: 4500,
+    images: [],
+    like_count: 9,
+    liked_by_me: false,
+    createdAt: '2026-04-28T20:02:00.000Z',
+    updatedAt: null,
+  },
+  {
+    id: 'r4',
+    profile: {
+      id: 'p4',
+      nickname: '야키토리장인',
+      avatar_url: null,
+    },
+    ratings: { drink: 3.8, mood: 4.1, food: 4.6, value: 4.0, overall: 4.2 },
+    body: '꼬치 굽기 상태가 아주 좋아요. 소금 간도 과하지 않고, 맥주랑 잘 맞습니다.',
+    average_spend: 3200,
+    images: [{ id: 'r4i1', src: dummyReviewImage('YAKITORI') }],
+    like_count: 3,
+    liked_by_me: false,
+    createdAt: '2026-04-20T18:40:00.000Z',
+    updatedAt: '2026-04-21T10:12:00.000Z',
+  },
+  {
+    id: 'r5',
+    profile: {
+      id: 'p5',
+      nickname: '데이트코스',
+      avatar_url: null,
+    },
+    ratings: { drink: 4.1, mood: 4.7, food: 4.0, value: 3.9, overall: 4.3 },
+    body: '조도가 낮고 대화하기 좋아서 데이트에 추천해요. 자리 수가 적어서 예약하면 좋을 듯.',
+    average_spend: 5200,
+    images: [],
+    like_count: 7,
+    liked_by_me: true,
+    createdAt: '2026-03-30T13:10:00.000Z',
+    updatedAt: null,
+  },
+  {
+    id: 'r6',
+    profile: {
+      id: 'p6',
+      nickname: '현지인픽',
+      avatar_url: null,
+    },
+    ratings: { drink: 4.3, mood: 4.2, food: 4.3, value: 4.1, overall: 4.3 },
+    body: '관광지 느낌보다 동네 단골 분위기라 좋았습니다. 사케 라인업이 날마다 바뀌는 것도 재미.',
+    average_spend: 4000,
+    images: [{ id: 'r6i1', src: dummyReviewImage('NIGHT') }],
+    like_count: 2,
+    liked_by_me: false,
+    createdAt: '2026-03-12T12:00:00.000Z',
+    updatedAt: null,
+  },
+]
+
 const DUMMY_STORE_DETAIL_INFO: Omit<
   StoreDetailInfoModel,
   keyof StoreHeaderModel
@@ -397,8 +507,11 @@ export default function StoreDetailPage() {
               />
             </TabsContent>
 
+            <TabsContent value="reviews" className="mt-4">
+              <StoreDetailReviewsTab initialReviews={DUMMY_REVIEWS} pageSize={5} />
+            </TabsContent>
+
             {[
-              { key: 'reviews', title: '리뷰' },
               { key: 'photos', title: '사진' },
               { key: 'matching', title: '추천 / 매칭' },
             ].map((tab) => (
