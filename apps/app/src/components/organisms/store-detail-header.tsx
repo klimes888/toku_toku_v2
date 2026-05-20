@@ -79,153 +79,155 @@ export function StoreDetailHeader({
 
   return (
     <section>
-      <div className="relative">
-        <div className="h-[340px] w-full overflow-hidden border-b border-border bg-background/20 md:h-[420px]">
-          <Carousel opts={{ loop: true }}>
-            <CarouselContent>
-              {store.images.map((img) => (
-                <CarouselItem key={img.id}>
-                  <div className="relative h-[340px] w-full md:h-[420px]">
-                    <img
-                      src={img.src}
-                      alt={img.alt}
-                      className="absolute inset-0 h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-[radial-gradient(1200px_520px_at_35%_0%,rgba(224,77,58,0.22),transparent_60%),radial-gradient(900px_520px_at_80%_35%,rgba(244,98,74,0.14),transparent_65%)]" />
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <CarouselPrevious className="absolute left-4 top-4 bg-card/80 backdrop-blur-sm" />
-            <CarouselNext className="absolute left-14 top-4 bg-card/80 backdrop-blur-sm" />
-          </Carousel>
-
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(11,11,12,0.92),rgba(11,11,12,0.15),rgba(11,11,12,0.05))]" />
-
-          <div className="absolute right-4 top-4 z-20 flex items-center gap-1.5">
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              className={cn(
-                'h-8 w-8 bg-card/70 backdrop-blur-sm',
-                favorited && 'border-primary/70 bg-primary/15',
-              )}
-              aria-pressed={favorited}
-              onClick={() => setFavorited((v) => !v)}
-            >
-              <Heart
-                className={cn(
-                  'h-4 w-4',
-                  favorited ? 'text-primary' : 'text-secondary',
-                )}
-              />
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              className={cn(
-                'h-8 w-8 bg-card/70 backdrop-blur-sm',
-                liked && 'border-primary/70 bg-primary/15',
-              )}
-              aria-pressed={liked}
-              onClick={() => setLiked((v) => !v)}
-            >
-              <ThumbsUp
-                className={cn(
-                  'h-4 w-4',
-                  liked ? 'text-primary' : 'text-secondary',
-                )}
-              />
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              className="h-8 w-8 bg-card/70 backdrop-blur-sm"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(
-                    globalThis.location?.href ?? '',
-                  )
-                } catch {
-                  // ignore
-                }
-              }}
-              aria-label="URL 복사"
-            >
-              <LinkIcon className="h-4 w-4 text-secondary" />
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              className="h-8 w-8 bg-card/70 backdrop-blur-sm"
-              aria-label="공유"
-            >
-              <Share2 className="h-4 w-4 text-secondary" />
-            </Button>
-          </div>
-
-          <div className="absolute bottom-4 left-0 right-0 z-10">
-            <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <Badge variant={status.variant}>{status.label}</Badge>
-                    <div className="inline-flex items-center gap-2 rounded-full border border-border bg-[rgba(18,18,20,0.55)] px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm">
-                      <Sparkles className="h-3.5 w-3.5 text-primary" />
-                      등록 이미지 {store.images.length}장
+      <div className="flex flex-col">
+        <div className="relative">
+          <div className="h-[340px] w-full overflow-hidden border-b border-border bg-background/20 md:h-[420px]">
+            <Carousel opts={{ loop: true }}>
+              <CarouselContent>
+                {store.images.map((img) => (
+                  <CarouselItem key={img.id}>
+                    <div className="relative h-[340px] w-full md:h-[420px]">
+                      <img
+                        src={img.src}
+                        alt={img.alt}
+                        className="absolute inset-0 h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-[radial-gradient(1200px_520px_at_35%_0%,rgba(224,77,58,0.22),transparent_60%),radial-gradient(900px_520px_at_80%_35%,rgba(244,98,74,0.14),transparent_65%)]" />
                     </div>
-                  </div>
-                  <h1 className="truncate text-2xl font-semibold tracking-tight md:text-3xl">
-                    {name}
-                  </h1>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {store.location_summary} · 1인 {store.price_per_person}
-                  </p>
-                </div>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <CarouselPrevious className="absolute left-4 top-4 bg-card/80 backdrop-blur-sm" />
+              <CarouselNext className="absolute left-14 top-4 bg-card/80 backdrop-blur-sm" />
+            </Carousel>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-9 rounded-xl px-3 text-xs"
-                  >
-                    리뷰 쓰기
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-9 rounded-xl px-3 text-xs bg-card/60"
-                  >
-                    예약 링크
-                  </Button>
-                  {store.telephone ? (
+            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(11,11,12,0.92),rgba(11,11,12,0.15),rgba(11,11,12,0.05))]" />
+
+            <div className="absolute right-4 top-4 z-20 flex items-center gap-1.5">
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                className={cn(
+                  'h-8 w-8 bg-card/70 backdrop-blur-sm',
+                  favorited && 'border-primary/70 bg-primary/15',
+                )}
+                aria-pressed={favorited}
+                onClick={() => setFavorited((v) => !v)}
+              >
+                <Heart
+                  className={cn(
+                    'h-4 w-4',
+                    favorited ? 'text-primary' : 'text-secondary',
+                  )}
+                />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                className={cn(
+                  'h-8 w-8 bg-card/70 backdrop-blur-sm',
+                  liked && 'border-primary/70 bg-primary/15',
+                )}
+                aria-pressed={liked}
+                onClick={() => setLiked((v) => !v)}
+              >
+                <ThumbsUp
+                  className={cn(
+                    'h-4 w-4',
+                    liked ? 'text-primary' : 'text-secondary',
+                  )}
+                />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                className="h-8 w-8 bg-card/70 backdrop-blur-sm"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(
+                      globalThis.location?.href ?? '',
+                    )
+                  } catch {
+                    // ignore
+                  }
+                }}
+                aria-label="URL 복사"
+              >
+                <LinkIcon className="h-4 w-4 text-secondary" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                className="h-8 w-8 bg-card/70 backdrop-blur-sm"
+                aria-label="공유"
+              >
+                <Share2 className="h-4 w-4 text-secondary" />
+              </Button>
+            </div>
+
+            <div className="absolute bottom-4 left-0 right-0 z-10">
+              <div className="mx-auto w-full max-w-[960px] px-4 md:px-6">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <Badge variant={status.variant}>{status.label}</Badge>
+                      <div className="inline-flex items-center gap-2 rounded-full border border-border bg-[rgba(18,18,20,0.55)] px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm">
+                        <Sparkles className="h-3.5 w-3.5 text-primary" />
+                        등록 이미지 {store.images.length}장
+                      </div>
+                    </div>
+                    <h1 className="truncate text-2xl font-semibold tracking-tight md:text-3xl">
+                      {name}
+                    </h1>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {store.location_summary} · 1인 {store.price_per_person}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
-                      asChild
+                      type="button"
+                      size="sm"
+                      className="h-9 rounded-xl px-3 text-xs"
+                    >
+                      리뷰 쓰기
+                    </Button>
+                    <Button
                       type="button"
                       size="sm"
                       variant="outline"
                       className="h-9 rounded-xl px-3 text-xs bg-card/60"
                     >
-                      <a href={`tel:${store.telephone}`}>
-                        <Phone className="mr-1.5 h-4 w-4" />
-                        전화하기
-                      </a>
+                      예약 링크
                     </Button>
-                  ) : null}
+                    {store.telephone ? (
+                      <Button
+                        asChild
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-9 rounded-xl px-3 text-xs bg-card/60"
+                      >
+                        <a href={`tel:${store.telephone}`}>
+                          <Phone className="mr-1.5 h-4 w-4" />
+                          전화하기
+                        </a>
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-
-        <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6">
-          <Card className="relative z-10 -mt-8 bg-card/65 shadow-[0_18px_70px_rgba(0,0,0,0.55)] md:-mt-10">
+        {/** TOP 정보 영역 */}
+        <div className="mx-auto w-full max-w-[960px] px-4 md:px-6">
+          <Card className="relative z-10 mt-4 bg-card/65 shadow-[0_18px_70px_rgba(0,0,0,0.55)] md:mt-4">
             <CardContent className="p-3 md:p-4">
               <div className="flex flex-wrap gap-1.5">
                 {store.categories.slice(0, 4).map((c) => (

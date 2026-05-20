@@ -61,7 +61,7 @@ export default function StoreDetailPage() {
       <div className="relative">
         <StoreDetailHeader locale={locale} store={store} />
 
-        <section className="mx-auto w-full max-w-[1200px] px-4 pb-20 md:px-6">
+        <section className="mx-auto w-full max-w-[960px] px-4 pb-20 md:px-6">
           <Tabs defaultValue="details" className="w-full">
             <div className="sticky top-0 z-10 -mx-4 border-b border-border bg-[rgba(14,14,16,0.78)] px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
               <TabsList className="h-9 w-full justify-start overflow-x-auto">
@@ -82,7 +82,6 @@ export default function StoreDetailPage() {
                 </TabsTrigger>
               </TabsList>
             </div>
-
             {[
               { key: 'details', title: '상세정보' },
               { key: 'menu', title: '메뉴' },
