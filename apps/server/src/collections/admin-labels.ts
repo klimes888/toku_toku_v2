@@ -88,6 +88,10 @@ export const COLLECTION_LABELS = {
     { ko: '리뷰', ja: 'レビュー', en: 'Review' },
     { ko: '리뷰', ja: 'レビュー', en: 'Reviews' },
   ),
+  review_likes: createLabels(
+    { ko: '리뷰 좋아요', ja: 'レビューいいね', en: 'Review Like' },
+    { ko: '리뷰 좋아요', ja: 'レビューいいね', en: 'Review Likes' },
+  ),
   roles: createLabels(
     { ko: '역할', ja: 'ロール', en: 'Role' },
     { ko: '역할', ja: 'ロール', en: 'Roles' },

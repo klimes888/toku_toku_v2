@@ -12,22 +12,27 @@ export const Reviews: ExtendCollectType = {
   },
   fields: [
     {
-      name: 'store',
+      name: 'stores',
       type: 'relationship',
       relationTo: 'stores',
       required: true,
     },
     {
-      name: 'author_name',
-      type: 'text',
+      name: 'users',
+      type: 'relationship',
+      relationTo: 'users',
       required: true,
     },
     {
-      name: 'rating',
-      type: 'number',
-      required: true,
-      min: 1,
-      max: 5,
+      name: 'ratings',
+      type: 'group',
+      fields: [
+        { name: 'drink', type: 'number', min: 0, max: 5 },
+        { name: 'mood', type: 'number', min: 0, max: 5 },
+        { name: 'food', type: 'number', min: 0, max: 5 },
+        { name: 'value', type: 'number', min: 0, max: 5 },
+        { name: 'overall', type: 'number', min: 0, max: 5 },
+      ],
     },
     {
       name: 'body',
@@ -35,13 +40,35 @@ export const Reviews: ExtendCollectType = {
       required: true,
     },
     {
+      name: 'average_spend',
+      type: 'number',
+      min: 0,
+    },
+    {
       name: 'reviewed_at',
       type: 'date',
     },
     {
-      name: 'thumbnail',
+      name: 'like_count',
+      type: 'number',
+      defaultValue: 0,
+      min: 0,
+    },
+    {
+      name: 'images',
       type: 'relationship',
       relationTo: 'images',
+      hasMany: true,
+    },
+    {
+      name: 'status',
+      type: 'select',
+      defaultValue: 'published',
+      options: [
+        { label: 'Published', value: 'published' },
+        { label: 'Pending', value: 'pending' },
+        { label: 'Hidden', value: 'hidden' },
+      ],
     },
   ],
 }

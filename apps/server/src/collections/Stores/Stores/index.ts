@@ -236,6 +236,8 @@ export const Stores: ExtendCollectType = {
     {
       name: 'rating',
       type: 'number',
+      min: 0,
+      max: 5,
       defaultValue: 0,
       admin: {
         description: '매장 자체 평가 점수',
