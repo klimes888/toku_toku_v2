@@ -26,6 +26,9 @@ RE_TIME_RANGE = re.compile(r"^(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$")
 RE_LAST_ORDER_SINGLE = re.compile(r"L\.O\.\s*(\d{2}:\d{2})")
 RE_LAST_ORDER_FOOD = re.compile(r"料理\s*(\d{2}:\d{2})")
 RE_LAST_ORDER_DRINK = re.compile(r"ドリンク\s*(\d{2}:\d{2})")
+RE_TABLELOG_STORE_FROM_DETAIL_URL = re.compile(
+    r"^(https?://tabelog\.com/[^/]+/A\d+/A\d+/\d+)(?:/|$)"
+)
 
 PAYMENT_TYPE_MAP = {
     "カード": ("card", "カード"),
@@ -162,6 +165,12 @@ def main() -> None:
             continue
 
         issue_collector = MappingIssueCollector()
+        reviews_payload = (
+            _read_json(store_dir / "reviews.json")
+            if (store_dir / "reviews.json").exists()
+            else {}
+        )
+        tabelog_url = _extract_tabelog_store_url_from_reviews(reviews_payload)
         store_images = build_store_images_payload(
             store=store,
             cleanup_images_root=cleanup_images_root,
@@ -171,6 +180,7 @@ def main() -> None:
         transformed = build_store_payload(
             store,
             thumbnail_url=_resolve_primary_store_thumbnail_url(store_images),
+            tabelog_url=tabelog_url,
             issue_collector=issue_collector,
         )
         tabelog_store_id = _as_text(transformed.get("tabelog_store_id"))
@@ -275,6 +285,7 @@ def build_store_payload(
     store: Dict[str, Any],
     *,
     thumbnail_url: Optional[str] = None,
+    tabelog_url: Optional[str] = None,
     issue_collector: Optional[MappingIssueCollector] = None,
 ) -> Dict[str, Any]:
     tabelog_store_id = _as_text(store.get("tabelog_store_id"))
@@ -287,6 +298,7 @@ def build_store_payload(
     total_rating = _parse_float(
         _deep_get(store, "aggregate_rating", "ratingValue")
     ) or _parse_total_rating(store.get("ratings"))
+    tabelog_review_count = _parse_int(_deep_get(store, "aggregate_rating", "ratingCount"))
     price_range = _as_text(store.get("price_range"))
     avg_price = _parse_avg_price(price_range)
     opened_date = _parse_opened_date(_as_text(store.get("opened_date")))
@@ -333,10 +345,35 @@ def build_store_payload(
         "telephone": _as_text(store.get("telephone")),
         "opened_date": opened_date,
         "total_rating": total_rating,
+        "tabelog_review_count": tabelog_review_count,
+        "tabelog_url": tabelog_url,
         "sns": {
             "instagram": _as_text(store.get("instagram")) or "",
         },
     }
+
+
+def _normalize_tabelog_store_url(detail_url: Any) -> Optional[str]:
+    text = _as_text(detail_url)
+    if not text:
+        return None
+    match = RE_TABLELOG_STORE_FROM_DETAIL_URL.match(text)
+    if not match:
+        return None
+    return f"{match.group(1)}/"
+
+
+def _extract_tabelog_store_url_from_reviews(reviews_payload: Dict[str, Any]) -> Optional[str]:
+    comments = reviews_payload.get("comments")
+    if not isinstance(comments, list):
+        return None
+    for comment in comments:
+        if not isinstance(comment, dict):
+            continue
+        normalized = _normalize_tabelog_store_url(comment.get("detail_url"))
+        if normalized:
+            return normalized
+    return None
 
 
 def build_google_maps_search_url(store_payload: Dict[str, Any]) -> Optional[str]:

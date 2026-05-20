@@ -239,6 +239,8 @@ export type DataizationStorePayload = {
   tabelog_store_id?: string | null
   telephone?: string | null
   thumbnail_url?: string | null
+  tabelog_review_count?: number | null
+  tabelog_url?: string | null
   total_rating?: number | null
 }
 
@@ -549,6 +551,8 @@ export type MergedStoreSeedUnit = {
     subDescript: LocalizedTextSeed
     summary: LocalizedTextSeed
     tabelogStoreId: string | null
+    tabelogReviewCount: number | null
+    tabelogUrl: string | null
     telephone: string | null
     thumbnailUrl: string | null
     totalRating: number | null

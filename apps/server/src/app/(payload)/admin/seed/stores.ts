@@ -102,6 +102,21 @@ export const seedStores = async ({
       unit,
     })
 
+    const rating_summaries: Store['rating_summaries'] =
+      unit.store.tabelogUrl && unit.store.totalRating != null
+        ? [
+            {
+              service_type: 'tabelog',
+              service_url: unit.store.tabelogUrl,
+              review_count: unit.store.tabelogReviewCount ?? 0,
+              rating: unit.store.totalRating,
+            },
+          ]
+        : []
+
+    const aiRating =
+      unit.ratings.find((item) => item.type === 'total')?.ratings ?? null
+
     const data = {
       address: {
         en: unit.store.address.en ?? {},
@@ -134,6 +149,8 @@ export const seedStores = async ({
       telephone: normalizeText(unit.store.telephone),
       tenant_id: tenantId,
       total_rating: unit.store.totalRating ?? null,
+      rating_summaries,
+      rating: aiRating,
     }
 
     const persisted = (

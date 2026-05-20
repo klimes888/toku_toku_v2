@@ -195,8 +195,46 @@ export const Stores: ExtendCollectType = {
       type: 'date',
     },
     {
-      name: 'total_rating',
+      name: 'rating_summaries',
+      label: 'Rating Summaries',
+      type: 'array',
+      admin: {
+        description: '각 사이트 별 평가 총합',
+      },
+      fields: [
+        {
+          name: 'service_type',
+          type: 'select',
+          required: true,
+          options: [
+            { label: { en: 'Tabelog', ko: '타베로그' }, value: 'tabelog' },
+            { label: { en: 'Google', ko: '구글' }, value: 'google' },
+          ],
+        },
+        {
+          name: 'service_url',
+          type: 'text',
+          required: true,
+        },
+        {
+          name: 'review_count',
+          type: 'number',
+          defaultValue: 0,
+        },
+        {
+          name: 'rating',
+          type: 'number',
+          defaultValue: 0,
+        },
+      ],
+    },
+    {
+      name: 'rating',
       type: 'number',
+      defaultValue: 0,
+      admin: {
+        description: '매장 자체 평가 점수',
+      },
     },
     {
       name: 'sns',

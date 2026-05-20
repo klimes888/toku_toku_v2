@@ -500,6 +500,11 @@ export async function loadMergedStoreSeedUnit(
       tabelogStoreId:
         normalizeText(storePayload.tabelog_store_id) ??
         normalizeText(storeRef.tabelog_store_id),
+      tabelogReviewCount:
+        typeof storePayload.tabelog_review_count === 'number'
+          ? storePayload.tabelog_review_count
+          : null,
+      tabelogUrl: normalizeText(storePayload.tabelog_url),
       telephone: normalizeText(storePayload.telephone),
       thumbnailUrl: normalizeText(storePayload.thumbnail_url),
       totalRating: storePayload.total_rating ?? null,

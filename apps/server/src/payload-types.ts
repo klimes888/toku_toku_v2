@@ -473,7 +473,22 @@ export interface Store {
   thumbnail?: (number | Image)[] | null;
   telephone?: string | null;
   opened_date?: string | null;
-  total_rating?: number | null;
+  /**
+   * 각 사이트 별 평가 총합
+   */
+  rating_summaries?:
+    | {
+        service_type: 'tabelog' | 'google';
+        service_url: string;
+        review_count?: number | null;
+        rating?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 매장 자체 평가 점수
+   */
+  rating?: number | null;
   sns?:
     | {
         [k: string]: unknown;
@@ -1560,7 +1575,16 @@ export interface StoresSelect<T extends boolean = true> {
   thumbnail?: T;
   telephone?: T;
   opened_date?: T;
-  total_rating?: T;
+  rating_summaries?:
+    | T
+    | {
+        service_type?: T;
+        service_url?: T;
+        review_count?: T;
+        rating?: T;
+        id?: T;
+      };
+  rating?: T;
   sns?: T;
   categories?: T;
   payments?: T;
