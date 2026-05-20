@@ -217,6 +217,10 @@ export const Stores: ExtendCollectType = {
           required: true,
         },
         {
+          name: 'notice',
+          type: 'text',
+        },
+        {
           name: 'review_count',
           type: 'number',
           defaultValue: 0,

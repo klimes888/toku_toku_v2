@@ -34,8 +34,22 @@ const DUMMY_STORE: StoreHeaderModel = {
   price_per_person: '3,000엔 ~ 5,000엔',
   solo_level: 4,
   mood_tags: ['조용함', '로컬', '데이트', '카운터석', '혼술 환영'],
-  internal_rating: { score: 4.6, count: 128 },
-  google_rating: { score: 4.3, count: 842 },
+  rating: 8.1,
+  rating_summaries: [
+    {
+      service_type: 'tabelog',
+      service_url: 'https://tabelog.com/fukuoka/A4001/A400108/40070957/',
+      review_count: 11,
+      rating: 3.03,
+    },
+    {
+      service_type: 'google',
+      service_url:
+        'https://www.google.com/maps/place/%E3%81%86%E3%81%A9%E3%82%93%E3%82%A6%E3%82%A8%E3%82%B9%E3%83%88+%E9%BA%A6%E9%87%8E%E5%BA%97/',
+      review_count: 344,
+      rating: 4.4,
+    },
+  ],
   business_status: 'open',
   popularity_now: { label: '보통', level: 3 },
   ai_summary: {

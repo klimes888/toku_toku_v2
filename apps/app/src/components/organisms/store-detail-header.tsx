@@ -28,6 +28,13 @@ import {
 
 type LocalizedText = { ko: string; ja: string; en: string }
 
+type RatingSummary = {
+  service_type: 'tabelog' | 'google'
+  service_url: string
+  review_count: number
+  rating: number
+}
+
 type StoreHeaderModel = {
   id: string
   images: { id: string; alt: string; src: string }[]
@@ -38,8 +45,10 @@ type StoreHeaderModel = {
   price_per_person: string
   solo_level: number
   mood_tags: string[]
-  internal_rating: { score: number; count: number }
-  google_rating: { score: number; count: number }
+  // stores.rating (AI/internal evaluation score)
+  rating: number
+  // stores.rating_summaries
+  rating_summaries: RatingSummary[]
   business_status: 'open' | 'break' | 'closed' | 'holiday'
   popularity_now: { label: string; level: 1 | 2 | 3 | 4 | 5 }
   ai_summary: LocalizedText
@@ -76,6 +85,10 @@ export function StoreDetailHeader({
   const name = t(locale, store.name) || store.present_title
   const aiSummary = t(locale, store.ai_summary)
   const status = statusUI(store.business_status)
+  const tabelogSummary =
+    store.rating_summaries.find((s) => s.service_type === 'tabelog') ?? null
+  const googleSummary =
+    store.rating_summaries.find((s) => s.service_type === 'google') ?? null
 
   return (
     <section>
@@ -243,20 +256,38 @@ export function StoreDetailHeader({
                 ))}
               </div>
 
-              <div className="mt-3 grid gap-2 md:grid-cols-2">
+              <div className="mt-3 grid gap-2 md:grid-cols-3">
                 <Card className="bg-background/35">
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <p className="text-xs font-semibold text-muted-foreground">
-                        자체 리뷰
+                        자체 평가
                       </p>
                       <div className="flex items-center gap-1 text-xs">
                         <Star className="h-4 w-4 text-primary" />
                         <span className="font-semibold">
-                          {store.internal_rating.score.toFixed(1)}
+                          {store.rating.toFixed(1)}
+                        </span>
+                        <span className="text-muted-foreground">/ 10</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className="bg-background/35">
+                  <CardContent className="p-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        Tabelog
+                      </p>
+                      <div className="flex items-center gap-1 text-xs">
+                        <Star className="h-4 w-4 text-secondary" />
+                        <span className="font-semibold">
+                          {typeof tabelogSummary?.rating === 'number'
+                            ? tabelogSummary.rating.toFixed(1)
+                            : '-'}
                         </span>
                         <span className="text-muted-foreground">
-                          ({store.internal_rating.count})
+                          {tabelogSummary ? `(${tabelogSummary.review_count})` : ''}
                         </span>
                       </div>
                     </div>
@@ -271,10 +302,12 @@ export function StoreDetailHeader({
                       <div className="flex items-center gap-1 text-xs">
                         <Star className="h-4 w-4 text-secondary" />
                         <span className="font-semibold">
-                          {store.google_rating.score.toFixed(1)}
+                          {typeof googleSummary?.rating === 'number'
+                            ? googleSummary.rating.toFixed(1)
+                            : '-'}
                         </span>
                         <span className="text-muted-foreground">
-                          ({store.google_rating.count})
+                          {googleSummary ? `(${googleSummary.review_count})` : ''}
                         </span>
                       </div>
                     </div>
