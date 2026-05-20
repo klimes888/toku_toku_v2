@@ -246,6 +246,8 @@ def extract_file(source_path: Path, image_config: Dict[str, Any]) -> Dict[str, A
         "store_ref": data.get("store_ref"),
         "tabelog_store_id": data.get("tabelog_store_id"),
         "url": data.get("url"),
+        "place_rating": data.get("place_rating"),
+        "place_review_total_count": data.get("place_review_total_count"),
         "image_panel_url": data.get("image_panel_url"),
         "image_urls": extract_image_urls(data.get("image_urls", []), image_config),
         "review_count": data.get("review_count", 0),

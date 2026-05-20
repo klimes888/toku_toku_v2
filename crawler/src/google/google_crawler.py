@@ -221,6 +221,8 @@ class GoogleMapsCrawler:
             "url": place_url,
             "query": None,
             "review_count": 0,
+            "place_rating": None,
+            "place_review_total_count": None,
             "popular_times": None,
             "reviews": [],
             "image_panel_url": None,
@@ -247,11 +249,13 @@ class GoogleMapsCrawler:
             )
             popular_task = asyncio.create_task(self._extract_popular_times(page))
             reviews_task = asyncio.create_task(self._extract_reviews(page, review_count))
+            rating_task = asyncio.create_task(self._extract_place_rating_summary(page))
 
-            image_result, popular_times_html, reviews_html = await asyncio.gather(
+            image_result, popular_times_html, reviews_html, rating_summary = await asyncio.gather(
                 image_task,
                 popular_task,
                 reviews_task,
+                rating_task,
             )
 
             image_panel_url, image_urls = image_result
@@ -265,6 +269,8 @@ class GoogleMapsCrawler:
             result["popular_times"] = popular_times_html
             result["reviews"] = reviews_html
             result["review_count"] = len(reviews_html)
+            result["place_rating"] = rating_summary[0]
+            result["place_review_total_count"] = rating_summary[1]
 
             if self.logger:
                 self.logger.debug(
@@ -274,6 +280,10 @@ class GoogleMapsCrawler:
                     f"  Popular times raw DOM: {'found' if popular_times_html else 'missing'}"
                 )
                 self.logger.debug(f"  Reviews raw DOM fragments: {len(reviews_html)}")
+                self.logger.debug(
+                    "  Place rating summary: "
+                    f"rating={result['place_rating']}, total_reviews={result['place_review_total_count']}"
+                )
         except Exception as e:
             if self.logger:
                 self.logger.debug(f"  Error crawling place {place_url}: {e}")
@@ -283,6 +293,96 @@ class GoogleMapsCrawler:
                 self.logger.log_timing("crawl_place_internal", time.perf_counter() - started)
 
         return result
+
+    async def _extract_place_rating_summary(self, page: Page) -> Tuple[Optional[float], Optional[int]]:
+        """
+        Extract Google Maps place rating (e.g. 4.4) and total review count (e.g. 344).
+        This is separate from `review_count`, which is the number of crawled review cards.
+        """
+        # The DOM varies a lot. Prefer a robust aria-label based scan over brittle class selectors.
+        try:
+            for _ in range(6):
+                payload = await page.evaluate(
+                    """() => {
+                        const asText = (v) => (typeof v === 'string' ? v.trim() : '')
+                        const pickDigits = (text) => {
+                          const m = asText(text).match(/(\\d[\\d,]*)/)
+                          return m ? m[1].replace(/,/g, '') : null
+                        }
+                        const pickRating = (text) => {
+                          const m = asText(text).match(/(\\d+(?:\\.\\d+)?)/)
+                          return m ? m[1] : null
+                        }
+
+                        const reviewWords = ['クチコミ', '口コミ', 'review', 'reviews', 'Reviews']
+                        const starWords = ['つ星', 'stars', 'star']
+
+                        const labeled = Array.from(document.querySelectorAll('[aria-label]'))
+                          .map((el) => ({ el, label: asText(el.getAttribute('aria-label')) }))
+                          .filter((x) => x.label.length > 0)
+
+                        const isReviewCountLabel = (label) =>
+                          reviewWords.some((w) => label.includes(w)) && /\\d/.test(label)
+                        const isStarLabel = (label) =>
+                          starWords.some((w) => label.includes(w)) && /\\d/.test(label)
+
+                        // Find a review-count node first, then look around it for the rating.
+                        for (const item of labeled) {
+                          if (!isReviewCountLabel(item.label)) continue
+                          const countText = pickDigits(item.label) || pickDigits(item.el.textContent)
+                          if (!countText) continue
+
+                          let container = item.el
+                          for (let depth = 0; depth < 5 && container; depth++) {
+                            const localStar = Array.from(container.querySelectorAll('[aria-label]'))
+                              .map((el) => asText(el.getAttribute('aria-label')))
+                              .find((label) => isStarLabel(label))
+                            const ratingText =
+                              (localStar ? pickRating(localStar) : null) ||
+                              pickRating(container.querySelector('span[aria-hidden="true"]')?.textContent) ||
+                              null
+                            if (ratingText) {
+                              return { rating: ratingText, count: countText }
+                            }
+                            container = container.parentElement
+                          }
+                        }
+
+                        // Fallback: first star label with a decimal + first review count label.
+                        const star = labeled.map((x) => x.label).find((label) => isStarLabel(label) && label.includes('.'))
+                        const review = labeled.map((x) => x.label).find((label) => isReviewCountLabel(label))
+                        return {
+                          rating: star ? pickRating(star) : null,
+                          count: review ? pickDigits(review) : null,
+                        }
+                    }"""
+                )
+
+                rating_raw = payload.get("rating") if isinstance(payload, dict) else None
+                count_raw = payload.get("count") if isinstance(payload, dict) else None
+
+                rating_value: Optional[float] = None
+                if rating_raw is not None:
+                    try:
+                        rating_value = float(str(rating_raw))
+                    except (TypeError, ValueError):
+                        rating_value = None
+
+                count_value: Optional[int] = None
+                if count_raw is not None:
+                    try:
+                        count_value = int(re.sub(r"[^\d]", "", str(count_raw)))
+                    except (TypeError, ValueError):
+                        count_value = None
+
+                if rating_value is not None or count_value is not None:
+                    return rating_value, count_value
+
+                await asyncio.sleep(1)
+
+            return None, None
+        except Exception:
+            return None, None
 
     async def _extract_image_panel_and_urls(
         self,

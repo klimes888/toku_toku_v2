@@ -82,11 +82,13 @@ def clean_google_data(raw_data: Dict[str, Any]) -> Dict[str, Any]:
         "store_ref": raw_data.get("store_ref"),
         "tabelog_store_id": raw_data.get("tabelog_store_id"),
         "url": raw_data.get("url"),
+        "place_rating": raw_data.get("place_rating"),
+        "place_review_total_count": raw_data.get("place_review_total_count"),
         "image_panel_url": raw_data.get("image_panel_url"),
         "image_urls": raw_data.get("image_urls", []),
         "popular_times": popular_times,
         "reviews": cleaned_reviews,
-        "review_count": len(cleaned_reviews)
+        "review_count": len(cleaned_reviews),
     }
 
     return result
