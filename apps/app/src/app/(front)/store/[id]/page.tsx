@@ -11,6 +11,11 @@ import {
   StoreDetailInfoTab,
   type StoreDetailInfoModel,
 } from '@/components/organisms/store-detail-info-tab'
+import {
+  StoreDetailMenuTab,
+  type StoreMenuGroupModel,
+  type StoreMenuItemModel,
+} from '@/components/organisms/store-detail-menu-tab'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/i18n/i18nProvider'
@@ -63,6 +68,160 @@ const DUMMY_STORE: StoreHeaderModel = {
   },
   telephone: '+81-00-0000-0000',
 }
+
+function dummyMenuThumb(seed: string) {
+  return `https://placehold.co/320x320/png?text=${encodeURIComponent(seed)}`
+}
+
+const DUMMY_MENU_GROUPS: StoreMenuGroupModel[] = [
+  {
+    id: 'g_reco',
+    order: 1,
+    title: { ko: '추천 메뉴', ja: 'おすすめ', en: 'Recommended' },
+    description: {
+      ko: '처음 방문이라면 여기부터.',
+      ja: '初めてならここから。',
+      en: 'Start here if it’s your first time.',
+    },
+  },
+  { id: 'g_yakitori', order: 2, title: { ko: '야키토리', ja: '焼き鳥', en: 'Yakitori' } },
+  { id: 'g_fried', order: 3, title: { ko: '튀김', ja: '揚げ物', en: 'Fried' } },
+  { id: 'g_sake', order: 4, title: { ko: '사케', ja: '日本酒', en: 'Sake' } },
+  { id: 'g_highball', order: 5, title: { ko: '하이볼', ja: 'ハイボール', en: 'Highball' } },
+  { id: 'g_course', order: 6, title: { ko: '코스', ja: 'コース', en: 'Course' } },
+]
+
+const DUMMY_MENUS: StoreMenuItemModel[] = [
+  {
+    id: 'm_sig_1',
+    order: 1,
+    group: 'g_reco',
+    type: 'food',
+    is_signature: true,
+    categories: ['추천', '꼬치', '카운터 인기'],
+    thumbnail: { src: dummyMenuThumb('SIGNATURE') },
+    title: { ko: '명란 치즈 야키', ja: '明太チーズ焼き', en: 'Mentaiko Cheese Grill' },
+    description: {
+      ko: '짭짤한 명란과 고소한 치즈의 조합. 사케에 잘 어울려요.',
+      ja: '明太子とチーズの鉄板コンビ。日本酒にも相性抜群。',
+      en: 'Salty mentaiko with rich cheese. Great with sake.',
+    },
+    price_amount: 680,
+    currency: 'JPY',
+    price_note: '세금 포함(더미)',
+  },
+  {
+    id: 'm_sig_2',
+    order: 2,
+    group: 'g_reco',
+    type: 'drink',
+    is_signature: true,
+    categories: ['추천', '사케'],
+    thumbnail: { src: dummyMenuThumb('SAKE') },
+    title: { ko: '사케 3종 테이스팅', ja: '日本酒3種飲み比べ', en: 'Sake Tasting Set (3)' },
+    description: {
+      ko: '오늘의 추천 사케 3잔을 가볍게 비교해볼 수 있어요.',
+      ja: '本日のおすすめ3杯を飲み比べできます。',
+      en: 'Compare three recommended sakes of the day.',
+    },
+    price_text: '¥1,200〜',
+    price_note: '구성은 매일 달라요(더미)',
+  },
+  {
+    id: 'm_yt_1',
+    order: 1,
+    group: 'g_yakitori',
+    type: 'food',
+    categories: ['꼬치'],
+    thumbnail: { src: dummyMenuThumb('TORI') },
+    title: { ko: '닭다리 소금구이', ja: 'もも（塩）', en: 'Chicken Thigh (Salt)' },
+    description: {
+      ko: '겉은 바삭, 속은 촉촉하게 구워요.',
+      ja: '外はパリッと中はジューシー。',
+      en: 'Crispy outside, juicy inside.',
+    },
+    price_amount: 220,
+    currency: 'JPY',
+  },
+  {
+    id: 'm_yt_2',
+    order: 2,
+    group: 'g_yakitori',
+    type: 'food',
+    categories: ['꼬치', '추천'],
+    thumbnail: null,
+    title: { ko: '파 닭꼬치', ja: 'ねぎま', en: 'Negima' },
+    description: {
+      ko: '파의 단맛과 닭의 풍미가 좋아요.',
+      ja: 'ネギの甘みと鶏の旨み。',
+      en: 'Sweet scallion with savory chicken.',
+    },
+    price_amount: 200,
+    currency: 'JPY',
+  },
+  {
+    id: 'm_f_1',
+    order: 1,
+    group: 'g_fried',
+    type: 'food',
+    categories: ['튀김'],
+    thumbnail: { src: dummyMenuThumb('FRIED') },
+    title: { ko: '가라아게', ja: '唐揚げ', en: 'Karaage' },
+    description: {
+      ko: '바삭하게 튀긴 닭튀김. 레몬과 함께.',
+      ja: 'カリッと揚げた鶏の唐揚げ。レモン添え。',
+      en: 'Crispy fried chicken with lemon.',
+    },
+    price_text: '¥580',
+  },
+  {
+    id: 'm_sake_1',
+    order: 1,
+    group: 'g_sake',
+    type: 'drink',
+    categories: ['사케', '드라이'],
+    thumbnail: { src: dummyMenuThumb('DRY') },
+    title: { ko: '준마이(드라이)', ja: '純米（辛口）', en: 'Junmai (Dry)' },
+    description: {
+      ko: '깔끔하고 드라이한 타입.',
+      ja: 'すっきり辛口タイプ。',
+      en: 'Clean and dry profile.',
+    },
+    price_text: '글라스 ¥650〜',
+  },
+  {
+    id: 'm_hb_1',
+    order: 1,
+    group: 'g_highball',
+    type: 'drink',
+    categories: ['하이볼', '상큼'],
+    thumbnail: { src: dummyMenuThumb('HB') },
+    title: { ko: '유자 하이볼', ja: 'ゆずハイボール', en: 'Yuzu Highball' },
+    description: {
+      ko: '상큼한 유자 향으로 가볍게.',
+      ja: 'ゆずの香りで爽やかに。',
+      en: 'Light and refreshing with yuzu aroma.',
+    },
+    price_amount: 550,
+    currency: 'JPY',
+  },
+  {
+    id: 'm_course_1',
+    order: 1,
+    group: 'g_course',
+    type: 'party',
+    categories: ['코스', '예약'],
+    thumbnail: { src: dummyMenuThumb('COURSE') },
+    title: { ko: '가벼운 안주 코스', ja: 'おつまみコース', en: 'Light Snacks Course' },
+    description: {
+      ko: '제철 안주 위주의 구성. 2인 이상 추천(더미).',
+      ja: '季節のおつまみ中心。2名様以上おすすめ（ダミー）。',
+      en: 'Seasonal snacks-focused set. Recommended for 2+ (dummy).',
+    },
+    price_text: '¥2,500 / 1인',
+    price_note: '사전 예약 권장(더미)',
+  },
+]
 
 const DUMMY_STORE_DETAIL_INFO: Omit<
   StoreDetailInfoModel,
@@ -226,8 +385,15 @@ export default function StoreDetailPage() {
               <StoreDetailInfoTab locale={locale} store={storeInfo} />
             </TabsContent>
 
+            <TabsContent value="menu" className="mt-4">
+              <StoreDetailMenuTab
+                locale={locale}
+                menuGroups={DUMMY_MENU_GROUPS}
+                menus={DUMMY_MENUS}
+              />
+            </TabsContent>
+
             {[
-              { key: 'menu', title: '메뉴' },
               { key: 'reviews', title: '리뷰' },
               { key: 'photos', title: '사진' },
               { key: 'matching', title: '추천 / 매칭' },

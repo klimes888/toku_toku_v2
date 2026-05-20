@@ -107,6 +107,14 @@ export const Menus: ExtendCollectType = {
       defaultValue: false,
     },
     {
+      name: 'is_popular',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: '가게에서 고객에게 인기 있는 메뉴',
+      },
+    },
+    {
       name: 'order',
       type: 'number',
       defaultValue: 0,
