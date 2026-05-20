@@ -7,6 +7,10 @@ import {
   StoreDetailHeader,
   type StoreHeaderModel,
 } from '@/components/organisms/store-detail-header'
+import {
+  StoreDetailInfoTab,
+  type StoreDetailInfoModel,
+} from '@/components/organisms/store-detail-info-tab'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/i18n/i18nProvider'
@@ -60,6 +64,87 @@ const DUMMY_STORE: StoreHeaderModel = {
   telephone: '+81-00-0000-0000',
 }
 
+const DUMMY_STORE_DETAIL_INFO: Omit<
+  StoreDetailInfoModel,
+  keyof StoreHeaderModel
+> = {
+  descript: {
+    ko: '하카타의 밤을 따뜻하게 밝혀주는 작은 이자카야. 카운터석 중심이라 혼자서도 편하게 한 잔할 수 있어요. 사케와 꼬치, 제철 해산물을 가볍게 즐기기 좋은 분위기입니다.',
+    ja: '博多の夜をやさしく照らす小さな居酒屋。カウンター中心で一人でも入りやすく、サケと串、旬の海鮮が気軽に楽しめます。',
+    en: 'A small, cozy izakaya that feels welcoming even solo. Enjoy sake, skewers, and seasonal seafood in a warm atmosphere.',
+  },
+  address: {
+    formatted: {
+      ko: '일본 〒812-0018 Fukuoka, Hakata Ward, Sumiyoshi, 1-2-3 (더미 주소)',
+      ja: '日本 〒812-0018 福岡県福岡市博多区住吉1-2-3（ダミー住所）',
+      en: '1-2-3 Sumiyoshi, Hakata Ward, Fukuoka 812-0018 (dummy)',
+    },
+    short_area: '하카타',
+  },
+  opened_date: '2016-04-01',
+  links: {
+    website: 'https://example.com',
+    instagram: 'https://instagram.com/example',
+    google:
+      'https://www.google.com/maps/place/%E3%81%86%E3%81%A9%E3%82%93%E3%82%A6%E3%82%A8%E3%82%B9%E3%83%88+%E9%BA%A6%E9%87%8E%E5%BA%97/',
+    tabelog: 'https://tabelog.com/fukuoka/A4001/A400108/40070957/',
+  },
+  visit: {
+    payments: ['현금', '카드', '교통카드', 'PayPay'],
+    seats: ['카운터', '테이블', '금연'],
+    purposes: ['혼술', '데이트', '친구', '가벼운 회식'],
+  },
+  cautions: [
+    '피크타임(19:00~21:00)은 웨이팅이 발생할 수 있어요.',
+    '조용한 대화 분위기를 선호하는 분께 더 잘 맞아요.',
+    '좌석 수가 적어 단체(5인 이상)는 사전 문의를 추천해요.',
+  ],
+  sources: ['Tabelog', 'Google', '관리자 입력(더미)'],
+  business: {
+    status_label: '영업중',
+    today: { open: '17:00', close: '00:30', last_order: '00:00' },
+    weekly: [
+      { day_label: '월', open: '17:00', close: '00:30', last_order: '00:00' },
+      { day_label: '화', open: '17:00', close: '00:30', last_order: '00:00' },
+      { day_label: '수', open: '17:00', close: '00:30', last_order: '00:00' },
+      { day_label: '목', open: '17:00', close: '00:30', last_order: '00:00' },
+      { day_label: '금', open: '17:00', close: '01:00', last_order: '00:30' },
+      { day_label: '토', open: '16:00', close: '01:00', last_order: '00:30' },
+      {
+        day_label: '일',
+        open: '-',
+        close: '-',
+        last_order: '-',
+        note: '휴무',
+      },
+    ],
+  },
+  recommendation: {
+    title: {
+      ko: '당신의 “잔잔한 밤 + 카운터 혼술” 취향에 딱 맞아요.',
+      ja: '「落ち着いた夜 + カウンター一人飲み」好みにぴったり。',
+      en: 'Great match for a calm night and a counter-seat solo drink.',
+    },
+    points: [
+      {
+        ko: '카운터 중심이라 혼자 방문하기 편해요.',
+        ja: 'カウンター中心で一人でも入りやすい。',
+        en: 'Counter-focused seating makes solo visits easy.',
+      },
+      {
+        ko: '사케 라인업이 다양하고 설명이 친절한 편이에요.',
+        ja: '日本酒のラインナップが豊富で説明も丁寧。',
+        en: 'A solid sake lineup with friendly guidance.',
+      },
+      {
+        ko: '과하지 않은 조도와 음악으로 대화하기 좋아요.',
+        ja: '照明と音楽が控えめで会話しやすい。',
+        en: 'Lighting and music are subdued for comfortable conversation.',
+      },
+    ],
+  },
+}
+
 const TAB_KEYS = ['details', 'menu', 'reviews', 'photos', 'matching'] as const
 type TabKey = (typeof TAB_KEYS)[number]
 
@@ -78,6 +163,23 @@ export default function StoreDetailPage() {
     () => ({ ...DUMMY_STORE, id }),
     [id],
   )
+
+  const storeInfo = React.useMemo<StoreDetailInfoModel>(() => {
+    // Merge in details-tab-only dummy fields while keeping header model stable.
+    return {
+      ...store,
+      ...DUMMY_STORE_DETAIL_INFO,
+      links: {
+        ...DUMMY_STORE_DETAIL_INFO.links,
+        tabelog:
+          store.rating_summaries.find((s) => s.service_type === 'tabelog')
+            ?.service_url ?? DUMMY_STORE_DETAIL_INFO.links.tabelog,
+        google:
+          store.rating_summaries.find((s) => s.service_type === 'google')
+            ?.service_url ?? DUMMY_STORE_DETAIL_INFO.links.google,
+      },
+    }
+  }, [store])
 
   const tabParam = searchParams.get('tab')
   const activeTab: TabKey = isTabKey(tabParam) ? tabParam : 'details'
@@ -119,8 +221,12 @@ export default function StoreDetailPage() {
                 </TabsTrigger>
               </TabsList>
             </div>
+
+            <TabsContent value="details" className="mt-4">
+              <StoreDetailInfoTab locale={locale} store={storeInfo} />
+            </TabsContent>
+
             {[
-              { key: 'details', title: '상세정보' },
               { key: 'menu', title: '메뉴' },
               { key: 'reviews', title: '리뷰' },
               { key: 'photos', title: '사진' },
