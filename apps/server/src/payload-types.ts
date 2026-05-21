@@ -95,6 +95,8 @@ export interface Config {
     ratings: Rating;
     feature_tags: FeatureTag;
     feature_stores: FeatureStore;
+    'review-likes': ReviewLike;
+    'store-likes': StoreLike;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -140,6 +142,8 @@ export interface Config {
     ratings: RatingsSelect<false> | RatingsSelect<true>;
     feature_tags: FeatureTagsSelect<false> | FeatureTagsSelect<true>;
     feature_stores: FeatureStoresSelect<false> | FeatureStoresSelect<true>;
+    'review-likes': ReviewLikesSelect<false> | ReviewLikesSelect<true>;
+    'store-likes': StoreLikesSelect<false> | StoreLikesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -480,6 +484,15 @@ export interface Store {
     | {
         service_type: 'tabelog' | 'google';
         service_url: string;
+        notice?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
         review_count?: number | null;
         rating?: number | null;
         id?: string | null;
@@ -622,6 +635,7 @@ export interface Image {
     | null;
   source?: string | null;
   source_type?: ('crawler' | 'user' | 'admin') | null;
+  status?: ('public' | 'private') | null;
   is_tumbnail?: boolean | null;
   prefix?: string | null;
   updatedAt: string;
@@ -676,12 +690,21 @@ export interface Image {
  */
 export interface Review {
   id: number;
-  store: number | Store;
-  author_name: string;
-  rating: number;
+  stores: number | Store;
+  users: number | User;
+  ratings?: {
+    drink?: number | null;
+    mood?: number | null;
+    food?: number | null;
+    value?: number | null;
+    overall?: number | null;
+  };
   body: string;
+  average_spend?: number | null;
   reviewed_at?: string | null;
-  thumbnail?: (number | null) | Image;
+  like_count?: number | null;
+  images?: (number | Image)[] | null;
+  status?: ('published' | 'pending' | 'hidden') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -739,6 +762,10 @@ export interface Menu {
   currency: string;
   price_note?: string | null;
   is_signature?: boolean | null;
+  /**
+   * 가게에서 고객에게 인기 있는 메뉴
+   */
+  is_popular?: boolean | null;
   order?: number | null;
   thumbnail?: (number | Image)[] | null;
   categories?: (number | Category)[] | null;
@@ -1124,8 +1151,8 @@ export interface FeatureTag {
         value: number | Store;
       }
     | {
-        relationTo: 'users';
-        value: number | User;
+        relationTo: 'profiles';
+        value: number | Profile;
       };
   /**
    *  ex)
@@ -1315,6 +1342,36 @@ export interface FeatureStore {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-likes".
+ */
+export interface ReviewLike {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  reviews: number | Review;
+  profile: number | Profile;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store-likes".
+ */
+export interface StoreLike {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  stores: number | Store;
+  profile: number | Profile;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1448,6 +1505,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'feature_stores';
         value: number | FeatureStore;
+      } | null)
+    | ({
+        relationTo: 'review-likes';
+        value: number | ReviewLike;
+      } | null)
+    | ({
+        relationTo: 'store-likes';
+        value: number | StoreLike;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1580,6 +1645,7 @@ export interface StoresSelect<T extends boolean = true> {
     | {
         service_type?: T;
         service_url?: T;
+        notice?: T;
         review_count?: T;
         rating?: T;
         id?: T;
@@ -1632,12 +1698,23 @@ export interface UsersSelect<T extends boolean = true> {
  * via the `definition` "reviews_select".
  */
 export interface ReviewsSelect<T extends boolean = true> {
-  store?: T;
-  author_name?: T;
-  rating?: T;
+  stores?: T;
+  users?: T;
+  ratings?:
+    | T
+    | {
+        drink?: T;
+        mood?: T;
+        food?: T;
+        value?: T;
+        overall?: T;
+      };
   body?: T;
+  average_spend?: T;
   reviewed_at?: T;
-  thumbnail?: T;
+  like_count?: T;
+  images?: T;
+  status?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1721,6 +1798,7 @@ export interface ImagesSelect<T extends boolean = true> {
   caption?: T;
   source?: T;
   source_type?: T;
+  status?: T;
   is_tumbnail?: T;
   prefix?: T;
   updatedAt?: T;
@@ -1858,6 +1936,7 @@ export interface MenusSelect<T extends boolean = true> {
   currency?: T;
   price_note?: T;
   is_signature?: T;
+  is_popular?: T;
   order?: T;
   thumbnail?: T;
   categories?: T;
@@ -2058,6 +2137,28 @@ export interface FeatureStoresSelect<T extends boolean = true> {
   analyzed_at?: T;
   approved_at?: T;
   review_stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-likes_select".
+ */
+export interface ReviewLikesSelect<T extends boolean = true> {
+  tenant_id?: T;
+  reviews?: T;
+  profile?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store-likes_select".
+ */
+export interface StoreLikesSelect<T extends boolean = true> {
+  tenant_id?: T;
+  stores?: T;
+  profile?: T;
   updatedAt?: T;
   createdAt?: T;
 }

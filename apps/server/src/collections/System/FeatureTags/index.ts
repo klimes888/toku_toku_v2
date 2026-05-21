@@ -151,7 +151,7 @@ export const FeatureTags: ExtendCollectType = {
       name: 'target',
       label: 'Target',
       type: 'relationship',
-      relationTo: ['stores', 'users'],
+      relationTo: ['stores', 'profiles'],
       required: true,
     },
     {

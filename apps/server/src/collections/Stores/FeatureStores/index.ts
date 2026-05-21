@@ -23,7 +23,7 @@ import { featureStoreInternalFieldAccess } from '@/access/field-access'
     -> 유저 FeatureTags와 매칭
 */
 
-export const FeatureStores: ExtendCollectType = {
+export const FeatureUsers: ExtendCollectType = {
   slug: 'feature_stores',
   labels: COLLECTION_LABELS.feature_stores,
   access: {
@@ -232,6 +232,14 @@ export const FeatureStores: ExtendCollectType = {
           },
         },
       ],
+    },
+    {
+      name: 'match_vector',
+      type: 'json',
+      defaultValue: {},
+      admin: {
+        description: '추천 매칭 계산용으로 정규화된 feature score map',
+      },
     },
     {
       name: 'strong_features',

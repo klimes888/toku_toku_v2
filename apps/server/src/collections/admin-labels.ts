@@ -24,6 +24,10 @@ export const COLLECTION_LABELS = {
     { ko: '매장 피처', ja: '店舗特徴', en: 'Store Feature' },
     { ko: '매장 피처', ja: '店舗特徴', en: 'Store Features' },
   ),
+  feature_users: createLabels(
+    { ko: '유저 피처', ja: 'ユーザー特徴', en: 'User Feature' },
+    { ko: '유저 피처', ja: 'ユーザー特徴', en: 'User Features' },
+  ),
   feature_tags: createLabels(
     { ko: '피처 태그', ja: '特徴タグ', en: 'Feature Tag' },
     { ko: '피처 태그', ja: '特徴タグ', en: 'Feature Tags' },

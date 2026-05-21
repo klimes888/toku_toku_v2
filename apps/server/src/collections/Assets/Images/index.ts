@@ -89,6 +89,14 @@ export const Images: ExtendCollectType = {
       ],
     },
     {
+      name: 'status',
+      type: 'select',
+      options: [
+        { label: 'Public', value: 'public' },
+        { label: 'Private', value: 'private' },
+      ],
+    },
+    {
       name: 'is_tumbnail',
       type: 'checkbox',
     },

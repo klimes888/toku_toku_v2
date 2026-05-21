@@ -6,9 +6,9 @@ export const Reviews: ExtendCollectType = {
   slug: 'reviews',
   labels: COLLECTION_LABELS.reviews,
   admin: {
-    useAsTitle: 'author_name',
+    useAsTitle: 'users',
     group: ADMIN_GROUPS.STORES,
-    defaultColumns: ['author_name', 'rating', 'store'],
+    defaultColumns: ['users', 'rating', 'store'],
   },
   fields: [
     {
