@@ -44,6 +44,7 @@ import onInit from './collections/utils/onInit'
 import { createTenantCollection } from './collections/shared'
 import { s3Plugin } from './plugins/s3'
 import { recalculateFeatureUsersTask } from './jobs'
+import { ADMIN_GROUPS } from './collections/admin-groups'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -113,6 +114,25 @@ export default buildConfig({
           // - EventBridge Scheduler -> ECS RunTask -> Payload CLI runner (e.g. `payload jobs:run --queue feature-users`)
           // - Infra code intentionally not implemented in phase-1.
         ],
+    jobsCollectionOverrides: ({ defaultJobsCollection }) => {
+      return {
+        ...defaultJobsCollection,
+        admin: {
+          ...(defaultJobsCollection.admin ?? {}),
+          hidden: false,
+          group: ADMIN_GROUPS.INTELLIGENCE,
+          defaultColumns: [
+            'taskSlug',
+            'queue',
+            'processing',
+            'hasError',
+            'waitUntil',
+            'completedAt',
+            'updatedAt',
+          ],
+        },
+      }
+    },
   },
   collections: Collections.map((collection) => {
     // Add tenant access

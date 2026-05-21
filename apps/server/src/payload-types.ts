@@ -97,7 +97,9 @@ export interface Config {
     feature_stores: FeatureStore;
     'review-likes': ReviewLike;
     'store-likes': StoreLike;
+    feature_users: FeatureUser;
     'payload-kv': PayloadKv;
+    'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -144,7 +146,9 @@ export interface Config {
     feature_stores: FeatureStoresSelect<false> | FeatureStoresSelect<true>;
     'review-likes': ReviewLikesSelect<false> | ReviewLikesSelect<true>;
     'store-likes': StoreLikesSelect<false> | StoreLikesSelect<true>;
+    feature_users: FeatureUsersSelect<false> | FeatureUsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -161,7 +165,13 @@ export interface Config {
   };
   user: User;
   jobs: {
-    tasks: unknown;
+    tasks: {
+      recalculateFeatureUsers: TaskRecalculateFeatureUsers;
+      inline: {
+        input: unknown;
+        output: unknown;
+      };
+    };
     workflows: unknown;
   };
 }
@@ -1268,6 +1278,18 @@ export interface FeatureStore {
       }[]
     | null;
   /**
+   * 추천 매칭 계산용으로 정규화된 feature score map
+   */
+  match_vector?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
    * 해당 매장의 대표 강점 feature. UI 추천 배지나 카드 문구에 사용.
    */
   strong_features?:
@@ -1372,6 +1394,114 @@ export interface StoreLike {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_users".
+ */
+export interface FeatureUser {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  profile: number | Profile;
+  status: 'draft' | 'active' | 'needs_update';
+  /**
+   * 유저 취향 데이터가 얼마나 충분한지
+   */
+  preference_completeness?: number | null;
+  /**
+   * 온보딩, 설문, 행동 데이터를 rule 기반으로 계산한 유저 type/value별 취향 점수.
+   */
+  feature_scores?:
+    | {
+        type:
+          | 'drink'
+          | 'purpose'
+          | 'store_type'
+          | 'mood'
+          | 'age_group'
+          | 'budget'
+          | 'nationality'
+          | 'gender_group'
+          | 'companions'
+          | 'food';
+        value: string;
+        /**
+         * 유저가 해당 feature를 얼마나 선호하는지 나타내는 0~10 점수.
+         */
+        score: number;
+        /**
+         * 유저가 해당 feature를 얼마나 피하는지 나타내는 0~10 점수.
+         */
+        negative_score?: number | null;
+        /**
+         * 해당 유저 feature 점수의 신뢰도.
+         */
+        confidence_score?: number | null;
+        source?: ('onboarding' | 'survey' | 'behavior' | 'rule' | 'admin') | null;
+        /**
+         * 매칭 계산 시 해당 feature의 가중치.
+         */
+        weight?: number | null;
+        reason?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 추천 매칭 계산용으로 정규화된 feature score map
+   */
+  match_vector?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * 유저 취향 점수의 신뢰도
+   */
+  confidence_score?: number | null;
+  summary?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  strong_preferences?:
+    | {
+        type: string;
+        value: string;
+        label?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        score?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  weak_preferences?:
+    | {
+        type: string;
+        value: string;
+        reason?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  last_calculated_at?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1386,6 +1516,98 @@ export interface PayloadKv {
     | number
     | boolean
     | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs".
+ */
+export interface PayloadJob {
+  id: number;
+  /**
+   * Input data provided to the job
+   */
+  input?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  taskStatus?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  completedAt?: string | null;
+  totalTried?: number | null;
+  /**
+   * If hasError is true this job will not be retried
+   */
+  hasError?: boolean | null;
+  /**
+   * If hasError is true, this is the error that caused it
+   */
+  error?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Task execution log
+   */
+  log?:
+    | {
+        executedAt: string;
+        completedAt: string;
+        taskSlug: 'inline' | 'recalculateFeatureUsers';
+        taskID: string;
+        input?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        output?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        state: 'failed' | 'succeeded';
+        error?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  taskSlug?: ('inline' | 'recalculateFeatureUsers') | null;
+  queue?: string | null;
+  waitUntil?: string | null;
+  processing?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1513,6 +1735,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'store-likes';
         value: number | StoreLike;
+      } | null)
+    | ({
+        relationTo: 'feature_users';
+        value: number | FeatureUser;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2114,6 +2340,7 @@ export interface FeatureStoresSelect<T extends boolean = true> {
         evidence?: T;
         id?: T;
       };
+  match_vector?: T;
   strong_features?:
     | T
     | {
@@ -2164,11 +2391,88 @@ export interface StoreLikesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_users_select".
+ */
+export interface FeatureUsersSelect<T extends boolean = true> {
+  tenant_id?: T;
+  profile?: T;
+  status?: T;
+  preference_completeness?: T;
+  feature_scores?:
+    | T
+    | {
+        type?: T;
+        value?: T;
+        score?: T;
+        negative_score?: T;
+        confidence_score?: T;
+        source?: T;
+        weight?: T;
+        reason?: T;
+        id?: T;
+      };
+  match_vector?: T;
+  confidence_score?: T;
+  summary?: T;
+  strong_preferences?:
+    | T
+    | {
+        type?: T;
+        value?: T;
+        label?: T;
+        score?: T;
+        id?: T;
+      };
+  weak_preferences?:
+    | T
+    | {
+        type?: T;
+        value?: T;
+        reason?: T;
+        id?: T;
+      };
+  last_calculated_at?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs_select".
+ */
+export interface PayloadJobsSelect<T extends boolean = true> {
+  input?: T;
+  taskStatus?: T;
+  completedAt?: T;
+  totalTried?: T;
+  hasError?: T;
+  error?: T;
+  log?:
+    | T
+    | {
+        executedAt?: T;
+        completedAt?: T;
+        taskSlug?: T;
+        taskID?: T;
+        input?: T;
+        output?: T;
+        state?: T;
+        error?: T;
+        id?: T;
+      };
+  taskSlug?: T;
+  queue?: T;
+  waitUntil?: T;
+  processing?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2211,6 +2515,22 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskRecalculateFeatureUsers".
+ */
+export interface TaskRecalculateFeatureUsers {
+  input: {
+    profileId?: string | null;
+    limit?: number | null;
+    onlyNeedsUpdate?: boolean | null;
+  };
+  output: {
+    processed: number;
+    updated: number;
+    failed: number;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

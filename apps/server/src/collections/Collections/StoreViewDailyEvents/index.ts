@@ -34,6 +34,10 @@ export const StoreViewDailyEvents: ExtendCollectType = {
     {
       name: 'is_used_calc',
       type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'feature_users 재계산에 이미 사용했는지 여부',
+      },
     },
     {
       name: 'event_date',

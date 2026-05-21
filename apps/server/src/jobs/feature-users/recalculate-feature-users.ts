@@ -135,7 +135,6 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
         const existingStatus = existing?.status ?? null
         const shouldProcess =
           !onlyNeedsUpdate ||
-          existing == null ||
           existingStatus === 'draft' ||
           existingStatus === 'needs_update'
 
@@ -143,7 +142,14 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
           continue
         }
 
-        const result = await calculateFeatureUser({ profile })
+        const result = await calculateFeatureUser({ profile, req })
+
+        processed += 1
+
+        if (!result.should_update) {
+          continue
+        }
+
         const matchVector =
           Object.keys(result.match_vector ?? {}).length > 0
             ? result.match_vector
@@ -179,7 +185,26 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
           })
         }
 
-        processed += 1
+        const usedEventIds = result.used_store_view_daily_event_ids.filter(
+          (value): value is Id => value != null,
+        )
+
+        if (usedEventIds.length > 0) {
+          await Promise.all(
+            usedEventIds.map((eventId) =>
+              update({
+                id: eventId,
+                collection: 'store_view_daily_events',
+                data: {
+                  is_used_calc: true,
+                },
+                depth: 0,
+                overrideAccess: true,
+              }),
+            ),
+          )
+        }
+
         updated += 1
       } catch (error) {
         failed += 1

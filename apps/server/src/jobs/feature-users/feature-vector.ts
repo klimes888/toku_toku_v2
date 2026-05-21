@@ -29,9 +29,8 @@ export function buildMatchVectorFromFeatureScores(
     // TODO(phase-2): incorporate negative_score (signed vector)
     // TODO(phase-2): incorporate weight and confidence_score
     const normalized = roundToTwo(clamp(score / 10, 0, 1))
-    matchVector[`${item.type}:${item.value}`] = normalized
+    matchVector[`${item.type}:${item.value}`.toLowerCase()] = normalized
   }
 
   return matchVector
 }
-
