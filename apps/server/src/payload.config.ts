@@ -29,6 +29,7 @@ import {
   LocationCategories,
   Rating,
   FeatureStores,
+  FeatureUsers,
   ReviewLikes,
   StoreLikes,
 } from '@/collections/Stores'
@@ -77,6 +78,7 @@ const Collections = [
   FeatureStores,
   ReviewLikes,
   StoreLikes,
+  FeatureUsers,
 ]
 
 export default buildConfig({
@@ -94,7 +96,17 @@ export default buildConfig({
       en,
     },
   },
-
+  jobs: {
+    tasks: [],
+    autoRun: [
+      {
+        //
+        cron: '* * * * *',
+        queue: 'feature-users',
+        limit: 5,
+      },
+    ],
+  },
   collections: Collections.map((collection) => {
     // Add tenant access
     collection = createTenantCollection(collection)

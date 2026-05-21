@@ -28,6 +28,30 @@ export const COLLECTION_LABELS = {
     { ko: '유저 피처', ja: 'ユーザー特徴', en: 'User Feature' },
     { ko: '유저 피처', ja: 'ユーザー特徴', en: 'User Features' },
   ),
+  user_behavior_events: createLabels(
+    {
+      ko: '유저 행동 이벤트',
+      ja: 'ユーザー行動イベント',
+      en: 'User Behavior Event',
+    },
+    {
+      ko: '유저 행동 이벤트',
+      ja: 'ユーザー行動イベント',
+      en: 'User Behavior Events',
+    },
+  ),
+  store_view_daily_events: createLabels(
+    {
+      ko: '유저 읽기 이벤트',
+      ja: 'ユーザー読みイベント',
+      en: 'User View Event',
+    },
+    {
+      ko: '유저 읽기 이벤트',
+      ja: 'ユーザー読みイベント',
+      en: 'User View Events',
+    },
+  ),
   feature_tags: createLabels(
     { ko: '피처 태그', ja: '特徴タグ', en: 'Feature Tag' },
     { ko: '피처 태그', ja: '特徴タグ', en: 'Feature Tags' },

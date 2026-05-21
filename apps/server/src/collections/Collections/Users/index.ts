@@ -21,7 +21,7 @@ export const Users: ExtendCollectType = {
   auth: {
     tokenExpiration: 60 * 60 * 24 * 7,
     lockTime: 15 * 60 * 1000, // 30 minutes
-    maxLoginAttempts: 5, // 5 attempts
+    maxLoginAttempts: 10, // 5 attempts
     cookies: {
       sameSite: 'Lax',
       domain: undefined,
