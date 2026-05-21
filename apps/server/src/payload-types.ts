@@ -98,6 +98,7 @@ export interface Config {
     'review-likes': ReviewLike;
     'store-likes': StoreLike;
     feature_users: FeatureUser;
+    store_view_daily_events: StoreViewDailyEvent;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -147,6 +148,7 @@ export interface Config {
     'review-likes': ReviewLikesSelect<false> | ReviewLikesSelect<true>;
     'store-likes': StoreLikesSelect<false> | StoreLikesSelect<true>;
     feature_users: FeatureUsersSelect<false> | FeatureUsersSelect<true>;
+    store_view_daily_events: StoreViewDailyEventsSelect<false> | StoreViewDailyEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -1506,6 +1508,36 @@ export interface FeatureUser {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_view_daily_events".
+ */
+export interface StoreViewDailyEvent {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  profile?: (number | null) | Profile;
+  session_id: string;
+  store: number | Store;
+  /**
+   * feature_users 재계산에 이미 사용했는지 여부
+   */
+  is_used_calc?: boolean | null;
+  event_date: string;
+  action_metrics?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1752,6 +1784,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'feature_users';
         value: number | FeatureUser;
+      } | null)
+    | ({
+        relationTo: 'store_view_daily_events';
+        value: number | StoreViewDailyEvent;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2445,6 +2481,21 @@ export interface FeatureUsersSelect<T extends boolean = true> {
         id?: T;
       };
   last_calculated_at?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_view_daily_events_select".
+ */
+export interface StoreViewDailyEventsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  profile?: T;
+  session_id?: T;
+  store?: T;
+  is_used_calc?: T;
+  event_date?: T;
+  action_metrics?: T;
   updatedAt?: T;
   createdAt?: T;
 }

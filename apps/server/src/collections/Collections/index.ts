@@ -1,3 +1,5 @@
 export * from './Profiles'
 export * from './StaffProfiles'
 export * from './Users'
+export * from './FeatureUsers'
+export * from './StoreViewDailyEvents'

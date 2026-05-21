@@ -6,7 +6,13 @@ import { ja } from 'payload/i18n/ja'
 import { ko } from 'payload/i18n/ko'
 import { buildConfig } from 'payload'
 import { Images } from '@/collections/Assets'
-import { Profiles, StaffProfiles, Users } from '@/collections/Collections'
+import {
+  Profiles,
+  StaffProfiles,
+  Users,
+  StoreViewDailyEvents,
+  FeatureUsers,
+} from '@/collections/Collections'
 import {
   RankingFactors,
   RankingSegments,
@@ -29,7 +35,6 @@ import {
   LocationCategories,
   Rating,
   FeatureStores,
-  FeatureUsers,
   ReviewLikes,
   StoreLikes,
 } from '@/collections/Stores'
@@ -82,6 +87,7 @@ const Collections = [
   ReviewLikes,
   StoreLikes,
   FeatureUsers,
+  StoreViewDailyEvents,
 ]
 
 export default buildConfig({
