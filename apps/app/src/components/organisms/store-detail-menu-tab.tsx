@@ -70,10 +70,13 @@ function formatCurrency(currency: StoreMenuItemModel['currency']) {
 }
 
 function formatPrice(item: StoreMenuItemModel) {
-  if (item.price_text && item.price_text.trim().length > 0) return item.price_text
+  if (item.price_text && item.price_text.trim().length > 0)
+    return item.price_text
   if (typeof item.price_amount === 'number') {
     const symbol = formatCurrency(item.currency)
-    return symbol ? `${symbol}${item.price_amount.toLocaleString()}` : `${item.price_amount.toLocaleString()}`
+    return symbol
+      ? `${symbol}${item.price_amount.toLocaleString()}`
+      : `${item.price_amount.toLocaleString()}`
   }
   return null
 }
@@ -172,50 +175,56 @@ function MenuItemRow({
   const price = formatPrice(item)
 
   return (
-    <div className="flex overflow-hidden rounded-2xl border border-border bg-background/25">
-      <div className="relative aspect-square w-[44%] min-w-[160px] border-r border-border bg-background/20">
+    <div className="flex items-start overflow-hidden rounded-2xl border border-border bg-background/25">
+      <div className="relative aspect-square w-[44%] min-w-[160px] shrink-0 self-start border-r border-border bg-background/20">
         <MenuThumb thumbnail={item.thumbnail} title={title} />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.08),rgba(0,0,0,0.35))]" />
+        {item.is_signature || item.is_popular ? (
+          <div className="pointer-events-none absolute left-2 top-2 flex flex-col gap-1">
+            {item.is_signature ? (
+              <Badge className="w-fit bg-primary/18 text-primary border border-primary/30">
+                <Sparkles className="mr-1 h-3.5 w-3.5" />
+                시그니처
+              </Badge>
+            ) : null}
+            {item.is_popular ? (
+              <Badge variant="secondary" className="w-fit border border-border/70">
+                인기
+              </Badge>
+            ) : null}
+          </div>
+        ) : null}
       </div>
       <div className="min-w-0 flex-1">
         <div className="p-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-base font-semibold leading-tight">
-                {title}
-              </p>
-              {item.is_signature ? (
-                <Badge className="bg-primary/18 text-primary border border-primary/30">
-                  <Sparkles className="mr-1 h-3.5 w-3.5" />
-                  시그니처
-                </Badge>
-              ) : null}
-              {item.is_popular ? (
-                <Badge variant="secondary" className="border border-border/70">
-                  인기
-                </Badge>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="line-clamp-2 text-lg font-semibold leading-tight">
+                  {title}
+                </p>
+              </div>
+              {desc ? (
+                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                  {desc}
+                </p>
               ) : null}
             </div>
-            {desc ? (
-              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                {desc}
-              </p>
-            ) : null}
-          </div>
 
-          <div className="shrink-0 text-right">
-            {price ? (
-              <p className="text-sm font-semibold">{price}</p>
-            ) : (
-              <p className="text-sm text-muted-foreground">가격 문의</p>
-            )}
-            {item.price_note ? (
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {item.price_note}
-              </p>
-            ) : null}
-          </div>
+            <div className="shrink-0 mb-2">
+              {price ? (
+                <p className="text-sm md:text-lg font-semibold">{price}</p>
+              ) : (
+                <p className="text-sm md:text-lg text-muted-foreground">
+                  가격 문의
+                </p>
+              )}
+              {item.price_note ? (
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {item.price_note}
+                </p>
+              ) : null}
+            </div>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -251,44 +260,51 @@ function SignatureCard({
   return (
     <Card className="bg-card/55">
       <CardContent className="p-4">
-        <div className="flex gap-3">
-          <div className="relative aspect-square w-[44%] min-w-[168px] overflow-hidden rounded-2xl border border-border bg-background/20">
+        <div className="flex items-start gap-3">
+          <div className="relative aspect-square w-[44%] min-w-[168px] shrink-0 self-start overflow-hidden rounded-2xl border border-border bg-background/20">
             <MenuThumb thumbnail={item.thumbnail} title={title} />
             <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.08),rgba(0,0,0,0.35))]" />
-            <div className="pointer-events-none absolute left-2 top-2 rounded-full border border-primary/30 bg-primary/20 px-2 py-0.5 text-[10px] font-semibold text-primary">
-              SIGN
-            </div>
+            {item.is_signature || item.is_popular ? (
+              <div className="pointer-events-none absolute left-2 top-2 flex flex-col gap-1">
+                {item.is_signature ? (
+                  <Badge className="w-fit bg-primary/18 text-primary border border-primary/30">
+                    <Sparkles className="mr-1 h-3.5 w-3.5" />
+                    시그니처
+                  </Badge>
+                ) : null}
+                {item.is_popular ? (
+                  <Badge variant="secondary" className="w-fit border border-border/70">
+                    인기
+                  </Badge>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate text-base font-semibold">{title}</p>
+                <p className="line-clamp-2 text-lg font-semibold">{title}</p>
                 {desc ? (
                   <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                     {desc}
                   </p>
                 ) : null}
               </div>
-              <div className="shrink-0 text-right">
-                {price ? (
-                  <p className="text-sm font-semibold">{price}</p>
-                ) : (
-                  <p className="text-sm text-muted-foreground">가격 문의</p>
-                )}
-                {item.price_note ? (
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {item.price_note}
-                  </p>
-                ) : null}
-              </div>
             </div>
-
+            <div className="shrink-0 mt-2 mb-3">
+              {price ? (
+                <p className="text-lg font-semibold">{price}</p>
+              ) : (
+                <p className="text-sm text-muted-foreground">가격 문의</p>
+              )}
+              {item.price_note ? (
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {item.price_note}
+                </p>
+              ) : null}
+            </div>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <Badge className="bg-primary/18 text-primary border border-primary/30">
-                <Sparkles className="mr-1 h-3.5 w-3.5" />
-                시그니처
-              </Badge>
               <Badge variant="outline" className="text-xs">
                 <span className="mr-1 inline-flex items-center text-muted-foreground">
                   {typeIcon(item.type)}
@@ -402,7 +418,7 @@ export function StoreDetailMenuTab({
               시그니처 메뉴 정보를 준비 중입니다.
             </p>
           ) : (
-            <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
               {signatureMenus.slice(0, 4).map((item) => (
                 <SignatureCard key={item.id} locale={locale} item={item} />
               ))}
@@ -426,7 +442,7 @@ export function StoreDetailMenuTab({
               인기 메뉴 정보를 준비 중입니다.
             </p>
           ) : (
-            <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
               {popularMenus.slice(0, 4).map((item) => (
                 <SignatureCard key={item.id} locale={locale} item={item} />
               ))}
@@ -461,10 +477,16 @@ export function StoreDetailMenuTab({
             <Chip active={filter === 'food'} onClick={() => setFilter('food')}>
               음식
             </Chip>
-            <Chip active={filter === 'drink'} onClick={() => setFilter('drink')}>
+            <Chip
+              active={filter === 'drink'}
+              onClick={() => setFilter('drink')}
+            >
               술
             </Chip>
-            <Chip active={filter === 'party'} onClick={() => setFilter('party')}>
+            <Chip
+              active={filter === 'party'}
+              onClick={() => setFilter('party')}
+            >
               코스
             </Chip>
           </div>
@@ -477,7 +499,11 @@ export function StoreDetailMenuTab({
                   <Chip
                     key={c}
                     active={filter === `cat:${c}`}
-                    onClick={() => setFilter((prev) => (prev === `cat:${c}` ? 'all' : `cat:${c}`))}
+                    onClick={() =>
+                      setFilter((prev) =>
+                        prev === `cat:${c}` ? 'all' : `cat:${c}`,
+                      )
+                    }
                     ariaLabel={`${c} 필터`}
                   >
                     {c}
@@ -550,7 +576,7 @@ export function StoreDetailMenuTab({
                   </CardContent>
                 </Card>
               ) : (
-                <div className="grid gap-2.5 md:grid-cols-2">
+                <div className="grid items-start gap-2.5 md:grid-cols-2">
                   {list.map((item) => (
                     <MenuItemRow key={item.id} locale={locale} item={item} />
                   ))}
