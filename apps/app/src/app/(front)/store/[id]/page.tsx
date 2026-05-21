@@ -20,6 +20,10 @@ import {
   StoreDetailReviewsTab,
   type StoreReviewModel,
 } from '@/components/organisms/store-detail-reviews-tab'
+import {
+  StoreDetailPhotosTab,
+  type PhotoItem,
+} from '@/components/organisms/store-detail-photos-tab'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/i18n/i18nProvider'
@@ -343,6 +347,153 @@ const DUMMY_REVIEWS: StoreReviewModel[] = [
   },
 ]
 
+function dummyPhoto(seed: string) {
+  return `https://placehold.co/1200x1200/png?text=${encodeURIComponent(seed)}`
+}
+
+const DUMMY_PHOTOS: PhotoItem[] = [
+  {
+    id: 'ph1',
+    src: dummyPhoto('STORE-1'),
+    category: 'store',
+    caption: { ko: '입구 등불', ja: '入口の提灯', en: 'Lantern entrance' },
+    source: 'admin',
+    sourceType: '관리자',
+    createdAt: '2026-05-01T12:00:00.000Z',
+    order: 1,
+  },
+  {
+    id: 'ph2',
+    src: dummyPhoto('STORE-2'),
+    category: 'store',
+    caption: { ko: '카운터석', ja: 'カウンター席', en: 'Counter seats' },
+    source: 'admin',
+    sourceType: '관리자',
+    createdAt: '2026-05-02T12:00:00.000Z',
+    order: 2,
+  },
+  {
+    id: 'ph3',
+    src: dummyPhoto('MENU-1'),
+    category: 'menu',
+    caption: { ko: '명란 치즈 야키', ja: '明太チーズ焼き', en: 'Mentaiko cheese grill' },
+    source: 'menu',
+    sourceType: '메뉴',
+    createdAt: '2026-05-03T12:00:00.000Z',
+    order: 3,
+  },
+  {
+    id: 'ph4',
+    src: dummyPhoto('MENU-2'),
+    category: 'menu',
+    caption: { ko: '가라아게', ja: '唐揚げ', en: 'Karaage' },
+    source: 'menu',
+    sourceType: '메뉴',
+    createdAt: '2026-05-04T12:00:00.000Z',
+    order: 4,
+  },
+  {
+    id: 'ph5',
+    src: dummyPhoto('SEAT-1'),
+    category: 'seat',
+    caption: { ko: '테이블석', ja: 'テーブル席', en: 'Table seats' },
+    source: 'admin',
+    sourceType: '좌석',
+    createdAt: '2026-05-05T12:00:00.000Z',
+    order: 5,
+  },
+  {
+    id: 'ph6',
+    src: dummyPhoto('REVIEW-1'),
+    category: 'review',
+    caption: { ko: '리뷰 사진', ja: '口コミ写真', en: 'Review photo' },
+    source: 'user',
+    sourceType: '리뷰',
+    createdAt: '2026-05-06T12:00:00.000Z',
+    order: 6,
+  },
+  {
+    id: 'ph7',
+    src: dummyPhoto('STORE-3'),
+    category: 'store',
+    caption: { ko: '내부 조도', ja: '店内の照明', en: 'Interior lighting' },
+    source: 'admin',
+    sourceType: '관리자',
+    createdAt: '2026-05-07T12:00:00.000Z',
+    order: 7,
+  },
+  {
+    id: 'ph8',
+    src: dummyPhoto('STORE-4'),
+    category: 'store',
+    caption: { ko: '벽면 장식', ja: '壁の飾り', en: 'Wall decor' },
+    source: 'admin',
+    sourceType: '관리자',
+    createdAt: '2026-05-08T12:00:00.000Z',
+    order: 8,
+  },
+  {
+    id: 'ph9',
+    src: dummyPhoto('MENU-3'),
+    category: 'menu',
+    caption: { ko: '사케 테이스팅', ja: '日本酒飲み比べ', en: 'Sake tasting' },
+    source: 'menu',
+    sourceType: '메뉴',
+    createdAt: '2026-05-09T12:00:00.000Z',
+    order: 9,
+  },
+  {
+    id: 'ph10',
+    src: dummyPhoto('SEAT-2'),
+    category: 'seat',
+    caption: { ko: '좌석 간격', ja: '席の間隔', en: 'Seat spacing' },
+    source: 'admin',
+    sourceType: '좌석',
+    createdAt: '2026-05-10T12:00:00.000Z',
+    order: 10,
+  },
+  {
+    id: 'ph11',
+    src: dummyPhoto('REVIEW-2'),
+    category: 'review',
+    caption: { ko: '리뷰 사진 2', ja: '口コミ写真2', en: 'Review photo 2' },
+    source: 'user',
+    sourceType: '리뷰',
+    createdAt: '2026-05-11T12:00:00.000Z',
+    order: 11,
+  },
+  {
+    id: 'ph12',
+    src: dummyPhoto('STORE-5'),
+    category: 'store',
+    caption: { ko: '바 자리', ja: 'バーカウンター', en: 'Bar counter' },
+    source: 'admin',
+    sourceType: '관리자',
+    createdAt: '2026-05-12T12:00:00.000Z',
+    order: 12,
+  },
+  {
+    id: 'ph13',
+    src: dummyPhoto('STORE-6'),
+    category: 'store',
+    caption: { ko: '테이블 분위기', ja: 'テーブルの雰囲気', en: 'Table mood' },
+    source: 'admin',
+    sourceType: '관리자',
+    createdAt: '2026-05-13T12:00:00.000Z',
+    order: 13,
+  },
+  {
+    id: 'ph14',
+    src: dummyPhoto('MENU-4'),
+    category: 'menu',
+    caption: { ko: '야키토리', ja: '焼き鳥', en: 'Yakitori' },
+    source: 'menu',
+    sourceType: '메뉴',
+    createdAt: '2026-05-14T12:00:00.000Z',
+    order: 14,
+  },
+]
+
 const DUMMY_STORE_DETAIL_INFO: Omit<
   StoreDetailInfoModel,
   keyof StoreHeaderModel
@@ -517,8 +668,15 @@ export default function StoreDetailPage() {
               <StoreDetailReviewsTab initialReviews={DUMMY_REVIEWS} pageSize={5} />
             </TabsContent>
 
+            <TabsContent value="photos" className="mt-4">
+              <StoreDetailPhotosTab
+                locale={locale}
+                photos={DUMMY_PHOTOS}
+                pageSize={12}
+              />
+            </TabsContent>
+
             {[
-              { key: 'photos', title: '사진' },
               { key: 'matching', title: '추천 / 매칭' },
             ].map((tab) => (
               <TabsContent key={tab.key} value={tab.key} className="mt-4">
