@@ -105,6 +105,11 @@ const DUMMY_MENUS: StoreMenuItemModel[] = [
     is_popular: true,
     categories: ['추천', '꼬치', '카운터 인기'],
     thumbnail: { src: dummyMenuThumb('SIGNATURE') },
+    images: [
+      { src: dummyMenuThumb('SIGNATURE-1') },
+      { src: dummyMenuThumb('SIGNATURE-2') },
+      { src: dummyMenuThumb('SIGNATURE-3') },
+    ],
     title: { ko: '명란 치즈 야키', ja: '明太チーズ焼き', en: 'Mentaiko Cheese Grill' },
     description: {
       ko: '짭짤한 명란과 고소한 치즈의 조합. 사케에 잘 어울려요.',
@@ -174,6 +179,7 @@ const DUMMY_MENUS: StoreMenuItemModel[] = [
     is_popular: true,
     categories: ['튀김'],
     thumbnail: { src: dummyMenuThumb('FRIED') },
+    images: [{ src: dummyMenuThumb('FRIED-1') }, { src: dummyMenuThumb('FRIED-2') }],
     title: { ko: '가라아게', ja: '唐揚げ', en: 'Karaage' },
     description: {
       ko: '바삭하게 튀긴 닭튀김. 레몬과 함께.',

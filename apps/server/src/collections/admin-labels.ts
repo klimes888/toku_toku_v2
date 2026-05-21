@@ -104,6 +104,10 @@ export const COLLECTION_LABELS = {
     { ko: '매장', ja: '店舗', en: 'Store' },
     { ko: '매장', ja: '店舗', en: 'Stores' },
   ),
+  store_likes: createLabels(
+    { ko: '가게 좋아요', ja: 'お店いいね', en: 'Store Like' },
+    { ko: '가게 좋아요', ja: 'お店いいね', en: 'Store Likes' },
+  ),
   store_opening_hours: createLabels(
     { ko: '영업 시간', ja: '営業時間', en: 'Opening Hour' },
     { ko: '영업 시간', ja: '営業時間', en: 'Opening Hours' },

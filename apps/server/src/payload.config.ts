@@ -30,6 +30,7 @@ import {
   Rating,
   FeatureStores,
   ReviewLikes,
+  StoreLikes,
 } from '@/collections/Stores'
 import { FeatureTags } from './collections/System/FeatureTags'
 import { AccessGrants } from './collections/System/AccessGrants'
@@ -75,6 +76,7 @@ const Collections = [
   FeatureTags,
   FeatureStores,
   ReviewLikes,
+  StoreLikes,
 ]
 
 export default buildConfig({
