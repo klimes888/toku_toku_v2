@@ -32,6 +32,10 @@ export const StoreViewDailyEvents: ExtendCollectType = {
       index: true,
     },
     {
+      name: 'is_used_calc',
+      type: 'checkbox',
+    },
+    {
       name: 'event_date',
       type: 'date',
       required: true,

@@ -43,9 +43,11 @@ import { Tenants } from '@/collections/System/Tenants'
 import onInit from './collections/utils/onInit'
 import { createTenantCollection } from './collections/shared'
 import { s3Plugin } from './plugins/s3'
+import { recalculateFeatureUsersTask } from './jobs'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+const IS_DEV = process.env.NODE_ENV === 'development'
 
 const Collections = [
   Permissions,
@@ -97,15 +99,20 @@ export default buildConfig({
     },
   },
   jobs: {
-    tasks: [],
-    autoRun: [
-      {
-        //
-        cron: '* * * * *',
-        queue: 'feature-users',
-        limit: 5,
-      },
-    ],
+    tasks: [recalculateFeatureUsersTask],
+    autoRun: IS_DEV
+      ? [
+          {
+            cron: '* * * * *',
+            queue: 'feature-users',
+            limit: 5,
+          },
+        ]
+      : [
+          // TODO(ops): In non-dev environments, run jobs via an external scheduler.
+          // - EventBridge Scheduler -> ECS RunTask -> Payload CLI runner (e.g. `payload jobs:run --queue feature-users`)
+          // - Infra code intentionally not implemented in phase-1.
+        ],
   },
   collections: Collections.map((collection) => {
     // Add tenant access
