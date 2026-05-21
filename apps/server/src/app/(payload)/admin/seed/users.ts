@@ -3,6 +3,8 @@ import { DUMMY_TENANT_IDS, pickDummyTenantId } from './tenant-pool'
 import { syncAccessCatalog } from '@/collections/utils/sync-access-catalog'
 
 const USERS_COLLECTION = 'users'
+const PROFILES_COLLECTION = 'profiles'
+const STAFF_PROFILES_COLLECTION = 'staff-profiles'
 const TENANTS_COLLECTION = 'tenants'
 const ROLES_COLLECTION = 'roles'
 const ACCESS_GRANTS_COLLECTION = 'access_grants'
@@ -46,6 +48,17 @@ type ExistingUserDoc = {
   username: string
 }
 
+type ExistingProfileDoc = {
+  id: number
+  user: number | { id?: number | null } | null
+}
+
+type ExistingStaffProfileDoc = {
+  id: number
+  approval?: string | null
+  user: number | { id?: number | null } | null
+}
+
 type ExistingTenantDoc = {
   id: number
   tenant_id: string
@@ -85,6 +98,74 @@ type SeedUser = SystemSeed | StaffSeed | ConsumerSeed
 
 function pickTenantId(seedKey: string): string {
   return pickDummyTenantId(seedKey)
+}
+
+function mulberry32(seed: number) {
+  return () => {
+    let t = (seed += 0x6d2b79f5)
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function hashSeed(value: string): number {
+  let hash = 2166136261
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
+
+function pickOne<T>(rng: () => number, values: readonly T[]): T {
+  return values[Math.floor(rng() * values.length)] as T
+}
+
+function randomInt(rng: () => number, min: number, max: number) {
+  return Math.floor(rng() * (max - min + 1)) + min
+}
+
+function buildProfileData(args: { userId: number; username: string }) {
+  const rng = mulberry32(hashSeed(args.username))
+  const nicknamePrefixes = [
+    'tokutoku',
+    'izakaya',
+    'bar',
+    'yakitori',
+    'sake',
+    'highball',
+    'shochu',
+    'umami',
+    'night',
+    'local',
+  ] as const
+  const occupations = ['office', 'student', 'search'] as const
+  const genders = ['male', 'female', 'other'] as const
+  const countries = ['kr', 'jp', 'ch', 'etc'] as const
+  const languages = ['ko', 'ja', 'en'] as const
+  const relationshipStatuses = [
+    'single',
+    'in_relationship',
+    'married',
+    'unknown',
+  ] as const
+  const visibilities = ['public', 'private'] as const
+
+  const nickname = `${pickOne(rng, nicknamePrefixes)}_${randomInt(rng, 1000, 9999)}`
+
+  return {
+    user: args.userId,
+    nickname,
+    occupation: pickOne(rng, occupations),
+    gender: pickOne(rng, genders),
+    age: randomInt(rng, 18, 49),
+    country: pickOne(rng, countries),
+    languagePreference: pickOne(rng, languages),
+    relationshipStatus: pickOne(rng, relationshipStatuses),
+    visibility: pickOne(rng, visibilities),
+    lastActiveAt: new Date(Date.now() - randomInt(rng, 0, 1000 * 60 * 60 * 24 * 60)).toISOString(),
+  }
 }
 
 function buildStaffSeeds(): StaffSeed[] {
@@ -335,6 +416,215 @@ async function upsertUsers(
   return userByUsername
 }
 
+function getUserDocId(value: ExistingProfileDoc['user']): number | null {
+  if (typeof value === 'number') {
+    return value
+  }
+
+  if (value && typeof value === 'object' && typeof value.id === 'number') {
+    return value.id
+  }
+
+  return null
+}
+
+async function upsertProfiles(args: {
+  payload: Payload
+  req: PayloadRequest
+  userByUsername: Map<string, ExistingUserDoc>
+}) {
+  const { payload, req, userByUsername } = args
+  const users = [...userByUsername.values()]
+  const userIds = users.map((user) => user.id)
+
+  const existing = await payload.find({
+    collection: PROFILES_COLLECTION,
+    depth: 0,
+    limit: userIds.length + 10,
+    overrideAccess: true,
+    pagination: false,
+    where: {
+      user: {
+        in: userIds,
+      },
+    },
+  })
+
+  const profileByUserId = new Map<number, ExistingProfileDoc>()
+  for (const doc of existing.docs as unknown as ExistingProfileDoc[]) {
+    const userId = getUserDocId(doc.user)
+    if (userId == null) continue
+    profileByUserId.set(userId, {
+      id: Number(doc.id),
+      user: doc.user,
+    })
+  }
+
+  let created = 0
+  let updated = 0
+
+  for (const user of users) {
+    const current = profileByUserId.get(user.id)
+    const data = buildProfileData({ userId: user.id, username: user.username })
+
+    if (current) {
+      await payload.update({
+        collection: PROFILES_COLLECTION,
+        id: current.id,
+        data,
+        depth: 0,
+        overrideAccess: true,
+        req,
+      })
+      updated += 1
+      continue
+    }
+
+    await payload.create({
+      collection: PROFILES_COLLECTION,
+      data,
+      draft: false,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    created += 1
+  }
+
+  return { created, updated }
+}
+
+function buildStaffProfileData(args: {
+  userId: number
+  username: string
+  tenantDocId: number
+}) {
+  const rng = mulberry32(hashSeed(`staff:${args.username}`))
+  const firstNames = [
+    'Haruto',
+    'Yuna',
+    'Minjun',
+    'Sora',
+    'Hina',
+    'Jisoo',
+    'Ren',
+    'Aoi',
+    'Riku',
+    'Mina',
+  ] as const
+  const lastNames = [
+    'Sato',
+    'Suzuki',
+    'Takahashi',
+    'Tanaka',
+    'Watanabe',
+    'Ito',
+    'Yamamoto',
+    'Nakamura',
+    'Kobayashi',
+    'Kato',
+  ] as const
+
+  const fullName = `${pickOne(rng, lastNames)} ${pickOne(rng, firstNames)}`
+
+  return {
+    approval: 'approved' as const,
+    user: args.userId,
+    tenant: args.tenantDocId,
+    full_name: fullName,
+    employment_status: 'active' as const,
+    note: `Seeded staff profile for username=${args.username}`,
+  }
+}
+
+async function upsertApprovedStaffProfiles(args: {
+  payload: Payload
+  req: PayloadRequest
+  staffSeeds: StaffSeed[]
+  tenantById: Map<string, ExistingTenantDoc>
+  userByUsername: Map<string, ExistingUserDoc>
+}) {
+  const { payload, req, staffSeeds, tenantById, userByUsername } = args
+
+  const staffUsers = staffSeeds
+    .map((seed) => userByUsername.get(seed.username))
+    .filter((user): user is ExistingUserDoc => Boolean(user))
+
+  const staffUserIds = staffUsers.map((user) => user.id)
+  if (staffUserIds.length === 0) {
+    return { created: 0, updated: 0 }
+  }
+
+  const existing = await payload.find({
+    collection: STAFF_PROFILES_COLLECTION,
+    depth: 0,
+    limit: staffUserIds.length + 10,
+    overrideAccess: true,
+    pagination: false,
+    where: {
+      user: {
+        in: staffUserIds,
+      },
+    },
+  })
+
+  const staffProfileByUserId = new Map<number, ExistingStaffProfileDoc>()
+  for (const doc of existing.docs as unknown as ExistingStaffProfileDoc[]) {
+    const userId = getUserDocId(doc.user)
+    if (userId == null) continue
+    staffProfileByUserId.set(userId, {
+      id: Number(doc.id),
+      approval: typeof doc.approval === 'string' ? doc.approval : null,
+      user: doc.user,
+    })
+  }
+
+  let created = 0
+  let updated = 0
+
+  for (const staff of staffSeeds) {
+    const user = userByUsername.get(staff.username)
+    if (!user) continue
+
+    const tenant = tenantById.get(staff.tenantId)
+    if (!tenant) {
+      throw new Error(`Missing tenant document for tenant_id=${staff.tenantId}`)
+    }
+
+    const current = staffProfileByUserId.get(user.id)
+    const data = buildStaffProfileData({
+      tenantDocId: tenant.id,
+      userId: user.id,
+      username: user.username,
+    })
+
+    if (current) {
+      await payload.update({
+        collection: STAFF_PROFILES_COLLECTION,
+        id: current.id,
+        data,
+        depth: 0,
+        overrideAccess: true,
+        req,
+      })
+      updated += 1
+      continue
+    }
+
+    await payload.create({
+      collection: STAFF_PROFILES_COLLECTION,
+      data,
+      draft: false,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    created += 1
+  }
+
+  return { created, updated }
+}
+
 async function syncStaffAccessGrants(args: {
   payload: Payload
   req: PayloadRequest
@@ -462,6 +752,14 @@ export const seedUsers = async ({
   const tenantById = await upsertTenants(payload, req)
   const roleByKey = await loadRoleMap(payload)
   const userByUsername = await upsertUsers(payload, req, allUsers)
+  const profiles = await upsertProfiles({ payload, req, userByUsername })
+  const staffProfiles = await upsertApprovedStaffProfiles({
+    payload,
+    req,
+    staffSeeds,
+    tenantById,
+    userByUsername,
+  })
   const grants = await syncStaffAccessGrants({
     payload,
     req,
@@ -480,6 +778,10 @@ export const seedUsers = async ({
     seededSystemUsers: systemSeeds.length,
     seededTenants: DUMMY_TENANT_IDS.length,
     updatedAccessGrants: grants.updated,
+    seededProfiles: profiles.created,
+    updatedProfiles: profiles.updated,
+    seededStaffProfiles: staffProfiles.created,
+    updatedStaffProfiles: staffProfiles.updated,
   })
 
   return {
@@ -487,6 +789,8 @@ export const seedUsers = async ({
     access_grants: grants,
     password: DEFAULT_PASSWORD,
     requested_id_strategy: 'stored-in-username',
+    profiles,
+    staffProfiles,
     seededConsumers: consumerSeeds.length,
     seededStaff: staffSeeds.length,
     seededSystemUsers: systemSeeds.length,

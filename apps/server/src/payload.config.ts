@@ -101,6 +101,21 @@ export default buildConfig({
   },
   jobs: {
     tasks: [recalculateFeatureUsersTask],
+    deleteJobOnComplete: false,
+    access: {
+      run: ({ req }): boolean => {
+        // Allow logged in users to execute this endpoint (default)
+        const payload = req.payload
+        payload.logger.info(
+          `Running job with user: ${JSON.stringify(req.user)}`,
+        )
+        if (req.user) {
+          return true
+        } else return false
+        // const authHeader = req.headers.get('authorization')
+        // return authHeader === `Bearer ${process.env.PAYLOAD_CRON_SECRET}`
+      },
+    },
     autoRun: IS_DEV
       ? [
           {
