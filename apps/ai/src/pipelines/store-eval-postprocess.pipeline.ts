@@ -9,6 +9,7 @@ import type {
   StoreEvalRunOptions,
   StoreEvalSummary,
 } from '../types/store-eval.types'
+import { buildMatchVectorFromStoreEvalOutput } from './store-eval-match-vector'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -251,6 +252,18 @@ function postProcessStoreEvalOutput(
     ...input,
     core_scores,
   })
+  const match_vector = buildMatchVectorFromStoreEvalOutput({
+    ...input,
+    age_group_popularity: age_group_popularity_with_reasons,
+    core_scores,
+    filter_tags,
+    gender_group_popularity: gender_group_popularity_with_reasons,
+    nationality_popularity: nationality_popularity_with_reasons,
+    overall_confidence_score,
+    overall_score,
+    strong_features,
+    weak_features,
+  })
 
   const before = JSON.stringify({
     age_group_popularity: input.age_group_popularity,
@@ -258,6 +271,7 @@ function postProcessStoreEvalOutput(
     core_scores: input.core_scores,
     filter_tags: input.filter_tags,
     gender_group_popularity: input.gender_group_popularity,
+    match_vector: input.match_vector,
     nationality_popularity: input.nationality_popularity,
     overall_score: input.overall_score,
     strong_features: input.strong_features,
@@ -269,6 +283,7 @@ function postProcessStoreEvalOutput(
     core_scores,
     filter_tags,
     gender_group_popularity: gender_group_popularity_with_reasons,
+    match_vector,
     nationality_popularity: nationality_popularity_with_reasons,
     overall_score,
     strong_features,
@@ -296,6 +311,7 @@ function postProcessStoreEvalOutput(
       core_scores,
       filter_tags,
       gender_group_popularity: gender_group_popularity_with_reasons,
+      match_vector,
       nationality_popularity: nationality_popularity_with_reasons,
       overall_confidence_score,
       overall_score,

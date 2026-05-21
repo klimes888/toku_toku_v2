@@ -49,6 +49,12 @@ export type StoreEvalOutput = {
   generated_at: string
   input_snapshot: Record<string, unknown>
   model_name: string
+  /**
+   * 추천 매칭 계산용으로 정규화된 feature score map.
+   * key: `${type}:${value}`
+   * value: [0, 1] 범위의 정규화 점수 (대략 score/10)
+   */
+  match_vector?: Record<string, number>
   nationality_popularity: FeatureTagEvalItem[]
   overall_score?: number | null
   confidence_score?: number | null

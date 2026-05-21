@@ -10,6 +10,7 @@ import {
   StoreEvalService,
 } from '../services/store-eval.service'
 import type { StoreEvalOutput, StoreEvalRunOptions, StoreEvalSummary } from '../types/store-eval.types'
+import { buildMatchVectorFromStoreEvalOutput } from './store-eval-match-vector'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -698,6 +699,7 @@ export async function runStoreEvalPipeline(
             summary: coreResult.summary,
           }
           output = applyPartialGuards(output, quality)
+          output.match_vector = buildMatchVectorFromStoreEvalOutput(output)
 
           const featureTagsOutput = deriveFeatureTags(
             output,

@@ -23,7 +23,7 @@ import { featureStoreInternalFieldAccess } from '@/access/field-access'
     -> 유저 FeatureTags와 매칭
 */
 
-export const FeatureUsers: ExtendCollectType = {
+export const FeatureStores: ExtendCollectType = {
   slug: 'feature_stores',
   labels: COLLECTION_LABELS.feature_stores,
   access: {
