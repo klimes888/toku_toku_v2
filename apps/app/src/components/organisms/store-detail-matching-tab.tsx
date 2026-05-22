@@ -65,6 +65,7 @@ export type FeatureInsight = {
   title: LocalizedText
   description: LocalizedText
   score?: number // 0-100
+  confidenceScore?: number // 0-1
   userScore?: number // 0-100
   storeScore?: number // 0-100
   tone?: 'positive' | 'neutral' | 'warning'
@@ -287,6 +288,10 @@ function FeatureCard({
   const desc = t(locale, insight.description)
   const score =
     typeof insight.score === 'number' ? clampPct(insight.score) : null
+  const confidence =
+    typeof insight.confidenceScore === 'number'
+      ? Math.max(0, Math.min(1, insight.confidenceScore))
+      : null
   const userScore =
     typeof insight.userScore === 'number' ? clampPct(insight.userScore) : null
   const storeScore =
@@ -322,7 +327,7 @@ function FeatureCard({
         ) : null}
       </div>
 
-      {/* {userScore != null || storeScore != null ? (
+      {userScore != null || storeScore != null ? (
         <div className="mt-3 grid gap-2">
           {userScore != null ? (
             <InsightMiniMeter label="나" value={userScore} tone="neutral" />
@@ -331,7 +336,13 @@ function FeatureCard({
             <InsightMiniMeter label="매장" value={storeScore} tone="positive" />
           ) : null}
         </div>
-      ) : null} */}
+      ) : null}
+
+      {confidence != null ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          신뢰도 {Math.round(confidence * 100)}%
+        </p>
+      ) : null}
     </div>
   )
 }

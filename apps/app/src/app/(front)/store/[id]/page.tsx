@@ -31,6 +31,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/i18n/i18nProvider'
+import { generateFeatureInsights } from '@/lib/features/feature-copy-rules'
 
 function dummyStoreImage(seed: string) {
   // Public placeholder image URL. Replace with real image URLs from server later.
@@ -533,6 +534,20 @@ const DUMMY_PHOTOS: PhotoItem[] = [
   },
 ]
 
+const DUMMY_STORE_FEATURE_SCORES = [
+  { type: 'mood', value: 'lively', score: 8.5, confidence_score: 0.8 },
+  { type: 'mood', value: 'casual', score: 7.0, confidence_score: 0.7 },
+  { type: 'purpose', value: 'drink_alone', score: 8.0, confidence_score: 0.75 },
+  { type: 'drink', value: 'highball', score: 9.0, confidence_score: 0.8 },
+  { type: 'food', value: 'yakitori', score: 8.5, confidence_score: 0.7 },
+] as const
+
+const DUMMY_STORE_FEATURE_INSIGHTS = generateFeatureInsights(
+  // cast to the generator input type without adding extra exports here
+  DUMMY_STORE_FEATURE_SCORES as any,
+  { maxItems: 6 },
+)
+
 const DUMMY_MATCHING_MODEL: StoreDetailMatchingModel = {
   isLoggedIn: true, // toggle to false to see non-logged-in UI
   audienceGenderRatio: {
@@ -543,54 +558,8 @@ const DUMMY_MATCHING_MODEL: StoreDetailMatchingModel = {
     confidence: 0.7,
   },
   storeStrongFeatures: [
-    {
-      key: 'drink',
-      title: { ko: '사케 추천이 강해요', ja: '日本酒の提案が得意', en: 'Great sake picks' },
-      description: {
-        ko: '드라이부터 부드러운 타입까지 취향에 맞게 추천해줘요.',
-        ja: '辛口からまろやかまで好みに合わせて提案。',
-        en: 'They recommend sakes by preference, from dry to mellow.',
-      },
-      storeScore: 90,
-      score: 88,
-      tone: 'positive',
-    },
-    {
-      key: 'mood',
-      title: { ko: '조용한 조도', ja: '落ち着いた照明', en: 'Calm lighting' },
-      description: {
-        ko: '대화하기 좋은 톤이라 혼술/데이트 모두 잘 맞아요.',
-        ja: '会話しやすい雰囲気で一人飲みやデートにも。',
-        en: 'Comfortable for conversation; works for solo and dates.',
-      },
-      storeScore: 86,
-      score: 84,
-      tone: 'positive',
-    },
-    {
-      key: 'companions',
-      title: { ko: '카운터 중심', ja: 'カウンター中心', en: 'Counter-focused' },
-      description: {
-        ko: '혼자 방문해도 부담이 적고, 바텐더와 거리감이 좋아요.',
-        ja: '一人でも入りやすく、距離感がちょうどいい。',
-        en: 'Easy to visit alone with a comfortable distance.',
-      },
-      storeScore: 88,
-      score: 86,
-      tone: 'positive',
-    },
-    {
-      key: 'store_type',
-      title: { ko: '로컬 무드', ja: 'ローカル感', en: 'Local vibe' },
-      description: {
-        ko: '관광지 느낌보다 동네 단골의 편안함에 가까워요.',
-        ja: '観光地よりも地元の常連感が強め。',
-        en: 'Feels more like a neighborhood regular spot than a tourist place.',
-      },
-      storeScore: 83,
-      score: 80,
-      tone: 'neutral',
-    },
+    // Rule-generated copy (deterministic). Replace with store match_vector later.
+    ...DUMMY_STORE_FEATURE_INSIGHTS,
   ],
   recommendationReasons: [
     '카운터 중심이라 혼자 방문해도 어색하지 않아요.',
