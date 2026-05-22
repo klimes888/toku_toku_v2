@@ -1427,7 +1427,7 @@ export interface FeatureUser {
          * 해당 유저 feature 점수의 신뢰도.
          */
         confidence_score?: number | null;
-        source?: ('onboarding' | 'survey' | 'behavior' | 'rule' | 'admin') | null;
+        source?: string | null;
         /**
          * 매칭 계산 시 해당 feature의 가중치.
          */

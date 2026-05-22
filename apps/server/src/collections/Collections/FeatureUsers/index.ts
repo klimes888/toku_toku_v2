@@ -112,15 +112,7 @@ export const FeatureUsers: ExtendCollectType = {
         },
         {
           name: 'source',
-          type: 'select',
-          defaultValue: 'rule',
-          options: [
-            { label: 'Onboarding', value: 'onboarding' },
-            { label: 'Survey', value: 'survey' },
-            { label: 'Behavior', value: 'behavior' },
-            { label: 'Rule', value: 'rule' },
-            { label: 'Admin', value: 'admin' },
-          ],
+          type: 'text',
         },
         {
           name: 'weight',

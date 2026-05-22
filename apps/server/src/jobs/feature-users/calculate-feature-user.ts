@@ -1,6 +1,7 @@
 import type { PayloadRequest } from 'payload'
 
 import { buildMatchVectorFromFeatureScores } from './feature-vector'
+import { Profile } from '@/payload-types'
 
 type Id = number | string
 
@@ -12,7 +13,7 @@ type FeatureTagDoc = JsonRecord & {
   reason?: string | null
   score?: number | null
   source?: string | null
-  target?: Id | JsonRecord | null
+  target?: unknown
   type?: string | null
   value?: string | null
   weight?: number | null
@@ -32,6 +33,7 @@ type ReviewDoc = JsonRecord & {
     overall?: number | null
     value?: number | null
   } | null
+  profiles?: Id | JsonRecord | null
   stores?: Id | JsonRecord | null
 }
 
@@ -141,7 +143,7 @@ const SCORE_LIMITS = {
 } as const
 
 const CALCULATION_LIMITS = {
-  feature_tags: 100,
+  feature_tags: 500,
   review_likes: 40,
   reviews: 30,
   store_likes: 40,
@@ -190,6 +192,28 @@ function asId(value: unknown): Id | null {
   }
 
   return null
+}
+
+function parseFeatureTagTarget(value: unknown): {
+  relationTo: 'profiles' | 'stores'
+  value: Id
+} | null {
+  if (!isRecord(value)) return null
+
+  const relationTo =
+    value.relationTo === 'profiles' || value.relationTo === 'stores'
+      ? value.relationTo
+      : null
+  const targetValue = asId(value.value)
+
+  if (!relationTo || targetValue == null) {
+    return null
+  }
+
+  return {
+    relationTo,
+    value: targetValue,
+  }
 }
 
 function asNumber(value: unknown, fallback = 0) {
@@ -462,7 +486,7 @@ async function fetchDocs<T extends JsonRecord>(
 }
 
 export async function calculateFeatureUser(args: {
-  profile: { id: Id } & JsonRecord
+  profile: Profile
   req: PayloadRequest
 }): Promise<FeatureUserCalculationResult> {
   const { profile, req } = args
@@ -530,19 +554,11 @@ export async function calculateFeatureUser(args: {
     }
   }
 
-  const featureTags = await fetchDocs<FeatureTagDoc>(req, {
-    collection: 'feature_tags',
-    limit: CALCULATION_LIMITS.feature_tags,
-    where: {
-      target: { equals: profileId },
-    },
-  })
-
   const reviews = await fetchDocs<ReviewDoc>(req, {
     collection: 'reviews',
     limit: CALCULATION_LIMITS.reviews,
     where: {
-      users: { equals: profileId },
+      profiles: { equals: profileId },
     },
   })
 
@@ -601,12 +617,17 @@ export async function calculateFeatureUser(args: {
   const storeFeatures = storeIds.size
     ? await fetchDocs<FeatureStoreDoc>(req, {
         collection: 'feature_stores',
-        limit: CALCULATION_LIMITS.store_likes,
+        limit: Math.max(storeIds.size, 1),
         where: {
           store: { in: [...storeIds] },
         },
       })
     : []
+
+  const featureTags = await fetchDocs<FeatureTagDoc>(req, {
+    collection: 'feature_tags',
+    limit: CALCULATION_LIMITS.feature_tags,
+  })
 
   const storeVectorByStoreId = new Map<Id, Record<string, number>>()
   for (const featureStore of storeFeatures) {
@@ -618,46 +639,48 @@ export async function calculateFeatureUser(args: {
     }
   }
 
-  const missingStoreIds = [...storeIds].filter(
-    (storeId) => !storeVectorByStoreId.has(storeId),
-  )
-  if (missingStoreIds.length > 0) {
-    const fallbackTags = await fetchDocs<FeatureTagDoc>(req, {
-      collection: 'feature_tags',
-      limit: CALCULATION_LIMITS.feature_tags,
-      where: {
-        target: { in: missingStoreIds },
-      },
-    })
+  const profileFeatureTags: FeatureTagDoc[] = []
+  const groupedFallbackTags = new Map<Id, Record<string, number>>()
 
-    const groupedFallbackTags = new Map<Id, Record<string, number>>()
-    for (const tag of fallbackTags) {
-      const targetId = asId(tag.target)
-      const type = asString(tag.type).toLowerCase()
-      const value = asString(tag.value).toLowerCase()
-      if (targetId == null || !type || !value) continue
+  for (const tag of featureTags) {
+    const target = parseFeatureTagTarget(tag.target)
+    if (!target) continue
 
-      const key = normalizeKey(type, value)
-      const current = groupedFallbackTags.get(targetId) ?? {}
-      const normalizedScore = scoreToVectorValue(
-        clamp(
-          asNumber(tag.score, 0) * asNumber(tag.weight, 1),
-          0,
-          SCORE_LIMITS.max,
-        ),
-      )
-      current[key] = Math.max(current[key] ?? 0, normalizedScore)
-      groupedFallbackTags.set(targetId, current)
+    const type = asString(tag.type).toLowerCase()
+    const value = asString(tag.value).toLowerCase()
+    if (!type || !value) continue
+
+    if (target.relationTo === 'profiles' && target.value === profileId) {
+      profileFeatureTags.push(tag)
+      continue
     }
 
-    for (const [targetId, vector] of groupedFallbackTags) {
+    if (target.relationTo !== 'stores' || !storeIds.has(target.value)) {
+      continue
+    }
+
+    const key = normalizeKey(type, value)
+    const current = groupedFallbackTags.get(target.value) ?? {}
+    const normalizedScore = scoreToVectorValue(
+      clamp(
+        asNumber(tag.score, 0) * asNumber(tag.weight, 1),
+        0,
+        SCORE_LIMITS.max,
+      ),
+    )
+    current[key] = Math.max(current[key] ?? 0, normalizedScore)
+    groupedFallbackTags.set(target.value, current)
+  }
+
+  for (const [targetId, vector] of groupedFallbackTags) {
+    if (!storeVectorByStoreId.has(targetId)) {
       storeVectorByStoreId.set(targetId, vector)
     }
   }
 
   const contributions = new Map<string, FeatureContribution>()
 
-  for (const tag of featureTags) {
+  for (const tag of profileFeatureTags) {
     const type = asString(tag.type).toLowerCase()
     const value = asString(tag.value).toLowerCase()
     if (!type || !value) continue
@@ -788,7 +811,7 @@ export async function calculateFeatureUser(args: {
 
   const feature_scores = finalizeContributions(contributions)
   const match_vector = buildMatchVectorFromFeatureScores(feature_scores)
-  const featureTagCount = featureTags.length
+  const featureTagCount = profileFeatureTags.length
   const usedStoreViewEventCount = pendingStoreViewEvents.length
   const reviewCount = reviews.length
   const storeLikeCount = storeLikes.length

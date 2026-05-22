@@ -2,6 +2,7 @@ import type { Field, TaskConfig } from 'payload'
 
 import { calculateFeatureUser } from './calculate-feature-user'
 import { buildMatchVectorFromFeatureScores } from './feature-vector'
+import { FeatureUser } from '@/payload-types'
 
 type Id = number | string
 
@@ -9,10 +10,18 @@ type ProfileDoc = {
   id: Id
 }
 
+type StoreViewDailyEventDoc = {
+  id?: Id
+  profile?: Id | { id?: Id | null } | null
+  is_used_calc?: boolean | null
+}
+
 type FeatureUserDoc = {
   id: Id
   status?: 'active' | 'draft' | 'needs_update' | null
 }
+
+const STORE_VIEW_DAILY_EVENT_BATCH_LIMIT = 50
 
 type RecalculateFeatureUsersTaskIO = {
   input: {
@@ -86,6 +95,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
     inputSchema,
     outputSchema,
     handler: async ({ input, req }) => {
+      // 하나씩 처리하는 구조는 아님
       const profileId = input?.profileId
       const limit = input?.limit
       const onlyNeedsUpdate = Boolean(input?.onlyNeedsUpdate)
@@ -98,34 +108,32 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
       const failureDetails: Array<{ profileId: Id; message: string }> = []
       const startedAt = Date.now()
 
-      const find = req.payload.find as (args: {
-        collection: string
-        where?: unknown
-        limit?: number
-        depth?: number
-        overrideAccess?: boolean
-        pagination?: boolean
-        sort?: string
-      }) => Promise<{ docs?: unknown[] }>
+      // const find = req.payload.find as (args: {
+      //   collection: string
+      //   where?: unknown
+      //   limit?: number
+      //   depth?: number
+      //   overrideAccess?: boolean
+      //   pagination?: boolean
+      //   sort?: string
+      // }) => Promise<{ docs?: unknown[] }>
 
-      const create = req.payload.create as (args: {
-        collection: string
-        data: Record<string, unknown>
-        depth?: number
-        overrideAccess?: boolean
-      }) => Promise<unknown>
+      // const create = req.payload.create as (args: {
+      //   collection: string
+      //   data: Record<string, unknown>
+      //   depth?: number
+      //   overrideAccess?: boolean
+      // }) => Promise<unknown>
 
-      const update = req.payload.update as (args: {
-        id: Id
-        collection: string
-        data: Record<string, unknown>
-        depth?: number
-        overrideAccess?: boolean
-      }) => Promise<unknown>
+      // TODO: onboarding 완료 직후의 계산은 job이 아니라 애플리케이션 로직에서 직접 실행한다.
+      // profileId는 관리자/debug 수동 실행용으로만 유지한다.
+      const isManualProfileRun =
+        typeof profileId === 'string' || typeof profileId === 'number'
+      let batchTargetProfileIds: Id[] = []
 
       const profilesResult = await (async () => {
-        if (typeof profileId === 'string' || typeof profileId === 'number') {
-          return find({
+        if (isManualProfileRun) {
+          return req.payload.find({
             collection: 'profiles',
             where: { id: { equals: profileId } },
             limit: 1,
@@ -135,9 +143,68 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
           })
         }
 
-        return find({
+        const unusedEventsResult = await req.payload.find({
+          collection: 'store_view_daily_events',
+          where: {
+            or: [
+              { is_used_calc: { equals: false } },
+              { is_used_calc: { not_equals: true } },
+            ],
+          },
+          limit: STORE_VIEW_DAILY_EVENT_BATCH_LIMIT,
+          depth: 0,
+          overrideAccess: true,
+          pagination: false,
+          sort: '-event_date',
+        })
+
+        const unusedEvents = (unusedEventsResult.docs ?? []).filter(
+          (doc) => typeof doc === 'object' && doc !== null,
+        )
+
+        if (unusedEvents.length === 0) {
+          req.payload.logger.info({
+            msg: '[recalculateFeatureUsers] skipped batch because no unused store_view_daily_events were found',
+          })
+          return { docs: [] }
+        }
+
+        const candidateProfileIds = new Set<Id>()
+        for (const event of unusedEvents) {
+          const profile = event.profile
+          const profileIdFromEvent =
+            typeof profile === 'string' || typeof profile === 'number'
+              ? profile
+              : typeof profile === 'object' &&
+                  profile !== null &&
+                  'id' in profile &&
+                  (typeof profile.id === 'string' ||
+                    typeof profile.id === 'number')
+                ? profile.id
+                : null
+
+          if (profileIdFromEvent != null) {
+            candidateProfileIds.add(profileIdFromEvent)
+          }
+        }
+
+        if (candidateProfileIds.size === 0) {
+          req.payload.logger.info({
+            msg: '[recalculateFeatureUsers] skipped batch because no usable profile ids were found in store_view_daily_events',
+          })
+          return { docs: [] }
+        }
+
+        batchTargetProfileIds = [...candidateProfileIds]
+
+        return req.payload.find({
           collection: 'profiles',
-          limit: typeof limit === 'number' ? limit : 50,
+          where: {
+            id: {
+              in: batchTargetProfileIds,
+            },
+          },
+          limit: batchTargetProfileIds.length,
           depth: 0,
           overrideAccess: true,
           pagination: false,
@@ -146,12 +213,14 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
       })()
 
       const profiles = (profilesResult.docs ?? []).filter(
-        (doc): doc is ProfileDoc =>
+        (doc) =>
           typeof (doc as ProfileDoc | null)?.id === 'string' ||
           typeof (doc as ProfileDoc | null)?.id === 'number',
       )
 
-      const targetCount = profiles.length
+      const targetCount = isManualProfileRun
+        ? profiles.length
+        : batchTargetProfileIds.length
 
       req.payload.logger.info({
         msg: '[recalculateFeatureUsers] started',
@@ -163,7 +232,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
 
       for (const profile of profiles) {
         try {
-          const featureUsersResult = await find({
+          const featureUsersResult = await req.payload.find({
             collection: 'feature_users',
             where: { profile: { equals: profile.id } },
             limit: 1,
@@ -209,7 +278,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
               ? result.match_vector
               : buildMatchVectorFromFeatureScores(result.feature_scores ?? [])
 
-          const data: Record<string, unknown> = {
+          const featureUserData: FeatureUser = {
             profile: profile.id,
             status: result.status,
             preference_completeness: result.preference_completeness,
@@ -218,22 +287,28 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
             match_vector: matchVector,
             summary: result.summary,
             strong_preferences: result.strong_preferences,
-            weak_preferences: result.weak_preferences,
+            weak_preferences: result.weak_preferences.map(
+              ({ reason, type, value }) => ({
+                reason,
+                type,
+                value,
+              }),
+            ),
             last_calculated_at: result.last_calculated_at,
           }
 
           if (existing?.id != null) {
-            await update({
+            await req.payload.update({
               id: existing.id,
               collection: 'feature_users',
-              data,
+              data: featureUserData,
               depth: 0,
               overrideAccess: true,
             })
           } else {
-            await create({
+            await req.payload.create({
               collection: 'feature_users',
-              data,
+              data: featureUserData,
               depth: 0,
               overrideAccess: true,
             })
@@ -247,7 +322,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
           if (usedEventIds.length > 0) {
             await Promise.all(
               usedEventIds.map((eventId) =>
-                update({
+                req.payload.update({
                   id: eventId,
                   collection: 'store_view_daily_events',
                   data: {
