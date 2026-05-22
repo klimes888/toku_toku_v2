@@ -24,6 +24,10 @@ import {
   StoreDetailPhotosTab,
   type PhotoItem,
 } from '@/components/organisms/store-detail-photos-tab'
+import {
+  StoreDetailMatchingTab,
+  type StoreDetailMatchingModel,
+} from '@/components/organisms/store-detail-matching-tab'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/i18n/i18nProvider'
@@ -92,11 +96,23 @@ const DUMMY_MENU_GROUPS: StoreMenuGroupModel[] = [
       en: 'Start here if it’s your first time.',
     },
   },
-  { id: 'g_yakitori', order: 2, title: { ko: '야키토리', ja: '焼き鳥', en: 'Yakitori' } },
+  {
+    id: 'g_yakitori',
+    order: 2,
+    title: { ko: '야키토리', ja: '焼き鳥', en: 'Yakitori' },
+  },
   { id: 'g_fried', order: 3, title: { ko: '튀김', ja: '揚げ物', en: 'Fried' } },
   { id: 'g_sake', order: 4, title: { ko: '사케', ja: '日本酒', en: 'Sake' } },
-  { id: 'g_highball', order: 5, title: { ko: '하이볼', ja: 'ハイボール', en: 'Highball' } },
-  { id: 'g_course', order: 6, title: { ko: '코스', ja: 'コース', en: 'Course' } },
+  {
+    id: 'g_highball',
+    order: 5,
+    title: { ko: '하이볼', ja: 'ハイボール', en: 'Highball' },
+  },
+  {
+    id: 'g_course',
+    order: 6,
+    title: { ko: '코스', ja: 'コース', en: 'Course' },
+  },
 ]
 
 const DUMMY_MENUS: StoreMenuItemModel[] = [
@@ -114,7 +130,11 @@ const DUMMY_MENUS: StoreMenuItemModel[] = [
       { src: dummyMenuThumb('SIGNATURE-2') },
       { src: dummyMenuThumb('SIGNATURE-3') },
     ],
-    title: { ko: '명란 치즈 야키', ja: '明太チーズ焼き', en: 'Mentaiko Cheese Grill' },
+    title: {
+      ko: '명란 치즈 야키',
+      ja: '明太チーズ焼き',
+      en: 'Mentaiko Cheese Grill',
+    },
     description: {
       ko: '짭짤한 명란과 고소한 치즈의 조합. 사케에 잘 어울려요.',
       ja: '明太子とチーズの鉄板コンビ。日本酒にも相性抜群。',
@@ -133,7 +153,11 @@ const DUMMY_MENUS: StoreMenuItemModel[] = [
     is_popular: true,
     categories: ['추천', '사케'],
     thumbnail: { src: dummyMenuThumb('SAKE') },
-    title: { ko: '사케 3종 테이스팅', ja: '日本酒3種飲み比べ', en: 'Sake Tasting Set (3)' },
+    title: {
+      ko: '사케 3종 테이스팅',
+      ja: '日本酒3種飲み比べ',
+      en: 'Sake Tasting Set (3)',
+    },
     description: {
       ko: '오늘의 추천 사케 3잔을 가볍게 비교해볼 수 있어요.',
       ja: '本日のおすすめ3杯を飲み比べできます。',
@@ -150,7 +174,11 @@ const DUMMY_MENUS: StoreMenuItemModel[] = [
     is_popular: true,
     categories: ['꼬치'],
     thumbnail: { src: dummyMenuThumb('TORI') },
-    title: { ko: '닭다리 소금구이', ja: 'もも（塩）', en: 'Chicken Thigh (Salt)' },
+    title: {
+      ko: '닭다리 소금구이',
+      ja: 'もも（塩）',
+      en: 'Chicken Thigh (Salt)',
+    },
     description: {
       ko: '겉은 바삭, 속은 촉촉하게 구워요.',
       ja: '外はパリッと中はジューシー。',
@@ -183,7 +211,10 @@ const DUMMY_MENUS: StoreMenuItemModel[] = [
     is_popular: true,
     categories: ['튀김'],
     thumbnail: { src: dummyMenuThumb('FRIED') },
-    images: [{ src: dummyMenuThumb('FRIED-1') }, { src: dummyMenuThumb('FRIED-2') }],
+    images: [
+      { src: dummyMenuThumb('FRIED-1') },
+      { src: dummyMenuThumb('FRIED-2') },
+    ],
     title: { ko: '가라아게', ja: '唐揚げ', en: 'Karaage' },
     description: {
       ko: '바삭하게 튀긴 닭튀김. 레몬과 함께.',
@@ -230,7 +261,11 @@ const DUMMY_MENUS: StoreMenuItemModel[] = [
     type: 'party',
     categories: ['코스', '예약'],
     thumbnail: { src: dummyMenuThumb('COURSE') },
-    title: { ko: '가벼운 안주 코스', ja: 'おつまみコース', en: 'Light Snacks Course' },
+    title: {
+      ko: '가벼운 안주 코스',
+      ja: 'おつまみコース',
+      en: 'Light Snacks Course',
+    },
     description: {
       ko: '제철 안주 위주의 구성. 2인 이상 추천(더미).',
       ja: '季節のおつまみ中心。2名様以上おすすめ（ダミー）。',
@@ -376,7 +411,11 @@ const DUMMY_PHOTOS: PhotoItem[] = [
     id: 'ph3',
     src: dummyPhoto('MENU-1'),
     category: 'menu',
-    caption: { ko: '명란 치즈 야키', ja: '明太チーズ焼き', en: 'Mentaiko cheese grill' },
+    caption: {
+      ko: '명란 치즈 야키',
+      ja: '明太チーズ焼き',
+      en: 'Mentaiko cheese grill',
+    },
     source: 'menu',
     sourceType: '메뉴',
     createdAt: '2026-05-03T12:00:00.000Z',
@@ -493,6 +532,100 @@ const DUMMY_PHOTOS: PhotoItem[] = [
     order: 14,
   },
 ]
+
+const DUMMY_MATCHING_MODEL: StoreDetailMatchingModel = {
+  isLoggedIn: true, // toggle to false to see non-logged-in UI
+  storeStrongFeatures: [
+    '혼술 친화',
+    '사케 추천',
+    '카운터석',
+    '조용한 조도',
+    '로컬 무드',
+  ],
+  recommendationReasons: [
+    '카운터 중심이라 혼자 방문해도 어색하지 않아요.',
+    '사케 라인업이 자주 바뀌어 취향 찾기 좋아요.',
+    '과하지 않은 조도와 음악으로 대화가 편해요.',
+  ],
+  forWho: ['혼술', '데이트', '사케 입문', '조용한 대화'],
+  loginCta: {
+    title: {
+      ko: '로그인하고 개인 매칭을 확인해보세요',
+      ja: 'ログインして相性を確認',
+      en: 'Log in to see your match',
+    },
+    description: {
+      ko: '개인 매칭률, 카테고리별 점수, 취향 비교 차트를 볼 수 있어요.',
+      ja: '相性スコアやカテゴリ別、レーダー比較が見られます。',
+      en: 'See your match rate, category scores, and preference comparison.',
+    },
+    buttonLabel: { ko: '로그인', ja: 'ログイン', en: 'Log in' },
+  },
+  matchSummary: {
+    matchRate: 86,
+    grade: 'A',
+    confidenceScore: 78,
+    preferenceCompleteness: 64,
+  },
+  personalReasons: [
+    '“조용한 바톤”을 선호하는 편이라 조도/음악 톤이 잘 맞아요.',
+    '사케 취향이 “드라이/깔끔” 쪽이라 추천 리스트와 방향이 비슷해요.',
+    '혼술 레벨을 높게 설정해두어 카운터 좌석 비중이 큰 매장이 적합해요.',
+  ],
+  categoryScores: [
+    { key: 'drink', label: { ko: '술', ja: 'お酒', en: 'Drinks' }, score: 90 },
+    { key: 'food', label: { ko: '음식', ja: '料理', en: 'Food' }, score: 82 },
+    {
+      key: 'mood',
+      label: { ko: '분위기', ja: '雰囲気', en: 'Mood' },
+      score: 88,
+    },
+    {
+      key: 'purpose',
+      label: { ko: '목적', ja: '目的', en: 'Purpose' },
+      score: 79,
+    },
+    {
+      key: 'budget',
+      label: { ko: '예산', ja: '予算', en: 'Budget' },
+      score: 74,
+    },
+  ],
+  radarData: [
+    {
+      key: 'quiet',
+      label: { ko: '조용함', ja: '静か', en: 'Quiet' },
+      user: 78,
+      store: 86,
+    },
+    {
+      key: 'solo',
+      label: { ko: '혼술', ja: '一人飲み', en: 'Solo' },
+      user: 92,
+      store: 88,
+    },
+    {
+      key: 'local',
+      label: { ko: '로컬', ja: 'ローカル', en: 'Local' },
+      user: 70,
+      store: 83,
+    },
+    {
+      key: 'sake',
+      label: { ko: '사케', ja: '日本酒', en: 'Sake' },
+      user: 85,
+      store: 90,
+    },
+    {
+      key: 'chat',
+      label: { ko: '대화', ja: '会話', en: 'Chat' },
+      user: 66,
+      store: 74,
+    },
+  ],
+  matchedFeatures: ['조용한 무드', '카운터 혼술', '사케 추천', '로컬 톤'],
+  mismatchFeatures: ['단체 회식', '큰 소음', '빠른 회전'],
+}
 
 const DUMMY_STORE_DETAIL_INFO: Omit<
   StoreDetailInfoModel,
@@ -665,7 +798,10 @@ export default function StoreDetailPage() {
             </TabsContent>
 
             <TabsContent value="reviews" className="mt-4">
-              <StoreDetailReviewsTab initialReviews={DUMMY_REVIEWS} pageSize={5} />
+              <StoreDetailReviewsTab
+                initialReviews={DUMMY_REVIEWS}
+                pageSize={5}
+              />
             </TabsContent>
 
             <TabsContent value="photos" className="mt-4">
@@ -676,19 +812,12 @@ export default function StoreDetailPage() {
               />
             </TabsContent>
 
-            {[
-              { key: 'matching', title: '추천 / 매칭' },
-            ].map((tab) => (
-              <TabsContent key={tab.key} value={tab.key} className="mt-4">
-                <Card className="bg-card/55">
-                  <CardContent className="p-6">
-                    <p className="text-sm text-muted-foreground">
-                      {tab.title} 영역은 준비 중입니다.
-                    </p>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            ))}
+            <TabsContent value="matching" className="mt-4">
+              <StoreDetailMatchingTab
+                locale={locale}
+                model={DUMMY_MATCHING_MODEL}
+              />
+            </TabsContent>
           </Tabs>
         </section>
       </div>
