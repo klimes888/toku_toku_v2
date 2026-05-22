@@ -535,19 +535,114 @@ const DUMMY_PHOTOS: PhotoItem[] = [
 
 const DUMMY_MATCHING_MODEL: StoreDetailMatchingModel = {
   isLoggedIn: true, // toggle to false to see non-logged-in UI
+  audienceGenderRatio: {
+    male: 58,
+    female: 42,
+    unknown: 0,
+    sampleSize: 38,
+    confidence: 0.7,
+  },
   storeStrongFeatures: [
-    '혼술 친화',
-    '사케 추천',
-    '카운터석',
-    '조용한 조도',
-    '로컬 무드',
+    {
+      key: 'drink',
+      title: { ko: '사케 추천이 강해요', ja: '日本酒の提案が得意', en: 'Great sake picks' },
+      description: {
+        ko: '드라이부터 부드러운 타입까지 취향에 맞게 추천해줘요.',
+        ja: '辛口からまろやかまで好みに合わせて提案。',
+        en: 'They recommend sakes by preference, from dry to mellow.',
+      },
+      storeScore: 90,
+      score: 88,
+      tone: 'positive',
+    },
+    {
+      key: 'mood',
+      title: { ko: '조용한 조도', ja: '落ち着いた照明', en: 'Calm lighting' },
+      description: {
+        ko: '대화하기 좋은 톤이라 혼술/데이트 모두 잘 맞아요.',
+        ja: '会話しやすい雰囲気で一人飲みやデートにも。',
+        en: 'Comfortable for conversation; works for solo and dates.',
+      },
+      storeScore: 86,
+      score: 84,
+      tone: 'positive',
+    },
+    {
+      key: 'companions',
+      title: { ko: '카운터 중심', ja: 'カウンター中心', en: 'Counter-focused' },
+      description: {
+        ko: '혼자 방문해도 부담이 적고, 바텐더와 거리감이 좋아요.',
+        ja: '一人でも入りやすく、距離感がちょうどいい。',
+        en: 'Easy to visit alone with a comfortable distance.',
+      },
+      storeScore: 88,
+      score: 86,
+      tone: 'positive',
+    },
+    {
+      key: 'store_type',
+      title: { ko: '로컬 무드', ja: 'ローカル感', en: 'Local vibe' },
+      description: {
+        ko: '관광지 느낌보다 동네 단골의 편안함에 가까워요.',
+        ja: '観光地よりも地元の常連感が強め。',
+        en: 'Feels more like a neighborhood regular spot than a tourist place.',
+      },
+      storeScore: 83,
+      score: 80,
+      tone: 'neutral',
+    },
   ],
   recommendationReasons: [
     '카운터 중심이라 혼자 방문해도 어색하지 않아요.',
     '사케 라인업이 자주 바뀌어 취향 찾기 좋아요.',
     '과하지 않은 조도와 음악으로 대화가 편해요.',
   ],
-  forWho: ['혼술', '데이트', '사케 입문', '조용한 대화'],
+  forWho: [
+    {
+      key: 'purpose',
+      title: { ko: '혼술', ja: '一人飲み', en: 'Solo drinks' },
+      description: {
+        ko: '카운터석과 조도 톤이 혼자 방문에 잘 맞아요.',
+        ja: 'カウンター席と照明が一人飲みに相性◎',
+        en: 'Counter seating and lighting suit solo visits.',
+      },
+      score: 88,
+      tone: 'positive',
+    },
+    {
+      key: 'purpose',
+      title: { ko: '데이트', ja: 'デート', en: 'Date' },
+      description: {
+        ko: '대화하기 좋은 볼륨감. 짧게 한 잔하기 좋아요.',
+        ja: '会話しやすい音量。軽く一杯に。',
+        en: 'Conversation-friendly volume for a quick drink.',
+      },
+      score: 82,
+      tone: 'positive',
+    },
+    {
+      key: 'drink',
+      title: { ko: '사케 입문', ja: '日本酒入門', en: 'Sake beginners' },
+      description: {
+        ko: '테이스팅/추천이 있어 부담 없이 시작할 수 있어요.',
+        ja: '飲み比べや提案があり始めやすい。',
+        en: 'Tasting and guidance make it approachable.',
+      },
+      score: 85,
+      tone: 'positive',
+    },
+    {
+      key: 'mood',
+      title: { ko: '조용한 대화', ja: '静かな会話', en: 'Quiet chat' },
+      description: {
+        ko: '시끄럽지 않은 편이라 대화 목적에 좋아요.',
+        ja: '比較的静かで会話目的に向く。',
+        en: 'Not too loud, suitable for chatting.',
+      },
+      score: 84,
+      tone: 'positive',
+    },
+  ],
   loginCta: {
     title: {
       ko: '로그인하고 개인 매칭을 확인해보세요',
@@ -623,8 +718,84 @@ const DUMMY_MATCHING_MODEL: StoreDetailMatchingModel = {
       store: 74,
     },
   ],
-  matchedFeatures: ['조용한 무드', '카운터 혼술', '사케 추천', '로컬 톤'],
-  mismatchFeatures: ['단체 회식', '큰 소음', '빠른 회전'],
+  matchedFeatures: [
+    {
+      key: 'mood',
+      title: { ko: '조용한 무드', ja: '落ち着いた雰囲気', en: 'Calm mood' },
+      description: {
+        ko: '조도/음악 톤이 취향과 비슷해요.',
+        ja: '照明と音量が好みに近い。',
+        en: 'Lighting and volume match your preference.',
+      },
+      userScore: 78,
+      storeScore: 86,
+      score: 84,
+      tone: 'positive',
+    },
+    {
+      key: 'purpose',
+      title: { ko: '카운터 혼술', ja: 'カウンター一人飲み', en: 'Counter solo' },
+      description: {
+        ko: '혼자 방문에 부담이 적은 구조예요.',
+        ja: '一人でも入りやすい導線。',
+        en: 'Layout is welcoming for solo visits.',
+      },
+      userScore: 92,
+      storeScore: 88,
+      score: 90,
+      tone: 'positive',
+    },
+    {
+      key: 'drink',
+      title: { ko: '사케 추천', ja: '日本酒の提案', en: 'Sake picks' },
+      description: {
+        ko: '드라이 성향 선호와 매장 방향이 비슷해요.',
+        ja: '辛口好みと方向性が近い。',
+        en: 'Dry-leaning preferences align well.',
+      },
+      userScore: 85,
+      storeScore: 90,
+      score: 88,
+      tone: 'positive',
+    },
+    {
+      key: 'store_type',
+      title: { ko: '로컬 톤', ja: 'ローカル感', en: 'Local tone' },
+      description: {
+        ko: '관광지보다 동네 단골 느낌을 선호한다면 좋아요.',
+        ja: '観光地より地元感が好きなら◎',
+        en: 'Great if you prefer local vibes over touristy places.',
+      },
+      userScore: 70,
+      storeScore: 83,
+      score: 78,
+      tone: 'neutral',
+    },
+  ],
+  mismatchFeatures: [
+    {
+      key: 'warning',
+      title: { ko: '단체 회식', ja: '大人数の宴会', en: 'Large groups' },
+      description: {
+        ko: '좌석 수가 적어 5인 이상이면 사전 문의가 좋아요.',
+        ja: '席数が少ないため5名以上は事前確認推奨。',
+        en: 'Limited seating; check ahead for 5+ people.',
+      },
+      score: 42,
+      tone: 'warning',
+    },
+    {
+      key: 'warning',
+      title: { ko: '피크타임 붐빔', ja: 'ピーク時の混雑', en: 'Peak-time crowd' },
+      description: {
+        ko: '19~21시는 웨이팅이 생길 수 있어요.',
+        ja: '19〜21時は待ちが出る可能性。',
+        en: 'There may be waiting between 7–9pm.',
+      },
+      score: 55,
+      tone: 'warning',
+    },
+  ],
 }
 
 const DUMMY_STORE_DETAIL_INFO: Omit<

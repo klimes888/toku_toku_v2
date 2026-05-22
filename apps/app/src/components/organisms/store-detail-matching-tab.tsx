@@ -5,9 +5,21 @@ import {
   ArrowRight,
   BadgeCheck,
   BarChart3,
+  CheckCircle2,
+  CircleHelp,
+  Info,
   Lock,
+  Moon,
+  ShieldCheck,
+  Store,
   Sparkles,
   Target,
+  TriangleAlert,
+  UserRound,
+  UsersRound,
+  Utensils,
+  Wallet,
+  Wine,
 } from 'lucide-react'
 import {
   Bar,
@@ -35,6 +47,29 @@ import { Separator } from '@/components/ui/separator'
 
 type LocalizedText = { ko: string; ja: string; en: string }
 
+type FeatureKey =
+  | 'drink'
+  | 'food'
+  | 'mood'
+  | 'purpose'
+  | 'budget'
+  | 'companions'
+  | 'store_type'
+  | 'confidence'
+  | 'completeness'
+  | 'warning'
+  | 'match'
+
+export type FeatureInsight = {
+  key: FeatureKey | string
+  title: LocalizedText
+  description: LocalizedText
+  score?: number // 0-100
+  userScore?: number // 0-100
+  storeScore?: number // 0-100
+  tone?: 'positive' | 'neutral' | 'warning'
+}
+
 export type MatchingCategoryScore = {
   key: string
   label: LocalizedText
@@ -50,14 +85,21 @@ export type MatchingRadarPoint = {
 
 export type StoreDetailMatchingModel = {
   isLoggedIn: boolean
-  storeStrongFeatures: string[]
+  storeStrongFeatures: FeatureInsight[]
   recommendationReasons: string[]
-  forWho: string[]
+  forWho: FeatureInsight[]
   loginCta: {
     title: LocalizedText
     description: LocalizedText
     buttonLabel: LocalizedText
   }
+  audienceGenderRatio?: {
+    male: number
+    female: number
+    unknown?: number
+    sampleSize: number
+    confidence: number // 0-1
+  } | null
   matchSummary?: {
     matchRate: number // 0-100
     grade: 'S' | 'A' | 'B' | 'C'
@@ -67,8 +109,8 @@ export type StoreDetailMatchingModel = {
   personalReasons?: string[]
   categoryScores?: MatchingCategoryScore[]
   radarData?: MatchingRadarPoint[]
-  matchedFeatures?: string[]
-  mismatchFeatures?: string[]
+  matchedFeatures?: FeatureInsight[]
+  mismatchFeatures?: FeatureInsight[]
 }
 
 function t(locale: AppLocale, value: LocalizedText | undefined) {
@@ -80,7 +122,9 @@ function clampPct(n: number) {
   return Math.max(0, Math.min(100, n))
 }
 
-function gradeTone(grade: NonNullable<StoreDetailMatchingModel['matchSummary']>['grade']) {
+function gradeTone(
+  grade: NonNullable<StoreDetailMatchingModel['matchSummary']>['grade'],
+) {
   switch (grade) {
     case 'S':
       return { label: 'S', hint: '완벽에 가까워요' }
@@ -90,6 +134,33 @@ function gradeTone(grade: NonNullable<StoreDetailMatchingModel['matchSummary']>[
       return { label: 'B', hint: '무난하게 잘 맞아요' }
     case 'C':
       return { label: 'C', hint: '취향에 따라 갈릴 수 있어요' }
+  }
+}
+
+function featureIcon(key: string) {
+  switch (key) {
+    case 'drink':
+      return Wine
+    case 'food':
+      return Utensils
+    case 'mood':
+      return Moon
+    case 'purpose':
+      return UserRound
+    case 'companions':
+      return UsersRound
+    case 'budget':
+      return Wallet
+    case 'store_type':
+      return Store
+    case 'confidence':
+      return ShieldCheck
+    case 'match':
+      return CheckCircle2
+    case 'warning':
+      return TriangleAlert
+    default:
+      return Sparkles
   }
 }
 
@@ -104,10 +175,17 @@ function Meter({
 }) {
   const v = clampPct(value)
   return (
-    <div className={cn('rounded-2xl border border-border bg-background/25 p-4', className)}>
+    <div
+      className={cn(
+        'rounded-2xl border border-border bg-background/25 p-4',
+        className,
+      )}
+    >
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold">{label}</p>
-        <p className="text-sm font-semibold text-foreground/85">{v.toFixed(0)}%</p>
+        <p className="text-sm font-semibold text-foreground/85">
+          {v.toFixed(0)}%
+        </p>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full border border-border bg-background/30">
         <div className="h-full bg-primary/75" style={{ width: `${v}%` }} />
@@ -131,13 +209,228 @@ function WarmTooltip({
   if (!active || !payload?.length) return null
   return (
     <div className="rounded-xl border border-border bg-card/90 px-3 py-2 text-xs text-muted-foreground shadow-xl backdrop-blur-sm">
-      {label ? <p className="mb-1 font-semibold text-foreground/85">{label}</p> : null}
+      {label ? (
+        <p className="mb-1 font-semibold text-foreground/85">{label}</p>
+      ) : null}
       {payload.map((p, idx) => (
         <p key={idx}>
-          <span className="font-semibold text-foreground/80">{p.name}</span>: {Math.round(p.value)}
+          <span className="font-semibold text-foreground/80">{p.name}</span>:{' '}
+          {Math.round(p.value)}
         </p>
       ))}
     </div>
+  )
+}
+
+function EmptyInsightCard({
+  title,
+  description,
+}: {
+  title: string
+  description: string
+}) {
+  return (
+    <Card className="bg-card/55">
+      <CardContent className="p-5">
+        <div className="flex items-center gap-2">
+          <CircleHelp className="h-4 w-4 text-primary" />
+          <h3 className="text-base font-semibold">{title}</h3>
+        </div>
+        <p className="mt-2 text-[15px] text-muted-foreground">{description}</p>
+      </CardContent>
+    </Card>
+  )
+}
+
+function InsightMiniMeter({
+  label,
+  value,
+  tone = 'positive',
+}: {
+  label: string
+  value: number
+  tone?: 'positive' | 'neutral' | 'warning'
+}) {
+  const v = clampPct(value)
+  const barClass =
+    tone === 'warning'
+      ? 'bg-primary/40'
+      : tone === 'neutral'
+        ? 'bg-primary/55'
+        : 'bg-primary/75'
+  return (
+    <div className="flex items-center gap-3">
+      <p className="w-16 shrink-0 text-xs font-semibold text-muted-foreground">
+        {label}
+      </p>
+      <div className="h-2 flex-1 overflow-hidden rounded-full border border-border bg-background/30">
+        <div className={cn('h-full', barClass)} style={{ width: `${v}%` }} />
+      </div>
+      <p className="w-10 shrink-0 text-right text-xs font-semibold text-foreground/85">
+        {Math.round(v)}
+      </p>
+    </div>
+  )
+}
+
+function FeatureCard({
+  locale,
+  insight,
+  variant = 'default',
+}: {
+  locale: AppLocale
+  insight: FeatureInsight
+  variant?: 'default' | 'match' | 'warn'
+}) {
+  const Icon = featureIcon(insight.key)
+  const title = t(locale, insight.title)
+  const desc = t(locale, insight.description)
+  const score =
+    typeof insight.score === 'number' ? clampPct(insight.score) : null
+  const userScore =
+    typeof insight.userScore === 'number' ? clampPct(insight.userScore) : null
+  const storeScore =
+    typeof insight.storeScore === 'number' ? clampPct(insight.storeScore) : null
+
+  const tint =
+    variant === 'warn'
+      ? 'border-border bg-background/25'
+      : variant === 'match'
+        ? 'border-primary/25 bg-primary/8'
+        : 'border-border bg-background/25'
+
+  return (
+    <div className={cn('rounded-2xl border p-4', tint)}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <span className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-card/40 text-muted-foreground">
+            <Icon className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">{title}</p>
+            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+              {desc}
+            </p>
+          </div>
+        </div>
+
+        {score != null ? (
+          <div className="shrink-0 text-right">
+            <p className="text-xs text-muted-foreground">점수</p>
+            <p className="mt-0.5 text-lg font-semibold">{Math.round(score)}</p>
+          </div>
+        ) : null}
+      </div>
+
+      {/* {userScore != null || storeScore != null ? (
+        <div className="mt-3 grid gap-2">
+          {userScore != null ? (
+            <InsightMiniMeter label="나" value={userScore} tone="neutral" />
+          ) : null}
+          {storeScore != null ? (
+            <InsightMiniMeter label="매장" value={storeScore} tone="positive" />
+          ) : null}
+        </div>
+      ) : null} */}
+    </div>
+  )
+}
+
+function AudienceGenderCard({
+  ratio,
+}: {
+  ratio: StoreDetailMatchingModel['audienceGenderRatio']
+}) {
+  const r = ratio ?? null
+  const sample = r?.sampleSize ?? 0
+  const ok = Boolean(r) && sample >= 10
+  if (!ok) {
+    return (
+      <Card className="bg-card/55">
+        <CardContent className="p-5">
+          <div className="flex items-center gap-2">
+            <Info className="h-4 w-4 text-primary" />
+            <h3 className="text-base font-semibold">방문자 성향</h3>
+          </div>
+          <p className="mt-2 text-[15px] text-muted-foreground">
+            아직 방문자 데이터가 충분하지 않아요.
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            표본 {sample}건 (권장 10건 이상)
+          </p>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const male = clampPct(r?.male ?? 0)
+  const female = clampPct(r?.female ?? 0)
+  const unknown = clampPct(r?.unknown ?? 0)
+  const sum = male + female + unknown
+  const m = sum ? (male / sum) * 100 : 0
+  const f = sum ? (female / sum) * 100 : 0
+  const u = sum ? (unknown / sum) * 100 : 0
+
+  return (
+    <Card className="bg-card/55">
+      <CardContent className="p-5">
+        <div className="flex items-center gap-2">
+          <UsersRound className="h-4 w-4 text-primary" />
+          <h3 className="text-base font-semibold">방문자 성향</h3>
+          <Badge variant="outline" className="ml-auto">
+            표본 {sample}건
+          </Badge>
+        </div>
+        <p className="mt-2 text-[15px] text-muted-foreground">
+          최근 방문자 비율(참고용)입니다.
+        </p>
+
+        <Separator className="my-4 opacity-60" />
+
+        <div className="rounded-2xl border border-border bg-background/25 p-4">
+          <div className="mb-2 flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">남성</span>
+            <span className="font-semibold text-foreground/85">
+              {Math.round(m)}%
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full border border-border bg-background/30">
+            <div className="h-full bg-primary/75" style={{ width: `${m}%` }} />
+          </div>
+
+          <div className="mt-3 mb-2 flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">여성</span>
+            <span className="font-semibold text-foreground/85">
+              {Math.round(f)}%
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full border border-border bg-background/30">
+            <div className="h-full bg-primary/55" style={{ width: `${f}%` }} />
+          </div>
+
+          {u > 0 ? (
+            <>
+              <div className="mt-3 mb-2 flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">기타/미상</span>
+                <span className="font-semibold text-foreground/85">
+                  {Math.round(u)}%
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full border border-border bg-background/30">
+                <div
+                  className="h-full bg-primary/35"
+                  style={{ width: `${u}%` }}
+                />
+              </div>
+            </>
+          ) : null}
+
+          <p className="mt-3 text-xs text-muted-foreground">
+            신뢰도 {Math.round(clampPct((r?.confidence ?? 0) * 100))}%
+          </p>
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -162,7 +455,10 @@ export function StoreDetailMatchingTab({
 
   const categoryData = React.useMemo(() => {
     const list = model.categoryScores ?? []
-    return list.map((c) => ({ name: t(locale, c.label), score: clampPct(c.score) }))
+    return list.map((c) => ({
+      name: t(locale, c.label),
+      score: clampPct(c.score),
+    }))
   }, [locale, model.categoryScores])
 
   const radarData = React.useMemo(() => {
@@ -191,19 +487,28 @@ export function StoreDetailMatchingTab({
 
           <Separator className="my-4 opacity-60" />
 
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="flex flex-col">
             <div className="rounded-2xl border border-border bg-background/25 p-4">
               <div className="mb-2 flex items-center gap-2">
                 <Target className="h-4 w-4 text-primary" />
                 <p className="text-sm font-semibold">매장 강점</p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {model.storeStrongFeatures.map((f) => (
-                  <Badge key={f} variant="outline" className="text-xs">
-                    {f}
-                  </Badge>
-                ))}
-              </div>
+              {model.storeStrongFeatures.length ? (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {model.storeStrongFeatures.map((f, idx) => (
+                    <FeatureCard
+                      key={`${f.key}-${idx}`}
+                      locale={locale}
+                      insight={f}
+                      variant="default"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  아직 강점 데이터를 준비 중입니다.
+                </p>
+              )}
             </div>
 
             <div className="rounded-2xl border border-border bg-background/25 p-4">
@@ -211,13 +516,22 @@ export function StoreDetailMatchingTab({
                 <BadgeCheck className="h-4 w-4 text-primary" />
                 <p className="text-sm font-semibold">이런 분께 추천</p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {model.forWho.map((f) => (
-                  <Badge key={f} variant="secondary" className="text-xs">
-                    {f}
-                  </Badge>
-                ))}
-              </div>
+              {model.forWho.length ? (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {model.forWho.map((f, idx) => (
+                    <FeatureCard
+                      key={`${f.key}-${idx}`}
+                      locale={locale}
+                      insight={f}
+                      variant="match"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  아직 추천 대상 데이터를 준비 중입니다.
+                </p>
+              )}
             </div>
           </div>
 
@@ -241,31 +555,41 @@ export function StoreDetailMatchingTab({
       </Card>
 
       {!model.isLoggedIn ? (
-        <Card className="bg-card/55">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-2">
-              <Lock className="h-4 w-4 text-primary" />
-              <h3 className="text-base font-semibold">{ctaTitle}</h3>
-            </div>
-            <p className="mt-2 text-[15px] text-muted-foreground">{ctaDesc}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button type="button" size="sm" className="h-9 rounded-xl px-3 text-xs">
-                {ctaBtn}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-9 rounded-xl bg-card/35 px-3 text-xs"
-              >
-                내 취향 등록
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <>
+          <AudienceGenderCard ratio={model.audienceGenderRatio ?? null} />
+          <Card className="bg-card/55">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-2">
+                <Lock className="h-4 w-4 text-primary" />
+                <h3 className="text-base font-semibold">{ctaTitle}</h3>
+              </div>
+              <p className="mt-2 text-[15px] text-muted-foreground">
+                {ctaDesc}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-9 rounded-xl px-3 text-xs"
+                >
+                  {ctaBtn}
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-9 rounded-xl bg-card/35 px-3 text-xs"
+                >
+                  내 취향 등록
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </>
       ) : (
         <>
+          <AudienceGenderCard ratio={model.audienceGenderRatio ?? null} />
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="bg-card/55">
               <CardContent className="p-5">
@@ -285,7 +609,9 @@ export function StoreDetailMatchingTab({
                         {tone.label}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">{tone.hint}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {tone.hint}
+                    </p>
                     <div className="mt-3 h-[140px]">
                       <ResponsiveContainer width="100%" height="100%">
                         <RadialBarChart
@@ -334,19 +660,33 @@ export function StoreDetailMatchingTab({
 
                 <Separator className="my-4 opacity-60" />
 
-                <ul className="grid gap-2 text-[15px] text-muted-foreground">
-                  {(model.personalReasons ?? []).map((r, idx) => (
-                    <li
-                      key={`${idx}-${r}`}
-                      className="flex gap-2 rounded-xl border border-border bg-background/25 px-3 py-2"
-                    >
-                      <span className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-foreground/80">
-                        {idx + 1}
-                      </span>
-                      <span className="min-w-0 flex-1">{r}</span>
-                    </li>
-                  ))}
-                </ul>
+                {(model.personalReasons ?? []).length ? (
+                  <ul className="grid gap-2 text-[15px] text-muted-foreground">
+                    {(model.personalReasons ?? []).map((r, idx) => (
+                      <li
+                        key={`${idx}-${r}`}
+                        className="flex gap-2 rounded-xl border border-border bg-background/25 px-3 py-2"
+                      >
+                        <span className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-foreground/80">
+                          {idx + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">{r}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="rounded-2xl border border-border bg-background/25 p-4">
+                    <div className="flex items-center gap-2">
+                      <Info className="h-4 w-4 text-primary" />
+                      <p className="text-sm font-semibold">
+                        아직 개인 데이터가 부족해요
+                      </p>
+                    </div>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      내 취향을 더 등록하면 개인 추천 이유를 보여드릴게요.
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -361,30 +701,55 @@ export function StoreDetailMatchingTab({
                 술, 음식, 분위기, 목적, 예산 등 항목별로 얼마나 맞는지 확인해요.
               </p>
 
-              <div className="mt-4 h-[260px] w-full rounded-2xl border border-border bg-background/25 p-3">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={categoryData} margin={{ top: 8, right: 12, left: -8, bottom: 8 }}>
-                    <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-                    <XAxis
-                      dataKey="name"
-                      tick={{ fill: 'rgba(245,238,222,0.75)', fontSize: 12 }}
-                      axisLine={{ stroke: 'rgba(255,255,255,0.06)' }}
-                      tickLine={false}
-                      interval={0}
-                      height={40}
-                    />
-                    <YAxis
-                      domain={[0, 100]}
-                      tick={{ fill: 'rgba(245,238,222,0.55)', fontSize: 12 }}
-                      axisLine={{ stroke: 'rgba(255,255,255,0.06)' }}
-                      tickLine={false}
-                      width={32}
-                    />
-                    <Tooltip content={<WarmTooltip />} />
-                    <Bar dataKey="score" name="점수" radius={[10, 10, 4, 4]} fill="hsl(var(--primary))" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              {categoryData.length ? (
+                <div className="mt-4 h-[260px] w-full rounded-2xl border border-border bg-background/25 p-3">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={categoryData}
+                      margin={{ top: 8, right: 12, left: -8, bottom: 8 }}
+                    >
+                      <CartesianGrid
+                        stroke="rgba(255,255,255,0.06)"
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fill: 'rgba(245,238,222,0.75)', fontSize: 12 }}
+                        axisLine={{ stroke: 'rgba(255,255,255,0.06)' }}
+                        tickLine={false}
+                        interval={0}
+                        height={40}
+                      />
+                      <YAxis
+                        domain={[0, 100]}
+                        tick={{ fill: 'rgba(245,238,222,0.55)', fontSize: 12 }}
+                        axisLine={{ stroke: 'rgba(255,255,255,0.06)' }}
+                        tickLine={false}
+                        width={32}
+                      />
+                      <Tooltip content={<WarmTooltip />} />
+                      <Bar
+                        dataKey="score"
+                        name="점수"
+                        radius={[10, 10, 4, 4]}
+                        fill="hsl(var(--primary))"
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="mt-4 rounded-2xl border border-border bg-background/25 p-4">
+                  <div className="flex items-center gap-2">
+                    <Info className="h-4 w-4 text-primary" />
+                    <p className="text-sm font-semibold">
+                      데이터가 아직 부족해요
+                    </p>
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    카테고리별 점수는 취향 데이터가 더 쌓이면 보여드릴게요.
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -395,67 +760,103 @@ export function StoreDetailMatchingTab({
                 <h3 className="text-base font-semibold">취향 비교</h3>
               </div>
               <p className="mt-2 text-[15px] text-muted-foreground">
-                내 취향(붉은 톤)과 매장 성향(연한 톤)을 비교해요.
+                내 취향과 매장 성향을 비교해보세요.
               </p>
 
-              <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                <div className="h-[320px] rounded-2xl border border-border bg-background/25 p-3">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <RadarChart data={radarData} outerRadius="78%">
-                      <PolarGrid stroke="rgba(255,255,255,0.06)" />
-                      <PolarAngleAxis
-                        dataKey="subject"
-                        tick={{ fill: 'rgba(245,238,222,0.65)', fontSize: 12 }}
-                      />
-                      <PolarRadiusAxis
-                        angle={30}
-                        domain={[0, 100]}
-                        tick={false}
-                        axisLine={false}
-                      />
-                      <Tooltip content={<WarmTooltip />} />
-                      <Radar
-                        name="나"
-                        dataKey="user"
-                        stroke="hsl(var(--primary))"
-                        fill="hsl(var(--primary))"
-                        fillOpacity={0.18}
-                        strokeWidth={2}
-                      />
-                      <Radar
-                        name="매장"
-                        dataKey="store"
-                        stroke="rgba(245,238,222,0.65)"
-                        fill="rgba(245,238,222,0.22)"
-                        fillOpacity={0.18}
-                        strokeWidth={2}
-                      />
-                    </RadarChart>
-                  </ResponsiveContainer>
-                </div>
+              <div className="mt-4 flex flex-col">
+                {radarData.length ? (
+                  <div className="h-[320px] rounded-2xl border border-border bg-background/25 p-3">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <RadarChart data={radarData} outerRadius="78%">
+                        <PolarGrid stroke="rgba(255,255,255,0.06)" />
+                        <PolarAngleAxis
+                          dataKey="subject"
+                          tick={{
+                            fill: 'rgba(245,238,222,0.65)',
+                            fontSize: 12,
+                          }}
+                        />
+                        <PolarRadiusAxis
+                          angle={30}
+                          domain={[0, 100]}
+                          tick={false}
+                          axisLine={false}
+                        />
+                        <Tooltip content={<WarmTooltip />} />
+                        <Radar
+                          name="나"
+                          dataKey="user"
+                          stroke="hsl(var(--primary))"
+                          fill="hsl(var(--primary))"
+                          fillOpacity={0.18}
+                          strokeWidth={2}
+                        />
+                        <Radar
+                          name="매장"
+                          dataKey="store"
+                          stroke="rgba(245,238,222,0.65)"
+                          fill="rgba(245,238,222,0.22)"
+                          fillOpacity={0.18}
+                          strokeWidth={2}
+                        />
+                      </RadarChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-border bg-background/25 p-4">
+                    <div className="flex items-center gap-2">
+                      <Info className="h-4 w-4 text-primary" />
+                      <p className="text-sm font-semibold">
+                        비교 데이터가 아직 없어요
+                      </p>
+                    </div>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      취향이 더 등록되면 레이더 차트를 보여드릴게요.
+                    </p>
+                  </div>
+                )}
 
                 <div className="grid gap-3">
                   <div className="rounded-2xl border border-border bg-background/25 p-4">
                     <p className="text-sm font-semibold">잘 맞는 취향</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {(model.matchedFeatures ?? []).map((f) => (
-                        <Badge key={f} className="bg-primary/18 text-primary border border-primary/30 text-xs">
-                          {f}
-                        </Badge>
-                      ))}
-                    </div>
+                    {model.matchedFeatures?.length ? (
+                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        {model.matchedFeatures.map((f, idx) => (
+                          <FeatureCard
+                            key={`${f.key}-${idx}`}
+                            locale={locale}
+                            insight={f}
+                            variant="match"
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        아직 잘 맞는 취향 데이터를 준비 중입니다.
+                      </p>
+                    )}
                   </div>
                   <div className="rounded-2xl border border-border bg-background/25 p-4">
-                    <p className="text-sm font-semibold">다를 수 있는 취향</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {(model.mismatchFeatures ?? []).map((f) => (
-                        <Badge key={f} variant="outline" className="text-xs">
-                          {f}
-                        </Badge>
-                      ))}
-                    </div>
+                    <p className="text-sm font-semibold">확인하면 좋은 부분</p>
+                    {model.mismatchFeatures?.length ? (
+                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        {model.mismatchFeatures.map((f, idx) => (
+                          <FeatureCard
+                            key={`${f.key}-${idx}`}
+                            locale={locale}
+                            insight={f}
+                            variant="warn"
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        아직 차이 포인트 데이터를 준비 중입니다.
+                      </p>
+                    )}
                     <p className="mt-2 text-xs text-muted-foreground">
-                      취향은 바뀔 수 있어요. 내 프로필에서 조정하면 추천이 더 정확해져요.
+                      취향은 바뀔 수 있어요. 내 프로필에서 조정하면 추천이 더
+                      정확해져요.
                     </p>
                   </div>
                 </div>
@@ -467,4 +868,3 @@ export function StoreDetailMatchingTab({
     </div>
   )
 }
-
