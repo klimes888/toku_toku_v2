@@ -27,9 +27,14 @@ export const registeredCollectionSlugs = [
   'ratings',
   'feature_tags',
   'feature_stores',
+  'feature_users',
+  'store_view_daily_events',
+  'review-likes',
+  'store-likes',
 ] as const
 
-export type RegisteredCollectionSlug = (typeof registeredCollectionSlugs)[number]
+export type RegisteredCollectionSlug =
+  (typeof registeredCollectionSlugs)[number]
 export type CollectionTenantScope = 'tenant' | 'shared' | 'system'
 export type TenantWrapperMode = 'apply' | 'exclude'
 export type TenantWrapperExclusionReason =
@@ -61,7 +66,9 @@ const defaultCollectionPolicy: CollectionPolicy = {
   sensitivity: 'internal',
   permissionPolicy: 'required',
   fieldRestriction: 'none',
-  notes: ['Unregistered collection policy. Review required before adding enforcement.'],
+  notes: [
+    'Unregistered collection policy. Review required before adding enforcement.',
+  ],
 }
 
 // This registry is metadata only. It should describe collection intent without
@@ -97,7 +104,9 @@ export const collectionPolicyRegistry: Record<
     sensitivity: 'internal',
     permissionPolicy: 'required',
     fieldRestriction: 'candidate',
-    notes: ['Tenant bootstrap/admin data. Source read:true is still tenant-wrapped today.'],
+    notes: [
+      'Tenant bootstrap/admin data. Source read:true is still tenant-wrapped today.',
+    ],
   },
   access_grants: {
     scope: 'tenant',
@@ -106,7 +115,9 @@ export const collectionPolicyRegistry: Record<
     sensitivity: 'sensitive',
     permissionPolicy: 'required',
     fieldRestriction: 'none',
-    notes: ['Scoped tenant/store membership assignments for authenticated users. Tenant scope is stored through the tenant relationship.'],
+    notes: [
+      'Scoped tenant/store membership assignments for authenticated users. Tenant scope is stored through the tenant relationship.',
+    ],
     exclusionReason: 'relation-derived-scope',
   },
   stores: {
@@ -116,7 +127,9 @@ export const collectionPolicyRegistry: Record<
     sensitivity: 'public',
     permissionPolicy: 'required',
     fieldRestriction: 'none',
-    notes: ['Primary storefront entity. Guest public-read likely needed later.'],
+    notes: [
+      'Primary storefront entity. Guest public-read likely needed later.',
+    ],
   },
   users: {
     scope: 'shared',
@@ -125,7 +138,9 @@ export const collectionPolicyRegistry: Record<
     sensitivity: 'pii',
     permissionPolicy: 'required',
     fieldRestriction: 'required',
-    notes: ['Auth identity is global. Tenant/store membership is resolved through access_grants.'],
+    notes: [
+      'Auth identity is global. Tenant/store membership is resolved through access_grants.',
+    ],
     exclusionReason: 'global-user-data',
   },
   reviews: {
@@ -191,7 +206,9 @@ export const collectionPolicyRegistry: Record<
     sensitivity: 'sensitive',
     permissionPolicy: 'required',
     fieldRestriction: 'required',
-    notes: ['Upload metadata spans stores, reviews, profiles, menus, and seats.'],
+    notes: [
+      'Upload metadata spans stores, reviews, profiles, menus, and seats.',
+    ],
   },
   genres: {
     scope: 'shared',
@@ -200,7 +217,9 @@ export const collectionPolicyRegistry: Record<
     sensitivity: 'public',
     permissionPolicy: 'candidate',
     fieldRestriction: 'none',
-    notes: ['Shared master-like taxonomy with relationships back to tenant-scoped data.'],
+    notes: [
+      'Shared master-like taxonomy with relationships back to tenant-scoped data.',
+    ],
     exclusionReason: 'shared-master-data',
   },
   profiles: {
@@ -210,7 +229,9 @@ export const collectionPolicyRegistry: Record<
     sensitivity: 'pii',
     permissionPolicy: 'required',
     fieldRestriction: 'required',
-    notes: ['User-linked global profile data. Current read/update access remains a known risk.'],
+    notes: [
+      'User-linked global profile data. Current read/update access remains a known risk.',
+    ],
     exclusionReason: 'global-user-data',
   },
   'staff-profiles': {
@@ -220,7 +241,9 @@ export const collectionPolicyRegistry: Record<
     sensitivity: 'pii',
     permissionPolicy: 'required',
     fieldRestriction: 'required',
-    notes: ['HR-oriented staff profile data linked to a user and managed through tenant/store scoped permissions.'],
+    notes: [
+      'HR-oriented staff profile data linked to a user and managed through tenant/store scoped permissions.',
+    ],
     exclusionReason: 'relation-derived-scope',
   },
   'menu-groups': {
@@ -310,7 +333,9 @@ export const collectionPolicyRegistry: Record<
     sensitivity: 'public',
     permissionPolicy: 'candidate',
     fieldRestriction: 'none',
-    notes: ['Looks master-like, but runtime behavior is tenant-scoped today. 확인 필요.'],
+    notes: [
+      'Looks master-like, but runtime behavior is tenant-scoped today. 확인 필요.',
+    ],
   },
   ratings: {
     scope: 'tenant',
@@ -324,12 +349,15 @@ export const collectionPolicyRegistry: Record<
   },
   feature_tags: {
     scope: 'tenant',
-    tenantWrapper: 'apply',
+    tenantWrapper: 'exclude',
     publicReadIntent: 'none',
     sensitivity: 'sensitive',
     permissionPolicy: 'required',
     fieldRestriction: 'candidate',
-    notes: ['Preference/matching data can target stores or users and will need permission boundaries.'],
+    notes: [
+      'Preference/matching data can target stores or users and will need permission boundaries.',
+    ],
+    exclusionReason: 'relation-derived-scope',
   },
   feature_stores: {
     scope: 'tenant',
@@ -338,16 +366,60 @@ export const collectionPolicyRegistry: Record<
     sensitivity: 'sensitive',
     permissionPolicy: 'required',
     fieldRestriction: 'required',
-    notes: ['Contains AI summaries, feature evidence, input_snapshot, and raw_ai_response. Tenant scope is derived from the related store.'],
+    notes: [
+      'Contains AI summaries, feature evidence, input_snapshot, and raw_ai_response. Tenant scope is derived from the related store.',
+    ],
     exclusionReason: 'relation-derived-scope',
+  },
+  feature_users: {
+    scope: 'shared',
+    tenantWrapper: 'exclude',
+    publicReadIntent: 'none',
+    sensitivity: 'pii',
+    permissionPolicy: 'required',
+    fieldRestriction: 'required',
+    notes: ['User preference vector data linked to profiles; not tenant-owned.'],
+    exclusionReason: 'global-user-data',
+  },
+  store_view_daily_events: {
+    scope: 'shared',
+    tenantWrapper: 'exclude',
+    publicReadIntent: 'none',
+    sensitivity: 'internal',
+    permissionPolicy: 'required',
+    fieldRestriction: 'candidate',
+    notes: ['User behavior event rollups keyed by profile/store; not tenant-owned.'],
+    exclusionReason: 'global-user-data',
+  },
+  'review-likes': {
+    scope: 'shared',
+    tenantWrapper: 'exclude',
+    publicReadIntent: 'none',
+    sensitivity: 'internal',
+    permissionPolicy: 'required',
+    fieldRestriction: 'candidate',
+    notes: ['User like edges for reviews; not tenant-owned.'],
+    exclusionReason: 'global-user-data',
+  },
+  'store-likes': {
+    scope: 'shared',
+    tenantWrapper: 'exclude',
+    publicReadIntent: 'none',
+    sensitivity: 'internal',
+    permissionPolicy: 'required',
+    fieldRestriction: 'candidate',
+    notes: ['User like edges for stores; not tenant-owned.'],
+    exclusionReason: 'global-user-data',
   },
 }
 
 export function getCollectionPolicy(slug: string): CollectionPolicy {
-  return collectionPolicyRegistry[slug as RegisteredCollectionSlug] ?? {
-    ...defaultCollectionPolicy,
-    notes: [...defaultCollectionPolicy.notes],
-  }
+  return (
+    collectionPolicyRegistry[slug as RegisteredCollectionSlug] ?? {
+      ...defaultCollectionPolicy,
+      notes: [...defaultCollectionPolicy.notes],
+    }
+  )
 }
 
 export function shouldApplyTenantWrapper(slug: string): boolean {

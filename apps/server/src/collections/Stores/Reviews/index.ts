@@ -6,9 +6,9 @@ export const Reviews: ExtendCollectType = {
   slug: 'reviews',
   labels: COLLECTION_LABELS.reviews,
   admin: {
-    useAsTitle: 'users',
+    useAsTitle: 'profiles',
     group: ADMIN_GROUPS.STORES,
-    defaultColumns: ['users', 'rating', 'store'],
+    defaultColumns: ['profiles', 'rating', 'store'],
   },
   fields: [
     {
@@ -18,9 +18,9 @@ export const Reviews: ExtendCollectType = {
       required: true,
     },
     {
-      name: 'users',
+      name: 'profiles',
       type: 'relationship',
-      relationTo: 'users',
+      relationTo: 'profiles',
       required: true,
     },
     {
@@ -30,7 +30,7 @@ export const Reviews: ExtendCollectType = {
         { name: 'drink', type: 'number', min: 0, max: 5 },
         { name: 'mood', type: 'number', min: 0, max: 5 },
         { name: 'food', type: 'number', min: 0, max: 5 },
-        { name: 'value', type: 'number', min: 0, max: 5 },
+        { name: 'cost', type: 'number', min: 0, max: 5 },
         { name: 'overall', type: 'number', min: 0, max: 5 },
       ],
     },

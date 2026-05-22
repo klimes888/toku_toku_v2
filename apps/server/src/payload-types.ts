@@ -707,12 +707,12 @@ export interface Image {
 export interface Review {
   id: number;
   stores: number | Store;
-  users: number | User;
+  profiles: number | Profile;
   ratings?: {
     drink?: number | null;
     mood?: number | null;
     food?: number | null;
-    value?: number | null;
+    cost?: number | null;
     overall?: number | null;
   };
   body: string;
@@ -1133,10 +1133,6 @@ export interface LocationCategory {
  */
 export interface FeatureTag {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   type:
     | 'drink'
     | 'purpose'
@@ -1374,10 +1370,6 @@ export interface FeatureStore {
  */
 export interface ReviewLike {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   reviews: number | Review;
   profile: number | Profile;
   updatedAt: string;
@@ -1389,10 +1381,6 @@ export interface ReviewLike {
  */
 export interface StoreLike {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   stores: number | Store;
   profile: number | Profile;
   updatedAt: string;
@@ -1404,10 +1392,6 @@ export interface StoreLike {
  */
 export interface FeatureUser {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   profile: number | Profile;
   status: 'draft' | 'active' | 'needs_update';
   /**
@@ -1512,10 +1496,6 @@ export interface FeatureUser {
  */
 export interface StoreViewDailyEvent {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   profile?: (number | null) | Profile;
   session_id: string;
   store: number | Store;
@@ -1974,14 +1954,14 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface ReviewsSelect<T extends boolean = true> {
   stores?: T;
-  users?: T;
+  profiles?: T;
   ratings?:
     | T
     | {
         drink?: T;
         mood?: T;
         food?: T;
-        value?: T;
+        cost?: T;
         overall?: T;
       };
   body?: T;
@@ -2349,7 +2329,6 @@ export interface RatingsSelect<T extends boolean = true> {
  * via the `definition` "feature_tags_select".
  */
 export interface FeatureTagsSelect<T extends boolean = true> {
-  tenant_id?: T;
   type?: T;
   value?: T;
   score?: T;
@@ -2421,7 +2400,6 @@ export interface FeatureStoresSelect<T extends boolean = true> {
  * via the `definition` "review-likes_select".
  */
 export interface ReviewLikesSelect<T extends boolean = true> {
-  tenant_id?: T;
   reviews?: T;
   profile?: T;
   updatedAt?: T;
@@ -2432,7 +2410,6 @@ export interface ReviewLikesSelect<T extends boolean = true> {
  * via the `definition` "store-likes_select".
  */
 export interface StoreLikesSelect<T extends boolean = true> {
-  tenant_id?: T;
   stores?: T;
   profile?: T;
   updatedAt?: T;
@@ -2443,7 +2420,6 @@ export interface StoreLikesSelect<T extends boolean = true> {
  * via the `definition` "feature_users_select".
  */
 export interface FeatureUsersSelect<T extends boolean = true> {
-  tenant_id?: T;
   profile?: T;
   status?: T;
   preference_completeness?: T;
@@ -2489,7 +2465,6 @@ export interface FeatureUsersSelect<T extends boolean = true> {
  * via the `definition` "store_view_daily_events_select".
  */
 export interface StoreViewDailyEventsSelect<T extends boolean = true> {
-  tenant_id?: T;
   profile?: T;
   session_id?: T;
   store?: T;

@@ -14,6 +14,7 @@ export const Profiles: ExtendCollectType = {
   admin: {
     useAsTitle: 'nickname',
     group: ADMIN_GROUPS.ACCESS,
+    defaultColumns: ['id', 'nickname', 'user'],
   },
   endpoints: [],
   fields: [

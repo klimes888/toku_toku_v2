@@ -1,7 +1,11 @@
 import { tenantWhere } from '@repo/database'
 import type { Access, Where } from 'payload'
 import { getRequestTenantId } from './tenant-access'
-import { getGrantedStoreIds, getGrantedTenantIds } from './scoped-access'
+import {
+  getGrantedStoreIds,
+  getGrantedTenantIds,
+  getStoreIdsForTenantIds,
+} from './scoped-access'
 
 type TargetRelationTo = 'stores' | 'users' | 'reviews' | 'menus' | 'profiles' | 'seats'
 
@@ -224,22 +228,11 @@ export async function getFeatureTagReadWhere(req: RequestLike): Promise<Where | 
   const storeIds = await getGrantedStoreIds(req, 'feature_tags', 'read')
   const userId = getUserId(req)
 
+  const tenantStoreIds =
+    tenantIds.length > 0 ? await getStoreIdsForTenantIds(req, tenantIds) : []
+
   return buildOrWhere(
-    buildAndWhere(
-      tenantIds.length > 0
-        ? {
-            tenant_id: {
-              in: tenantIds,
-            },
-          }
-        : false,
-      {
-        'target.relationTo': {
-          equals: 'stores',
-        },
-      },
-    ),
-    buildTargetWhere('stores', storeIds),
+    buildTargetWhere('stores', [...new Set([...storeIds, ...tenantStoreIds])]),
     userId ? buildTargetWhere('users', [userId]) : false,
   )
 }
@@ -249,22 +242,11 @@ export async function getFeatureTagWriteWhere(req: RequestLike): Promise<Where |
   const storeIds = await getGrantedStoreIds(req, 'feature_tags', 'update')
   const userId = getUserId(req)
 
+  const tenantStoreIds =
+    tenantIds.length > 0 ? await getStoreIdsForTenantIds(req, tenantIds) : []
+
   return buildOrWhere(
-    buildAndWhere(
-      tenantIds.length > 0
-        ? {
-            tenant_id: {
-              in: tenantIds,
-            },
-          }
-        : false,
-      {
-        'target.relationTo': {
-          equals: 'stores',
-        },
-      },
-    ),
-    buildTargetWhere('stores', storeIds),
+    buildTargetWhere('stores', [...new Set([...storeIds, ...tenantStoreIds])]),
     userId ? buildTargetWhere('users', [userId]) : false,
   )
 }
@@ -273,22 +255,11 @@ export async function getFeatureTagDeleteWhere(req: RequestLike): Promise<Where 
   const tenantIds = await getGrantedTenantIds(req, 'feature_tags', 'delete')
   const storeIds = await getGrantedStoreIds(req, 'feature_tags', 'delete')
 
+  const tenantStoreIds =
+    tenantIds.length > 0 ? await getStoreIdsForTenantIds(req, tenantIds) : []
+
   return buildOrWhere(
-    buildAndWhere(
-      tenantIds.length > 0
-        ? {
-            tenant_id: {
-              in: tenantIds,
-            },
-          }
-        : false,
-      {
-        'target.relationTo': {
-          equals: 'stores',
-        },
-      },
-    ),
-    buildTargetWhere('stores', storeIds),
+    buildTargetWhere('stores', [...new Set([...storeIds, ...tenantStoreIds])]),
   )
 }
 
@@ -311,13 +282,17 @@ export async function canCreateFeatureTag(args: {
 
   const tenantIds = await getGrantedTenantIds(args.req, 'feature_tags', 'create')
   const storeIds = await getGrantedStoreIds(args.req, 'feature_tags', 'create')
-  const tenantId = typeof data?.tenant_id === 'string' ? data.tenant_id : null
+  const tenantStoreIds =
+    tenantIds.length > 0 ? await getStoreIdsForTenantIds(args.req, tenantIds) : []
 
-  if (target.relationTo === 'stores' && storeIds.includes(target.value)) {
+  if (
+    target.relationTo === 'stores' &&
+    [...new Set([...storeIds, ...tenantStoreIds])].includes(target.value)
+  ) {
     return true
   }
 
-  return Boolean(tenantId && tenantIds.includes(tenantId) && target.relationTo === 'stores')
+  return false
 }
 
 async function getPublicImageWhere(req: RequestLike): Promise<Where | false> {
