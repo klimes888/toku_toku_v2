@@ -123,6 +123,8 @@ function clampPct(n: number) {
   return Math.max(0, Math.min(100, n))
 }
 
+const CHART_PRIMARY = 'var(--primary)'
+
 function gradeTone(
   grade: NonNullable<StoreDetailMatchingModel['matchSummary']>['grade'],
 ) {
@@ -461,7 +463,7 @@ export function StoreDetailMatchingTab({
   const tone = gradeTone(grade)
 
   const radialData = React.useMemo(() => {
-    return [{ name: 'match', value: matchRate, fill: 'hsl(var(--primary))' }]
+    return [{ name: 'match', value: matchRate, fill: CHART_PRIMARY }]
   }, [matchRate])
 
   const categoryData = React.useMemo(() => {
@@ -633,6 +635,7 @@ export function StoreDetailMatchingTab({
                           <RadialBar
                             dataKey="value"
                             cornerRadius={999}
+                            fill={CHART_PRIMARY}
                             background={{ fill: 'rgba(255,255,255,0.06)' }}
                           />
                         </RadialBarChart>
@@ -741,7 +744,7 @@ export function StoreDetailMatchingTab({
                         dataKey="score"
                         name="점수"
                         radius={[10, 10, 4, 4]}
-                        fill="hsl(var(--primary))"
+                        fill={CHART_PRIMARY}
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -774,42 +777,94 @@ export function StoreDetailMatchingTab({
 
               <div className="mt-5 flex flex-col">
                 {radarData.length ? (
-                  <div className="h-[320px] rounded-2xl border border-border bg-background/25 p-3">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <RadarChart data={radarData} outerRadius="78%">
-                        <PolarGrid stroke="rgba(255,255,255,0.06)" />
-                        <PolarAngleAxis
-                          dataKey="subject"
-                          tick={{
-                            fill: 'rgba(245,238,222,0.65)',
-                            fontSize: 12,
-                          }}
-                        />
-                        <PolarRadiusAxis
-                          angle={30}
-                          domain={[0, 100]}
-                          tick={false}
-                          axisLine={false}
-                        />
-                        <Tooltip content={<WarmTooltip />} />
-                        <Radar
-                          name="나"
-                          dataKey="user"
-                          stroke="hsl(var(--primary))"
-                          fill="hsl(var(--primary))"
-                          fillOpacity={0.18}
-                          strokeWidth={2}
-                        />
-                        <Radar
-                          name="매장"
-                          dataKey="store"
-                          stroke="rgba(245,238,222,0.65)"
-                          fill="rgba(245,238,222,0.22)"
-                          fillOpacity={0.18}
-                          strokeWidth={2}
-                        />
-                      </RadarChart>
-                    </ResponsiveContainer>
+                  <div className="grid gap-3 lg:grid-cols-[1fr_220px] lg:items-start">
+                    <div className="h-[365px] rounded-2xl border border-border bg-background/25 p-3">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <RadarChart data={radarData} outerRadius="78%">
+                          <PolarGrid stroke="rgba(255,255,255,0.06)" />
+                          <PolarAngleAxis
+                            dataKey="subject"
+                            tick={{
+                              fill: 'rgba(245,238,222,0.65)',
+                              fontSize: 12,
+                            }}
+                          />
+                          <PolarRadiusAxis
+                            angle={30}
+                            domain={[0, 100]}
+                            tick={false}
+                            axisLine={false}
+                          />
+                          <Tooltip content={<WarmTooltip />} />
+                          <Radar
+                            name="나"
+                            dataKey="user"
+                            stroke={CHART_PRIMARY}
+                            fill={CHART_PRIMARY}
+                            fillOpacity={0.18}
+                            strokeWidth={2}
+                          />
+                          <Radar
+                            name="매장"
+                            dataKey="store"
+                            stroke="rgba(245,238,222,0.65)"
+                            fill="rgba(245,238,222,0.22)"
+                            fillOpacity={0.18}
+                            strokeWidth={2}
+                          />
+                        </RadarChart>
+                      </ResponsiveContainer>
+                    </div>
+
+                    <div className="rounded-2xl border border-border bg-background/25 p-4">
+                      <p className="text-base font-semibold">카테고리별 수치</p>
+                      <div className="mt-3 grid gap-3 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-2">
+                          <span className="h-3 w-3 rounded-full bg-primary/80" />
+                          <span className="font-semibold text-foreground/85">
+                            나
+                          </span>
+                          <span>개인 취향</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="h-3 w-3 rounded-full bg-[rgba(245,238,222,0.55)]" />
+                          <span className="font-semibold text-foreground/85">
+                            매장
+                          </span>
+                          <span>매장 성향</span>
+                        </div>
+                      </div>
+
+                      <div className="grid gap-2 mt-5">
+                        {radarData.map((row) => (
+                          <div
+                            key={row.subject}
+                            className="rounded-xl border border-border bg-card/25 px-3 py-2"
+                          >
+                            <div className="flex items-center justify-between gap-3">
+                              <p className="truncate text-sm font-semibold text-foreground/85">
+                                {row.subject}
+                              </p>
+                              <div className="flex items-center gap-2 text-xs">
+                                <span className="inline-flex items-center gap-1">
+                                  <span className="h-2 w-2 rounded-full bg-primary/80" />
+                                  <span className="font-semibold">
+                                    {Math.round(row.user)}
+                                  </span>
+                                </span>
+                                <span className="text-muted-foreground">/</span>
+                                <span className="inline-flex items-center gap-1">
+                                  <span className="h-2 w-2 rounded-full bg-[rgba(245,238,222,0.55)]" />
+                                  <span className="font-semibold">
+                                    {Math.round(row.store)}
+                                  </span>
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <div className="rounded-2xl border border-border bg-background/25 p-5">
