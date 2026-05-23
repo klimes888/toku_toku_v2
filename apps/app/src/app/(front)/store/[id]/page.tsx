@@ -28,6 +28,7 @@ import {
   StoreDetailMatchingTab,
   type StoreDetailMatchingModel,
 } from '@/components/organisms/store-detail-matching-tab'
+import { StoreDetailTopHeader } from '@/components/organisms/store-detail-top-header'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/i18n/i18nProvider'
@@ -703,7 +704,11 @@ const DUMMY_MATCHING_MODEL: StoreDetailMatchingModel = {
     },
     {
       key: 'purpose',
-      title: { ko: '카운터 혼술', ja: 'カウンター一人飲み', en: 'Counter solo' },
+      title: {
+        ko: '카운터 혼술',
+        ja: 'カウンター一人飲み',
+        en: 'Counter solo',
+      },
       description: {
         ko: '혼자 방문에 부담이 적은 구조예요.',
         ja: '一人でも入りやすい導線。',
@@ -755,7 +760,11 @@ const DUMMY_MATCHING_MODEL: StoreDetailMatchingModel = {
     },
     {
       key: 'warning',
-      title: { ko: '피크타임 붐빔', ja: 'ピーク時の混雑', en: 'Peak-time crowd' },
+      title: {
+        ko: '피크타임 붐빔',
+        ja: 'ピーク時の混雑',
+        en: 'Peak-time crowd',
+      },
       description: {
         ko: '19~21시는 웨이팅이 생길 수 있어요.',
         ja: '19〜21時は待ちが出る可能性。',
@@ -897,6 +906,7 @@ export default function StoreDetailPage() {
   return (
     <main className="dark min-h-screen bg-background text-foreground">
       <div className="relative">
+        <StoreDetailTopHeader />
         <StoreDetailHeader locale={locale} store={store} />
 
         <section className="mx-auto w-full max-w-[960px] px-4 pb-20 md:px-6">
@@ -905,21 +915,21 @@ export default function StoreDetailPage() {
             onValueChange={(v) => setActiveTab(v as TabKey)}
             className="w-full"
           >
-            <div className="sticky top-0 z-10 -mx-4 border-b border-border bg-[rgba(14,14,16,0.78)] px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
-              <TabsList className="h-9 w-full justify-start overflow-x-auto">
-                <TabsTrigger value="details" className="px-3 text-xs">
+            <div className="sticky top-14 z-20 -mx-4 border-b border-border bg-[rgba(14,14,16,0.78)] px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
+              <TabsList className="h-12 w-full justify-start overflow-x-auto">
+                <TabsTrigger value="details" className="px-3 text-lg">
                   상세정보
                 </TabsTrigger>
-                <TabsTrigger value="menu" className="px-3 text-xs">
+                <TabsTrigger value="menu" className="px-3 text-lg">
                   메뉴
                 </TabsTrigger>
-                <TabsTrigger value="reviews" className="px-3 text-xs">
+                <TabsTrigger value="reviews" className="px-3 text-lg">
                   리뷰
                 </TabsTrigger>
-                <TabsTrigger value="photos" className="px-3 text-xs">
+                <TabsTrigger value="photos" className="px-3 text-lg">
                   사진
                 </TabsTrigger>
-                <TabsTrigger value="matching" className="px-3 text-xs">
+                <TabsTrigger value="matching" className="px-3 text-lg">
                   추천 / 매칭
                 </TabsTrigger>
               </TabsList>
