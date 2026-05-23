@@ -190,7 +190,7 @@ export async function loginAction(
 
 export async function logoutAction(): Promise<AuthActionResult> {
   const serverURL = getServerURL()
-  const cookieHeader = cookies().toString()
+  const cookieHeader = (await cookies()).toString()
 
   let res: Response
   try {
@@ -230,7 +230,7 @@ export type MeResult =
 
 export async function getMeAction(): Promise<MeResult> {
   const serverURL = getServerURL()
-  const cookieHeader = await cookies()
+  const cookieHeader = (await cookies()).toString()
 
   let res: Response
   try {

@@ -19,8 +19,9 @@ export const Users: ExtendCollectType = {
       '서비스를 사용하는 사람의 계정과 기본 상태를 관리합니다. 매장이나 운영 범위에 따른 세부 권한은 아래 권한 부여 내역에서 함께 확인합니다.',
   },
   auth: {
-    tokenExpiration: 60 * 60 * 24 * 7,
-    lockTime: 15 * 60 * 1000, // 30 minutes
+    // tokenExpiration: 60 * 60 * 24 * 7,
+    tokenExpiration: 1 * 60 * 1000, // 1 minutes
+    lockTime: 30 * 60 * 1000, // 15 minutes
     maxLoginAttempts: 10, // 5 attempts
     cookies: {
       sameSite: 'Lax',

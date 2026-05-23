@@ -1,10 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { ChevronLeft, Globe, UserCircle2, UtensilsCrossed } from 'lucide-react'
+import { ChevronLeft, Globe, UtensilsCrossed } from 'lucide-react'
 
 import { locales, type AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
+import { AccountMenu } from '@/components/organisms/account-menu'
+import { AppHeader } from '@/components/organisms/app-header'
 
 const localeLabel: Record<AppLocale, string> = {
   ko: '한국어',
@@ -16,8 +18,9 @@ export function StoreDetailTopHeader() {
   const { locale, setLocale } = useI18n()
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-border bg-[rgba(14,14,16,0.78)] backdrop-blur-sm">
-      <div className="mx-auto flex h-14 w-full max-w-[960px] items-center justify-between px-4 md:px-6">
+    <AppHeader
+      variant="store"
+      left={
         <div className="flex items-center gap-2">
           <Link
             href="/"
@@ -36,8 +39,9 @@ export function StoreDetailTopHeader() {
             <span>Toku Toku</span>
           </Link>
         </div>
-
-        <div className="flex items-center gap-2">
+      }
+      right={
+        <>
           <div className="flex items-center gap-1 rounded-2xl border border-border bg-card/35 p-1">
             <span className="hidden items-center gap-1 px-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:inline-flex">
               <Globe className="h-3.5 w-3.5" />
@@ -61,16 +65,9 @@ export function StoreDetailTopHeader() {
             ))}
           </div>
 
-          <button
-            type="button"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card/35 text-foreground transition hover:bg-card/55 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
-            aria-label="계정"
-          >
-            <UserCircle2 className="h-4 w-4 text-secondary" />
-          </button>
-        </div>
-      </div>
-    </header>
+          <AccountMenu triggerClassName="h-9 w-9 px-0" />
+        </>
+      }
+    />
   )
 }
-
