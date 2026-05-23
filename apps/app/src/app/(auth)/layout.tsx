@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react'
+import { redirect } from 'next/navigation'
 
 import { AuthHeader } from '@/components/organisms/auth-header'
+import { getMeAction } from '@/actions/auth.actions'
 
-export default function AuthLayout({
+export default async function AuthLayout({
   children,
 }: Readonly<{
   children: ReactNode
 }>) {
+  const me = await getMeAction()
+  if (me.ok) redirect('/')
+
   return (
     <main className="dark relative min-h-screen overflow-hidden bg-background text-foreground">
       <div className="pointer-events-none absolute inset-0">

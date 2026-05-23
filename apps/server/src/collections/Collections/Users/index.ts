@@ -28,7 +28,7 @@ export const Users: ExtendCollectType = {
       secure: process.env.NODE_ENV === 'production',
     },
     loginWithUsername: {
-      allowEmailLogin: false,
+      allowEmailLogin: true,
       requireEmail: false,
       requireUsername: true,
     },

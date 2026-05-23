@@ -15,11 +15,7 @@ export type AuthActionResult =
 
 const loginSchema = z.object({
   // UI field is `email`, but server supports both email and username.
-  email: z
-    .string()
-    .trim()
-    .min(1, '아이디를 입력해주세요.')
-    .refine((v) => !v.includes('@'), '현재는 아이디로만 로그인할 수 있습니다.'),
+  email: z.string().trim().min(1, '이메일 또는 아이디를 입력해주세요.'),
   password: z.string().min(8, '비밀번호는 8자 이상이어야 합니다.'),
   remember: z.boolean(),
 })
@@ -78,8 +74,10 @@ function parseSetCookie(header: string): {
   return { name, value, attrs }
 }
 
-function applySetCookiesToResponse(setCookieHeaders: string[]): void {
-  const store = cookies() as any
+async function applySetCookiesToResponse(
+  setCookieHeaders: string[],
+): Promise<void> {
+  const store = (await cookies()) as any
   for (const header of setCookieHeaders) {
     const parsed = parseSetCookie(header)
     if (!parsed) continue
@@ -152,7 +150,9 @@ export async function loginAction(
 
   const serverURL = getServerURL()
   const identifier = parsed.data.email.trim()
-  const loginBody = { username: identifier, password: parsed.data.password }
+  const loginBody = identifier.includes('@')
+    ? { email: identifier.toLowerCase(), password: parsed.data.password }
+    : { username: identifier, password: parsed.data.password }
 
   let res: Response
   try {
@@ -222,4 +222,38 @@ export async function logoutAction(): Promise<AuthActionResult> {
     return { ok: false, error: message }
   }
   return { ok: true }
+}
+
+export type MeResult =
+  | { ok: true; user: unknown }
+  | { ok: false; error?: string }
+
+export async function getMeAction(): Promise<MeResult> {
+  const serverURL = getServerURL()
+  const cookieHeader = await cookies()
+
+  let res: Response
+  try {
+    res = await fetch(`${serverURL}/api/users/me`, {
+      method: 'GET',
+      headers: cookieHeader ? { cookie: cookieHeader } : undefined,
+      cache: 'no-store',
+    })
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? `서버에 연결할 수 없습니다: ${error.message}`
+          : '서버에 연결할 수 없습니다.',
+    }
+  }
+
+  const setCookieHeaders = extractSetCookieHeaders(res)
+  if (setCookieHeaders.length) applySetCookiesToResponse(setCookieHeaders)
+
+  if (!res.ok) return { ok: false }
+  const body = await safeReadJSON(res)
+  const user = body?.user ?? body
+  return { ok: true, user }
 }
