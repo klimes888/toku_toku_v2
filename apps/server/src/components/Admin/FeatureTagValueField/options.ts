@@ -44,7 +44,7 @@ export const FEATURE_TAG_VALUES = {
     'restaurant',
     'ramen',
     'yatai',
-  ],ごおgぇ
+  ],
   mood: [
     'quiet',
     'lively',
