@@ -35,14 +35,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
-
-type OpenState = 'all' | 'open' | 'closed'
-export type SpecialKey =
-  | 'yatai'
-  | 'tachinomi'
-  | 'snack_bar'
-  | 'hidden'
-  | 'retro'
+import {
+  DRINK_CATEGORIES,
+  PRICE_CATEGORIES,
+  SPECIAL_FILTERS,
+  STORE_CATEGORIES,
+  type OpenState,
+  type SpecialKey,
+} from '@/components/organisms/discovery-filter-data'
 
 type StoreCard = {
   id: string
@@ -95,9 +95,6 @@ type DiscoveryCardViewProps = {
   specials: SpecialKey[]
   onToggleSpecial: (key: SpecialKey) => void
   onResetFilters: () => void
-  storeCategories: string[]
-  drinkCategories: string[]
-  priceCategories: string[]
 }
 
 const SPECIALS: Array<{
@@ -114,11 +111,11 @@ const SPECIALS: Array<{
     tone: 'secondary',
   },
   { key: 'localBar', label: '로컬 술집', icon: Store },
-  { key: 'yatai', label: '야타이', icon: Sparkles },
-  { key: 'tachinomi', label: '타치노미', icon: Sparkles },
-  { key: 'snack_bar', label: '스낵바', icon: Sparkles },
-  { key: 'hidden', label: '숨은 술집', icon: Sparkles },
-  { key: 'retro', label: '레트로', icon: Sparkles },
+  ...SPECIAL_FILTERS.map((item) => ({
+    key: item.key,
+    label: item.label,
+    icon: Sparkles,
+  })),
   { key: 'openNow', label: '지금 영업중', icon: Clock3, tone: 'primary' },
 ]
 
@@ -357,9 +354,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     specials,
     onToggleSpecial,
     onResetFilters,
-    storeCategories,
-    drinkCategories,
-    priceCategories,
   } = props
 
   const [loading, setLoading] = React.useState(true)
@@ -609,7 +603,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
                       <SelectValue placeholder="매장 카테고리" />
                     </SelectTrigger>
                     <SelectContent>
-                      {storeCategories.map((o) => (
+                  {STORE_CATEGORIES.map((o) => (
                         <SelectItem key={o} value={o}>
                           {o}
                         </SelectItem>
@@ -625,7 +619,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
                       <SelectValue placeholder="술 종류" />
                     </SelectTrigger>
                     <SelectContent>
-                      {drinkCategories.map((o) => (
+                  {DRINK_CATEGORIES.map((o) => (
                         <SelectItem key={o} value={o}>
                           {o}
                         </SelectItem>
@@ -641,7 +635,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
                       <SelectValue placeholder="가격대" />
                     </SelectTrigger>
                     <SelectContent>
-                      {priceCategories.map((o) => (
+                  {PRICE_CATEGORIES.map((o) => (
                         <SelectItem key={o} value={o}>
                           {o}
                         </SelectItem>

@@ -19,8 +19,12 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Slider } from '@/components/ui/slider'
-
-type OpenState = 'all' | 'open' | 'closed'
+import {
+  DRINK_CATEGORIES,
+  PRICE_CATEGORIES,
+  STORE_CATEGORIES,
+  type OpenState,
+} from '@/components/organisms/discovery-filter-data'
 
 function SoloLevelField({
   enabled,
@@ -111,9 +115,6 @@ type DiscoveryNavProps = {
   onResetFilters: () => void
   mobileFilterOpen: boolean
   onCloseMobileFilter: () => void
-  storeCategories: string[]
-  drinkCategories: string[]
-  priceCategories: string[]
 }
 
 function SliderField({
@@ -236,9 +237,6 @@ export function DiscoveryNav({
   onResetFilters,
   mobileFilterOpen,
   onCloseMobileFilter,
-  storeCategories,
-  drinkCategories,
-  priceCategories,
 }: DiscoveryNavProps) {
   return (
     <>
@@ -292,19 +290,19 @@ export function DiscoveryNav({
             <SelectField
               label="가게 범주"
               value={storeCategory}
-              options={storeCategories}
+              options={STORE_CATEGORIES}
               onChange={onChangeStoreCategory}
             />
             <SelectField
               label="술 범주"
               value={drinkCategory}
-              options={drinkCategories}
+              options={DRINK_CATEGORIES}
               onChange={onChangeDrinkCategory}
             />
             <SelectField
               label="가격 범주"
               value={priceCategory}
-              options={priceCategories}
+              options={PRICE_CATEGORIES}
               onChange={onChangePriceCategory}
             />
             <SliderField
@@ -405,7 +403,7 @@ export function DiscoveryNav({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {storeCategories.map((option) => (
+                  {STORE_CATEGORIES.map((option) => (
                     <SelectItem key={option} value={option}>
                       {option}
                     </SelectItem>
@@ -420,7 +418,7 @@ export function DiscoveryNav({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {drinkCategories.map((option) => (
+                  {DRINK_CATEGORIES.map((option) => (
                     <SelectItem key={option} value={option}>
                       {option}
                     </SelectItem>
@@ -435,7 +433,7 @@ export function DiscoveryNav({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {priceCategories.map((option) => (
+                  {PRICE_CATEGORIES.map((option) => (
                     <SelectItem key={option} value={option}>
                       {option}
                     </SelectItem>

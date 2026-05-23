@@ -9,23 +9,20 @@ import { DiscoveryMapView } from '@/components/organisms/discovery-map-view'
 import { DiscoveryNav } from '@/components/organisms/discovery-nav'
 import { DiscoveryCardView } from '@/components/organisms/discovery-card-view'
 import { useI18n } from '@/i18n/i18nProvider'
+import {
+  DEFAULT_DRINK_CATEGORY,
+  DEFAULT_PRICE_CATEGORY,
+  DEFAULT_STORE_CATEGORY,
+  DRINK_CATEGORIES,
+  PRICE_CATEGORIES,
+  STORE_CATEGORIES,
+  normalizeSpecials,
+  isFilterOption,
+  type OpenState,
+  type SpecialKey,
+} from '@/components/organisms/discovery-filter-data'
 
 type ViewMode = 'card' | 'map'
-type OpenState = 'all' | 'open' | 'closed'
-
-const STORE_CATEGORIES = ['전체', '이자카야', '야키토리', '선술집', '사케바']
-const DRINK_CATEGORIES = ['전체', '사케', '하이볼', '맥주', '소주', '와인']
-const PRICE_CATEGORIES = [
-  '전체',
-  '0엔 ~ 1,000엔',
-  '1,000엔 ~ 3,000엔',
-  '3,000엔 ~ 5,000엔',
-  '5,000엔 ~ 10,000엔',
-  '1만엔 ~ 5만엔',
-  '5만엔 이상',
-]
-
-type SpecialKey = 'yatai' | 'tachinomi' | 'snack_bar' | 'hidden' | 'retro'
 
 export default function HomePage() {
   const router = useRouter()
@@ -43,13 +40,13 @@ export default function HomePage() {
   const [talkFreedom, setTalkFreedom] = React.useState(3)
   const [localVibe, setLocalVibe] = React.useState(3)
   const [storeCategory, setStoreCategory] = React.useState<string>(
-    STORE_CATEGORIES[0] ?? '전체',
+    DEFAULT_STORE_CATEGORY,
   )
   const [drinkCategory, setDrinkCategory] = React.useState<string>(
-    DRINK_CATEGORIES[0] ?? '전체',
+    DEFAULT_DRINK_CATEGORY,
   )
   const [priceCategory, setPriceCategory] = React.useState<string>(
-    PRICE_CATEGORIES[0] ?? '전체',
+    DEFAULT_PRICE_CATEGORY,
   )
   const [openState, setOpenState] = React.useState<OpenState>('all')
   const [specials, setSpecials] = React.useState<SpecialKey[]>([])
@@ -62,9 +59,9 @@ export default function HomePage() {
     setSoloLevel(3)
     setTalkFreedom(3)
     setLocalVibe(3)
-    setStoreCategory(STORE_CATEGORIES[0] ?? '전체')
-    setDrinkCategory(DRINK_CATEGORIES[0] ?? '전체')
-    setPriceCategory(PRICE_CATEGORIES[0] ?? '전체')
+    setStoreCategory(DEFAULT_STORE_CATEGORY)
+    setDrinkCategory(DEFAULT_DRINK_CATEGORY)
+    setPriceCategory(DEFAULT_PRICE_CATEGORY)
     setOpenState('all')
     setSpecials([])
   }
@@ -78,21 +75,6 @@ export default function HomePage() {
   ) => {
     if (!value) next.delete(key)
     else next.set(key, value)
-  }
-
-  const normalizeSpecials = (value: string | null): SpecialKey[] => {
-    if (!value) return []
-    const allowed: SpecialKey[] = [
-      'yatai',
-      'tachinomi',
-      'snack_bar',
-      'hidden',
-      'retro',
-    ]
-    return value
-      .split(',')
-      .map((v) => v.trim())
-      .filter((v): v is SpecialKey => (allowed as string[]).includes(v))
   }
 
   // Restore filter state from URL query (supports direct URL open + back/forward).
@@ -143,17 +125,17 @@ export default function HomePage() {
       setOpenState(openRaw === 'open' || openRaw === 'closed' ? openRaw : 'all')
 
       const storeCat = searchParams.get('storeCategory')
-      if (storeCat && STORE_CATEGORIES.includes(storeCat))
+      if (isFilterOption(storeCat, STORE_CATEGORIES))
         setStoreCategory(storeCat)
-      else setStoreCategory(STORE_CATEGORIES[0] ?? '전체')
+      else setStoreCategory(DEFAULT_STORE_CATEGORY)
 
       const drink = searchParams.get('drink')
-      if (drink && DRINK_CATEGORIES.includes(drink)) setDrinkCategory(drink)
-      else setDrinkCategory(DRINK_CATEGORIES[0] ?? '전체')
+      if (isFilterOption(drink, DRINK_CATEGORIES)) setDrinkCategory(drink)
+      else setDrinkCategory(DEFAULT_DRINK_CATEGORY)
 
       const price = searchParams.get('price')
-      if (price && PRICE_CATEGORIES.includes(price)) setPriceCategory(price)
-      else setPriceCategory(PRICE_CATEGORIES[0] ?? '전체')
+      if (isFilterOption(price, PRICE_CATEGORIES)) setPriceCategory(price)
+      else setPriceCategory(DEFAULT_PRICE_CATEGORY)
 
       setSpecials(normalizeSpecials(searchParams.get('special')))
     } finally {
@@ -181,23 +163,25 @@ export default function HomePage() {
     setQueryParam(
       next,
       'storeCategory',
-      storeCategory !== (STORE_CATEGORIES[0] ?? '전체') ? storeCategory : null,
+      storeCategory !== DEFAULT_STORE_CATEGORY ? storeCategory : null,
     )
     setQueryParam(
       next,
       'drink',
-      drinkCategory !== (DRINK_CATEGORIES[0] ?? '전체') ? drinkCategory : null,
+      drinkCategory !== DEFAULT_DRINK_CATEGORY ? drinkCategory : null,
     )
     setQueryParam(
       next,
       'price',
-      priceCategory !== (PRICE_CATEGORIES[0] ?? '전체') ? priceCategory : null,
+      priceCategory !== DEFAULT_PRICE_CATEGORY ? priceCategory : null,
     )
     setQueryParam(next, 'special', specials.length ? specials.join(',') : null)
 
     const nextQs = next.toString()
     if (nextQs === currentQs) return
-    router.replace(nextQs ? `${pathname}?${nextQs}` : pathname, { scroll: false })
+    router.replace(nextQs ? `${pathname}?${nextQs}` : pathname, {
+      scroll: false,
+    })
   }, [
     viewMode,
     query,
@@ -259,9 +243,6 @@ export default function HomePage() {
               onResetFilters={resetFilters}
               mobileFilterOpen={mobileFilterOpen}
               onCloseMobileFilter={() => setMobileFilterOpen(false)}
-              storeCategories={STORE_CATEGORIES}
-              drinkCategories={DRINK_CATEGORIES}
-              priceCategories={PRICE_CATEGORIES}
             />
           </>
         ) : (
@@ -298,9 +279,6 @@ export default function HomePage() {
               )
             }
             onResetFilters={resetFilters}
-            storeCategories={STORE_CATEGORIES}
-            drinkCategories={DRINK_CATEGORIES}
-            priceCategories={PRICE_CATEGORIES}
           />
         )}
       </div>
