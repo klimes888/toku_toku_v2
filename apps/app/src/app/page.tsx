@@ -81,6 +81,9 @@ export default function HomePage() {
   React.useEffect(() => {
     applyingUrlRef.current = true
     try {
+      const viewRaw = searchParams.get('view')
+      setViewMode(viewRaw === 'card' || viewRaw === 'map' ? viewRaw : 'map')
+
       const q = searchParams.get('q') ?? ''
       setQuery(q)
 
@@ -125,8 +128,7 @@ export default function HomePage() {
       setOpenState(openRaw === 'open' || openRaw === 'closed' ? openRaw : 'all')
 
       const storeCat = searchParams.get('storeCategory')
-      if (isFilterOption(storeCat, STORE_CATEGORIES))
-        setStoreCategory(storeCat)
+      if (isFilterOption(storeCat, STORE_CATEGORIES)) setStoreCategory(storeCat)
       else setStoreCategory(DEFAULT_STORE_CATEGORY)
 
       const drink = searchParams.get('drink')
@@ -147,14 +149,14 @@ export default function HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams.toString()])
 
-  // Push current filter state to URL (card view only).
+  // Push current view + filter state to URL (supports share/back-forward across map/card).
   React.useEffect(() => {
     const currentQs = searchParams.toString()
-    if (viewMode !== 'card') return
     if (applyingUrlRef.current) return
 
     const next = new URLSearchParams(currentQs)
 
+    setQueryParam(next, 'view', viewMode)
     setQueryParam(next, 'q', query.trim() ? query.trim() : null)
     setQueryParam(next, 'solo', soloLevelEnabled ? String(soloLevel) : null)
     setQueryParam(next, 'talk', talkFreedomEnabled ? String(talkFreedom) : null)

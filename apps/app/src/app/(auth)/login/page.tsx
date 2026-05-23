@@ -1,12 +1,10 @@
-'use client'
-
-import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 
 import { AuthShell } from '@/components/organisms/auth-shell'
-import { LoginForm } from '@/components/organisms/login-form'
+import { LoginClient } from './login-client'
 
-export default function LoginPage() {
-  const t = useTranslations('auth.login')
+export default async function LoginPage() {
+  const t = await getTranslations('auth.login')
   return (
     <AuthShell
       brand={t('brand')}
@@ -14,7 +12,7 @@ export default function LoginPage() {
       subtitle={t('subtitle')}
       help={t('help')}
     >
-      <LoginForm />
+      <LoginClient />
     </AuthShell>
   )
 }

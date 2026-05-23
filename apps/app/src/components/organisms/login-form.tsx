@@ -55,7 +55,6 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
     try {
       if (onSubmitPayload) {
         await onSubmitPayload(payload)
-        setSubmitMessage(t('demoSent'))
         return
       }
 
@@ -65,10 +64,7 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
     } catch (error) {
       setError('root', {
         type: 'server',
-        message:
-          error instanceof Error
-            ? error.message
-            : t('genericError'),
+        message: error instanceof Error ? error.message : t('genericError'),
       })
     }
   })
@@ -93,8 +89,7 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
               className="pl-11"
               {...register('email', {
                 required: t('emailRequired'),
-                validate: (value) =>
-                  value.includes('@') || t('emailInvalid'),
+                validate: (value) => value.includes('@') || t('emailInvalid'),
               })}
             />
           </div>
@@ -105,7 +100,10 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
           htmlFor="login-password"
           error={errors.password?.message}
           rightSlot={
-            <Link href="/forgot-password" className="underline underline-offset-4">
+            <Link
+              href="/forgot-password"
+              className="underline underline-offset-4"
+            >
               {t('forgotPassword')}
             </Link>
           }
@@ -161,7 +159,10 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
 
       <p className="text-center text-sm text-muted-foreground">
         {t('newHere')}{' '}
-        <Link href="/signup" className="font-semibold text-foreground underline underline-offset-4">
+        <Link
+          href="/signup"
+          className="font-semibold text-foreground underline underline-offset-4"
+        >
           {t('signup')}
         </Link>
       </p>
