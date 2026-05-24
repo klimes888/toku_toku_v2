@@ -9,8 +9,8 @@ export default async function AuthLayout({
 }: Readonly<{
   children: ReactNode
 }>) {
-  const me = await getMeAction()
-  if (me.ok) redirect('/')
+  // const me = await getMeAction()
+  // if (me.ok) redirect('/')
 
   return (
     <main className="dark relative min-h-screen overflow-hidden bg-background text-foreground">

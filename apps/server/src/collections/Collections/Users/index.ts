@@ -20,7 +20,7 @@ export const Users: ExtendCollectType = {
   },
   auth: {
     // tokenExpiration: 60 * 60 * 24 * 7,
-    tokenExpiration: 1 * 60 * 1000, // 1 minutes
+    tokenExpiration: 5 * 60 * 1000, // 1 minutes
     lockTime: 30 * 60 * 1000, // 15 minutes
     maxLoginAttempts: 10, // 5 attempts
     cookies: {

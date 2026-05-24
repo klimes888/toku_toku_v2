@@ -232,12 +232,12 @@ export async function getMeAction(): Promise<MeResult> {
           : '서버에 연결할 수 없습니다.',
     }
   }
-
   const setCookieHeaders = extractSetCookieHeaders(res)
   if (setCookieHeaders.length) await applySetCookiesToResponse(setCookieHeaders)
 
   if (!res.ok) return { ok: false }
   const body = await safeReadJSON(res)
+
   const user = body?.user ?? body
-  return { ok: true, user }
+  return { ok: true, user: user?.user || null }
 }

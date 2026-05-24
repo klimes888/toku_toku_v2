@@ -7,7 +7,7 @@ import { LogIn, LogOut, Settings, UserCircle2, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { cn } from '@/lib/utils'
-import { logoutAction, getMeAction } from '@/actions/auth.actions'
+import { useAuthContext } from '@/context/AuthContext'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,28 +39,8 @@ export function AccountMenu({
   label = '계정',
 }: AccountMenuProps) {
   const router = useRouter()
-  const [user, setUser] = React.useState<MeUser>(null)
-  const [loading, setLoading] = React.useState(true)
+  const { user, status, logout } = useAuthContext()
   const [isLoggingOut, startLogout] = React.useTransition()
-
-  React.useEffect(() => {
-    let cancelled = false
-    ;(async () => {
-      setLoading(true)
-      const res = await getMeAction()
-      if (cancelled) return
-      if (res.ok) {
-        const u = (res.user ?? null) as any
-        setUser(u && typeof u === 'object' ? u : null)
-      } else {
-        setUser(null)
-      }
-      setLoading(false)
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   const trigger = (
     <button
@@ -79,7 +59,7 @@ export function AccountMenu({
 
   // When logged out, clicking the account icon should navigate to login
   // instead of opening a dropdown.
-  if (!loading && !user) {
+  if (status === 'unauthenticated') {
     return (
       <Link href="/login" aria-label="로그인">
         {trigger}
@@ -95,7 +75,7 @@ export function AccountMenu({
         className="min-w-[220px] border-border/60 bg-card/95 backdrop-blur-sm"
       >
         <DropdownMenuLabel className="text-muted-foreground">
-          {loading ? (
+          {status === 'loading' ? (
             '확인 중...'
           ) : user ? (
             <div className="grid gap-0.5">
@@ -135,14 +115,12 @@ export function AccountMenu({
                 event.preventDefault()
                 if (isLoggingOut) return
                 startLogout(async () => {
-                  const res = await logoutAction()
+                  const res = await logout()
                   if (!res.ok) {
                     toast.error(res.error)
                     return
                   }
                   toast.success('로그아웃 되었습니다.')
-                  setUser(null)
-                  router.refresh()
                   router.replace('/')
                 })
               }}

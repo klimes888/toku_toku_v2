@@ -70,7 +70,11 @@ export function AppHeader() {
       return avatarField
     }
 
-    if (typeof avatarField === 'object' && avatarField !== null && 'url' in avatarField) {
+    if (
+      typeof avatarField === 'object' &&
+      avatarField !== null &&
+      'url' in avatarField
+    ) {
       const url = (avatarField as { url?: string }).url
       return typeof url === 'string' ? url : undefined
     }
@@ -101,7 +105,11 @@ export function AppHeader() {
         aria-label="테마 전환"
         disabled={!isMounted}
       >
-        {isMounted && isDark ? <Moon className="size-4" /> : <Sun className="size-4" />}
+        {isMounted && isDark ? (
+          <Moon className="size-4" />
+        ) : (
+          <Sun className="size-4" />
+        )}
       </button>
 
       <DropdownMenu>
@@ -112,7 +120,10 @@ export function AppHeader() {
           >
             <Avatar className="bg-[color:var(--muted)]/40 size-8 border border-[color:var(--border)]">
               {avatarUrl ? (
-                <AvatarImage src={avatarUrl} alt={user?.username ?? user?.email ?? '프로필'} />
+                <AvatarImage
+                  src={avatarUrl}
+                  alt={user?.username ?? user?.email ?? '프로필'}
+                />
               ) : (
                 <AvatarFallback className="text-xs font-semibold text-[color:var(--foreground)]">
                   {initials}
@@ -139,7 +150,10 @@ export function AppHeader() {
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href="/settings/account" className="flex w-full items-center gap-2">
+            <Link
+              href="/settings/account"
+              className="flex w-full items-center gap-2"
+            >
               <User className="size-4" />
               회원 정보
             </Link>

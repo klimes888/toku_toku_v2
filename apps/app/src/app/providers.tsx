@@ -4,6 +4,7 @@ import * as React from 'react'
 
 import type { AppLocale } from '@/i18n/locales'
 import { I18nProvider } from '@/i18n/i18nProvider'
+import { AuthProvider } from '@/context/AuthContext'
 
 export type ProvidersProps = Readonly<{
   initialLocale?: AppLocale
@@ -11,5 +12,9 @@ export type ProvidersProps = Readonly<{
 }>
 
 export function Providers({ initialLocale, children }: ProvidersProps) {
-  return <I18nProvider initialLocale={initialLocale}>{children}</I18nProvider>
+  return (
+    <I18nProvider initialLocale={initialLocale}>
+      <AuthProvider>{children}</AuthProvider>
+    </I18nProvider>
+  )
 }
