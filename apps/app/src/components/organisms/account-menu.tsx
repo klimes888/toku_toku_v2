@@ -77,6 +77,16 @@ export function AccountMenu({
     </button>
   )
 
+  // When logged out, clicking the account icon should navigate to login
+  // instead of opening a dropdown.
+  if (!loading && !user) {
+    return (
+      <Link href="/login" aria-label="로그인">
+        {trigger}
+      </Link>
+    )
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>

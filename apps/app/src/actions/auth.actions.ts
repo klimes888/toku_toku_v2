@@ -3,6 +3,8 @@
 import { cookies } from 'next/headers'
 import { z } from 'zod'
 
+import { fetchCMSApi } from '@/lib/fetchApi'
+
 export type LoginActionInput = {
   email: string
   password: string
@@ -27,14 +29,6 @@ function toFieldErrors(error: z.ZodError): Record<string, string[]> {
 function firstErrorMessage(error: z.ZodError): string {
   const first = error.issues[0]
   return first?.message || '요청이 올바르지 않습니다.'
-}
-
-function getServerURL(): string {
-  return (
-    process.env.NEXT_PUBLIC_SERVER_URL ||
-    process.env.SERVER_URL ||
-    'http://localhost:8000'
-  )
 }
 
 function extractSetCookieHeaders(res: Response): string[] {
@@ -148,7 +142,6 @@ export async function loginAction(
     }
   }
 
-  const serverURL = getServerURL()
   const identifier = parsed.data.email.trim()
   const loginBody = identifier.includes('@')
     ? { email: identifier.toLowerCase(), password: parsed.data.password }
@@ -156,7 +149,7 @@ export async function loginAction(
 
   let res: Response
   try {
-    res = await fetch(`${serverURL}/api/users/login`, {
+    res = await fetchCMSApi(`/users/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(loginBody),
@@ -173,7 +166,7 @@ export async function loginAction(
   }
 
   const setCookieHeaders = extractSetCookieHeaders(res)
-  if (setCookieHeaders.length) applySetCookiesToResponse(setCookieHeaders)
+  if (setCookieHeaders.length) await applySetCookiesToResponse(setCookieHeaders)
 
   if (!res.ok) {
     const body = await safeReadJSON(res)
@@ -189,14 +182,10 @@ export async function loginAction(
 }
 
 export async function logoutAction(): Promise<AuthActionResult> {
-  const serverURL = getServerURL()
-  const cookieHeader = (await cookies()).toString()
-
   let res: Response
   try {
-    res = await fetch(`${serverURL}/api/users/logout`, {
+    res = await fetchCMSApi(`/users/logout`, {
       method: 'POST',
-      headers: cookieHeader ? { cookie: cookieHeader } : undefined,
       cache: 'no-store',
     })
   } catch (error) {
@@ -210,9 +199,8 @@ export async function logoutAction(): Promise<AuthActionResult> {
           : '서버에 연결할 수 없습니다.',
     }
   }
-
   const setCookieHeaders = extractSetCookieHeaders(res)
-  if (setCookieHeaders.length) applySetCookiesToResponse(setCookieHeaders)
+  if (setCookieHeaders.length) await applySetCookiesToResponse(setCookieHeaders)
 
   if (!res.ok) {
     const body = await safeReadJSON(res)
@@ -229,14 +217,10 @@ export type MeResult =
   | { ok: false; error?: string }
 
 export async function getMeAction(): Promise<MeResult> {
-  const serverURL = getServerURL()
-  const cookieHeader = (await cookies()).toString()
-
   let res: Response
   try {
-    res = await fetch(`${serverURL}/api/users/me`, {
+    res = await fetchCMSApi(`/users/me`, {
       method: 'GET',
-      headers: cookieHeader ? { cookie: cookieHeader } : undefined,
       cache: 'no-store',
     })
   } catch (error) {
@@ -250,7 +234,7 @@ export async function getMeAction(): Promise<MeResult> {
   }
 
   const setCookieHeaders = extractSetCookieHeaders(res)
-  if (setCookieHeaders.length) applySetCookiesToResponse(setCookieHeaders)
+  if (setCookieHeaders.length) await applySetCookiesToResponse(setCookieHeaders)
 
   if (!res.ok) return { ok: false }
   const body = await safeReadJSON(res)
