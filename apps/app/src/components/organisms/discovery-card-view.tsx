@@ -3,7 +3,10 @@
 import * as React from 'react'
 
 import type { AppLocale } from '@/i18n/locales'
-import type { OpenState, SpecialKey } from '@/components/organisms/discovery-filter-data'
+import type {
+  OpenState,
+  SpecialKey,
+} from '@/components/organisms/discovery-filter-data'
 import {
   DiscoveryCardFilters,
   type DiscoveryCardFiltersDraft,
@@ -16,6 +19,11 @@ import {
 
 type DiscoveryCardViewProps = {
   locale: AppLocale
+  stores: StoreCard[]
+  currentPage: number
+  totalPages: number
+  onPageChange: (page: number) => void
+  isLoading?: boolean
   query: string
   onChangeQuery: (next: string) => void
   soloLevelEnabled: boolean
@@ -87,7 +95,10 @@ function filterStores(
     if (opts.soloLevelEnabled && s.solo < opts.soloLevel) return false
     if (opts.talkFreedomEnabled && s.talk < opts.talkFreedom) return false
     if (opts.localVibeEnabled && s.local < opts.localVibe) return false
-    if (opts.specials.length && !opts.specials.every((k) => s.special.includes(k)))
+    if (
+      opts.specials.length &&
+      !opts.specials.every((k) => s.special.includes(k))
+    )
       return false
     return true
   })
@@ -96,6 +107,11 @@ function filterStores(
 export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   const {
     locale,
+    stores,
+    currentPage,
+    totalPages,
+    onPageChange,
+    isLoading = false,
     query,
     onChangeQuery,
     soloLevelEnabled,
@@ -123,9 +139,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     onResetFilters,
   } = props
 
-  const [loading, setLoading] = React.useState(true)
-  const [page, setPage] = React.useState(1)
-  const pageSize = 8
+  const pageSize = 20
 
   // Draft state is edited freely, but only applied when pressing "검색".
   const [draft, setDraft] = React.useState<DiscoveryCardFiltersDraft>(() => ({
@@ -175,7 +189,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   ])
 
   const filtered = React.useMemo(() => {
-    return filterStores(DUMMY_STORES, {
+    return filterStores(stores, {
       query,
       storeCategory,
       drinkCategory,
@@ -190,6 +204,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
       specials,
     })
   }, [
+    stores,
     query,
     storeCategory,
     drinkCategory,
@@ -204,16 +219,9 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     specials,
   ])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const start = (page - 1) * pageSize
-  const paged = filtered.slice(start, start + pageSize)
-
   React.useEffect(() => {
-    setLoading(true)
-    const id = window.setTimeout(() => setLoading(false), 520)
-    return () => window.clearTimeout(id)
+    onPageChange(1)
   }, [
-    query,
     soloLevelEnabled,
     soloLevel,
     talkFreedomEnabled,
@@ -225,24 +233,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     priceCategory,
     openState,
     specials.join(','),
-    page,
-  ])
-
-  React.useEffect(() => {
-    setPage(1)
-  }, [
-    query,
-    soloLevelEnabled,
-    soloLevel,
-    talkFreedomEnabled,
-    talkFreedom,
-    localVibeEnabled,
-    localVibe,
-    storeCategory,
-    drinkCategory,
-    priceCategory,
-    openState,
-    specials.join(','),
+    onPageChange,
   ])
 
   const applyDraft = () => {
@@ -311,15 +302,14 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
 
         <DiscoveryCardList
           locale={locale}
-          loading={loading}
-          stores={paged as StoreCard[]}
-          page={page}
+          loading={isLoading}
+          stores={filtered as StoreCard[]}
+          page={currentPage}
           totalPages={totalPages}
-          onChangePage={setPage}
+          onChangePage={onPageChange}
           onResetFilters={resetAndApply}
         />
       </div>
     </section>
   )
 }
-
