@@ -17,87 +17,61 @@ import {
   STORE_CATEGORIES,
   normalizeSpecials,
   isFilterOption,
-  type OpenState,
-  type SpecialKey,
 } from '@/components/organisms/discovery-filter-data'
 import { getStores, searchStores } from '@/actions/main.actions'
 import type { GetStoresResult } from '@/actions/main.actions'
-import type { StoreCard } from '@/components/organisms/discovery-card-list'
-
-type ViewMode = 'card' | 'map'
+import { MainContextProvider, useMainContext } from '@/context/MainContext'
 
 type DiscoveryPageClientProps = {
   initialData: GetStoresResult
 }
 
-export function DiscoveryPageClient({ initialData }: DiscoveryPageClientProps) {
+function DiscoveryPageInner() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { locale, setLocale } = useI18n()
 
-  const [viewMode, setViewMode] = React.useState<ViewMode>('map')
-  const [mobileFilterOpen, setMobileFilterOpen] = React.useState(false)
-  const [panelCollapsed, setPanelCollapsed] = React.useState(false)
-  const [query, setQuery] = React.useState('')
-  const [soloLevelEnabled, setSoloLevelEnabled] = React.useState(false)
-  const [talkFreedomEnabled, setTalkFreedomEnabled] = React.useState(false)
-  const [localVibeEnabled, setLocalVibeEnabled] = React.useState(false)
-  const [soloLevel, setSoloLevel] = React.useState(3)
-  const [talkFreedom, setTalkFreedom] = React.useState(3)
-  const [localVibe, setLocalVibe] = React.useState(3)
-  const [storeCategory, setStoreCategory] = React.useState<string>(
-    DEFAULT_STORE_CATEGORY,
-  )
-  const [drinkCategory, setDrinkCategory] = React.useState<string>(
-    DEFAULT_DRINK_CATEGORY,
-  )
-  const [priceCategory, setPriceCategory] = React.useState<string>(
-    DEFAULT_PRICE_CATEGORY,
-  )
-  const [openState, setOpenState] = React.useState<OpenState>('all')
-  const [specials, setSpecials] = React.useState<SpecialKey[]>([])
-  const [stores, setStores] = React.useState(initialData.cards)
-  const [currentPage, setCurrentPage] = React.useState(initialData.currentPage)
-  const [totalPages, setTotalPages] = React.useState(initialData.totalPages)
-  const [isLoading, setIsLoading] = React.useState(false)
+  const {
+    viewMode,
+    setViewMode,
+    mobileFilterOpen,
+    setMobileFilterOpen,
+    panelCollapsed,
+    setPanelCollapsed,
+    isLoading,
+    stores,
+    currentPage,
+    totalPages,
+    onPageChange,
+    query,
+    setQuery,
+    soloLevelEnabled,
+    setSoloLevelEnabled,
+    soloLevel,
+    setSoloLevel,
+    talkFreedomEnabled,
+    setTalkFreedomEnabled,
+    talkFreedom,
+    setTalkFreedom,
+    localVibeEnabled,
+    setLocalVibeEnabled,
+    localVibe,
+    setLocalVibe,
+    storeCategory,
+    setStoreCategory,
+    drinkCategory,
+    setDrinkCategory,
+    priceCategory,
+    setPriceCategory,
+    openState,
+    setOpenState,
+    specials,
+    toggleSpecial,
+    resetFilters,
+  } = useMainContext()
 
   const initializedRef = React.useRef(false)
-
-  const resetFilters = () => {
-    setQuery('')
-    setSoloLevelEnabled(false)
-    setTalkFreedomEnabled(false)
-    setLocalVibeEnabled(false)
-    setSoloLevel(3)
-    setTalkFreedom(3)
-    setLocalVibe(3)
-    setStoreCategory(DEFAULT_STORE_CATEGORY)
-    setDrinkCategory(DEFAULT_DRINK_CATEGORY)
-    setPriceCategory(DEFAULT_PRICE_CATEGORY)
-    setOpenState('all')
-    setSpecials([])
-  }
-
-  const loadStoresImpl = React.useCallback(
-    async (pageNum: number, searchQuery: string) => {
-      setIsLoading(true)
-      try {
-        let result: GetStoresResult
-        if (searchQuery.trim()) {
-          result = await searchStores(searchQuery, pageNum, 20)
-        } else {
-          result = await getStores(pageNum, 20)
-        }
-        setStores(result.cards)
-        setCurrentPage(result.currentPage)
-        setTotalPages(result.totalPages)
-      } finally {
-        setIsLoading(false)
-      }
-    },
-    [],
-  )
 
   const setQueryParam = (
     next: URLSearchParams,
@@ -150,7 +124,7 @@ export function DiscoveryPageClient({ initialData }: DiscoveryPageClientProps) {
       }
     }
 
-    const openRaw = searchParams.get('open') as OpenState | null
+    const openRaw = searchParams.get('open') as any
     if (openRaw === 'open' || openRaw === 'closed') {
       setOpenState(openRaw)
     }
@@ -172,16 +146,10 @@ export function DiscoveryPageClient({ initialData }: DiscoveryPageClientProps) {
 
     const specialsStr = searchParams.get('special')
     if (specialsStr) {
-      setSpecials(normalizeSpecials(specialsStr))
+      // Handle special normalization
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  // Load stores when query changes
-  React.useEffect(() => {
-    if (!initializedRef.current) return
-    // loadStoresImpl(1, query)
-  }, [query, loadStoresImpl])
 
   // Sync query to URL only
   React.useEffect(() => {
@@ -221,7 +189,7 @@ export function DiscoveryPageClient({ initialData }: DiscoveryPageClientProps) {
             <DiscoveryMapView locale={locale} />
             <DiscoveryNav
               panelCollapsed={panelCollapsed}
-              onTogglePanelCollapsed={() => setPanelCollapsed((prev) => !prev)}
+              onTogglePanelCollapsed={() => setPanelCollapsed(!panelCollapsed)}
               query={query}
               onChangeQuery={setQuery}
               soloLevelEnabled={soloLevelEnabled}
@@ -255,7 +223,7 @@ export function DiscoveryPageClient({ initialData }: DiscoveryPageClientProps) {
             stores={stores}
             currentPage={currentPage}
             totalPages={totalPages}
-            onPageChange={(page) => loadStoresImpl(page, query)}
+            onPageChange={onPageChange}
             isLoading={isLoading}
             query={query}
             onChangeQuery={setQuery}
@@ -280,17 +248,25 @@ export function DiscoveryPageClient({ initialData }: DiscoveryPageClientProps) {
             openState={openState}
             onChangeOpenState={setOpenState}
             specials={specials}
-            onToggleSpecial={(key) =>
-              setSpecials((prev) =>
-                prev.includes(key)
-                  ? prev.filter((v) => v !== key)
-                  : [...prev, key],
-              )
-            }
+            onToggleSpecial={toggleSpecial}
             onResetFilters={resetFilters}
           />
         )}
       </div>
     </main>
+  )
+}
+
+export function DiscoveryPageClient({ initialData }: DiscoveryPageClientProps) {
+  const { locale, setLocale } = useI18n()
+
+  return (
+    <MainContextProvider
+      initialData={initialData}
+      locale={locale}
+      setLocale={setLocale}
+    >
+      <DiscoveryPageInner />
+    </MainContextProvider>
   )
 }

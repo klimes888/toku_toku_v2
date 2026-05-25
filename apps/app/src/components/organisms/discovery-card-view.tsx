@@ -219,8 +219,11 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     specials,
   ])
 
+  // Reset page to 1 when main filters change (not when query changes as that's handled by parent)
   React.useEffect(() => {
-    onPageChange(1)
+    if (currentPage > 1) {
+      onPageChange(1)
+    }
   }, [
     soloLevelEnabled,
     soloLevel,
@@ -233,7 +236,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     priceCategory,
     openState,
     specials.join(','),
-    onPageChange,
   ])
 
   const applyDraft = () => {
