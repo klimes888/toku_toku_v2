@@ -237,7 +237,11 @@ export async function getMeAction(): Promise<MeResult> {
 
   if (!res.ok) return { ok: false }
   const body = await safeReadJSON(res)
+  const user = body?.user
 
-  const user = body?.user ?? body
-  return { ok: true, user: user?.user || null }
+  if (!user || typeof user !== 'object') {
+    return { ok: false }
+  }
+
+  return { ok: true, user }
 }

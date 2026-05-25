@@ -3,7 +3,8 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 
-import { getMeAction, logoutAction } from '@/actions/auth.actions'
+import { getMeAction, loginAction, logoutAction } from '@/actions/auth.actions'
+import type { LoginActionInput } from '@/actions/auth.actions'
 
 export type AuthUser = {
   id?: string
@@ -16,6 +17,9 @@ export type AuthContextValue = {
   user: AuthUser | null
   status: 'loading' | 'authenticated' | 'unauthenticated'
   refreshMe: () => Promise<void>
+  login: (
+    input: LoginActionInput,
+  ) => Promise<{ ok: true } | { ok: false; error: string; fieldErrors?: Record<string, string[]> }>
   logout: () => Promise<{ ok: true } | { ok: false; error: string }>
 }
 
@@ -71,9 +75,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { ok: true as const }
   }, [router])
 
+  const login = React.useCallback(
+    async (input: LoginActionInput) => {
+      const res = await loginAction(input)
+      if (!res.ok) return res
+      // Now that cookies are set, fetch the user and update local state.
+      await refreshMe()
+      router.refresh()
+      return { ok: true as const }
+    },
+    [refreshMe, router],
+  )
+
   const value = React.useMemo<AuthContextValue>(() => {
-    return { user, status, refreshMe, logout }
-  }, [logout, refreshMe, status, user])
+    return { user, status, refreshMe, login, logout }
+  }, [login, logout, refreshMe, status, user])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
@@ -85,6 +101,7 @@ export function useAuthContext(): AuthContextValue {
       user: null,
       status: 'unauthenticated',
       refreshMe: async () => {},
+      login: async () => ({ ok: false, error: 'AuthProvider가 필요합니다.' }),
       logout: async () => ({ ok: true }),
     }
   }
