@@ -21,8 +21,10 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.916.0",
+    "@aws-sdk/client-sesv2": "^3.1053.0",
     "@aws-sdk/s3-request-presigner": "^3.916.0",
     "@payloadcms/db-postgres": "3.79.0",
+    "@payloadcms/email-nodemailer": "^3.84.1",
     "@payloadcms/next": "3.79.0",
     "@payloadcms/storage-s3": "3.79.0",
     "@payloadcms/ui": "3.79.0",

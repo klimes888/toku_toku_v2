@@ -42,7 +42,7 @@ import { FeatureTags } from './collections/System/FeatureTags'
 import { AccessGrants } from './collections/System/AccessGrants'
 import { Permissions } from './collections/System/Permissions'
 import { Roles } from './collections/System/Roles'
-
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { Tenants } from '@/collections/System/Tenants'
 
 import onInit from './collections/utils/onInit'
@@ -50,10 +50,23 @@ import { createTenantCollection } from './collections/shared'
 import { s3Plugin } from './plugins/s3'
 import { recalculateFeatureUsersTask } from './jobs'
 import { ADMIN_GROUPS } from './collections/admin-groups'
+import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+const sesClient = new SESv2Client({ region: process.env.AWS_REGION })
+
 const IS_DEV = process.env.NODE_ENV === 'development'
+
+const smtpSetting = {
+  host: process.env.SMTP_HOST!,
+  port: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 587,
+  auth: {
+    user: process.env.SMTP_USER!,
+    pass: process.env.SMTP_PASS!,
+  },
+}
 
 const Collections = [
   Permissions,
@@ -164,6 +177,16 @@ export default buildConfig({
     process.env.NEXT_PUBLIC_SERVER_URL ?? 'http://localhost:8000',
     process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:4000',
   ],
+  email: nodemailerAdapter({
+    defaultFromAddress: process.env.FROM_EMAIL!,
+    defaultFromName: 'Sナビ',
+    // Nodemailer transportOptions
+    transportOptions: {
+      ...(process.env.SMTP_HOST && process.env.NODE_ENV === 'development'
+        ? smtpSetting
+        : { SES: { sesClient, SendEmailCommand } }),
+    },
+  }),
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL,

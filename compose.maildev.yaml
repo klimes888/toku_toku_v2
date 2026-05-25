@@ -1,0 +1,21 @@
+services:
+  maildev:
+    image: maildev/maildev:latest
+    container_name: toku-toku-maildev
+    restart: unless-stopped
+    ports:
+      - '1090:1080' # web UI
+      - '1035:1025' # SMTP
+    environment:
+      - MAILDEV_INCOMING_USER=${SMTP_USER}
+      - MAILDEV_INCOMING_PASS=${SMTP_PASS}
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'wget -qO- http://localhost:1080/ >/dev/null 2>&1 || exit 1',
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
