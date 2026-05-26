@@ -145,19 +145,18 @@ export function MainContextProvider({
     setCurrentPage(page)
   }, [])
 
-  // Load stores when query changes
+  // Load stores when query or page changes.
   React.useEffect(() => {
     const loadStores = async () => {
       setIsLoading(true)
       try {
         let result: GetStoresResult
         if (query.trim()) {
-          result = await searchStores(query, 1, 20)
+          result = await searchStores(query, currentPage, 20)
         } else {
-          result = await getStores(1, 20)
+          result = await getStores(currentPage, 20)
         }
         setStores(result.cards)
-        setCurrentPage(result.currentPage)
         setTotalPages(result.totalPages)
       } finally {
         setIsLoading(false)
@@ -165,6 +164,12 @@ export function MainContextProvider({
     }
 
     loadStores()
+  }, [query, currentPage])
+
+  // When query changes, jump back to page 1 (fetch will happen via effect above).
+  React.useEffect(() => {
+    if (currentPage !== 1) setCurrentPage(1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query])
 
   // Reset page to 1 when filters change

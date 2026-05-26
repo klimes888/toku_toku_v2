@@ -180,6 +180,7 @@ export function mapStoreToCard(store: Store, seed?: string): StoreCard {
 
   return {
     id: String(store.id),
+    imageUrl: imageUrl || undefined,
     name: {
       ko: getText(store.name, 'ko'),
       ja: getText(store.name, 'ja'),

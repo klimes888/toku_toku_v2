@@ -23,6 +23,7 @@ import { Separator } from '@/components/ui/separator'
 
 export type StoreCard = {
   id: string
+  imageUrl?: string
   name: { ko: string; ja: string; en: string }
   region: string
   area: string
@@ -147,7 +148,7 @@ export function DiscoveryCardList({
               >
                 <div className="relative h-44 overflow-hidden">
                   <img
-                    src={dummyImg(store.imageSeed)}
+                    src={store.imageUrl || dummyImg(store.imageSeed)}
                     alt={t(locale, store.name)}
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                     loading="lazy"
@@ -308,7 +309,7 @@ export function DiscoveryCardList({
                 <div className="grid gap-4 md:grid-cols-[1.2fr_0.8fr] md:items-start">
                   <div className="overflow-hidden rounded-2xl border border-border bg-background/20">
                     <img
-                      src={dummyImg(expanded.imageSeed)}
+                      src={expanded.imageUrl || dummyImg(expanded.imageSeed)}
                       alt={t(locale, expanded.name)}
                       className="h-64 w-full object-cover md:h-72"
                     />
@@ -405,4 +406,3 @@ export function DiscoveryCardList({
     </>
   )
 }
-

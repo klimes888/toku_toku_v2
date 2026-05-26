@@ -3,6 +3,7 @@ import type { StoreCard } from '@/components/organisms/discovery-card-list'
 export const DUMMY_STORES: StoreCard[] = [
   {
     id: 'store_1',
+    imageUrl: undefined,
     name: { ko: '이자카야 토쿠', ja: '居酒屋トク', en: 'Izakaya Toku' },
     region: '후쿠오카',
     area: '하카타',

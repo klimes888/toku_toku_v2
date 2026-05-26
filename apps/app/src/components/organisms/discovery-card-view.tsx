@@ -13,7 +13,6 @@ import {
 } from '@/components/organisms/discovery-card-filters'
 import {
   DiscoveryCardList,
-  DUMMY_STORES,
   type StoreCard,
 } from '@/components/organisms/discovery-card-list'
 
@@ -138,8 +137,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     onToggleSpecial,
     onResetFilters,
   } = props
-
-  const pageSize = 20
 
   // Draft state is edited freely, but only applied when pressing "검색".
   const [draft, setDraft] = React.useState<DiscoveryCardFiltersDraft>(() => ({
