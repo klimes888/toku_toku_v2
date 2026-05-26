@@ -19,18 +19,24 @@ const ACCESS_TRACE_ENV_KEYS = [
 const FOCUSED_TRACE_STAGE_PREFIXES = [
   'policy-helpers.access_grants',
   'policy-helpers.roles',
+  'policy-helpers.stores',
   'lightweight-access.',
   'roles.createAccess',
   'roles.validateRole',
   'access-grants.validateAccessGrant',
+  'tenant-access.',
 ] as const
 
 function isEnabled(): boolean {
-  return ACCESS_TRACE_ENV_KEYS.some((key) => process.env[key] === '1')
+  const debugMode = process.env.DEBUG_MODE === '1'
+  return (
+    debugMode || ACCESS_TRACE_ENV_KEYS.some((key) => process.env[key] === '1')
+  )
 }
 
 function isVerbose(): boolean {
-  return process.env.ACCESS_TRACE_VERBOSE === '1'
+  const debugMode = process.env.DEBUG_MODE === '1'
+  return debugMode || process.env.ACCESS_TRACE_VERBOSE === '1'
 }
 
 function shouldLogStage(stage: string): boolean {
@@ -60,7 +66,10 @@ export function getAccessTraceId(req: TraceRequestLike): string {
     return 'access-no-req'
   }
 
-  if (typeof req.__accessTraceId === 'string' && req.__accessTraceId.length > 0) {
+  if (
+    typeof req.__accessTraceId === 'string' &&
+    req.__accessTraceId.length > 0
+  ) {
     return req.__accessTraceId
   }
 

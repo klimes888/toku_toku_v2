@@ -374,8 +374,21 @@ export const tenantReadAccess: Access = async ({ req }) => {
   const tenantId = await getRequestTenantId(req)
 
   if (!tenantId) {
+    logAccessTrace(req, 'tenant-access.tenantReadAccess:deny', {
+      reason: 'missing-tenant-hint',
+      tenantIdHeader: getHeaderValue(req?.headers, 'x-tenant-id'),
+      tenantSlugHeader: getHeaderValue(req?.headers, 'x-tenant-slug'),
+      tenantHeader: getHeaderValue(req?.headers, 'x-tenant'),
+      tenantIdQuery: getQueryValue(req?.query, 'tenant_id'),
+      tenantSlugQuery:
+        getQueryValue(req?.query, 'tenant_slug') ?? getQueryValue(req?.query, 'tenant'),
+    })
     return false
   }
+
+  logAccessTrace(req, 'tenant-access.tenantReadAccess:allow', {
+    tenantId,
+  })
 
   return tenantWhere(tenantId)
 }
