@@ -21,7 +21,7 @@ export async function getStores(
 ): Promise<GetStoresResult> {
   try {
     const response = await fetchCMSApi(
-      `stores?page=${page}&limit=${limit}&sort=-createdAt`,
+      `stores/public?page=${page}&limit=${limit}&sort=-createdAt`,
       {
         method: 'GET',
       },
@@ -75,7 +75,7 @@ export async function getStores(
 
 export async function getStoreById(id: string): Promise<StoreCard | null> {
   try {
-    const response = await fetchCMSApi(`stores/${id}`, {
+    const response = await fetchCMSApi(`stores/public/${id}`, {
       method: 'GET',
     })
 
@@ -103,7 +103,7 @@ export async function searchStores(
       limit: String(limit),
     })
 
-    const response = await fetchCMSApi(`stores?${params.toString()}`, {
+    const response = await fetchCMSApi(`stores/public?${params.toString()}`, {
       method: 'GET',
     })
 

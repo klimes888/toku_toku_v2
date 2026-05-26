@@ -5,6 +5,7 @@ import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 // import { calculateAvgPriceFromRangesHook } from './hooks/calculatePrice'
 import { buildSearchIndexHook } from './hooks/buildSearchIndex'
+import { storeEndpoints } from './apis'
 
 export const Stores: ExtendCollectType = {
   slug: 'stores',
@@ -30,6 +31,7 @@ export const Stores: ExtendCollectType = {
     beforeChange: [buildSearchIndexHook],
     // afterChange: [calculateAverageHook]
   },
+  endpoints: storeEndpoints,
   fields: [
     {
       name: 'present_title',
