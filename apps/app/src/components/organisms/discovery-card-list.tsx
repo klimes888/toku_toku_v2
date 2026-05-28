@@ -28,7 +28,6 @@ export type StoreCard = {
   region: string
   area: string
   imageSeed: string
-  openState: 'open' | 'closed'
   openLabel: string
   todayHours: string
   lastOrder?: string | null
@@ -44,6 +43,7 @@ export type StoreCard = {
   tags: string[]
   special: string[]
   reason: string
+  coordinates: { lat: string; lng: string }
 }
 
 export const DUMMY_STORES: StoreCard[] = [
@@ -69,6 +69,7 @@ export const DUMMY_STORES: StoreCard[] = [
     tags: ['카운터석', '사케', '혼술 환영', '조도 낮음'],
     special: ['hidden', 'retro'],
     reason: '카운터 중심이라 혼자 가도 자연스럽고, 하이볼 라인업이 좋아요.',
+    coordinates: { lat: '33.55434546710058', lng: '33.55434546710058' },
   },
 ]
 
@@ -85,7 +86,7 @@ function crowdTone(level: 1 | 2 | 3 | 4 | 5) {
   if (level === 4) return '조금 붐빔'
   if (level === 3) return '보통'
   if (level === 2) return '여유'
-  return '매우 여유'
+  return '한산'
 }
 
 function SummaryLine({
@@ -97,7 +98,9 @@ function SummaryLine({
 }) {
   return (
     <div className="flex w-full items-center justify-between gap-3 rounded-xl bg-background/25 px-3 py-2">
-      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+      <span className="text-xs font-semibold text-muted-foreground">
+        {label}
+      </span>
       <span className="text-xs font-semibold text-foreground/85">{value}</span>
     </div>
   )
@@ -204,7 +207,11 @@ export function DiscoveryCardList({
 
                   <div className="mt-4 flex flex-wrap gap-2">
                     {store.tags.slice(0, 4).map((tag) => (
-                      <Badge key={tag} variant="outline" className="bg-background/25">
+                      <Badge
+                        key={tag}
+                        variant="outline"
+                        className="bg-background/25"
+                      >
                         {tag}
                       </Badge>
                     ))}
@@ -219,7 +226,11 @@ export function DiscoveryCardList({
                     >
                       펼쳐보기
                     </Button>
-                    <Button type="button" className="h-10 rounded-xl px-3 text-xs" asChild>
+                    <Button
+                      type="button"
+                      className="h-10 rounded-xl px-3 text-xs"
+                      asChild
+                    >
                       <Link href={`/store/${store.id}`}>상세 페이지</Link>
                     </Button>
                   </div>
@@ -257,16 +268,26 @@ export function DiscoveryCardList({
           <CardContent className="p-6">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" />
-              <h3 className="text-lg font-semibold">조건에 맞는 매장이 없어요</h3>
+              <h3 className="text-lg font-semibold">
+                조건에 맞는 매장이 없어요
+              </h3>
             </div>
             <p className="mt-3 text-base text-muted-foreground">
               필터를 조금만 풀어보면 더 많은 술자리가 보여요.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Button type="button" className="h-10 rounded-xl" onClick={onResetFilters}>
+              <Button
+                type="button"
+                className="h-10 rounded-xl"
+                onClick={onResetFilters}
+              >
                 필터 초기화
               </Button>
-              <Button type="button" variant="outline" className="h-10 rounded-xl bg-card/35">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 rounded-xl bg-card/35"
+              >
                 조건 조정
               </Button>
             </div>
@@ -320,9 +341,13 @@ export function DiscoveryCardList({
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2">
                           <Star className="h-4 w-4 text-secondary" />
-                          <p className="text-sm font-semibold">평점 {expanded.rating.toFixed(1)}</p>
+                          <p className="text-sm font-semibold">
+                            평점 {expanded.rating.toFixed(1)}
+                          </p>
                         </div>
-                        <p className="mt-2 text-sm text-muted-foreground">{expanded.reason}</p>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          {expanded.reason}
+                        </p>
                       </CardContent>
                     </Card>
 
@@ -332,7 +357,9 @@ export function DiscoveryCardList({
                           <DoorOpen className="h-4 w-4 text-secondary" />
                           오늘 영업
                         </div>
-                        <p className="text-sm text-muted-foreground">{expanded.todayHours}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {expanded.todayHours}
+                        </p>
                         {expanded.lastOrder ? (
                           <p className="text-xs text-muted-foreground">
                             라스트 오더 {expanded.lastOrder}
@@ -365,7 +392,11 @@ export function DiscoveryCardList({
                       <h3 className="text-base font-semibold">태그</h3>
                       <div className="mt-3 flex flex-wrap gap-2">
                         {expanded.tags.map((tag) => (
-                          <Badge key={tag} variant="outline" className="bg-background/25">
+                          <Badge
+                            key={tag}
+                            variant="outline"
+                            className="bg-background/25"
+                          >
                             {tag}
                           </Badge>
                         ))}
@@ -377,9 +408,18 @@ export function DiscoveryCardList({
                     <CardContent className="p-4">
                       <h3 className="text-base font-semibold">조건 요약</h3>
                       <div className="mt-3 grid gap-2">
-                        <SummaryLine label="카테고리" value={expanded.storeCategory} />
-                        <SummaryLine label="가격대" value={expanded.priceCategory} />
-                        <SummaryLine label="추천 술" value={expanded.drinkCategory} />
+                        <SummaryLine
+                          label="카테고리"
+                          value={expanded.storeCategory}
+                        />
+                        <SummaryLine
+                          label="가격대"
+                          value={expanded.priceCategory}
+                        />
+                        <SummaryLine
+                          label="추천 술"
+                          value={expanded.drinkCategory}
+                        />
                       </div>
                     </CardContent>
                   </Card>
@@ -389,11 +429,17 @@ export function DiscoveryCardList({
                   <Button className="h-10 rounded-xl" asChild>
                     <Link href={`/store/${expanded.id}`}>상세로 이동</Link>
                   </Button>
-                  <Button variant="outline" className="h-10 rounded-xl bg-card/35">
+                  <Button
+                    variant="outline"
+                    className="h-10 rounded-xl bg-card/35"
+                  >
                     <Flame className="mr-2 h-4 w-4 text-secondary" />
                     추천 저장
                   </Button>
-                  <Button variant="outline" className="h-10 rounded-xl bg-card/35">
+                  <Button
+                    variant="outline"
+                    className="h-10 rounded-xl bg-card/35"
+                  >
                     <Minus className="mr-2 h-4 w-4 text-secondary" />
                     관심 없음
                   </Button>
