@@ -2,7 +2,10 @@
 
 import * as React from 'react'
 import type { AppLocale } from '@/i18n/locales'
-import type { OpenState, SpecialKey } from '@/components/organisms/discovery-filter-data'
+import type {
+  OpenState,
+  SpecialKey,
+} from '@/components/organisms/discovery-filter-data'
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { GetStoresResult } from '@/actions/main.actions'
 import { getStores, searchStores } from '@/actions/main.actions'
@@ -135,9 +138,7 @@ export function MainContextProvider({
 
   const toggleSpecial = React.useCallback((key: SpecialKey) => {
     setSpecials((prev) =>
-      prev.includes(key)
-        ? prev.filter((v) => v !== key)
-        : [...prev, key],
+      prev.includes(key) ? prev.filter((v) => v !== key) : [...prev, key],
     )
   }, [])
 
@@ -177,7 +178,19 @@ export function MainContextProvider({
     if (currentPage > 1) {
       setCurrentPage(1)
     }
-  }, [soloLevelEnabled, soloLevel, talkFreedomEnabled, talkFreedom, localVibeEnabled, localVibe, storeCategory, drinkCategory, priceCategory, openState, specials.join(',')])
+  }, [
+    soloLevelEnabled,
+    soloLevel,
+    talkFreedomEnabled,
+    talkFreedom,
+    localVibeEnabled,
+    localVibe,
+    storeCategory,
+    drinkCategory,
+    priceCategory,
+    openState,
+    specials.join(','),
+  ])
 
   const value: MainContextValue = {
     locale,
@@ -221,9 +234,5 @@ export function MainContextProvider({
     resetFilters,
   }
 
-  return (
-    <MainContext.Provider value={value}>
-      {children}
-    </MainContext.Provider>
-  )
+  return <MainContext.Provider value={value}>{children}</MainContext.Provider>
 }
