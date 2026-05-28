@@ -24,5 +24,6 @@ export const DUMMY_STORES: StoreCard[] = [
     tags: ['카운터석', '사케', '혼술 환영', '조도 낮음'],
     special: ['hidden', 'retro'],
     reason: '카운터 중심이라 혼자 가도 자연스럽고, 하이볼 라인업이 좋아요.',
+    coordinates: { lat: '33.5902', lng: '130.4017' },
   },
 ]

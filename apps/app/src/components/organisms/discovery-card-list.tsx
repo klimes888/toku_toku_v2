@@ -28,11 +28,12 @@ export type StoreCard = {
   region: string
   area: string
   imageSeed: string
+  openState: 'open' | 'closed'
   openLabel: string
   todayHours: string
   lastOrder?: string | null
   categories: string[]
-  crowd: { label: string; level: 1 | 2 | 3 | 4 | 5 }
+  crowd: { label: string; level: 0 | 1 | 2 | 3 | 4 | 5 }
   priceCategory: string
   storeCategory: string
   drinkCategory: string
@@ -81,11 +82,12 @@ function dummyImg(seed: string) {
   return `https://placehold.co/800x600/png?text=${encodeURIComponent(seed)}`
 }
 
-function crowdTone(level: 1 | 2 | 3 | 4 | 5) {
-  if (level >= 5) return '붐빔'
-  if (level === 4) return '조금 붐빔'
+function crowdTone(level: 0 | 1 | 2 | 3 | 4 | 5) {
+  if (level >= 5) return '매우 붐빔'
+  if (level === 4) return '붐빔'
   if (level === 3) return '보통'
   if (level === 2) return '여유'
+  if (level === 0) return '정보 없음'
   return '한산'
 }
 
@@ -129,7 +131,7 @@ export function DiscoveryCardList({
   const expanded = expandedId
     ? (stores.find((s) => s.id === expandedId) ?? null)
     : null
-
+  console.log('stores ===>', stores)
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -194,7 +196,7 @@ export function DiscoveryCardList({
                     <SummaryLine label="오늘" value={store.todayHours} />
                     <SummaryLine
                       label="혼잡도"
-                      value={`${crowdTone(store.crowd.level)} (${store.crowd.level}/5)`}
+                      value={`${store.crowd.label} (${store.crowd.level}/5)`}
                     />
                     <SummaryLine label="카테고리" value={store.storeCategory} />
                   </div>

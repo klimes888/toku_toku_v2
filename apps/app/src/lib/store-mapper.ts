@@ -33,6 +33,7 @@ const SOON_THRESHOLD_MINUTES = 30
 type CrowdInfo = StoreCard['crowd']
 
 const CROWD_LABELS_BY_LEVEL: Record<CrowdInfo['level'], string> = {
+  0: '정보 없음',
   1: '한산',
   2: '여유',
   3: '보통',
@@ -88,7 +89,7 @@ function getCrowdLevelByPercent(percent: number): CrowdInfo['level'] {
 
 function getCrowdInfo(popularTimes?: (number | any)[] | null): CrowdInfo {
   if (!popularTimes || !Array.isArray(popularTimes)) {
-    return { label: '정보 없음', level: 3 }
+    return { label: '정보 없음', level: 0 }
   }
 
   const now = new Date()
@@ -105,11 +106,11 @@ function getCrowdInfo(popularTimes?: (number | any)[] | null): CrowdInfo {
   const percent = Number(currentPopularTime?.occupancy_percent)
 
   if (!Number.isFinite(percent)) {
-    return { label: '정보 없음', level: 3 }
+    return { label: '정보 없음', level: 0 }
   }
 
   const level = getCrowdLevelByPercent(percent)
-
+  console.log('level ----->', level)
   return {
     label: CROWD_LABELS_BY_LEVEL[level],
     level,
@@ -422,7 +423,12 @@ function getCardTags(store: Store): string[] {
     // if (tabelog?.review_count) tags.add(`리뷰 ${tabelog.review_count}개`)
   }
   const payments = store.payments
-  if (Array.isArray(payments) && payments.find((c) => c.type === 'card')) {
+  if (
+    Array.isArray(payments) &&
+    payments.some(
+      (p) => typeof p === 'object' && p !== null && (p as any).type === 'card',
+    )
+  ) {
     tags.add('카드 가능')
   }
 
@@ -465,7 +471,8 @@ export function mapStoreToCard(store: Store, seed?: string): StoreCard {
   const { region, area } = getRegionAndArea(store.address)
   const imageUrl = getImageUrl(store.thumbnail)
   const openState = getOpenState(store.store_opening_hours)
-  console.log('store ---->', store)
+  const simplifiedOpenState: StoreCard['openState'] =
+    openState === 'open' ? 'open' : 'closed'
   return {
     id: String(store.id),
     imageUrl: imageUrl || undefined,
@@ -487,6 +494,7 @@ export function mapStoreToCard(store: Store, seed?: string): StoreCard {
       getFirstNonEmptyText(store.name) ||
       store.present_title ||
       'Store',
+    openState: simplifiedOpenState,
     openLabel: OPEN_STATE_LABELS[openState],
     todayHours: getTodayHours(store.store_opening_hours),
     lastOrder: getLastOrder(store.store_opening_hours),

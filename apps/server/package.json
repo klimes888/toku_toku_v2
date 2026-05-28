@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 8000",
+    "dev": "next dev --webpack --port 8000",
     "build": "next build",
     "build:inputs": "node src/inputs/build.mjs",
     "seed:crawling-data": "node src/inputs/build.mjs",

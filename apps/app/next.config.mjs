@@ -11,7 +11,10 @@ const nextConfig = {
   ...(isDev
     ? {
         // In dev, keep the TurboPack root scoped to the app to avoid watching the
-        // entire monorepo (crawler outputs, large dirs) which can peg CPU.
+        // entire monorepo (crawler outputs, large dirs) which can break HMR.
+        turbopack: {
+          root: dirname,
+        },
       }
     : {
         output: 'standalone',

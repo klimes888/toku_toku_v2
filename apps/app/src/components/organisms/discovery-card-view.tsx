@@ -68,7 +68,6 @@ function filterStores(
   },
 ): StoreCard[] {
   const q = opts.query.trim().toLowerCase()
-
   return stores.filter((s) => {
     if (q) {
       const hay = [
