@@ -73,8 +73,8 @@ function parseArgs(argv: string[]) {
   return args
 }
 
-async function upsertTag(payload: any, args: { tenantId: string; title: { en: string; ja: string; ko: string } }) {
-  const { tenantId, title } = args
+async function upsertTag(payload: any, args: { title: { en: string; ja: string; ko: string } }) {
+  const { title } = args
   const slug = buildTagSlug(title)
   const presentTitle = pickPresentTitle(title)
   if (!presentTitle) {
@@ -102,7 +102,6 @@ async function upsertTag(payload: any, args: { tenantId: string; title: { en: st
         present_title: presentTitle,
         slug,
         title: nextTitle,
-        tenant_id: tenantId,
       },
       depth: 0,
       overrideAccess: true,
@@ -120,7 +119,6 @@ async function upsertTag(payload: any, args: { tenantId: string; title: { en: st
         ja: cleanText(title.ja),
         ko: cleanText(title.ko),
       },
-      tenant_id: tenantId,
     },
     depth: 0,
     overrideAccess: true,
@@ -206,15 +204,9 @@ async function main() {
         `Store not found for tabelog_store_id=${tabelogStoreId} (from ${filePath}). Seed/import stores first.`,
       )
     }
-    const tenantId = cleanText(store.tenant_id)
-    if (!tenantId) {
-      throw new Error(`Store ${store.id} is missing tenant_id (from ${filePath})`)
-    }
-
     const tagIds: Array<number | string> = []
     for (const rawTag of ai.tags ?? []) {
       const id = await upsertTag(payload, {
-        tenantId,
         title: {
           en: cleanText(rawTag?.en),
           ja: cleanText(rawTag?.ja),
@@ -225,13 +217,12 @@ async function main() {
     }
 
     const nextData: Record<string, unknown> = {}
-    nextData.tenant_id = tenantId
 
     if (ai.name) nextData.name = mergeLocalizedValue(store.name, ai.name)
     if (ai.descript) nextData.descript = mergeLocalizedValue(store.descript, ai.descript)
     if (ai.sub_descript) nextData.sub_descript = mergeLocalizedValue(store.sub_descript, ai.sub_descript)
     if (ai.summary) nextData.summary = mergeLocalizedValue(store.summary, ai.summary)
-    if (ai.notice) nextData.notice = mergeLocalizedValue(store.notice, ai.notice)
+    if (ai.notice) nextData.notice = mergeLocalizedValue((store as any).notice, ai.notice)
 
     const ratingValue = ai.ai_rating?.value
     if (typeof ratingValue === 'number' && Number.isFinite(ratingValue)) {

@@ -34,6 +34,7 @@
     "ai:ps": "docker compose -f compose.ai.yaml ps localai",
     "build": "turbo run build",
     "merge:ai-data": "pnpm --filter @repo/server run merge:ai-data",
+    "merge:ai-feature": "pnpm --filter @repo/server run merge:ai-feature",
     "lint": "turbo run lint",
     "postinstall": "turbo run build --filter=@repo/types --filter=@repo/ui --filter=@repo/database --filter=@repo/utils --filter=@repo/ai"
   },

@@ -181,7 +181,7 @@ export default buildConfig({
   ],
   email: nodemailerAdapter({
     defaultFromAddress: process.env.FROM_EMAIL!,
-    defaultFromName: 'Sナビ',
+    defaultFromName: 'TEST',
     // Nodemailer transportOptions
     transportOptions: {
       ...(process.env.SMTP_HOST && process.env.NODE_ENV === 'development'

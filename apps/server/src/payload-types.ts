@@ -950,10 +950,6 @@ export interface Rating {
  */
 export interface Tag {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   present_title: string;
   title:
     | {
@@ -2535,7 +2531,6 @@ export interface StoreViewDailyEventsSelect<T extends boolean = true> {
  * via the `definition` "tags_select".
  */
 export interface TagsSelect<T extends boolean = true> {
-  tenant_id?: T;
   present_title?: T;
   title?: T;
   slug?: T;

@@ -31,6 +31,7 @@ export const registeredCollectionSlugs = [
   'store_view_daily_events',
   'review-likes',
   'store-likes',
+  'tags',
 ] as const
 
 export type RegisteredCollectionSlug =
@@ -410,6 +411,16 @@ export const collectionPolicyRegistry: Record<
     fieldRestriction: 'candidate',
     notes: ['User like edges for stores; not tenant-owned.'],
     exclusionReason: 'global-user-data',
+  },
+  tags: {
+    scope: 'shared',
+    tenantWrapper: 'exclude',
+    publicReadIntent: 'candidate',
+    sensitivity: 'internal',
+    permissionPolicy: 'candidate',
+    fieldRestriction: 'candidate',
+    notes: ['Shared tag dictionary across tenants; not tenant-owned.'],
+    exclusionReason: 'shared-master-data',
   },
 }
 

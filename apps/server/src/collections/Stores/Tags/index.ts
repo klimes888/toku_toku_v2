@@ -7,7 +7,7 @@ export const Tags: ExtendCollectType = {
   labels: COLLECTION_LABELS.tags,
   admin: {
     useAsTitle: 'slug',
-    group: ADMIN_GROUPS.TAXONOMY,
+    group: ADMIN_GROUPS.STORES,
   },
   access: {
     read: () => true,
