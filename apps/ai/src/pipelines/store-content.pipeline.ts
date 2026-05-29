@@ -31,7 +31,7 @@ const AI_ROOT = path.resolve(dirname, '../..')
 const REPO_ROOT = path.resolve(AI_ROOT, '../..')
 const DEFAULT_DATAIZATION_ROOT = path.join(REPO_ROOT, 'crawler/outputs/dataization')
 const DEFAULT_CATEGORIZATION_ROOT = path.join(AI_ROOT, 'outputs/categorization')
-const DEFAULT_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/translation')
+const DEFAULT_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/store_contents')
 const DEFAULT_INPUT_DATA_ROOT = path.join(REPO_ROOT, 'apps/ai/inputs/input_data')
 const DEFAULT_EXTRACT_ROOT = path.join(REPO_ROOT, 'crawler/outputs/extract')
 

@@ -86,7 +86,7 @@ async function main() {
       path.join(REPO_ROOT, 'crawler/outputs/google_images'),
     ),
     'ai-translation': await resolveLatestDatedDirOrRoot(
-      path.join(REPO_ROOT, 'apps/ai/outputs/translation'),
+      path.join(REPO_ROOT, 'apps/ai/outputs/store_contents'),
     ),
     'ai-categorization': await resolveLatestDatedDirOrRoot(
       path.join(REPO_ROOT, 'apps/ai/outputs/categorization'),

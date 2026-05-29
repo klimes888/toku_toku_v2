@@ -30,7 +30,7 @@ const dirname = path.dirname(filename)
 const AI_ROOT = path.resolve(dirname, '../..')
 const REPO_ROOT = path.resolve(AI_ROOT, '../..')
 const DEFAULT_DATAIZATION_ROOT = path.join(REPO_ROOT, 'crawler/outputs/dataization')
-const DEFAULT_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/translation')
+const DEFAULT_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/store_contents')
 
 type MenuContentUnit = {
   menuGroups: MenuGroupsPayload

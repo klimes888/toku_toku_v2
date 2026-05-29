@@ -42,7 +42,7 @@ const DEFAULT_EXTRACT_ROOT = path.join(
   'crawler/outputs/extract',
 )
 const DEFAULT_AI_ROOT = path.join(DEFAULT_REPO_ROOT, 'apps/ai/outputs')
-const DEFAULT_TRANSLATION_ROOT = path.join(DEFAULT_AI_ROOT, 'translation')
+const DEFAULT_TRANSLATION_ROOT = path.join(DEFAULT_AI_ROOT, 'store_contents')
 const DEFAULT_CATEGORIZATION_ROOT = path.join(DEFAULT_AI_ROOT, 'categorization')
 const DEFAULT_GOOGLE_EXTRACT_ROOT = path.join(
   DEFAULT_REPO_ROOT,
