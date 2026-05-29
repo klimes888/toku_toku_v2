@@ -99,6 +99,7 @@ export interface Config {
     'store-likes': StoreLike;
     feature_users: FeatureUser;
     store_view_daily_events: StoreViewDailyEvent;
+    tags: Tag;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -113,6 +114,9 @@ export interface Config {
       access_grants: 'access_grants';
     };
     genres: {
+      stores: 'stores';
+    };
+    tags: {
       stores: 'stores';
     };
   };
@@ -149,6 +153,7 @@ export interface Config {
     'store-likes': StoreLikesSelect<false> | StoreLikesSelect<true>;
     feature_users: FeatureUsersSelect<false> | FeatureUsersSelect<true>;
     store_view_daily_events: StoreViewDailyEventsSelect<false> | StoreViewDailyEventsSelect<true>;
+    tags: TagsSelect<false> | TagsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -549,6 +554,7 @@ export interface Store {
   ratings?: (number | Rating)[] | null;
   'menu-groups'?: (number | MenuGroup)[] | null;
   menus?: (number | Menu)[] | null;
+  tags?: (number | Tag)[] | null;
   seats?: (number | Seat)[] | null;
   'popular-times'?: (number | PopularTime)[] | null;
   updatedAt: string;
@@ -935,6 +941,35 @@ export interface Rating {
   ratings: number;
   vote_count?: number | null;
   section?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags".
+ */
+export interface Tag {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  present_title: string;
+  title:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  slug: string;
+  stores?: {
+    docs?: (number | Store)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -1783,6 +1818,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'store_view_daily_events';
         value: number | StoreViewDailyEvent;
+      } | null)
+    | ({
+        relationTo: 'tags';
+        value: number | Tag;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1930,6 +1969,7 @@ export interface StoresSelect<T extends boolean = true> {
   ratings?: T;
   'menu-groups'?: T;
   menus?: T;
+  tags?: T;
   seats?: T;
   'popular-times'?: T;
   updatedAt?: T;
@@ -2487,6 +2527,19 @@ export interface StoreViewDailyEventsSelect<T extends boolean = true> {
   is_used_calc?: T;
   event_date?: T;
   action_metrics?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags_select".
+ */
+export interface TagsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  present_title?: T;
+  title?: T;
+  slug?: T;
+  stores?: T;
   updatedAt?: T;
   createdAt?: T;
 }

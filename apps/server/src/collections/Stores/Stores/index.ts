@@ -301,6 +301,12 @@ export const Stores: ExtendCollectType = {
       hasMany: true,
     },
     {
+      name: 'tags',
+      type: 'relationship',
+      relationTo: 'tags',
+      hasMany: true,
+    },
+    {
       name: 'seats',
       type: 'relationship',
       relationTo: 'seats',

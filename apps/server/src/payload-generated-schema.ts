@@ -71,6 +71,10 @@ export const enum_access_grants_status = pgEnum('enum_access_grants_status', [
   'invited',
   'disabled',
 ])
+export const enum_stores_rating_summaries_service_type = pgEnum(
+  'enum_stores_rating_summaries_service_type',
+  ['tabelog', 'google'],
+)
 export const enum_users_global_roles = pgEnum('enum_users_global_roles', [
   'system_owner',
   'system_admin',
@@ -91,6 +95,11 @@ export const enum_users_membership_level = pgEnum(
   'enum_users_membership_level',
   ['member', 'verified', 'premium'],
 )
+export const enum_reviews_status = pgEnum('enum_reviews_status', [
+  'published',
+  'pending',
+  'hidden',
+])
 export const enum_ranking_segments_type = pgEnum('enum_ranking_segments_type', [
   'gender',
   'taste',
@@ -110,6 +119,10 @@ export const enum_images_source_type = pgEnum('enum_images_source_type', [
   'crawler',
   'user',
   'admin',
+])
+export const enum_images_status = pgEnum('enum_images_status', [
+  'public',
+  'private',
 ])
 export const enum_profiles_occupation = pgEnum('enum_profiles_occupation', [
   'office',
@@ -139,6 +152,10 @@ export const enum_profiles_visibility = pgEnum('enum_profiles_visibility', [
   'public',
   'private',
 ])
+export const enum_staff_profiles_approval = pgEnum(
+  'enum_staff_profiles_approval',
+  ['approved', 'pending', 'on_hold', 'rejected'],
+)
 export const enum_staff_profiles_employment_status = pgEnum(
   'enum_staff_profiles_employment_status',
   [
@@ -148,12 +165,7 @@ export const enum_staff_profiles_employment_status = pgEnum(
     'business_trip',
     'parental_leave',
     'maternity_leave',
-    'paternity_leave',
-    'suspended',
     'resigned',
-    'terminated',
-    'contract_ended',
-    'retired',
   ],
 )
 export const enum_menus_type = pgEnum('enum_menus_type', [
@@ -231,6 +243,38 @@ export const enum_feature_stores_source = pgEnum('enum_feature_stores_source', [
   'admin',
   'system',
 ])
+export const enum_feature_users_feature_scores_type = pgEnum(
+  'enum_feature_users_feature_scores_type',
+  [
+    'drink',
+    'purpose',
+    'store_type',
+    'mood',
+    'age_group',
+    'budget',
+    'nationality',
+    'gender_group',
+    'companions',
+    'food',
+  ],
+)
+export const enum_feature_users_status = pgEnum('enum_feature_users_status', [
+  'draft',
+  'active',
+  'needs_update',
+])
+export const enum_payload_jobs_log_task_slug = pgEnum(
+  'enum_payload_jobs_log_task_slug',
+  ['inline', 'recalculateFeatureUsers'],
+)
+export const enum_payload_jobs_log_state = pgEnum(
+  'enum_payload_jobs_log_state',
+  ['failed', 'succeeded'],
+)
+export const enum_payload_jobs_task_slug = pgEnum(
+  'enum_payload_jobs_task_slug',
+  ['inline', 'recalculateFeatureUsers'],
+)
 
 export const permissions = pgTable(
   'permissions',
@@ -417,6 +461,30 @@ export const access_grants = pgTable(
   ],
 )
 
+export const stores_rating_summaries = pgTable(
+  'stores_rating_summaries',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    service_type:
+      enum_stores_rating_summaries_service_type('service_type').notNull(),
+    service_url: varchar('service_url').notNull(),
+    notice: jsonb('notice').default(sql`'[{"ko":[],"ja":[],"en":[]}]'::jsonb`),
+    review_count: numeric('review_count', { mode: 'number' }).default(0),
+    rating: numeric('rating', { mode: 'number' }).default(0),
+  },
+  (columns) => [
+    index('stores_rating_summaries_order_idx').on(columns._order),
+    index('stores_rating_summaries_parent_id_idx').on(columns._parentID),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [stores.id],
+      name: 'stores_rating_summaries_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
 export const stores = pgTable(
   'stores',
   {
@@ -459,7 +527,7 @@ export const stores = pgTable(
       withTimezone: true,
       precision: 3,
     }),
-    total_rating: numeric('total_rating', { mode: 'number' }),
+    rating: numeric('rating', { mode: 'number' }).default(0),
     sns: jsonb('sns').default(sql`'{"instagram":""}'::jsonb`),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
@@ -503,6 +571,7 @@ export const stores_rels = pgTable(
     ratingsID: integer('ratings_id'),
     'menu-groupsID': integer('menu_groups_id'),
     menusID: integer('menus_id'),
+    tagsID: integer('tags_id'),
     seatsID: integer('seats_id'),
     'popular-timesID': integer('popular_times_id'),
   },
@@ -526,6 +595,7 @@ export const stores_rels = pgTable(
     index('stores_rels_ratings_id_idx').on(columns.ratingsID),
     index('stores_rels_menu_groups_id_idx').on(columns['menu-groupsID']),
     index('stores_rels_menus_id_idx').on(columns.menusID),
+    index('stores_rels_tags_id_idx').on(columns.tagsID),
     index('stores_rels_seats_id_idx').on(columns.seatsID),
     index('stores_rels_popular_times_id_idx').on(columns['popular-timesID']),
     foreignKey({
@@ -582,6 +652,11 @@ export const stores_rels = pgTable(
       columns: [columns['menusID']],
       foreignColumns: [menus.id],
       name: 'stores_rels_menus_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['tagsID']],
+      foreignColumns: [tags.id],
+      name: 'stores_rels_tags_fk',
     }).onDelete('cascade'),
     foreignKey({
       columns: [columns['seatsID']],
@@ -690,6 +765,7 @@ export const users = pgTable(
   (columns) => [
     index('users_updated_at_idx').on(columns.updatedAt),
     index('users_created_at_idx').on(columns.createdAt),
+    uniqueIndex('users_email_idx').on(columns.email),
     uniqueIndex('users_username_idx').on(columns.username),
   ],
 )
@@ -698,22 +774,30 @@ export const reviews = pgTable(
   'reviews',
   {
     id: serial('id').primaryKey(),
-    store: integer('store_id')
+    stores: integer('stores_id')
       .notNull()
       .references(() => stores.id, {
         onDelete: 'set null',
       }),
-    author_name: varchar('author_name').notNull(),
-    rating: numeric('rating', { mode: 'number' }).notNull(),
+    profiles: integer('profiles_id')
+      .notNull()
+      .references(() => profiles.id, {
+        onDelete: 'set null',
+      }),
+    ratings_drink: numeric('ratings_drink', { mode: 'number' }),
+    ratings_mood: numeric('ratings_mood', { mode: 'number' }),
+    ratings_food: numeric('ratings_food', { mode: 'number' }),
+    ratings_cost: numeric('ratings_cost', { mode: 'number' }),
+    ratings_overall: numeric('ratings_overall', { mode: 'number' }),
     body: varchar('body').notNull(),
+    average_spend: numeric('average_spend', { mode: 'number' }),
     reviewed_at: timestamp('reviewed_at', {
       mode: 'string',
       withTimezone: true,
       precision: 3,
     }),
-    thumbnail: integer('thumbnail_id').references(() => images.id, {
-      onDelete: 'set null',
-    }),
+    like_count: numeric('like_count', { mode: 'number' }).default(0),
+    status: enum_reviews_status('status').default('published'),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
       withTimezone: true,
@@ -730,10 +814,37 @@ export const reviews = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('reviews_store_idx').on(columns.store),
-    index('reviews_thumbnail_idx').on(columns.thumbnail),
+    index('reviews_stores_idx').on(columns.stores),
+    index('reviews_profiles_idx').on(columns.profiles),
     index('reviews_updated_at_idx').on(columns.updatedAt),
     index('reviews_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const reviews_rels = pgTable(
+  'reviews_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    imagesID: integer('images_id'),
+  },
+  (columns) => [
+    index('reviews_rels_order_idx').on(columns.order),
+    index('reviews_rels_parent_idx').on(columns.parent),
+    index('reviews_rels_path_idx').on(columns.path),
+    index('reviews_rels_images_id_idx').on(columns.imagesID),
+    foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [reviews.id],
+      name: 'reviews_rels_parent_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['imagesID']],
+      foreignColumns: [images.id],
+      name: 'reviews_rels_images_fk',
+    }).onDelete('cascade'),
   ],
 )
 
@@ -945,6 +1056,7 @@ export const images = pgTable(
     caption: jsonb('caption').default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
     source: varchar('source'),
     source_type: enum_images_source_type('source_type'),
+    status: enum_images_status('status'),
     is_tumbnail: boolean('is_tumbnail'),
     prefix: varchar('prefix').default(''),
     updatedAt: timestamp('updated_at', {
@@ -1130,6 +1242,19 @@ export const staff_profiles = pgTable(
   'staff_profiles',
   {
     id: serial('id').primaryKey(),
+    approval: enum_staff_profiles_approval('approval')
+      .notNull()
+      .default('pending'),
+    update_at: timestamp('update_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    memo: varchar('memo'),
+    inquire_memo: varchar('inquire_memo'),
+    approved_by: integer('approved_by_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
     user: integer('user_id')
       .notNull()
       .references(() => users.id, {
@@ -1157,8 +1282,6 @@ export const staff_profiles = pgTable(
     address: varchar('address'),
     phone: varchar('phone'),
     company_phone: varchar('company_phone'),
-    department: varchar('department'),
-    job_title: varchar('job_title'),
     hired_at: timestamp('hired_at', {
       mode: 'string',
       withTimezone: true,
@@ -1191,6 +1314,7 @@ export const staff_profiles = pgTable(
       .notNull(),
   },
   (columns) => [
+    index('staff_profiles_approved_by_idx').on(columns.approved_by),
     uniqueIndex('staff_profiles_user_idx').on(columns.user),
     index('staff_profiles_tenant_idx').on(columns.tenant),
     index('staff_profiles_primary_store_idx').on(columns.primary_store),
@@ -1266,6 +1390,7 @@ export const menus = pgTable(
     currency: varchar('currency').notNull().default('JPY'),
     price_note: varchar('price_note'),
     is_signature: boolean('is_signature').default(false),
+    is_popular: boolean('is_popular').default(false),
     order: numeric('order', { mode: 'number' }).default(0),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
@@ -1694,6 +1819,7 @@ export const ratings = pgTable(
       }),
     type: enum_ratings_type('type').notNull(),
     ratings: numeric('ratings', { mode: 'number' }).notNull().default(0),
+    vote_count: numeric('vote_count', { mode: 'number' }).default(0),
     section: varchar('section'),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
@@ -1721,7 +1847,6 @@ export const feature_tags = pgTable(
   'feature_tags',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     type: enum_feature_tags_type('type').notNull(),
     value: varchar('value').default('beer'),
     score: numeric('score', { mode: 'number' }).default(0),
@@ -1749,7 +1874,6 @@ export const feature_tags = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('feature_tags_tenant_id_idx').on(columns.tenant_id),
     index('feature_tags_updated_at_idx').on(columns.updatedAt),
     index('feature_tags_created_at_idx').on(columns.createdAt),
   ],
@@ -1763,14 +1887,14 @@ export const feature_tags_rels = pgTable(
     parent: integer('parent_id').notNull(),
     path: varchar('path').notNull(),
     storesID: integer('stores_id'),
-    usersID: integer('users_id'),
+    profilesID: integer('profiles_id'),
   },
   (columns) => [
     index('feature_tags_rels_order_idx').on(columns.order),
     index('feature_tags_rels_parent_idx').on(columns.parent),
     index('feature_tags_rels_path_idx').on(columns.path),
     index('feature_tags_rels_stores_id_idx').on(columns.storesID),
-    index('feature_tags_rels_users_id_idx').on(columns.usersID),
+    index('feature_tags_rels_profiles_id_idx').on(columns.profilesID),
     foreignKey({
       columns: [columns['parent']],
       foreignColumns: [feature_tags.id],
@@ -1782,9 +1906,9 @@ export const feature_tags_rels = pgTable(
       name: 'feature_tags_rels_stores_fk',
     }).onDelete('cascade'),
     foreignKey({
-      columns: [columns['usersID']],
-      foreignColumns: [users.id],
-      name: 'feature_tags_rels_users_fk',
+      columns: [columns['profilesID']],
+      foreignColumns: [profiles.id],
+      name: 'feature_tags_rels_profiles_fk',
     }).onDelete('cascade'),
   ],
 )
@@ -1882,6 +2006,7 @@ export const feature_stores = pgTable(
     recommendation_copy: jsonb('recommendation_copy').default(
       sql`'{"ko":"","ja":"","en":""}'::jsonb`,
     ),
+    match_vector: jsonb('match_vector').default(sql`'{}'::jsonb`),
     input_snapshot: jsonb('input_snapshot'),
     raw_ai_response: jsonb('raw_ai_response'),
     error_message: varchar('error_message'),
@@ -1921,6 +2046,291 @@ export const feature_stores = pgTable(
   ],
 )
 
+export const review_likes = pgTable(
+  'review_likes',
+  {
+    id: serial('id').primaryKey(),
+    reviews: integer('reviews_id')
+      .notNull()
+      .references(() => reviews.id, {
+        onDelete: 'set null',
+      }),
+    profile: integer('profile_id')
+      .notNull()
+      .references(() => profiles.id, {
+        onDelete: 'set null',
+      }),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('review_likes_reviews_idx').on(columns.reviews),
+    index('review_likes_profile_idx').on(columns.profile),
+    index('review_likes_updated_at_idx').on(columns.updatedAt),
+    index('review_likes_created_at_idx').on(columns.createdAt),
+    uniqueIndex('reviews_profile_idx').on(columns.reviews, columns.profile),
+  ],
+)
+
+export const store_likes = pgTable(
+  'store_likes',
+  {
+    id: serial('id').primaryKey(),
+    stores: integer('stores_id')
+      .notNull()
+      .references(() => stores.id, {
+        onDelete: 'set null',
+      }),
+    profile: integer('profile_id')
+      .notNull()
+      .references(() => profiles.id, {
+        onDelete: 'set null',
+      }),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('store_likes_stores_idx').on(columns.stores),
+    index('store_likes_profile_idx').on(columns.profile),
+    index('store_likes_updated_at_idx').on(columns.updatedAt),
+    index('store_likes_created_at_idx').on(columns.createdAt),
+    uniqueIndex('stores_profile_idx').on(columns.stores, columns.profile),
+  ],
+)
+
+export const feature_users_feature_scores = pgTable(
+  'feature_users_feature_scores',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    type: enum_feature_users_feature_scores_type('type').notNull(),
+    value: varchar('value').notNull(),
+    score: numeric('score', { mode: 'number' }).notNull().default(0),
+    negative_score: numeric('negative_score', { mode: 'number' }).default(0),
+    confidence_score: numeric('confidence_score', { mode: 'number' }).default(
+      0,
+    ),
+    source: varchar('source'),
+    weight: numeric('weight', { mode: 'number' }).default(1),
+    reason: varchar('reason'),
+  },
+  (columns) => [
+    index('feature_users_feature_scores_order_idx').on(columns._order),
+    index('feature_users_feature_scores_parent_id_idx').on(columns._parentID),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [feature_users.id],
+      name: 'feature_users_feature_scores_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const feature_users_strong_preferences = pgTable(
+  'feature_users_strong_preferences',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    type: varchar('type').notNull(),
+    value: varchar('value').notNull(),
+    label: jsonb('label').default(sql`'{"ko":"","ja":"","en":""}'::jsonb`),
+    score: numeric('score', { mode: 'number' }).default(0),
+  },
+  (columns) => [
+    index('feature_users_strong_preferences_order_idx').on(columns._order),
+    index('feature_users_strong_preferences_parent_id_idx').on(
+      columns._parentID,
+    ),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [feature_users.id],
+      name: 'feature_users_strong_preferences_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const feature_users_weak_preferences = pgTable(
+  'feature_users_weak_preferences',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    type: varchar('type').notNull(),
+    value: varchar('value').notNull(),
+    reason: varchar('reason'),
+  },
+  (columns) => [
+    index('feature_users_weak_preferences_order_idx').on(columns._order),
+    index('feature_users_weak_preferences_parent_id_idx').on(columns._parentID),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [feature_users.id],
+      name: 'feature_users_weak_preferences_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const feature_users = pgTable(
+  'feature_users',
+  {
+    id: serial('id').primaryKey(),
+    profile: integer('profile_id')
+      .notNull()
+      .references(() => profiles.id, {
+        onDelete: 'set null',
+      }),
+    status: enum_feature_users_status('status').notNull().default('draft'),
+    preference_completeness: numeric('preference_completeness', {
+      mode: 'number',
+    }).default(0),
+    match_vector: jsonb('match_vector').default(sql`'{}'::jsonb`),
+    confidence_score: numeric('confidence_score', { mode: 'number' }).default(
+      0,
+    ),
+    summary: jsonb('summary').default(sql`'{"ko":"","ja":"","en":""}'::jsonb`),
+    last_calculated_at: timestamp('last_calculated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    uniqueIndex('feature_users_profile_idx').on(columns.profile),
+    index('feature_users_updated_at_idx').on(columns.updatedAt),
+    index('feature_users_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const store_view_daily_events = pgTable(
+  'store_view_daily_events',
+  {
+    id: serial('id').primaryKey(),
+    profile: integer('profile_id').references(() => profiles.id, {
+      onDelete: 'set null',
+    }),
+    session_id: varchar('session_id').notNull(),
+    store: integer('store_id')
+      .notNull()
+      .references(() => stores.id, {
+        onDelete: 'set null',
+      }),
+    is_used_calc: boolean('is_used_calc').default(false),
+    event_date: timestamp('event_date', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }).notNull(),
+    action_metrics: jsonb('action_metrics').default(
+      sql`'{"map_open":{"count":0,"triggered_at":[]},"call_tap":{"count":0,"triggered_at":[]},"official_link_open":{"count":0,"triggered_at":[]},"instagram_open":{"count":0,"triggered_at":[]},"google_open":{"count":0,"triggered_at":[]},"tabelog_open":{"count":0,"triggered_at":[]},"menu_modal_open":{"count":0,"triggered_at":[]},"photo_open":{"count":0,"triggered_at":[]},"review_write_open":{"count":0,"triggered_at":[]}}'::jsonb`,
+    ),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('store_view_daily_events_profile_idx').on(columns.profile),
+    index('store_view_daily_events_session_id_idx').on(columns.session_id),
+    index('store_view_daily_events_store_idx').on(columns.store),
+    index('store_view_daily_events_event_date_idx').on(columns.event_date),
+    index('store_view_daily_events_updated_at_idx').on(columns.updatedAt),
+    index('store_view_daily_events_created_at_idx').on(columns.createdAt),
+    uniqueIndex('session_id_store_event_date_idx').on(
+      columns.session_id,
+      columns.store,
+      columns.event_date,
+    ),
+    index('profile_store_event_date_idx').on(
+      columns.profile,
+      columns.store,
+      columns.event_date,
+    ),
+    index('store_event_date_idx').on(columns.store, columns.event_date),
+  ],
+)
+
+export const tags = pgTable(
+  'tags',
+  {
+    id: serial('id').primaryKey(),
+    tenant_id: varchar('tenant_id').notNull(),
+    present_title: varchar('present_title').notNull(),
+    title: jsonb('title')
+      .notNull()
+      .default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+    slug: varchar('slug').notNull(),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('tags_tenant_id_idx').on(columns.tenant_id),
+    uniqueIndex('tags_slug_idx').on(columns.slug),
+    index('tags_updated_at_idx').on(columns.updatedAt),
+    index('tags_created_at_idx').on(columns.createdAt),
+  ],
+)
+
 export const payload_kv = pgTable(
   'payload_kv',
   {
@@ -1929,6 +2339,90 @@ export const payload_kv = pgTable(
     data: jsonb('data').notNull(),
   },
   (columns) => [uniqueIndex('payload_kv_key_idx').on(columns.key)],
+)
+
+export const payload_jobs_log = pgTable(
+  'payload_jobs_log',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    executedAt: timestamp('executed_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }).notNull(),
+    completedAt: timestamp('completed_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }).notNull(),
+    taskSlug: enum_payload_jobs_log_task_slug('task_slug').notNull(),
+    taskID: varchar('task_i_d').notNull(),
+    input: jsonb('input'),
+    output: jsonb('output'),
+    state: enum_payload_jobs_log_state('state').notNull(),
+    error: jsonb('error'),
+  },
+  (columns) => [
+    index('payload_jobs_log_order_idx').on(columns._order),
+    index('payload_jobs_log_parent_id_idx').on(columns._parentID),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [payload_jobs.id],
+      name: 'payload_jobs_log_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const payload_jobs = pgTable(
+  'payload_jobs',
+  {
+    id: serial('id').primaryKey(),
+    input: jsonb('input'),
+    completedAt: timestamp('completed_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    totalTried: numeric('total_tried', { mode: 'number' }).default(0),
+    hasError: boolean('has_error').default(false),
+    error: jsonb('error'),
+    taskSlug: enum_payload_jobs_task_slug('task_slug'),
+    queue: varchar('queue').default('default'),
+    waitUntil: timestamp('wait_until', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    processing: boolean('processing').default(false),
+    meta: jsonb('meta'),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('payload_jobs_completed_at_idx').on(columns.completedAt),
+    index('payload_jobs_total_tried_idx').on(columns.totalTried),
+    index('payload_jobs_has_error_idx').on(columns.hasError),
+    index('payload_jobs_task_slug_idx').on(columns.taskSlug),
+    index('payload_jobs_queue_idx').on(columns.queue),
+    index('payload_jobs_wait_until_idx').on(columns.waitUntil),
+    index('payload_jobs_processing_idx').on(columns.processing),
+    index('payload_jobs_updated_at_idx').on(columns.updatedAt),
+    index('payload_jobs_created_at_idx').on(columns.createdAt),
+  ],
 )
 
 export const payload_locked_documents = pgTable(
@@ -1993,6 +2487,11 @@ export const payload_locked_documents_rels = pgTable(
     ratingsID: integer('ratings_id'),
     feature_tagsID: integer('feature_tags_id'),
     feature_storesID: integer('feature_stores_id'),
+    'review-likesID': integer('review_likes_id'),
+    'store-likesID': integer('store_likes_id'),
+    feature_usersID: integer('feature_users_id'),
+    store_view_daily_eventsID: integer('store_view_daily_events_id'),
+    tagsID: integer('tags_id'),
   },
   (columns) => [
     index('payload_locked_documents_rels_order_idx').on(columns.order),
@@ -2062,6 +2561,19 @@ export const payload_locked_documents_rels = pgTable(
     index('payload_locked_documents_rels_feature_stores_id_idx').on(
       columns.feature_storesID,
     ),
+    index('payload_locked_documents_rels_review_likes_id_idx').on(
+      columns['review-likesID'],
+    ),
+    index('payload_locked_documents_rels_store_likes_id_idx').on(
+      columns['store-likesID'],
+    ),
+    index('payload_locked_documents_rels_feature_users_id_idx').on(
+      columns.feature_usersID,
+    ),
+    index('payload_locked_documents_rels_store_view_daily_events_id_idx').on(
+      columns.store_view_daily_eventsID,
+    ),
+    index('payload_locked_documents_rels_tags_id_idx').on(columns.tagsID),
     foreignKey({
       columns: [columns['parent']],
       foreignColumns: [payload_locked_documents.id],
@@ -2207,6 +2719,31 @@ export const payload_locked_documents_rels = pgTable(
       foreignColumns: [feature_stores.id],
       name: 'payload_locked_documents_rels_feature_stores_fk',
     }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['review-likesID']],
+      foreignColumns: [review_likes.id],
+      name: 'payload_locked_documents_rels_review_likes_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['store-likesID']],
+      foreignColumns: [store_likes.id],
+      name: 'payload_locked_documents_rels_store_likes_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['feature_usersID']],
+      foreignColumns: [feature_users.id],
+      name: 'payload_locked_documents_rels_feature_users_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['store_view_daily_eventsID']],
+      foreignColumns: [store_view_daily_events.id],
+      name: 'payload_locked_documents_rels_store_view_daily_events_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['tagsID']],
+      foreignColumns: [tags.id],
+      name: 'payload_locked_documents_rels_tags_fk',
+    }).onDelete('cascade'),
   ],
 )
 
@@ -2292,6 +2829,21 @@ export const payload_migrations = pgTable(
   ],
 )
 
+export const payload_jobs_stats = pgTable('payload_jobs_stats', {
+  id: serial('id').primaryKey(),
+  stats: jsonb('stats'),
+  updatedAt: timestamp('updated_at', {
+    mode: 'string',
+    withTimezone: true,
+    precision: 3,
+  }),
+  createdAt: timestamp('created_at', {
+    mode: 'string',
+    withTimezone: true,
+    precision: 3,
+  }),
+})
+
 export const relations_permissions = relations(permissions, () => ({}))
 export const relations_roles_rels = relations(roles_rels, ({ one }) => ({
   parent: one(roles, {
@@ -2338,6 +2890,16 @@ export const relations_access_grants = relations(access_grants, ({ one }) => ({
     relationName: 'store',
   }),
 }))
+export const relations_stores_rating_summaries = relations(
+  stores_rating_summaries,
+  ({ one }) => ({
+    _parentID: one(stores, {
+      fields: [stores_rating_summaries._parentID],
+      references: [stores.id],
+      relationName: 'rating_summaries',
+    }),
+  }),
+)
 export const relations_stores_rels = relations(stores_rels, ({ one }) => ({
   parent: one(stores, {
     fields: [stores_rels.parent],
@@ -2394,6 +2956,11 @@ export const relations_stores_rels = relations(stores_rels, ({ one }) => ({
     references: [menus.id],
     relationName: 'menus',
   }),
+  tagsID: one(tags, {
+    fields: [stores_rels.tagsID],
+    references: [tags.id],
+    relationName: 'tags',
+  }),
   seatsID: one(seats, {
     fields: [stores_rels.seatsID],
     references: [seats.id],
@@ -2406,6 +2973,9 @@ export const relations_stores_rels = relations(stores_rels, ({ one }) => ({
   }),
 }))
 export const relations_stores = relations(stores, ({ many }) => ({
+  rating_summaries: many(stores_rating_summaries, {
+    relationName: 'rating_summaries',
+  }),
   _rels: many(stores_rels, {
     relationName: '_rels',
   }),
@@ -2438,16 +3008,31 @@ export const relations_users = relations(users, ({ many }) => ({
     relationName: 'sessions',
   }),
 }))
-export const relations_reviews = relations(reviews, ({ one }) => ({
-  store: one(stores, {
-    fields: [reviews.store],
-    references: [stores.id],
-    relationName: 'store',
+export const relations_reviews_rels = relations(reviews_rels, ({ one }) => ({
+  parent: one(reviews, {
+    fields: [reviews_rels.parent],
+    references: [reviews.id],
+    relationName: '_rels',
   }),
-  thumbnail: one(images, {
-    fields: [reviews.thumbnail],
+  imagesID: one(images, {
+    fields: [reviews_rels.imagesID],
     references: [images.id],
-    relationName: 'thumbnail',
+    relationName: 'images',
+  }),
+}))
+export const relations_reviews = relations(reviews, ({ one, many }) => ({
+  stores: one(stores, {
+    fields: [reviews.stores],
+    references: [stores.id],
+    relationName: 'stores',
+  }),
+  profiles: one(profiles, {
+    fields: [reviews.profiles],
+    references: [profiles.id],
+    relationName: 'profiles',
+  }),
+  _rels: many(reviews_rels, {
+    relationName: '_rels',
   }),
 }))
 export const relations_ranking_segments = relations(
@@ -2544,6 +3129,11 @@ export const relations_profiles = relations(profiles, ({ one }) => ({
 export const relations_staff_profiles = relations(
   staff_profiles,
   ({ one }) => ({
+    approved_by: one(users, {
+      fields: [staff_profiles.approved_by],
+      references: [users.id],
+      relationName: 'approved_by',
+    }),
     user: one(users, {
       fields: [staff_profiles.user],
       references: [users.id],
@@ -2713,10 +3303,10 @@ export const relations_feature_tags_rels = relations(
       references: [stores.id],
       relationName: 'stores',
     }),
-    usersID: one(users, {
-      fields: [feature_tags_rels.usersID],
-      references: [users.id],
-      relationName: 'users',
+    profilesID: one(profiles, {
+      fields: [feature_tags_rels.profilesID],
+      references: [profiles.id],
+      relationName: 'profiles',
     }),
   }),
 )
@@ -2774,7 +3364,111 @@ export const relations_feature_stores = relations(
     }),
   }),
 )
+export const relations_review_likes = relations(review_likes, ({ one }) => ({
+  reviews: one(reviews, {
+    fields: [review_likes.reviews],
+    references: [reviews.id],
+    relationName: 'reviews',
+  }),
+  profile: one(profiles, {
+    fields: [review_likes.profile],
+    references: [profiles.id],
+    relationName: 'profile',
+  }),
+}))
+export const relations_store_likes = relations(store_likes, ({ one }) => ({
+  stores: one(stores, {
+    fields: [store_likes.stores],
+    references: [stores.id],
+    relationName: 'stores',
+  }),
+  profile: one(profiles, {
+    fields: [store_likes.profile],
+    references: [profiles.id],
+    relationName: 'profile',
+  }),
+}))
+export const relations_feature_users_feature_scores = relations(
+  feature_users_feature_scores,
+  ({ one }) => ({
+    _parentID: one(feature_users, {
+      fields: [feature_users_feature_scores._parentID],
+      references: [feature_users.id],
+      relationName: 'feature_scores',
+    }),
+  }),
+)
+export const relations_feature_users_strong_preferences = relations(
+  feature_users_strong_preferences,
+  ({ one }) => ({
+    _parentID: one(feature_users, {
+      fields: [feature_users_strong_preferences._parentID],
+      references: [feature_users.id],
+      relationName: 'strong_preferences',
+    }),
+  }),
+)
+export const relations_feature_users_weak_preferences = relations(
+  feature_users_weak_preferences,
+  ({ one }) => ({
+    _parentID: one(feature_users, {
+      fields: [feature_users_weak_preferences._parentID],
+      references: [feature_users.id],
+      relationName: 'weak_preferences',
+    }),
+  }),
+)
+export const relations_feature_users = relations(
+  feature_users,
+  ({ one, many }) => ({
+    profile: one(profiles, {
+      fields: [feature_users.profile],
+      references: [profiles.id],
+      relationName: 'profile',
+    }),
+    feature_scores: many(feature_users_feature_scores, {
+      relationName: 'feature_scores',
+    }),
+    strong_preferences: many(feature_users_strong_preferences, {
+      relationName: 'strong_preferences',
+    }),
+    weak_preferences: many(feature_users_weak_preferences, {
+      relationName: 'weak_preferences',
+    }),
+  }),
+)
+export const relations_store_view_daily_events = relations(
+  store_view_daily_events,
+  ({ one }) => ({
+    profile: one(profiles, {
+      fields: [store_view_daily_events.profile],
+      references: [profiles.id],
+      relationName: 'profile',
+    }),
+    store: one(stores, {
+      fields: [store_view_daily_events.store],
+      references: [stores.id],
+      relationName: 'store',
+    }),
+  }),
+)
+export const relations_tags = relations(tags, () => ({}))
 export const relations_payload_kv = relations(payload_kv, () => ({}))
+export const relations_payload_jobs_log = relations(
+  payload_jobs_log,
+  ({ one }) => ({
+    _parentID: one(payload_jobs, {
+      fields: [payload_jobs_log._parentID],
+      references: [payload_jobs.id],
+      relationName: 'log',
+    }),
+  }),
+)
+export const relations_payload_jobs = relations(payload_jobs, ({ many }) => ({
+  log: many(payload_jobs_log, {
+    relationName: 'log',
+  }),
+}))
 export const relations_payload_locked_documents_rels = relations(
   payload_locked_documents_rels,
   ({ one }) => ({
@@ -2923,6 +3617,31 @@ export const relations_payload_locked_documents_rels = relations(
       references: [feature_stores.id],
       relationName: 'feature_stores',
     }),
+    'review-likesID': one(review_likes, {
+      fields: [payload_locked_documents_rels['review-likesID']],
+      references: [review_likes.id],
+      relationName: 'review-likes',
+    }),
+    'store-likesID': one(store_likes, {
+      fields: [payload_locked_documents_rels['store-likesID']],
+      references: [store_likes.id],
+      relationName: 'store-likes',
+    }),
+    feature_usersID: one(feature_users, {
+      fields: [payload_locked_documents_rels.feature_usersID],
+      references: [feature_users.id],
+      relationName: 'feature_users',
+    }),
+    store_view_daily_eventsID: one(store_view_daily_events, {
+      fields: [payload_locked_documents_rels.store_view_daily_eventsID],
+      references: [store_view_daily_events.id],
+      relationName: 'store_view_daily_events',
+    }),
+    tagsID: one(tags, {
+      fields: [payload_locked_documents_rels.tagsID],
+      references: [tags.id],
+      relationName: 'tags',
+    }),
   }),
 )
 export const relations_payload_locked_documents = relations(
@@ -2960,6 +3679,10 @@ export const relations_payload_migrations = relations(
   payload_migrations,
   () => ({}),
 )
+export const relations_payload_jobs_stats = relations(
+  payload_jobs_stats,
+  () => ({}),
+)
 
 type DatabaseSchema = {
   enum_permissions_resource: typeof enum_permissions_resource
@@ -2969,19 +3692,23 @@ type DatabaseSchema = {
   enum_roles_authority_level: typeof enum_roles_authority_level
   enum_roles_status: typeof enum_roles_status
   enum_access_grants_status: typeof enum_access_grants_status
+  enum_stores_rating_summaries_service_type: typeof enum_stores_rating_summaries_service_type
   enum_users_global_roles: typeof enum_users_global_roles
   enum_users_account_type: typeof enum_users_account_type
   enum_users_account_status: typeof enum_users_account_status
   enum_users_membership_level: typeof enum_users_membership_level
+  enum_reviews_status: typeof enum_reviews_status
   enum_ranking_segments_type: typeof enum_ranking_segments_type
   enum_images_type: typeof enum_images_type
   enum_images_source_type: typeof enum_images_source_type
+  enum_images_status: typeof enum_images_status
   enum_profiles_occupation: typeof enum_profiles_occupation
   enum_profiles_gender: typeof enum_profiles_gender
   enum_profiles_country: typeof enum_profiles_country
   enum_profiles_language_preference: typeof enum_profiles_language_preference
   enum_profiles_relationship_status: typeof enum_profiles_relationship_status
   enum_profiles_visibility: typeof enum_profiles_visibility
+  enum_staff_profiles_approval: typeof enum_staff_profiles_approval
   enum_staff_profiles_employment_status: typeof enum_staff_profiles_employment_status
   enum_menus_type: typeof enum_menus_type
   enum_store_opening_hours_day_of_week: typeof enum_store_opening_hours_day_of_week
@@ -2992,17 +3719,24 @@ type DatabaseSchema = {
   enum_feature_stores_feature_scores_type: typeof enum_feature_stores_feature_scores_type
   enum_feature_stores_status: typeof enum_feature_stores_status
   enum_feature_stores_source: typeof enum_feature_stores_source
+  enum_feature_users_feature_scores_type: typeof enum_feature_users_feature_scores_type
+  enum_feature_users_status: typeof enum_feature_users_status
+  enum_payload_jobs_log_task_slug: typeof enum_payload_jobs_log_task_slug
+  enum_payload_jobs_log_state: typeof enum_payload_jobs_log_state
+  enum_payload_jobs_task_slug: typeof enum_payload_jobs_task_slug
   permissions: typeof permissions
   roles: typeof roles
   roles_rels: typeof roles_rels
   tenants: typeof tenants
   access_grants: typeof access_grants
+  stores_rating_summaries: typeof stores_rating_summaries
   stores: typeof stores
   stores_rels: typeof stores_rels
   users_global_roles: typeof users_global_roles
   users_sessions: typeof users_sessions
   users: typeof users
   reviews: typeof reviews
+  reviews_rels: typeof reviews_rels
   ranking_segments: typeof ranking_segments
   store_rankings: typeof store_rankings
   ranking_factors: typeof ranking_factors
@@ -3031,22 +3765,35 @@ type DatabaseSchema = {
   feature_stores_strong_features: typeof feature_stores_strong_features
   feature_stores_weak_features: typeof feature_stores_weak_features
   feature_stores: typeof feature_stores
+  review_likes: typeof review_likes
+  store_likes: typeof store_likes
+  feature_users_feature_scores: typeof feature_users_feature_scores
+  feature_users_strong_preferences: typeof feature_users_strong_preferences
+  feature_users_weak_preferences: typeof feature_users_weak_preferences
+  feature_users: typeof feature_users
+  store_view_daily_events: typeof store_view_daily_events
+  tags: typeof tags
   payload_kv: typeof payload_kv
+  payload_jobs_log: typeof payload_jobs_log
+  payload_jobs: typeof payload_jobs
   payload_locked_documents: typeof payload_locked_documents
   payload_locked_documents_rels: typeof payload_locked_documents_rels
   payload_preferences: typeof payload_preferences
   payload_preferences_rels: typeof payload_preferences_rels
   payload_migrations: typeof payload_migrations
+  payload_jobs_stats: typeof payload_jobs_stats
   relations_permissions: typeof relations_permissions
   relations_roles_rels: typeof relations_roles_rels
   relations_roles: typeof relations_roles
   relations_tenants: typeof relations_tenants
   relations_access_grants: typeof relations_access_grants
+  relations_stores_rating_summaries: typeof relations_stores_rating_summaries
   relations_stores_rels: typeof relations_stores_rels
   relations_stores: typeof relations_stores
   relations_users_global_roles: typeof relations_users_global_roles
   relations_users_sessions: typeof relations_users_sessions
   relations_users: typeof relations_users
+  relations_reviews_rels: typeof relations_reviews_rels
   relations_reviews: typeof relations_reviews
   relations_ranking_segments: typeof relations_ranking_segments
   relations_store_rankings: typeof relations_store_rankings
@@ -3076,12 +3823,23 @@ type DatabaseSchema = {
   relations_feature_stores_strong_features: typeof relations_feature_stores_strong_features
   relations_feature_stores_weak_features: typeof relations_feature_stores_weak_features
   relations_feature_stores: typeof relations_feature_stores
+  relations_review_likes: typeof relations_review_likes
+  relations_store_likes: typeof relations_store_likes
+  relations_feature_users_feature_scores: typeof relations_feature_users_feature_scores
+  relations_feature_users_strong_preferences: typeof relations_feature_users_strong_preferences
+  relations_feature_users_weak_preferences: typeof relations_feature_users_weak_preferences
+  relations_feature_users: typeof relations_feature_users
+  relations_store_view_daily_events: typeof relations_store_view_daily_events
+  relations_tags: typeof relations_tags
   relations_payload_kv: typeof relations_payload_kv
+  relations_payload_jobs_log: typeof relations_payload_jobs_log
+  relations_payload_jobs: typeof relations_payload_jobs
   relations_payload_locked_documents_rels: typeof relations_payload_locked_documents_rels
   relations_payload_locked_documents: typeof relations_payload_locked_documents
   relations_payload_preferences_rels: typeof relations_payload_preferences_rels
   relations_payload_preferences: typeof relations_payload_preferences
   relations_payload_migrations: typeof relations_payload_migrations
+  relations_payload_jobs_stats: typeof relations_payload_jobs_stats
 }
 
 declare module '@payloadcms/db-postgres' {
