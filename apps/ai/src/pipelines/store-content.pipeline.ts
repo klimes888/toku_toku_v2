@@ -6,6 +6,7 @@ import { createLLMClient } from '../clients/create-llm-client'
 import { resolveStoreContentRange } from '../config/ai.config'
 import ENV from '../config/env'
 import { StoreContentService } from '../services/store-content.service'
+import { StoreAiService } from '../services/store-ai.service'
 import type {
   MenuGroup,
   MenuGroupsPayload,
@@ -22,6 +23,7 @@ import type {
   StoreRef,
 } from '../types/store-content.types'
 import { chunkArray } from '../utils/batch'
+import type { StoreAiInput } from '../types/store-ai.types'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -43,6 +45,58 @@ type StoreContentUnit = {
   storeCategories: StoreCategoriesOutput | null
   storeDirName: string
   tabelogReviews: Record<string, unknown> | null
+}
+
+function buildStoreAiInputFromStoreContentInput(args: {
+  input: StoreContentInput
+  storeDirName: string
+}): StoreAiInput {
+  const { input, storeDirName } = args
+  return {
+    store_ref: {
+      store_dir_name: storeDirName,
+      tabelog_store_id: input.store_ref.tabelog_store_id ?? null,
+    },
+    store_profile: {
+      name_ja: input.store.name_ja,
+      genres: input.store.categories ?? [],
+      price_avg: input.store.price_avg,
+      avg_price: null,
+      total_rating: input.store.total_rating ?? null,
+      descript_ja: input.store.descript_ja,
+      sub_descript_ja: input.store.sub_descript_ja,
+      summary_ja: input.store.summary_ja,
+    },
+    ratings: (input.ratings ?? []).map((row) => ({
+      type: row.type,
+      score: row.score,
+      vote_count: null,
+    })),
+    reviews: {
+      totals: {
+        tabelog_review_total_count: input.reviews.totals.tabelog_review_total_count ?? null,
+        google_review_total_count: input.reviews.totals.google_review_total_count ?? null,
+      },
+      tabelog: (input.reviews.tabelog ?? []).map((review) => ({
+        rating: review.rating,
+        meal_type: review.meal_type,
+        visit_date: review.visit_date,
+        title: review.title,
+        comment: review.comment,
+      })),
+      google: (input.reviews.google ?? []).map((review) => ({
+        rating_aria_label: review.rating_aria_label,
+        review_date: review.review_date,
+        review_text: review.review_text,
+      })),
+    },
+    representative_menus: (input.representative_menus ?? []).map((menu) => ({
+      title_ja: menu.title_ja,
+      description_ja: menu.description_ja,
+      price_text: menu.price_text,
+      type: menu.type,
+    })),
+  }
 }
 
 function asText(value: unknown) {
@@ -322,8 +376,7 @@ export async function runStoreContentPipeline(
   const generationModel =
     ENV.STORE_CONTENT_GENERATE_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
   const translationModel =
-    ENV.STORE_CONTENT_TRANSLATE_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
-
+    ENV.STORE_TRANS_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
   const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
   const categorizationRoot = await resolveLatestRunRoot(DEFAULT_CATEGORIZATION_ROOT)
   const outputRoot = path.join(DEFAULT_OUTPUT_ROOT, formatTimestamp(new Date()))
@@ -348,7 +401,8 @@ export async function runStoreContentPipeline(
   )
 
   const client = createLLMClient(provider)
-  const service = new StoreContentService(client, generationModel, translationModel)
+  const translationService = new StoreContentService(client, generationModel, translationModel)
+  const storeAiService = new StoreAiService(client, generationModel)
   const batchSize = Math.max(1, options.batchSize ?? ENV.BATCH_SIZE)
   const batches = chunkArray(selectedStoreDirNames, batchSize)
   let failed = 0
@@ -394,16 +448,29 @@ export async function runStoreContentPipeline(
             return
           }
 
-          const rawGenerated = await service.generateJapaneseContent(input)
+          const storeAiInput = buildStoreAiInputFromStoreContentInput({ input, storeDirName })
+          const storeAiGenerated = await storeAiService.generate(storeAiInput)
+          const rawGenerated = {
+            descript_ja: storeAiGenerated.descript.ja,
+            sub_descript_ja: storeAiGenerated.sub_descript.ja,
+            notice_ja: storeAiGenerated.notice.ja
+              ? storeAiGenerated.notice.ja.split('\n').filter(Boolean).slice(0, 3)
+              : [],
+            summary_ja: storeAiGenerated.summary.ja,
+            ai_rating: storeAiGenerated.rating.value,
+            ai_rating_confidence_score: storeAiGenerated.rating.confidence_score,
+            ai_rating_reason_ja: storeAiGenerated.rating.reason.ja,
+          }
           const generated = applyConservativeGuards(input, rawGenerated)
+
           const [name, descript, subDescript, summary, notice, address, ratingReason] = await Promise.all([
-            service.translateField({ field: 'name', sourceText: input.store.name_ja }),
-            service.translateField({ field: 'descript', sourceText: generated.descript_ja }),
-            service.translateField({ field: 'descript', sourceText: generated.sub_descript_ja }),
-            service.translateField({ field: 'summary', sourceText: generated.summary_ja }),
-            service.translateNotice(generated.notice_ja),
-            service.translateAddress(input.store.address_ja),
-            service.translateField({ field: 'summary', sourceText: generated.ai_rating_reason_ja }),
+            translationService.translateField({ field: 'name', sourceText: input.store.name_ja }),
+            translationService.translateField({ field: 'descript', sourceText: generated.descript_ja }),
+            translationService.translateField({ field: 'descript', sourceText: generated.sub_descript_ja }),
+            translationService.translateField({ field: 'summary', sourceText: generated.summary_ja }),
+            translationService.translateNotice(generated.notice_ja),
+            translationService.translateAddress(input.store.address_ja),
+            translationService.translateField({ field: 'summary', sourceText: generated.ai_rating_reason_ja }),
           ])
 
           const output: StoreContentOutput = {
@@ -411,15 +478,16 @@ export async function runStoreContentPipeline(
             ai_rating: {
               confidence_score: generated.ai_rating_confidence_score,
               reason: {
-                en: asText(ratingReason.en),
                 ja: generated.ai_rating_reason_ja,
+                en: asText(ratingReason.en),
                 ko: asText(ratingReason.ko),
               },
               value: generated.ai_rating,
             },
+            tags: storeAiGenerated.tags,
             descript: {
-              en: asText(descript.en),
               ja: generated.descript_ja,
+              en: asText(descript.en),
               ko: asText(descript.ko),
             },
             meta: {
@@ -438,8 +506,8 @@ export async function runStoreContentPipeline(
               translation_model: translationModel,
             },
             name: {
-              en: asText(name.en),
               ja: input.store.name_ja,
+              en: asText(name.en),
               ko: asText(name.ko),
             },
             notice: {
@@ -449,13 +517,13 @@ export async function runStoreContentPipeline(
             },
             store_ref: input.store_ref,
             sub_descript: {
-              en: asText(subDescript.en),
               ja: generated.sub_descript_ja,
+              en: asText(subDescript.en),
               ko: asText(subDescript.ko),
             },
             summary: {
-              en: asText(summary.en),
               ja: generated.summary_ja,
+              en: asText(summary.en),
               ko: asText(summary.ko),
             },
           }

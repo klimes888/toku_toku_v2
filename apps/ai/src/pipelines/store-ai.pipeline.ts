@@ -72,6 +72,34 @@ async function writeJson(filePath: string, payload: unknown) {
   await writeFile(filePath, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
 }
 
+type StoreAiMetaOnlyOutput = {
+  meta: StoreAiOutput['meta']
+  store_ref: StoreAiOutput['store_ref']
+}
+
+function hasStoreAiEvidence(input: StoreAiInput) {
+  const profile = input.store_profile
+  if (profile.descript_ja.trim() || profile.sub_descript_ja.trim() || profile.summary_ja.trim()) {
+    return true
+  }
+
+  if (input.representative_menus.some((menu) => menu.title_ja.trim() || menu.description_ja.trim())) {
+    return true
+  }
+
+  if (input.ratings.some((row) => Number.isFinite(row.score) || typeof row.vote_count === 'number')) {
+    return true
+  }
+
+  const hasTabelog = input.reviews.tabelog.some((review) => review.title.trim() || review.comment.trim())
+  if (hasTabelog) return true
+
+  const hasGoogle = input.reviews.google.some((review) => review.review_text.trim())
+  if (hasGoogle) return true
+
+  return false
+}
+
 type InputStorePayload = {
   avg_price?: number | null
   descript?: { ja?: string | null } | null
@@ -280,22 +308,28 @@ export async function runStoreAiPipeline(
             return
           }
 
-          const generated = await service.generate(input)
-          const output: StoreAiOutput = {
-            ...generated,
-            meta: {
-              generated_at: new Date().toISOString(),
-              model_name: model,
-              sources: [
-                'store.payload.json',
-                'ratings.payload.json',
-                'menus.payload.json',
-                'tabelog_reviews.json',
-                'google_extract.json',
-              ],
-            },
-            store_ref: input.store_ref,
+          const meta: StoreAiOutput['meta'] = {
+            generated_at: new Date().toISOString(),
+            model_name: model,
+            sources: [
+              'store.payload.json',
+              'ratings.payload.json',
+              'menus.payload.json',
+              'tabelog_reviews.json',
+              'google_extract.json',
+            ],
           }
+
+          const output: StoreAiOutput | StoreAiMetaOnlyOutput = hasStoreAiEvidence(input)
+            ? {
+                ...(await service.generate(input)),
+                meta,
+                store_ref: input.store_ref,
+              }
+            : {
+                meta,
+                store_ref: input.store_ref,
+              }
 
           await writeJson(path.join(outputRoot, storeDirName, 'store.ai.json'), output)
           processed += 1

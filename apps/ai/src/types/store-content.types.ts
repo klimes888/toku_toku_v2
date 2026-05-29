@@ -155,6 +155,7 @@ export type StoreContentOutput = {
     }
     value: number | null
   }
+  tags: LocalizedText[]
   descript: {
     en: string
     ja: string

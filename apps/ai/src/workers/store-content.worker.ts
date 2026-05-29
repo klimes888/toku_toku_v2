@@ -24,7 +24,7 @@ export async function runStoreContentWorker(options: StoreContentRunOptions = {}
     provider,
     start: range.start,
     translationModel:
-      ENV.STORE_CONTENT_TRANSLATE_MODEL ||
+      ENV.STORE_TRANS_MODEL ||
       (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL),
   })
 

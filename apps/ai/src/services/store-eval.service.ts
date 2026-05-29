@@ -1,10 +1,7 @@
 import type { LLMClient } from '@repo/ai'
 
 import { parseJsonObject } from '../../../../packages/ai/src/json'
-import type {
-  FeatureTagEvalItem,
-  ScalarScore,
-} from '../types/store-eval.types'
+import type { FeatureTagEvalItem, ScalarScore } from '../types/store-eval.types'
 
 type EvalInput = Record<string, unknown>
 
@@ -42,7 +39,11 @@ export class StoreEvalParseError extends Error {
   readonly passName: EvalPassName
   readonly rawResponses: string[]
 
-  constructor(args: { cause: Error; passName: EvalPassName; rawResponses: string[] }) {
+  constructor(args: {
+    cause: Error
+    passName: EvalPassName
+    rawResponses: string[]
+  }) {
     super(args.cause.message)
     this.name = 'StoreEvalParseError'
     this.passName = args.passName
@@ -296,8 +297,7 @@ export class StoreEvalService {
           rawText: response,
         }
       } catch (error) {
-        const cause =
-          error instanceof Error ? error : new Error(String(error))
+        const cause = error instanceof Error ? error : new Error(String(error))
 
         if (attempt >= maxAttempts - 1) {
           throw new StoreEvalParseError({
@@ -382,10 +382,7 @@ export class StoreEvalService {
         evidenceEnabled: this.evidenceEnabled,
         value: parsed.gender_group_popularity,
       }),
-      overall_confidence_score: clampScore(
-        parsed.overall_confidence_score,
-        1,
-      ),
+      overall_confidence_score: clampScore(parsed.overall_confidence_score, 1),
       raw: parsed,
       raw_text: rawText,
       summary: {
@@ -396,9 +393,7 @@ export class StoreEvalService {
     }
   }
 
-  async evaluateNationality(
-    input: EvalInput,
-  ): Promise<NationalityEvalResult> {
+  async evaluateNationality(input: EvalInput): Promise<NationalityEvalResult> {
     const { parsed, rawText } = await this.requestJsonWithRetry({
       messages: [
         {

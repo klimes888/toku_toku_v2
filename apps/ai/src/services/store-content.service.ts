@@ -2,10 +2,11 @@ import type { LLMClient } from '@repo/ai'
 import type { LocalizedText } from '@repo/types'
 
 import { parseJsonObject } from '../../../../packages/ai/src/json'
-import {
-  buildCompactStoreContentPayload,
-} from './preprocess.service'
-import type { StoreAddress, StoreContentInput } from '../types/store-content.types'
+import { buildCompactStoreContentPayload } from './preprocess.service'
+import type {
+  StoreAddress,
+  StoreContentInput,
+} from '../types/store-content.types'
 
 type GeneratedJaContent = {
   descript_ja: string
@@ -125,11 +126,14 @@ export class StoreContentService {
     private readonly translationModel: string,
   ) {}
 
-  async generateJapaneseContent(input: StoreContentInput): Promise<GeneratedJaContent> {
+  async generateJapaneseContent(
+    input: StoreContentInput,
+  ): Promise<GeneratedJaContent> {
     const response = await this.client.createChatCompletion({
       messages: [
         {
-          content: 'You are a precise Japanese dining venue editor. Output JSON only.',
+          content:
+            'You are a precise Japanese dining venue editor. Output JSON only.',
           role: 'system',
         },
         {
@@ -138,7 +142,9 @@ export class StoreContentService {
         },
       ],
       model: this.generationModel,
-      ...(supportsCustomTemperature(this.generationModel) ? { temperature: 0.2 } : {}),
+      ...(supportsCustomTemperature(this.generationModel)
+        ? { temperature: 0.2 }
+        : {}),
     })
 
     const payload = parseJsonObject<GeneratedJaContent>(response)
@@ -146,15 +152,20 @@ export class StoreContentService {
       descript_ja: cleanText(payload.descript_ja),
       sub_descript_ja: cleanText(payload.sub_descript_ja),
       notice_ja: Array.isArray(payload.notice_ja)
-        ? payload.notice_ja.map((line) => cleanText(line)).filter(Boolean).slice(0, 3)
+        ? payload.notice_ja
+            .map((line) => cleanText(line))
+            .filter(Boolean)
+            .slice(0, 3)
         : [],
       summary_ja: cleanText(payload.summary_ja),
       ai_rating:
-        typeof payload.ai_rating === 'number' && Number.isFinite(payload.ai_rating)
+        typeof payload.ai_rating === 'number' &&
+        Number.isFinite(payload.ai_rating)
           ? payload.ai_rating
           : null,
       ai_rating_confidence_score:
-        typeof payload.ai_rating_confidence_score === 'number' && Number.isFinite(payload.ai_rating_confidence_score)
+        typeof payload.ai_rating_confidence_score === 'number' &&
+        Number.isFinite(payload.ai_rating_confidence_score)
           ? Math.max(0, Math.min(1, payload.ai_rating_confidence_score))
           : 0,
       ai_rating_reason_ja: cleanText(payload.ai_rating_reason_ja),
@@ -177,7 +188,9 @@ export class StoreContentService {
         },
       ],
       model: this.translationModel,
-      ...(supportsCustomTemperature(this.translationModel) ? { temperature: 0 } : {}),
+      ...(supportsCustomTemperature(this.translationModel)
+        ? { temperature: 0 }
+        : {}),
     })
 
     const payload = parseJsonObject<TranslationResponse>(response)
@@ -188,8 +201,14 @@ export class StoreContentService {
     }
   }
 
-  async translateNotice(linesJa: string[]): Promise<{ en: string; ja: string; ko: string }> {
-    const ja = linesJa.map((line) => cleanText(line)).filter(Boolean).slice(0, 3).join('\n')
+  async translateNotice(
+    linesJa: string[],
+  ): Promise<{ en: string; ja: string; ko: string }> {
+    const ja = linesJa
+      .map((line) => cleanText(line))
+      .filter(Boolean)
+      .slice(0, 3)
+      .join('\n')
     if (!ja) {
       return { en: '', ja: '', ko: '' }
     }
@@ -197,7 +216,8 @@ export class StoreContentService {
     const response = await this.client.createChatCompletion({
       messages: [
         {
-          content: 'You translate short user-facing caution notes. Output JSON only.',
+          content:
+            'You translate short user-facing caution notes. Output JSON only.',
           role: 'system',
         },
         {
@@ -212,7 +232,9 @@ export class StoreContentService {
         },
       ],
       model: this.translationModel,
-      ...(supportsCustomTemperature(this.translationModel) ? { temperature: 0 } : {}),
+      ...(supportsCustomTemperature(this.translationModel)
+        ? { temperature: 0 }
+        : {}),
     })
 
     const payload = parseJsonObject<TranslationResponse>(response)
@@ -223,11 +245,14 @@ export class StoreContentService {
     }
   }
 
-  async translateAddress(address: StoreAddress): Promise<{ en: StoreAddress; ja: StoreAddress; ko: StoreAddress }> {
+  async translateAddress(
+    address: StoreAddress,
+  ): Promise<{ en: StoreAddress; ja: StoreAddress; ko: StoreAddress }> {
     const response = await this.client.createChatCompletion({
       messages: [
         {
-          content: 'You translate structured addresses faithfully. Output JSON only.',
+          content:
+            'You translate structured addresses faithfully. Output JSON only.',
           role: 'system',
         },
         {
@@ -236,7 +261,9 @@ export class StoreContentService {
         },
       ],
       model: this.translationModel,
-      ...(supportsCustomTemperature(this.translationModel) ? { temperature: 0 } : {}),
+      ...(supportsCustomTemperature(this.translationModel)
+        ? { temperature: 0 }
+        : {}),
     })
 
     const payload = parseJsonObject<AddressTranslationResponse>(response)

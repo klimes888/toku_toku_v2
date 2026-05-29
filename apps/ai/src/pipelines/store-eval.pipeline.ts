@@ -9,10 +9,8 @@ import {
   StoreEvalParseError,
   StoreEvalService,
 } from '../services/store-eval.service'
-import { StoreAiService } from '../services/store-ai.service'
 import type { StoreEvalOutput, StoreEvalRunOptions, StoreEvalSummary } from '../types/store-eval.types'
 import { buildMatchVectorFromStoreEvalOutput } from './store-eval-match-vector'
-import type { StoreAiInput, StoreAiOutput } from '../types/store-ai.types'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -20,17 +18,6 @@ const AI_ROOT = path.resolve(dirname, '../..')
 const REPO_ROOT = path.resolve(AI_ROOT, '../..')
 const SNAPSHOT_ROOT = path.join(REPO_ROOT, 'apps/ai/inputs/snapshot')
 const OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/store_eval')
-const STORE_AI_LATEST_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/store_ai_latest')
-
-type StoreAiStableMeta = {
-  generated_at: string
-  model_name: string
-  source: {
-    eval_run_root: string
-    eval_store_dir: string
-    snapshot_root: string
-  }
-}
 
 function normalizeText(value: unknown) {
   if (typeof value !== 'string') return null
@@ -650,7 +637,8 @@ export async function runStoreEvalPipeline(
   }
 
   const limits = STORE_EVAL_CONFIG.limits
-  const outputRoot = path.join(OUTPUT_ROOT, formatTimestamp(new Date()))
+  const runId = formatTimestamp(new Date())
+  const outputRoot = path.join(OUTPUT_ROOT, runId)
   const entries = await readdir(snapshotRoot, { withFileTypes: true })
   const allStoreDirNames = entries
     .filter((entry) => entry.isDirectory())
@@ -674,8 +662,6 @@ export async function runStoreEvalPipeline(
       summaryMaxChars: STORE_EVAL_CONFIG.summary_max_chars,
     },
   )
-  const storeAiModel = provider === 'openai' ? ENV.STORE_AI_MODEL : ENV.TRANSLATE_MODEL
-  const storeAiService = new StoreAiService(client, storeAiModel)
   const batchSize = Math.max(1, options.batchSize ?? ENV.BATCH_SIZE)
   let failed = 0
   let processed = 0
@@ -800,34 +786,9 @@ export async function runStoreEvalPipeline(
             limits.total_filter_tags_limit,
           )
 
-          const storeAiInput = buildStoreAiInput(snapshot, storeDirName)
-          const storeAiGenerated = await storeAiService.generate(storeAiInput)
-          const storeAiOutput: StoreAiOutput = {
-            ...storeAiGenerated,
-            meta: {
-              generated_at: output.generated_at,
-              model_name: storeAiModel,
-              sources: ['apps/ai/inputs/snapshot/**/feature_input.json'],
-            },
-            store_ref: storeAiInput.store_ref,
-          }
-
-          const storeAiStableMeta: StoreAiStableMeta = {
-            generated_at: storeAiOutput.meta.generated_at,
-            model_name: storeAiOutput.meta.model_name,
-            source: {
-              eval_run_root: outputRoot,
-              eval_store_dir: path.join(outputRoot, storeDirName),
-              snapshot_root: snapshotRoot,
-            },
-          }
-
           await Promise.all([
             writeJson(path.join(outputRoot, storeDirName, 'feature_store.ai.json'), output),
             writeJson(path.join(outputRoot, storeDirName, 'feature_tags.ai.json'), featureTagsOutput),
-            writeJson(path.join(outputRoot, storeDirName, 'store.ai.json'), storeAiOutput),
-            writeJson(path.join(STORE_AI_LATEST_OUTPUT_ROOT, storeDirName, 'store.ai.json'), storeAiOutput),
-            writeJson(path.join(STORE_AI_LATEST_OUTPUT_ROOT, storeDirName, 'store.meta.json'), storeAiStableMeta),
             writeJson(
               path.join(outputRoot, storeDirName, 'feature_eval.core.raw.json'),
               { raw_text: coreResult.raw_text },
