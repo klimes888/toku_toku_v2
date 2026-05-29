@@ -40,6 +40,11 @@ function extractJsonObject<T>(value: string): T {
   return JSON.parse(value.slice(start, end + 1)) as T
 }
 
+function supportsCustomTemperature(model: string) {
+  // gpt-5* models currently only accept the default temperature value.
+  return !/^gpt-5/i.test(model)
+}
+
 function buildStorePrompt(args: {
   categories: CategoryCandidate[]
   menuGroups: MenuGroupPayload[]
@@ -162,7 +167,7 @@ export class CategorizationService {
         },
       ],
       model: this.model,
-      temperature: 0,
+      ...(supportsCustomTemperature(this.model) ? { temperature: 0 } : {}),
     })
 
     const allowedSlugs = new Set(args.categories.map((category) => category.slug))
@@ -213,7 +218,7 @@ export class CategorizationService {
         },
       ],
       model: this.model,
-      temperature: 0,
+      ...(supportsCustomTemperature(this.model) ? { temperature: 0 } : {}),
     })
 
     const allowedSlugs = new Set(args.categories.map((category) => category.slug))
@@ -268,7 +273,7 @@ export class CategorizationService {
         },
       ],
       model: this.model,
-      temperature: 0,
+      ...(supportsCustomTemperature(this.model) ? { temperature: 0 } : {}),
     })
 
     const allowedSlugs = new Set(args.categories.map((category) => category.slug))

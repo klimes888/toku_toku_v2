@@ -189,6 +189,8 @@ function buildCorePrompt(args: {
     'If there is no explicit evidence for a target, set its score to 0.',
     'If evidence is absent, confidence_score must be 0.0 to 0.1.',
     'If evidence is only genre-level or name-level, confidence_score must still stay within 0.0 to 0.1.',
+    'If a rating is based on a very small vote_count, treat it as weak evidence and lower confidence_score.',
+    'If vote_count is missing, do not assume it is large.',
     'Do not use neutral or midpoint scores when evidence is missing.',
     'Missing evidence is not weak positive evidence.',
     'Treat quiet_drinking and small_talk as the main support fields for atmosphere.',
@@ -226,6 +228,8 @@ function buildCorePrompt(args: {
     'Allowed mood values for direct output tags: quiet, lively, cozy, romantic, local, casual, premium, retro, hidden.',
     'Allowed budget values: low_price, reasonable_price.',
     'Allowed filter tag types only: drink, purpose, store_type, mood, budget, gender_group, companions, food.',
+    'Compact input notes:',
+    '- r rows are [type, score, vote_count?]. vote_count may be null/undefined.',
     `Input JSON: ${JSON.stringify(input)}`,
   ].join('\n')
 }

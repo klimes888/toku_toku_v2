@@ -16,6 +16,7 @@ const ENV = {
   OPENAI_MODEL: process.env.OPENAI_MODEL || "gpt-5-mini",
   CATEGORIZE_MODEL: process.env.CATEGORIZE_MODEL || "gpt-5-mini",
   STORE_EVAL_MODEL: process.env.STORE_EVAL_MODEL || "gpt-5-mini",
+  STORE_AI_MODEL: process.env.STORE_AI_MODEL || "gpt-5-mini",
   CATEGORIZE_START: Number(process.env.CATEGORIZE_START || 0),
   CATEGORIZE_END: Number(process.env.CATEGORIZE_END || 0),
   STORE_CONTENT_GENERATE_MODEL: process.env.STORE_CONTENT_GENERATE_MODEL || "",

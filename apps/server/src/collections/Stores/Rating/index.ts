@@ -46,6 +46,11 @@ export const Rating: ExtendCollectType = {
       defaultValue: 0, // maximum 5
     },
     {
+      name: 'vote_count',
+      type: 'number',
+      defaultValue: 0, // maximum 5
+    },
+    {
       name: 'section', // 어디에서 사용할 것인지
       type: 'text',
     },

@@ -64,6 +64,7 @@ type RatingsPayload = {
   ratings?: Array<{
     ratings?: number | null
     type?: string | null
+    vote_count?: number | null
   }>
 }
 
@@ -351,6 +352,8 @@ export async function runSnapshotDataWorker(options: SnapshotRunOptions = {}) {
               .map((item) => ({
                 score: typeof item.ratings === 'number' ? item.ratings : null,
                 type: normalizeText(item.type),
+                vote_count:
+                  typeof item.vote_count === 'number' ? item.vote_count : null,
               }))
               .filter((item) => item.type != null && item.score != null)
               .slice(0, config.ratings.limit),

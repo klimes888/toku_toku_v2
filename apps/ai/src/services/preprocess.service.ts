@@ -101,6 +101,22 @@ export function buildCompactStoreContentPayload(input: StoreContentInput) {
     ]),
     r: input.ratings.map((rating) => [rating.type, rating.score]),
     p: input.payments.map((payment) => [payment.type, payment.label, payment.value]),
+    rc: [
+      input.reviews.totals.tabelog_review_total_count,
+      input.reviews.totals.google_review_total_count,
+    ],
+    rt: input.reviews.tabelog.map((review) => [
+      review.rating,
+      review.meal_type,
+      review.visit_date,
+      review.title,
+      review.comment,
+    ]),
+    rg: input.reviews.google.map((review) => [
+      review.rating_aria_label,
+      review.review_date,
+      review.review_text,
+    ]),
   }
 }
 

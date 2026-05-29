@@ -30,8 +30,11 @@ const REPO_ROOT = path.resolve(AI_ROOT, '../..')
 const DEFAULT_DATAIZATION_ROOT = path.join(REPO_ROOT, 'crawler/outputs/dataization')
 const DEFAULT_CATEGORIZATION_ROOT = path.join(AI_ROOT, 'outputs/categorization')
 const DEFAULT_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/translation')
+const DEFAULT_INPUT_DATA_ROOT = path.join(REPO_ROOT, 'apps/ai/inputs/input_data')
+const DEFAULT_EXTRACT_ROOT = path.join(REPO_ROOT, 'crawler/outputs/extract')
 
 type StoreContentUnit = {
+  googleExtract: Record<string, unknown> | null
   menuGroups: MenuGroupsPayload
   menus: MenusPayload
   payments: PaymentsPayload
@@ -39,11 +42,18 @@ type StoreContentUnit = {
   store: StorePayload
   storeCategories: StoreCategoriesOutput | null
   storeDirName: string
+  tabelogReviews: Record<string, unknown> | null
 }
 
 function asText(value: unknown) {
   if (typeof value !== 'string') return ''
   return value.trim()
+}
+
+function truncateText(value: unknown, maxChars: number) {
+  const text = asText(value)
+  if (!text) return ''
+  return text.length > maxChars ? `${text.slice(0, Math.max(0, maxChars - 1))}…` : text
 }
 
 async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
@@ -91,13 +101,17 @@ function formatTimestamp(date: Date) {
 async function loadUnit(args: {
   categorizationRoot: string
   dataizationRoot: string
+  extractRoot: string
+  inputDataRoot: string | null
   storeDirName: string
 }): Promise<StoreContentUnit> {
-  const { categorizationRoot, dataizationRoot, storeDirName } = args
-  const dataizationDir = path.join(dataizationRoot, storeDirName)
+  const { categorizationRoot, dataizationRoot, extractRoot, inputDataRoot, storeDirName } = args
+  const inputDir = inputDataRoot ? path.join(inputDataRoot, storeDirName) : null
+  const dataizationDir = inputDir ?? path.join(dataizationRoot, storeDirName)
   const categorizationDir = path.join(categorizationRoot, storeDirName)
+  const extractDir = path.join(extractRoot, storeDirName)
 
-  const [store, menuGroups, menus, payments, ratings, storeCategories] = await Promise.all([
+  const [store, menuGroups, menus, payments, ratings, storeCategories, googleExtract] = await Promise.all([
     readJsonFile<StorePayload>(path.join(dataizationDir, 'store.payload.json'), { store_ref: {} }),
     readJsonFile<MenuGroupsPayload>(path.join(dataizationDir, 'menu_groups.payload.json'), {
       menu_groups: [],
@@ -119,9 +133,15 @@ async function loadUnit(args: {
       path.join(categorizationDir, 'store_categories.ai.json'),
       null,
     ),
+    readJsonFile<Record<string, unknown> | null>(path.join(dataizationDir, 'google_extract.json'), null),
   ])
 
+  const tabelogReviews =
+    (await readJsonFile<Record<string, unknown> | null>(path.join(dataizationDir, 'tabelog_reviews.json'), null)) ??
+    (await readJsonFile<Record<string, unknown> | null>(path.join(extractDir, 'reviews.json'), null))
+
   return {
+    googleExtract,
     menuGroups,
     menus,
     payments,
@@ -129,6 +149,7 @@ async function loadUnit(args: {
     store,
     storeCategories,
     storeDirName,
+    tabelogReviews,
   }
 }
 
@@ -182,6 +203,17 @@ function pickRepresentativeMenus(menus: MenusPayload['menus'], menuGroups: MenuG
 }
 
 function buildStoreContentInput(unit: StoreContentUnit): StoreContentInput {
+  const tabelogComments = Array.isArray((unit.tabelogReviews as any)?.comments)
+    ? ((unit.tabelogReviews as any).comments as Array<Record<string, unknown>>)
+    : []
+  const googleReviews = Array.isArray((unit.googleExtract as any)?.reviews)
+    ? ((unit.googleExtract as any).reviews as Array<Record<string, unknown>>)
+    : []
+  const googleReviewTotalCount =
+    typeof (unit.googleExtract as any)?.place_review_total_count === 'number'
+      ? ((unit.googleExtract as any).place_review_total_count as number)
+      : null
+
   return {
     menu_groups: unit.menuGroups.menu_groups.map((group) => ({
       description_ja: asText(group.description?.ja),
@@ -199,6 +231,25 @@ function buildStoreContentInput(unit: StoreContentUnit): StoreContentInput {
         score: rating.ratings,
         type: rating.type,
       })),
+    reviews: {
+      google: googleReviews.slice(0, 12).map((review) => ({
+        rating_aria_label: truncateText(review.rating_aria_label, 80),
+        review_date: truncateText(review.review_date, 40),
+        review_text: truncateText(review.review_text, 420),
+      })),
+      tabelog: tabelogComments.slice(0, 12).map((review) => ({
+        comment: truncateText(review.comment, 420),
+        meal_type: truncateText(review.meal_type, 20),
+        price_range: truncateText(review.price_range, 40),
+        rating: typeof review.rating === 'number' ? review.rating : null,
+        title: truncateText(review.title, 140),
+        visit_date: truncateText(review.visit_date, 40),
+      })),
+      totals: {
+        google_review_total_count: googleReviewTotalCount,
+        tabelog_review_total_count: unit.store.tabelog_review_count ?? null,
+      },
+    },
     representative_menus: pickRepresentativeMenus(unit.menus.menus, unit.menuGroups.menu_groups),
     store: {
       address_ja: unit.store.address?.ja ?? {},
@@ -212,6 +263,51 @@ function buildStoreContentInput(unit: StoreContentUnit): StoreContentInput {
     },
     store_ref: getStoreRef(unit),
   }
+}
+
+function countMeaningfulReviews(args: {
+  google: StoreContentInput['reviews']['google']
+  tabelog: StoreContentInput['reviews']['tabelog']
+}) {
+  const minChars = 40
+  const google = args.google.filter((r) => asText(r.review_text).length >= minChars).length
+  const tabelog = args.tabelog.filter((r) => (asText(r.comment) || asText(r.title)).length >= minChars).length
+  return { google, tabelog, total: google + tabelog }
+}
+
+function applyConservativeGuards(input: StoreContentInput, generated: any) {
+  const reviewCounts = countMeaningfulReviews({
+    google: input.reviews.google,
+    tabelog: input.reviews.tabelog,
+  })
+
+  const hasOtherSignals =
+    (input.ratings?.length ?? 0) > 0 ||
+    (input.representative_menus?.length ?? 0) > 0 ||
+    (input.menu_groups?.length ?? 0) > 0
+
+  // If evidence is weak, never allow a confident score.
+  if (reviewCounts.total < 3 && !hasOtherSignals) {
+    return {
+      ...generated,
+      ai_rating: null,
+      ai_rating_confidence_score: Math.min(0.25, Number(generated.ai_rating_confidence_score ?? 0) || 0),
+      ai_rating_reason_ja: generated.ai_rating_reason_ja || 'データ不足のため評価できません。',
+      notice_ja: [],
+    }
+  }
+
+  if (reviewCounts.total < 3) {
+    const nextConfidence = Math.min(0.4, Number(generated.ai_rating_confidence_score ?? 0) || 0)
+    return {
+      ...generated,
+      ai_rating_confidence_score: nextConfidence,
+      ai_rating_reason_ja:
+        generated.ai_rating_reason_ja || 'レビューが少ないため保守的に評価しています。',
+    }
+  }
+
+  return generated
 }
 
 async function writeJson(filePath: string, payload: unknown) {
@@ -231,7 +327,11 @@ export async function runStoreContentPipeline(
   const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
   const categorizationRoot = await resolveLatestRunRoot(DEFAULT_CATEGORIZATION_ROOT)
   const outputRoot = path.join(DEFAULT_OUTPUT_ROOT, formatTimestamp(new Date()))
-  const entries = await readdir(dataizationRoot, { withFileTypes: true })
+  const extractRoot = await resolveLatestRunRoot(DEFAULT_EXTRACT_ROOT)
+  const inputDataRoot = await resolveLatestRunRoot(DEFAULT_INPUT_DATA_ROOT)
+  const effectiveInputDataRoot =
+    inputDataRoot && inputDataRoot !== DEFAULT_INPUT_DATA_ROOT ? inputDataRoot : null
+  const entries = await readdir(effectiveInputDataRoot ?? dataizationRoot, { withFileTypes: true })
   const allStoreDirNames = entries
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -279,6 +379,8 @@ export async function runStoreContentPipeline(
           const unit = await loadUnit({
             categorizationRoot,
             dataizationRoot,
+            extractRoot,
+            inputDataRoot: effectiveInputDataRoot,
             storeDirName,
           })
           const input = buildStoreContentInput(unit)
@@ -292,16 +394,29 @@ export async function runStoreContentPipeline(
             return
           }
 
-          const generated = await service.generateJapaneseContent(input)
-          const [name, descript, summary, address] = await Promise.all([
+          const rawGenerated = await service.generateJapaneseContent(input)
+          const generated = applyConservativeGuards(input, rawGenerated)
+          const [name, descript, subDescript, summary, notice, address, ratingReason] = await Promise.all([
             service.translateField({ field: 'name', sourceText: input.store.name_ja }),
             service.translateField({ field: 'descript', sourceText: generated.descript_ja }),
+            service.translateField({ field: 'descript', sourceText: generated.sub_descript_ja }),
             service.translateField({ field: 'summary', sourceText: generated.summary_ja }),
+            service.translateNotice(generated.notice_ja),
             service.translateAddress(input.store.address_ja),
+            service.translateField({ field: 'summary', sourceText: generated.ai_rating_reason_ja }),
           ])
 
           const output: StoreContentOutput = {
             address,
+            ai_rating: {
+              confidence_score: generated.ai_rating_confidence_score,
+              reason: {
+                en: asText(ratingReason.en),
+                ja: generated.ai_rating_reason_ja,
+                ko: asText(ratingReason.ko),
+              },
+              value: generated.ai_rating,
+            },
             descript: {
               en: asText(descript.en),
               ja: generated.descript_ja,
@@ -316,6 +431,8 @@ export async function runStoreContentPipeline(
                 'menus.payload.json',
                 'payments.payload.json',
                 'ratings.payload.json',
+                'tabelog_reviews.json',
+                'google_extract.json',
                 'store_categories.ai.json',
               ],
               translation_model: translationModel,
@@ -325,7 +442,17 @@ export async function runStoreContentPipeline(
               ja: input.store.name_ja,
               ko: asText(name.ko),
             },
+            notice: {
+              en: notice.en,
+              ja: notice.ja,
+              ko: notice.ko,
+            },
             store_ref: input.store_ref,
+            sub_descript: {
+              en: asText(subDescript.en),
+              ja: generated.sub_descript_ja,
+              ko: asText(subDescript.ko),
+            },
             summary: {
               en: asText(summary.en),
               ja: generated.summary_ja,

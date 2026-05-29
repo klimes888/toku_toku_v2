@@ -933,6 +933,7 @@ export interface Rating {
   store: number | Store;
   type: 'total' | 'food' | 'sevice' | 'mood' | 'drink' | 'cost_performance';
   ratings: number;
+  vote_count?: number | null;
   section?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -2334,6 +2335,7 @@ export interface RatingsSelect<T extends boolean = true> {
   store?: T;
   type?: T;
   ratings?: T;
+  vote_count?: T;
   section?: T;
   updatedAt?: T;
   createdAt?: T;

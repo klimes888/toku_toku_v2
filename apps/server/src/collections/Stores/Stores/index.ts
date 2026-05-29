@@ -221,7 +221,7 @@ export const Stores: ExtendCollectType = {
         {
           name: 'notice',
           type: 'json',
-          defaultValue: [{ ko: '', ja: '', en: '' }],
+          defaultValue: [{ ko: [], ja: [], en: [] }],
         },
         {
           name: 'review_count',

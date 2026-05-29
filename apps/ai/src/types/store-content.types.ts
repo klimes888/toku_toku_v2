@@ -25,6 +25,7 @@ export type StorePayload = {
   store_ref?: StoreRef
   sub_descript?: LocalizedText | null
   summary?: LocalizedText | null
+  tabelog_review_count?: number | null
   total_rating?: number | null
 }
 
@@ -106,6 +107,25 @@ export type StoreContentInput = {
     score: number
     type: string
   }>
+  reviews: {
+    google: Array<{
+      rating_aria_label: string
+      review_date: string
+      review_text: string
+    }>
+    tabelog: Array<{
+      comment: string
+      meal_type: string
+      price_range: string
+      rating: number | null
+      title: string
+      visit_date: string
+    }>
+    totals: {
+      google_review_total_count: number | null
+      tabelog_review_total_count: number | null
+    }
+  }
   representative_menus: RepresentativeMenu[]
   store: {
     address_ja: StoreAddress
@@ -126,6 +146,15 @@ export type StoreContentOutput = {
     ja: StoreAddress
     ko: StoreAddress
   }
+  ai_rating: {
+    confidence_score: number
+    reason: {
+      en: string
+      ja: string
+      ko: string
+    }
+    value: number | null
+  }
   descript: {
     en: string
     ja: string
@@ -142,7 +171,17 @@ export type StoreContentOutput = {
     ja: string
     ko: string
   }
+  notice: {
+    en: string
+    ja: string
+    ko: string
+  }
   store_ref: StoreRef
+  sub_descript: {
+    en: string
+    ja: string
+    ko: string
+  }
   summary: {
     en: string
     ja: string

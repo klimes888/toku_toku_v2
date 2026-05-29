@@ -38,6 +38,11 @@ function cleanText(value: unknown) {
   return value.trim()
 }
 
+function supportsCustomTemperature(model: string) {
+  // gpt-5* models currently only accept the default temperature value.
+  return !/^gpt-5/i.test(model)
+}
+
 function blankField(sourceText: string): RewrittenLocalizedField {
   const source = cleanText(sourceText)
   return {
@@ -203,7 +208,7 @@ export class MenuContentService {
         },
       ],
       model: this.rewriteModel,
-      temperature: 0.1,
+      ...(supportsCustomTemperature(this.rewriteModel) ? { temperature: 0.1 } : {}),
     })
 
     const payload = parseJsonObject<RewriteResponse>(response)
@@ -226,7 +231,7 @@ export class MenuContentService {
         },
       ],
       model: this.rewriteModel,
-      temperature: 0.1,
+      ...(supportsCustomTemperature(this.rewriteModel) ? { temperature: 0.1 } : {}),
     })
 
     const payload = parseJsonObject<BatchRewriteResponse>(response)
@@ -315,7 +320,7 @@ export class MenuContentService {
         },
       ],
       model: this.translationModel,
-      temperature: 0.1,
+      ...(supportsCustomTemperature(this.translationModel) ? { temperature: 0.1 } : {}),
     })
 
     const payload = parseJsonObject<BatchTranslationResponse>(response)

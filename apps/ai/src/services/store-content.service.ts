@@ -9,7 +9,12 @@ import type { StoreAddress, StoreContentInput } from '../types/store-content.typ
 
 type GeneratedJaContent = {
   descript_ja: string
+  sub_descript_ja: string
+  notice_ja: string[]
   summary_ja: string
+  ai_rating: number | null
+  ai_rating_confidence_score: number
+  ai_rating_reason_ja: string
 }
 
 type TranslationResponse = {
@@ -42,15 +47,30 @@ function normalizeAddress(value: unknown): StoreAddress {
   }
 }
 
+function supportsCustomTemperature(model: string) {
+  // gpt-5* models currently only accept the default temperature value.
+  return !/^gpt-5/i.test(model)
+}
+
 function buildGenerationPrompt(input: StoreContentInput) {
   const compact = buildCompactStoreContentPayload(input)
 
   return [
-    'You generate factual Japanese store content for a dining venue record.',
-    'Return JSON only with shape: {"descript_ja": string, "summary_ja": string}.',
+    'You generate Japanese store content and a conservative AI rating for a dining venue record.',
+    'Return JSON only with shape:',
+    '{"descript_ja": string, "sub_descript_ja": string, "summary_ja": string, "notice_ja": string[], "ai_rating": number|null, "ai_rating_confidence_score": number, "ai_rating_reason_ja": string}.',
     'Rules:',
-    '- descript_ja: 2 to 4 sentences, factual, concise, no hype, no unsupported claims.',
-    '- summary_ja: 1 to 2 sentences, shorter than descript_ja, listing friendly.',
+    '- descript_ja: 1 to 2 sentences, factual, concise, no hype, no unsupported claims.',
+    '- sub_descript_ja: 2 to 4 sentences, expands descript_ja with concrete details from provided data.',
+    '- summary_ja: 1 to 2 sentences, recommendation-friendly, avoid hype; include caveats when evidence is weak.',
+    '- notice_ja: 0 to 3 lines. Each line is a short user-facing caution (e.g., smoking, noisy, salty, cash-only).',
+    '  - Only include a notice line when clearly supported by provided reviews/menus/data.',
+    '  - If evidence is limited or subjective, hedge phrasing (e.g., "〜と感じる人もいます").',
+    '- ai_rating: a conservative overall score from 0.0 to 5.0 (one decimal).',
+    '  - If there is insufficient evidence (few/no reviews and weak signals), set ai_rating to null.',
+    '  - Do not copy Tabelog/Google scores directly; synthesize from available signals.',
+    '- ai_rating_confidence_score: 0.0 to 1.0 reflecting evidence strength.',
+    '- ai_rating_reason_ja: <= 80 chars; explain why rating is null/low-confidence when applicable.',
     '- Use only the provided data.',
     '- Compact payload schema:',
     '  s=[name_ja, descript_ja, sub_descript_ja, summary_ja, price_avg, total_rating, categories[], address_ja]',
@@ -58,6 +78,9 @@ function buildGenerationPrompt(input: StoreContentInput) {
     '  m=[[group_name_ja, title_ja, description_ja, price_text, is_signature(0|1), type(f|d|p)], ...]',
     '  r=[[type, score], ...]',
     '  p=[[type, label, value], ...]',
+    '  rc=[tabelog_review_total_count, google_review_total_count]',
+    '  rt=[[rating, meal_type, visit_date, title, comment], ...]',
+    '  rg=[[rating_aria_label, review_date, review_text], ...]',
     '',
     `Input JSON: ${JSON.stringify(compact)}`,
   ].join('\n')
@@ -115,13 +138,26 @@ export class StoreContentService {
         },
       ],
       model: this.generationModel,
-      temperature: 0.2,
+      ...(supportsCustomTemperature(this.generationModel) ? { temperature: 0.2 } : {}),
     })
 
     const payload = parseJsonObject<GeneratedJaContent>(response)
     return {
       descript_ja: cleanText(payload.descript_ja),
+      sub_descript_ja: cleanText(payload.sub_descript_ja),
+      notice_ja: Array.isArray(payload.notice_ja)
+        ? payload.notice_ja.map((line) => cleanText(line)).filter(Boolean).slice(0, 3)
+        : [],
       summary_ja: cleanText(payload.summary_ja),
+      ai_rating:
+        typeof payload.ai_rating === 'number' && Number.isFinite(payload.ai_rating)
+          ? payload.ai_rating
+          : null,
+      ai_rating_confidence_score:
+        typeof payload.ai_rating_confidence_score === 'number' && Number.isFinite(payload.ai_rating_confidence_score)
+          ? Math.max(0, Math.min(1, payload.ai_rating_confidence_score))
+          : 0,
+      ai_rating_reason_ja: cleanText(payload.ai_rating_reason_ja),
     }
   }
 
@@ -141,13 +177,48 @@ export class StoreContentService {
         },
       ],
       model: this.translationModel,
-      temperature: 0,
+      ...(supportsCustomTemperature(this.translationModel) ? { temperature: 0 } : {}),
     })
 
     const payload = parseJsonObject<TranslationResponse>(response)
     return {
       en: cleanText(payload.en),
       ja: cleanText(args.sourceText),
+      ko: cleanText(payload.ko),
+    }
+  }
+
+  async translateNotice(linesJa: string[]): Promise<{ en: string; ja: string; ko: string }> {
+    const ja = linesJa.map((line) => cleanText(line)).filter(Boolean).slice(0, 3).join('\n')
+    if (!ja) {
+      return { en: '', ja: '', ko: '' }
+    }
+
+    const response = await this.client.createChatCompletion({
+      messages: [
+        {
+          content: 'You translate short user-facing caution notes. Output JSON only.',
+          role: 'system',
+        },
+        {
+          content: [
+            'Translate the following Japanese notice lines into English and Korean.',
+            'Keep line breaks; keep up to 3 lines.',
+            'Do not add new facts. Keep hedging when present.',
+            'Return JSON only with shape: {"en": string, "ko": string}.',
+            `source:\n${ja}`,
+          ].join('\n'),
+          role: 'user',
+        },
+      ],
+      model: this.translationModel,
+      ...(supportsCustomTemperature(this.translationModel) ? { temperature: 0 } : {}),
+    })
+
+    const payload = parseJsonObject<TranslationResponse>(response)
+    return {
+      en: cleanText(payload.en),
+      ja,
       ko: cleanText(payload.ko),
     }
   }
@@ -165,7 +236,7 @@ export class StoreContentService {
         },
       ],
       model: this.translationModel,
-      temperature: 0,
+      ...(supportsCustomTemperature(this.translationModel) ? { temperature: 0 } : {}),
     })
 
     const payload = parseJsonObject<AddressTranslationResponse>(response)

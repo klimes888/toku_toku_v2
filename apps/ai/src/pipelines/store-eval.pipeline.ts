@@ -9,8 +9,10 @@ import {
   StoreEvalParseError,
   StoreEvalService,
 } from '../services/store-eval.service'
+import { StoreAiService } from '../services/store-ai.service'
 import type { StoreEvalOutput, StoreEvalRunOptions, StoreEvalSummary } from '../types/store-eval.types'
 import { buildMatchVectorFromStoreEvalOutput } from './store-eval-match-vector'
+import type { StoreAiInput, StoreAiOutput } from '../types/store-ai.types'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -387,7 +389,7 @@ function buildCoreEvalInput(
     r: ratings
       .slice(0, limits.ratings_limit)
       .map((item) =>
-        pruneForAi([compactText(item.type), item.score]),
+        pruneForAi([compactText(item.type), item.score, item.vote_count]),
       )
       .filter((row): row is unknown[] => Array.isArray(row)),
     st: pruneForAi({
@@ -475,6 +477,84 @@ function buildNationalityEvalInput(
     ),
     total_google_review_count: googleReviews.length,
   }) as Record<string, unknown>
+}
+
+function buildStoreAiInput(snapshot: Record<string, unknown>, storeDirName: string): StoreAiInput {
+  const text = (value: unknown) => compactText(value) ?? ''
+  const storeProfile = (snapshot.store_profile && typeof snapshot.store_profile === 'object')
+    ? (snapshot.store_profile as Record<string, unknown>)
+    : {}
+  const ratings = Array.isArray(snapshot.ratings)
+    ? (snapshot.ratings as Array<Record<string, unknown>>)
+    : []
+  const tabelogReviews = Array.isArray(snapshot.tabelog_reviews)
+    ? (snapshot.tabelog_reviews as Array<Record<string, unknown>>)
+    : []
+  const googleReviews = Array.isArray(snapshot.google_reviews)
+    ? (snapshot.google_reviews as Array<Record<string, unknown>>)
+    : []
+  const representativeMenus = Array.isArray(snapshot.representative_menus)
+    ? (snapshot.representative_menus as Array<Record<string, unknown>>)
+    : []
+
+  return {
+    ratings: ratings
+      .slice(0, 10)
+      .map((item) => ({
+        score: typeof item.score === 'number' ? item.score : 0,
+        type: text(item.type),
+        vote_count: typeof item.vote_count === 'number' ? item.vote_count : null,
+      }))
+      .filter((row) => row.type.length > 0),
+    representative_menus: representativeMenus
+      .slice(0, 16)
+      .map((menu) => ({
+        description_ja: text(menu.description_ja),
+        price_text: text(menu.price_text),
+        title_ja: text(menu.title_ja),
+        type: (menu.type === 'food' || menu.type === 'drink' || menu.type === 'party'
+          ? menu.type
+          : 'food') as 'food' | 'drink' | 'party',
+      }))
+      .filter((menu) => menu.title_ja.length > 0),
+    reviews: {
+      google: googleReviews.slice(0, 12).map((review) => ({
+        rating_aria_label: text(review.rating_aria_label),
+        review_date: text(review.review_date),
+        review_text: text(review.review_text),
+      })),
+      tabelog: tabelogReviews.slice(0, 12).map((review) => ({
+        comment: text(review.comment),
+        meal_type: text(review.meal_type),
+        price_range: text(review.price_range),
+        rating: typeof review.rating === 'number' ? review.rating : null,
+        title: text(review.title),
+        visit_date: text(review.visit_date),
+      })),
+      totals: {
+        google_review_total_count: googleReviews.length > 0 ? googleReviews.length : null,
+        tabelog_review_total_count: tabelogReviews.length > 0 ? tabelogReviews.length : null,
+      },
+    },
+    store_profile: {
+      avg_price: typeof storeProfile.avg_price === 'number' ? storeProfile.avg_price : null,
+      descript_ja: text(storeProfile.descript_ja),
+      genres: Array.isArray(storeProfile.genres)
+        ? (storeProfile.genres as unknown[])
+            .map((g) => text(g))
+            .filter((g): g is string => g.length > 0)
+        : [],
+      name_ja: text(storeProfile.name_ja),
+      price_avg: text(storeProfile.price_avg),
+      sub_descript_ja: text(storeProfile.sub_descript_ja),
+      summary_ja: text(storeProfile.summary_ja),
+      total_rating: typeof storeProfile.total_rating === 'number' ? storeProfile.total_rating : null,
+    },
+    store_ref: {
+      store_dir_name: storeDirName,
+      tabelog_store_id: text((snapshot.store_ref as any)?.tabelog_store_id) || null,
+    },
+  }
 }
 
 function deriveFeatureTags(output: StoreEvalOutput, limit: number) {
@@ -571,8 +651,9 @@ export async function runStoreEvalPipeline(
     ? allStoreDirNames.filter((name) => options.storeDirNames?.includes(name))
     : allStoreDirNames).slice(start, end)
 
+  const client = createLLMClient(provider)
   const service = new StoreEvalService(
-    createLLMClient(provider),
+    client,
     model,
     {
       evidenceEnabled: STORE_EVAL_CONFIG.evidence_enabled,
@@ -582,6 +663,8 @@ export async function runStoreEvalPipeline(
       summaryMaxChars: STORE_EVAL_CONFIG.summary_max_chars,
     },
   )
+  const storeAiModel = provider === 'openai' ? ENV.STORE_AI_MODEL : ENV.TRANSLATE_MODEL
+  const storeAiService = new StoreAiService(client, storeAiModel)
   const batchSize = Math.max(1, options.batchSize ?? ENV.BATCH_SIZE)
   let failed = 0
   let processed = 0
@@ -706,9 +789,22 @@ export async function runStoreEvalPipeline(
             limits.total_filter_tags_limit,
           )
 
+          const storeAiInput = buildStoreAiInput(snapshot, storeDirName)
+          const storeAiGenerated = await storeAiService.generate(storeAiInput)
+          const storeAiOutput: StoreAiOutput = {
+            ...storeAiGenerated,
+            meta: {
+              generated_at: output.generated_at,
+              model_name: storeAiModel,
+              sources: ['apps/ai/inputs/snapshot/**/feature_input.json'],
+            },
+            store_ref: storeAiInput.store_ref,
+          }
+
           await Promise.all([
             writeJson(path.join(outputRoot, storeDirName, 'feature_store.ai.json'), output),
             writeJson(path.join(outputRoot, storeDirName, 'feature_tags.ai.json'), featureTagsOutput),
+            writeJson(path.join(outputRoot, storeDirName, 'store.ai.json'), storeAiOutput),
             writeJson(
               path.join(outputRoot, storeDirName, 'feature_eval.core.raw.json'),
               { raw_text: coreResult.raw_text },

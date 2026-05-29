@@ -6,11 +6,13 @@ import { runInputDataWorker } from "./workers/input-data.worker";
 import { runMenuContentWorker } from "./workers/menu-content.worker";
 import { runPostProcessEvalStoresWorker } from "./workers/post-process-eval-stores.worker";
 import { runSnapshotDataWorker } from "./workers/snapshot-data.worker";
+import { runStoreAiWorker } from "./workers/store-ai.worker";
 import { runStoreContentWorker } from "./workers/store-content.worker";
 import { runTranslateWorker } from "./workers/translate.worker";
 import type { LLMProvider, TranslationRunOptions } from "@repo/ai";
 import type { CategorizationRunOptions } from "./types/categorization.types";
 import type { MenuContentRunOptions } from "./types/menu-content.types";
+import type { StoreAiRunOptions } from "./types/store-ai.types";
 import type { StoreContentRunOptions } from "./types/store-content.types";
 import { startRunLogger } from "./utils/run-logger";
 
@@ -23,6 +25,7 @@ type WorkerName =
   | "snapshot-data"
   | "menu-content"
   | "post-process-eval-stores"
+  | "store-ai"
   | "store-content"
   | "trans";
 
@@ -35,6 +38,7 @@ const workerNames: WorkerName[] = [
   "snapshot-data",
   "categories",
   "categorize",
+  "store-ai",
   "store-content",
   "menu-content",
 ];
@@ -82,10 +86,12 @@ function parseRunOptions(
   args: string[],
 ): TranslationRunOptions &
   CategorizationRunOptions &
+  StoreAiRunOptions &
   StoreContentRunOptions &
   MenuContentRunOptions {
   const options: TranslationRunOptions &
     CategorizationRunOptions &
+    StoreAiRunOptions &
     StoreContentRunOptions &
     MenuContentRunOptions = {};
 
@@ -158,6 +164,7 @@ async function runWorker(
   workerName: WorkerName,
   options: TranslationRunOptions &
     CategorizationRunOptions &
+    StoreAiRunOptions &
     StoreContentRunOptions &
     MenuContentRunOptions,
 ) {
@@ -199,6 +206,9 @@ async function runWorker(
 
     case "store-content":
       return runStoreContentWorker(options);
+
+    case "store-ai":
+      return runStoreAiWorker(options);
 
     case "menu-content":
       return runMenuContentWorker(options);
