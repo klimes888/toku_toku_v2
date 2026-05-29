@@ -20,6 +20,10 @@ export const COLLECTION_LABELS = {
     { ko: '카테고리', ja: 'カテゴリ', en: 'Category' },
     { ko: '카테고리', ja: 'カテゴリ', en: 'Categories' },
   ),
+  tags: createLabels(
+    { ko: '태그', ja: 'タグ', en: 'Tag' },
+    { ko: '태그', ja: 'タグ', en: 'Tags' },
+  ),
   feature_stores: createLabels(
     { ko: '매장 피처', ja: '店舗特徴', en: 'Store Feature' },
     { ko: '매장 피처', ja: '店舗特徴', en: 'Store Features' },

@@ -64,6 +64,7 @@ export type StoreAiOutput = {
     sources: string[]
   }
   store_ref: StoreAiStoreRef
+  tags: LocalizedText[]
   rating: {
     value: number | null
     confidence_score: number
@@ -83,4 +84,3 @@ export type StoreAiSummary = {
   skipped: number
   stores: number
 }
-

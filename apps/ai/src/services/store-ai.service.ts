@@ -17,7 +17,8 @@ function clamp01(value: unknown) {
 }
 
 function normalizeLocalizedText(value: unknown) {
-  const obj = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+  const obj =
+    value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   return {
     en: cleanText(obj.en),
     ja: cleanText(obj.ja),
@@ -31,6 +32,7 @@ function supportsCustomTemperature(model: string) {
 }
 
 type RawStoreAiResponse = {
+  tags?: Array<{ en?: string; ja?: string; ko?: string }>
   rating?: {
     value?: number | null
     confidence_score?: number
@@ -46,8 +48,11 @@ function buildPrompt(input: StoreAiInput) {
   return [
     'You generate store fields for a Japanese dining/drinking venue record.',
     'Return JSON only with this strict shape:',
-    '{"rating":{"value":number|null,"confidence_score":number,"reason":{"ja":string,"ko":string,"en":string}},"notice":{"ja":string,"ko":string,"en":string},"descript":{"ja":string,"ko":string,"en":string},"sub_descript":{"ja":string,"ko":string,"en":string},"summary":{"ja":string,"ko":string,"en":string}}',
+    '{"tags":[{"ja":string,"ko":string,"en":string}],"rating":{"value":number|null,"confidence_score":number,"reason":{"ja":string,"ko":string,"en":string}},"notice":{"ja":string,"ko":string,"en":string},"descript":{"ja":string,"ko":string,"en":string},"sub_descript":{"ja":string,"ko":string,"en":string},"summary":{"ja":string,"ko":string,"en":string}}',
     'Rules:',
+    '- tags: up to 10 short vibe/usage tags. Output [] when not clearly supported by the input.',
+    '  - Do not guess or invent. If evidence is weak, omit.',
+    '  - Keep them compact label-like (e.g., "노포", "모던", "활기찬", "소개팅", "현지풍").',
     '- All text must be factual, concise, and based only on the input.',
     '- notice: up to 3 lines separated by "\\n". Each line is a user-facing caution (e.g., smoking, noisy, salty, cash-only).',
     '  - Include a notice line only when clearly supported by reviews/menus/ratings in the input.',
@@ -72,7 +77,9 @@ export class StoreAiService {
     private readonly model: string,
   ) {}
 
-  async generate(input: StoreAiInput): Promise<Omit<StoreAiOutput, 'meta' | 'store_ref'>> {
+  async generate(
+    input: StoreAiInput,
+  ): Promise<Omit<StoreAiOutput, 'meta' | 'store_ref'>> {
     const response = await this.client.createChatCompletion({
       messages: [
         { role: 'system', content: 'You output JSON only.' },
@@ -84,6 +91,13 @@ export class StoreAiService {
 
     const parsed = parseJsonObject<RawStoreAiResponse>(response)
 
+    const tags = Array.isArray(parsed.tags)
+      ? parsed.tags
+          .map((tag) => normalizeLocalizedText(tag))
+          .filter((tag) => tag.en || tag.ja || tag.ko)
+          .slice(0, 10)
+      : []
+
     const ratingValueRaw = parsed.rating?.value
     const ratingValue =
       typeof ratingValueRaw === 'number' && Number.isFinite(ratingValueRaw)
@@ -94,6 +108,7 @@ export class StoreAiService {
     const ratingReason = normalizeLocalizedText(parsed.rating?.reason)
 
     return {
+      tags,
       rating: {
         value: ratingValue,
         confidence_score: ratingConfidence,

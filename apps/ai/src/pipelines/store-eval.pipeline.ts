@@ -20,6 +20,17 @@ const AI_ROOT = path.resolve(dirname, '../..')
 const REPO_ROOT = path.resolve(AI_ROOT, '../..')
 const SNAPSHOT_ROOT = path.join(REPO_ROOT, 'apps/ai/inputs/snapshot')
 const OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/store_eval')
+const STORE_AI_LATEST_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/store_ai_latest')
+
+type StoreAiStableMeta = {
+  generated_at: string
+  model_name: string
+  source: {
+    eval_run_root: string
+    eval_store_dir: string
+    snapshot_root: string
+  }
+}
 
 function normalizeText(value: unknown) {
   if (typeof value !== 'string') return null
@@ -801,10 +812,22 @@ export async function runStoreEvalPipeline(
             store_ref: storeAiInput.store_ref,
           }
 
+          const storeAiStableMeta: StoreAiStableMeta = {
+            generated_at: storeAiOutput.meta.generated_at,
+            model_name: storeAiOutput.meta.model_name,
+            source: {
+              eval_run_root: outputRoot,
+              eval_store_dir: path.join(outputRoot, storeDirName),
+              snapshot_root: snapshotRoot,
+            },
+          }
+
           await Promise.all([
             writeJson(path.join(outputRoot, storeDirName, 'feature_store.ai.json'), output),
             writeJson(path.join(outputRoot, storeDirName, 'feature_tags.ai.json'), featureTagsOutput),
             writeJson(path.join(outputRoot, storeDirName, 'store.ai.json'), storeAiOutput),
+            writeJson(path.join(STORE_AI_LATEST_OUTPUT_ROOT, storeDirName, 'store.ai.json'), storeAiOutput),
+            writeJson(path.join(STORE_AI_LATEST_OUTPUT_ROOT, storeDirName, 'store.meta.json'), storeAiStableMeta),
             writeJson(
               path.join(outputRoot, storeDirName, 'feature_eval.core.raw.json'),
               { raw_text: coreResult.raw_text },
