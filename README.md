@@ -51,5 +51,3 @@ seed 삽입
 
 확인해야 할 것
 local storage는 minio를 이용함 (타베로그와 구글 이미지가 잘 저장되는지 확인)
-
-tabelog의 흔적 지우기

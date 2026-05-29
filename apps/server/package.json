@@ -14,10 +14,8 @@
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "generate:schema": "cross-env NODE_OPTIONS=--no-deprecation payload generate:db-schema",
-    "generate": "cross-env NODE_OPTIONS=--no-deprecation payload generate:db-schema && cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap && cross-env NODE_OPTIONS=--no-deprecation payload generate:types"
-  },
-  "devDependencies": {
-    "vitest": "^3.2.4"
+    "generate": "cross-env NODE_OPTIONS=--no-deprecation payload generate:db-schema && cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap && cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
+    "merge:ai-data": "tsx src/scripts/merge-ai-data.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.916.0",
@@ -38,5 +36,8 @@
     "pg": "latest",
     "react": "19.2.5",
     "react-dom": "19.2.5"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
   }
 }
