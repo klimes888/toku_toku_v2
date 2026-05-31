@@ -59,7 +59,6 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const search =
       readString(url.searchParams.get('search')) ??
       readString(url.searchParams.get('q'))
-    console.log('search 1 -->', url.searchParams)
     // No search: use Payload query directly (still overrideAccess=true).
     if (!search) {
       const result = await req.payload.find({

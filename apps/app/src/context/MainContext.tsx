@@ -10,6 +10,61 @@ import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { GetStoresResult } from '@/actions/main.actions'
 import { getStores, searchStores } from '@/actions/main.actions'
 
+const PAGE_LIMIT = 20
+const MAX_FILTER_FETCH_PAGES = 10
+
+function filterCards(
+  cards: StoreCard[],
+  opts: {
+    query: string
+    storeCategory: string
+    drinkCategory: string
+    priceCategory: string
+    openState: OpenState
+    soloLevelEnabled: boolean
+    soloLevel: number
+    talkFreedomEnabled: boolean
+    talkFreedom: number
+    localVibeEnabled: boolean
+    localVibe: number
+    specials: SpecialKey[]
+  },
+): StoreCard[] {
+  const q = opts.query.trim().toLowerCase()
+  return cards.filter((s) => {
+    if (q) {
+      const hay = [
+        s.name.ko,
+        s.name.ja,
+        s.name.en,
+        s.tags.join(' '),
+        s.reason,
+        s.region,
+        s.area,
+      ]
+        .join(' ')
+        .toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    if (opts.storeCategory !== '전체' && s.storeCategory !== opts.storeCategory)
+      return false
+    if (opts.drinkCategory !== '전체' && s.drinkCategory !== opts.drinkCategory)
+      return false
+    if (opts.priceCategory !== '전체' && s.priceCategory !== opts.priceCategory)
+      return false
+    if (opts.openState !== 'all' && s.openState !== opts.openState) return false
+    if (opts.soloLevelEnabled && s.solo < opts.soloLevel) return false
+    if (opts.talkFreedomEnabled && s.talk < opts.talkFreedom) return false
+    if (opts.localVibeEnabled && s.local < opts.localVibe) return false
+    if (
+      opts.specials.length &&
+      !opts.specials.every((k) => s.special.includes(k))
+    )
+      return false
+    return true
+  })
+}
+
 export interface MainContextValue {
   // View & Display
   locale: AppLocale
@@ -149,16 +204,99 @@ export function MainContextProvider({
     setCurrentPage(page)
   }, [])
 
+  const filterKey = React.useMemo(() => {
+    return [
+      openState,
+      soloLevelEnabled ? `solo:${soloLevel}` : 'solo:off',
+      talkFreedomEnabled ? `talk:${talkFreedom}` : 'talk:off',
+      localVibeEnabled ? `local:${localVibe}` : 'local:off',
+      storeCategory,
+      drinkCategory,
+      priceCategory,
+      specials.join(','),
+    ].join('|')
+  }, [
+    openState,
+    soloLevelEnabled,
+    soloLevel,
+    talkFreedomEnabled,
+    talkFreedom,
+    localVibeEnabled,
+    localVibe,
+    storeCategory,
+    drinkCategory,
+    priceCategory,
+    specials,
+  ])
+
+  const isFilterActive =
+    openState !== 'all' ||
+    soloLevelEnabled ||
+    talkFreedomEnabled ||
+    localVibeEnabled ||
+    storeCategory !== '전체' ||
+    drinkCategory !== '전체' ||
+    priceCategory !== '전체' ||
+    specials.length > 0
+
   // Load stores when query or page changes.
   React.useEffect(() => {
     const loadStores = async () => {
       setIsLoading(true)
       try {
         let result: GetStoresResult
-        if (query.trim()) {
-          result = await searchStores(query, currentPage, 20, sort)
+        const q = query.trim()
+
+        // If there is no text query but any filter is active, fetch a larger
+        // candidate set so the user can "search" with filters only.
+        if (!q && isFilterActive) {
+          const collected: StoreCard[] = []
+          let pageToFetch = 1
+          let hasNext = true
+
+          while (
+            hasNext &&
+            pageToFetch <= MAX_FILTER_FETCH_PAGES &&
+            collected.length < currentPage * PAGE_LIMIT
+          ) {
+            const pageResult = await getStores(pageToFetch, PAGE_LIMIT, sort)
+            collected.push(...pageResult.cards)
+            hasNext = pageResult.hasNextPage
+            pageToFetch += 1
+          }
+
+          const filtered = filterCards(collected, {
+            query: q,
+            storeCategory,
+            drinkCategory,
+            priceCategory,
+            openState,
+            soloLevelEnabled,
+            soloLevel,
+            talkFreedomEnabled,
+            talkFreedom,
+            localVibeEnabled,
+            localVibe,
+            specials,
+          })
+
+          const totalDocs = filtered.length
+          const totalPages = Math.max(1, Math.ceil(totalDocs / PAGE_LIMIT))
+          const start = (currentPage - 1) * PAGE_LIMIT
+          const cards = filtered.slice(start, start + PAGE_LIMIT)
+
+          result = {
+            cards,
+            totalDocs,
+            totalPages,
+            currentPage,
+            hasNextPage: currentPage < totalPages,
+            hasPrevPage: currentPage > 1,
+          }
+        } else if (q) {
+          result = await searchStores(q, currentPage, PAGE_LIMIT, sort)
         } else {
-          result = await getStores(currentPage, 20, sort)
+          result = await getStores(currentPage, PAGE_LIMIT, sort)
         }
         setStores(result.cards)
         setTotalPages(result.totalPages)
@@ -168,7 +306,7 @@ export function MainContextProvider({
     }
 
     loadStores()
-  }, [query, currentPage, sort])
+  }, [query, currentPage, sort, isFilterActive, filterKey])
 
   // When query changes, jump back to page 1 (fetch will happen via effect above).
   React.useEffect(() => {

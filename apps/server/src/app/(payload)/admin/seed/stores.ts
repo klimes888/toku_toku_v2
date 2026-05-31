@@ -1038,14 +1038,17 @@ async function upsertStoreImages(args: {
     }, []),
   )
 
-  const primaryImageStem = normalizeImageStem(args.store.store.thumbnailUrl)
+  const primaryIndex = (() => {
+    const googleIndex = args.images.findIndex((img) =>
+      img.relativePath.startsWith('google/'),
+    )
+    return googleIndex >= 0 ? googleIndex : 0
+  })()
   const imageIds: number[] = []
 
   for (const [index, image] of args.images.entries()) {
     const source = buildStoreImageSource(args.store.storeDirName, image, index)
-    const isPrimary = primaryImageStem
-      ? image.fileStem === primaryImageStem
-      : index === 0
+    const isPrimary = index === primaryIndex
     const imageType = 'gallery' as const
     const data = {
       caption: toLocalizedText(args.store.store.name),

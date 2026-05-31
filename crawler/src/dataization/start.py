@@ -471,7 +471,6 @@ def build_store_images_payload(
                     "file_name": asset["file_name"],
                     "file_path": asset["absolute_path"],
                     "file_stem": asset["file_stem"],
-                    "is_tumbnail": absolute_order == 0,
                     "order": absolute_order,
                     "relative_path": asset["relative_path"],
                     "source": _build_store_image_source(
@@ -781,7 +780,6 @@ def build_menu_payloads(
                     "file_name": asset["file_name"],
                     "file_path": asset["absolute_path"],
                     "file_stem": asset["file_stem"],
-                    "is_tumbnail": asset_index == 0,
                     "menu_key": menu_key,
                     "order": asset_index,
                     "relative_path": asset["relative_path"],
@@ -885,7 +883,6 @@ def build_seat_payloads(
                         "file_name": asset["file_name"],
                         "file_path": asset["absolute_path"],
                         "file_stem": asset["file_stem"],
-                        "is_tumbnail": absolute_order == 0,
                         "order": absolute_order,
                         "relative_path": asset["relative_path"],
                         "seat_key": group["key"],
@@ -1215,8 +1212,6 @@ def _resolve_primary_store_thumbnail_url(store_images: Dict[str, Any]) -> Option
     for item in items:
         if not isinstance(item, dict):
             continue
-        if item.get("is_tumbnail"):
-            return _as_text(item.get("file_stem"))
 
     for item in items:
         if not isinstance(item, dict):

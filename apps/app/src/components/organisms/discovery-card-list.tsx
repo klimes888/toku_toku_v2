@@ -12,6 +12,7 @@ import {
   Sparkles,
   Star,
   X,
+  CircleDollarSign,
 } from 'lucide-react'
 
 import type { AppLocale } from '@/i18n/locales'
@@ -149,9 +150,9 @@ export function DiscoveryCardList({
           : stores.map((store) => (
               <Card
                 key={store.id}
-                className="group overflow-hidden bg-card/55 shadow-[0_12px_40px_rgba(0,0,0,0.25)]"
+                className="group gap-0 overflow-hidden py-0 bg-card/55 shadow-[0_12px_40px_rgba(0,0,0,0.25)]"
               >
-                <div className="relative h-44 overflow-hidden">
+                <div className="relative h-55 overflow-hidden">
                   <img
                     src={store.imageUrl || dummyImg(store.imageSeed)}
                     alt={t(locale, store.name)}
@@ -163,7 +164,10 @@ export function DiscoveryCardList({
                     <Badge className="bg-primary text-primary-foreground">
                       {store.openLabel}
                     </Badge>
-                    <Badge variant="outline" className="bg-background/25">
+                    <Badge
+                      variant="outline"
+                      className="bg-background/50 text-white font-bold"
+                    >
                       <Star className="mr-1 h-3.5 w-3.5 text-secondary" />
                       {store.rating.toFixed(1)}
                     </Badge>
@@ -176,10 +180,17 @@ export function DiscoveryCardList({
                       <p className="truncate text-lg font-semibold tracking-tight">
                         {t(locale, store.name)}
                       </p>
-                      <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                        <MapPin className="h-3.5 w-3.5 text-secondary" />
-                        {store.region} · {store.area}
-                      </p>
+                      <div className="flex flex-row gap-2">
+                        <p className="mt-1 flex items-center text-nowrap gap-1 text-xs text-muted-foreground">
+                          <MapPin className="h-3.5 w-3.5 text-secondary" />
+                          {/* {store.region} ·  */}
+                          {store.area}
+                        </p>
+                        <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                          <CircleDollarSign className="h-3.5 w-3.5 text-secondary" />
+                          {store.region} · {store.area}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -192,14 +203,14 @@ export function DiscoveryCardList({
                     </div>
                   </div>
 
-                  <div className="mt-4 grid gap-2">
+                  {/* <div className="mt-4 grid gap-2">
                     <SummaryLine label="오늘" value={store.todayHours} />
                     <SummaryLine
                       label="혼잡도"
                       value={`${store.crowd.label} (${store.crowd.level}/5)`}
                     />
                     <SummaryLine label="카테고리" value={store.storeCategory} />
-                  </div>
+                  </div> */}
 
                   <Separator className="my-4 opacity-60" />
 

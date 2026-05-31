@@ -110,7 +110,6 @@ function getCrowdInfo(popularTimes?: (number | any)[] | null): CrowdInfo {
   }
 
   const level = getCrowdLevelByPercent(percent)
-  console.log('level ----->', level)
   return {
     label: CROWD_LABELS_BY_LEVEL[level],
     level,
@@ -431,7 +430,7 @@ function getCardTags(store: Store): string[] {
   ) {
     tags.add('카드 가능')
   }
-
+  console.log('store.store_opening_hours', store.store_opening_hours)
   const openState = getOpenState(store.store_opening_hours)
   tags.add(OPEN_STATE_LABELS[openState])
 

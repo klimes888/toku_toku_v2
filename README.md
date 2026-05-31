@@ -43,7 +43,7 @@ app/ai　에서 start:store-content와 start:eval-stores로 데이터 생성했�
 9. merge:ai-data로 start:store-content를 seed로 밀어 넣기
 10. merge:ai-feature로 start:eval-stores 데이터 밀어 넣기
 
-seed 삽입
+======= seed 삽입 =======
 
 - 향후 해당 데이터를 덤프하여 실데이터로 사용 예정
 
