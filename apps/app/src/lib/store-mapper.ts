@@ -411,7 +411,8 @@ function getPriceCategory(
   const min = Number(priceInfo.min_price ?? 0)
   const max = priceInfo.max_price == null ? null : Number(priceInfo.max_price)
 
-  if (min === 0 && (!max || max === 0)) return msg(locale, 'store.mapper.price.unknown')
+  if (min === 0 && (!max || max === 0))
+    return msg(locale, 'store.mapper.price.unknown')
   if (max == null || max === 0)
     return msg(locale, 'store.mapper.price.minOrMore', {
       min: min.toLocaleString(),
@@ -559,6 +560,10 @@ export function mapStoreToCard(
     categories: getCategories(store.categories, store.genres, locale),
     crowd: getCrowdInfo(store['popular-times'], locale),
     priceCategory: getPriceCategory(store.store_price_range, locale),
+    priceAvg:
+      typeof (store as any).price_avg === 'string'
+        ? (store as any).price_avg
+        : '-',
     storeCategory: store.slug?.split('-')[0] || 'unknown',
     drinkCategory: '상관없음',
     rating: getStoreRating(store),

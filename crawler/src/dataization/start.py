@@ -1243,6 +1243,10 @@ def _build_store_price_range_rows(
             continue
 
         min_price, max_price, vote = parsed
+        # vote == 0 means "no data" for our use case; skip it entirely so it
+        # doesn't create meaningless store_price_range documents/relations.
+        if vote <= 0:
+            continue
         if min_price is not None and min_price >= PRICE_RANGE_COLLAPSE_MIN:
             collapsed_high_price_vote += vote
             continue
@@ -1257,7 +1261,8 @@ def _build_store_price_range_rows(
             }
         )
 
-    if rows or collapsed_high_price_vote > 0:
+    # Only append collapsed-high-price bucket when it actually has votes.
+    if collapsed_high_price_vote > 0:
         price_level = len(rows) + 1
         rows.append(
             {

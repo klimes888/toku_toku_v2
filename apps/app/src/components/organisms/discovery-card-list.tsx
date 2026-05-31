@@ -36,6 +36,7 @@ export type StoreCard = {
   categories: string[]
   crowd: { label: string; level: 0 | 1 | 2 | 3 | 4 | 5 }
   priceCategory: string
+  priceAvg?: string | null
   storeCategory: string
   drinkCategory: string
   rating: number
@@ -188,7 +189,7 @@ export function DiscoveryCardList({
                         </p>
                         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                           <CircleDollarSign className="h-3.5 w-3.5 text-secondary" />
-                          {/* {store.} */}
+                          {store.priceAvg}
                         </p>
                       </div>
                     </div>
