@@ -59,7 +59,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const search =
       readString(url.searchParams.get('search')) ??
       readString(url.searchParams.get('q'))
-
+    console.log('search 1 -->', url.searchParams)
     // No search: use Payload query directly (still overrideAccess=true).
     if (!search) {
       const result = await req.payload.find({
@@ -67,7 +67,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
         page,
         limit,
         sort,
-        depth: 2,
+        depth: 1,
         overrideAccess: true,
         req,
       })
@@ -107,7 +107,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const ids = (idRows?.rows ?? [])
       .map((r: any) => r?.id)
       .filter((v: any) => typeof v === 'number' || typeof v === 'string')
-
+    console.log('ids 2 -->', ids)
     if (ids.length === 0) {
       return Response.json(
         {
@@ -132,11 +132,11 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       limit: ids.length,
       pagination: false,
       sort,
-      depth: 2,
+      depth: 1,
       overrideAccess: true,
       req,
     })
-
+    console.log('docsResult 3 -->', docsResult)
     // Keep the same order as the raw SQL ID list.
     const order = new Map<string, number>()
     ids.forEach((id: any, i: number) => order.set(String(id), i))

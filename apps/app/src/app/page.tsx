@@ -6,9 +6,11 @@ export const dynamic = 'force-dynamic'
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams?: Record<string, string | string[] | undefined>
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const sortRaw = searchParams?.sort
+  const resolvedSearchParams = searchParams ? await searchParams : undefined
+
+  const sortRaw = resolvedSearchParams?.sort
   const sort = typeof sortRaw === 'string' ? sortRaw : '-createdAt'
   const initialData = await getStores(1, 20, sort)
 

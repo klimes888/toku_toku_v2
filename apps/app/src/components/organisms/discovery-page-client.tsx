@@ -12,6 +12,7 @@ import {
   DRINK_CATEGORIES,
   PRICE_CATEGORIES,
   STORE_CATEGORIES,
+  normalizeSpecials,
   isFilterOption,
 } from '@/components/organisms/discovery-filter-data'
 import type { GetStoresResult } from '@/actions/main.actions'
@@ -33,6 +34,7 @@ function DiscoveryPageInner() {
     setMobileFilterOpen,
     query,
     setQuery,
+    sort,
     setSort,
     setSoloLevelEnabled,
     setSoloLevel,
@@ -44,6 +46,18 @@ function DiscoveryPageInner() {
     setDrinkCategory,
     setPriceCategory,
     setOpenState,
+    setSpecials,
+    soloLevelEnabled,
+    soloLevel,
+    talkFreedomEnabled,
+    talkFreedom,
+    localVibeEnabled,
+    localVibe,
+    storeCategory,
+    drinkCategory,
+    priceCategory,
+    openState,
+    specials,
   } = useMainContext()
 
   const initializedRef = React.useRef(false)
@@ -124,21 +138,57 @@ function DiscoveryPageInner() {
 
     const specialsStr = searchParams.get('special')
     if (specialsStr) {
-      // Handle special normalization
+      setSpecials(normalizeSpecials(specialsStr))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Sync query to URL only
+  // Sync view / query / filters to URL
   React.useEffect(() => {
     if (!initializedRef.current) return
 
     const timer = setTimeout(() => {
-      const currentQs = searchParams.toString()
+      const currentQs = window.location.search.startsWith('?')
+        ? window.location.search.slice(1)
+        : window.location.search
+
       const next = new URLSearchParams(currentQs)
 
       setQueryParam(next, 'view', viewMode)
       setQueryParam(next, 'q', query.trim() ? query.trim() : null)
+      setQueryParam(next, 'sort', sort ? sort : null)
+
+      setQueryParam(next, 'solo', soloLevelEnabled ? String(soloLevel) : null)
+      setQueryParam(
+        next,
+        'talk',
+        talkFreedomEnabled ? String(talkFreedom) : null,
+      )
+      setQueryParam(next, 'local', localVibeEnabled ? String(localVibe) : null)
+
+      setQueryParam(
+        next,
+        'storeCategory',
+        storeCategory !== '전체' ? storeCategory : null,
+      )
+      setQueryParam(
+        next,
+        'drink',
+        drinkCategory !== '전체' ? drinkCategory : null,
+      )
+      setQueryParam(
+        next,
+        'price',
+        priceCategory !== '전체' ? priceCategory : null,
+      )
+
+      setQueryParam(next, 'open', openState !== 'all' ? openState : null)
+
+      setQueryParam(
+        next,
+        'special',
+        specials.length ? specials.join(',') : null,
+      )
 
       const nextQs = next.toString()
       if (nextQs !== currentQs) {
@@ -149,7 +199,24 @@ function DiscoveryPageInner() {
     }, 300)
 
     return () => clearTimeout(timer)
-  }, [viewMode, query, pathname, router, searchParams])
+  }, [
+    viewMode,
+    query,
+    sort,
+    soloLevelEnabled,
+    soloLevel,
+    talkFreedomEnabled,
+    talkFreedom,
+    localVibeEnabled,
+    localVibe,
+    storeCategory,
+    drinkCategory,
+    priceCategory,
+    openState,
+    specials.join(','),
+    pathname,
+    router,
+  ])
 
   return (
     <main className="dark h-screen overflow-hidden bg-background text-foreground">

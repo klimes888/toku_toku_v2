@@ -432,11 +432,6 @@ function getCardTags(store: Store): string[] {
     tags.add('카드 가능')
   }
 
-  const menus = store.menus
-  if (Array.isArray(menus) && menus.length > 0) {
-    tags.add('메뉴 정보 있음')
-  }
-
   const openState = getOpenState(store.store_opening_hours)
   tags.add(OPEN_STATE_LABELS[openState])
 
