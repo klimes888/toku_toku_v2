@@ -18,7 +18,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { Slider } from '@/components/ui/slider'
 import {
   DRINK_CATEGORIES,
   PRICE_CATEGORIES,
@@ -26,127 +25,6 @@ import {
   type OpenState,
 } from '@/components/organisms/discovery-filter-data'
 import { useMainContext } from '@/context/MainContext'
-
-function SoloLevelField({
-  enabled,
-  value,
-  onToggle,
-  onChange,
-}: {
-  enabled: boolean
-  value: number
-  onToggle: (next: boolean) => void
-  onChange: (next: number) => void
-}) {
-  return (
-    <div className="grid gap-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-          혼술 레벨
-        </span>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onToggle(!enabled)}
-            className={[
-              'h-6 rounded-md border px-1.5 text-[10px] font-semibold transition',
-              enabled
-                ? 'border-border bg-background/70 text-muted-foreground hover:bg-card'
-                : 'border-primary bg-primary text-primary-foreground',
-            ].join(' ')}
-            aria-pressed={!enabled}
-          >
-            전체
-          </button>
-          <span className="rounded-full border border-border bg-background/70 px-1.5 py-0.5 text-[10px] text-foreground">
-            {enabled ? value : '-'}
-          </span>
-        </div>
-      </div>
-      <div className="grid grid-cols-5 gap-1.5">
-        {[1, 2, 3, 4, 5].map((level) => {
-          const active = enabled && value === level
-          return (
-            <Button
-              key={level}
-              type="button"
-              size="sm"
-              variant={active ? 'default' : 'outline'}
-              className="h-8 w-full rounded-lg px-2 text-[11px]"
-              aria-pressed={active}
-              onClick={() => {
-                if (!enabled) onToggle(true)
-                onChange(level)
-              }}
-            >
-              LV.{level}
-            </Button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-function SliderField({
-  label,
-  enabled,
-  value,
-  onToggle,
-  onChange,
-}: {
-  label: string
-  enabled: boolean
-  value: number
-  onToggle: (next: boolean) => void
-  onChange: (next: number) => void
-}) {
-  return (
-    <label className="grid gap-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-          {label}
-        </span>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onToggle(!enabled)}
-            className={[
-              'h-6 rounded-md border px-1.5 text-[10px] font-semibold transition',
-              enabled
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border bg-background/70 text-muted-foreground hover:bg-card',
-            ].join(' ')}
-            aria-pressed={enabled}
-          >
-            {enabled ? 'ON' : 'OFF'}
-          </button>
-          <span className="rounded-full border border-border bg-background/70 px-1.5 py-0.5 text-[10px] text-foreground">
-            {enabled ? value : '-'}
-          </span>
-        </div>
-      </div>
-      <Slider
-        value={[value]}
-        min={1}
-        max={5}
-        step={1}
-        onValueChange={(v) => {
-          if (!enabled) onToggle(true)
-          onChange(v[0] ?? 3)
-        }}
-        className="py-1"
-      />
-      <div className="flex justify-between px-0.5 text-[10px] text-muted-foreground">
-        <span>1</span>
-        <span>2</span>
-        <span>3</span>
-        <span>4</span>
-        <span>5</span>
-      </div>
-    </label>
-  )
-}
 
 function SelectField({
   label,
@@ -186,18 +64,6 @@ export function DiscoveryNav() {
     setPanelCollapsed,
     query,
     setQuery,
-    soloLevelEnabled,
-    setSoloLevelEnabled,
-    soloLevel,
-    setSoloLevel,
-    talkFreedomEnabled,
-    setTalkFreedomEnabled,
-    talkFreedom,
-    setTalkFreedom,
-    localVibeEnabled,
-    setLocalVibeEnabled,
-    localVibe,
-    setLocalVibe,
     storeCategory,
     setStoreCategory,
     drinkCategory,
@@ -255,13 +121,6 @@ export function DiscoveryNav() {
                 className="h-8 pl-8 text-xs"
               />
             </div>
-
-            <SoloLevelField
-              enabled={soloLevelEnabled}
-              value={soloLevel}
-              onToggle={setSoloLevelEnabled}
-              onChange={setSoloLevel}
-            />
             <SelectField
               label="가게 범주"
               value={storeCategory}
@@ -279,20 +138,6 @@ export function DiscoveryNav() {
               value={priceCategory}
               options={PRICE_CATEGORIES}
               onChange={setPriceCategory}
-            />
-            <SliderField
-              label="대화 참여 자유도"
-              enabled={talkFreedomEnabled}
-              value={talkFreedom}
-              onToggle={setTalkFreedomEnabled}
-              onChange={setTalkFreedom}
-            />
-            <SliderField
-              label="로컬 지향"
-              enabled={localVibeEnabled}
-              value={localVibe}
-              onToggle={setLocalVibeEnabled}
-              onChange={setLocalVibe}
             />
 
             <div className="grid gap-1.5">
@@ -363,12 +208,6 @@ export function DiscoveryNav() {
                 className="h-9 pl-9 text-sm"
               />
             </div>
-            <SoloLevelField
-              enabled={soloLevelEnabled}
-              value={soloLevel}
-              onToggle={setSoloLevelEnabled}
-              onChange={setSoloLevel}
-            />
             <div className="grid grid-cols-3 gap-2">
               <Select
                 value={storeCategory}
@@ -415,22 +254,6 @@ export function DiscoveryNav() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-2">
-              <SliderField
-                label="대화 참여 자유도"
-                enabled={talkFreedomEnabled}
-                value={talkFreedom}
-                onToggle={setTalkFreedomEnabled}
-                onChange={setTalkFreedom}
-              />
-              <SliderField
-                label="로컬 지향"
-                enabled={localVibeEnabled}
-                value={localVibe}
-                onToggle={setLocalVibeEnabled}
-                onChange={setLocalVibe}
-              />
             </div>
             <div className="grid gap-1.5">
               <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">

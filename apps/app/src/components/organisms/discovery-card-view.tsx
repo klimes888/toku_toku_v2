@@ -29,12 +29,6 @@ function filterStores(
     drinkCategory: string
     priceCategory: string
     openState: OpenState
-    soloLevelEnabled: boolean
-    soloLevel: number
-    talkFreedomEnabled: boolean
-    talkFreedom: number
-    localVibeEnabled: boolean
-    localVibe: number
     specials: SpecialKey[]
   },
 ): StoreCard[] {
@@ -61,9 +55,6 @@ function filterStores(
     if (opts.priceCategory !== '전체' && s.priceCategory !== opts.priceCategory)
       return false
     if (opts.openState !== 'all' && s.openState !== opts.openState) return false
-    if (opts.soloLevelEnabled && s.solo < opts.soloLevel) return false
-    if (opts.talkFreedomEnabled && s.talk < opts.talkFreedom) return false
-    if (opts.localVibeEnabled && s.local < opts.localVibe) return false
     if (
       opts.specials.length &&
       !opts.specials.every((k) => s.special.includes(k))
@@ -84,18 +75,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     isLoading,
     query,
     setQuery,
-    soloLevelEnabled,
-    setSoloLevelEnabled,
-    soloLevel,
-    setSoloLevel,
-    talkFreedomEnabled,
-    setTalkFreedomEnabled,
-    talkFreedom,
-    setTalkFreedom,
-    localVibeEnabled,
-    setLocalVibeEnabled,
-    localVibe,
-    setLocalVibe,
     storeCategory,
     setStoreCategory,
     drinkCategory,
@@ -112,12 +91,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   // Draft state is edited freely, but only applied when pressing "검색".
   const [draft, setDraft] = React.useState<DiscoveryCardFiltersDraft>(() => ({
     query,
-    soloLevelEnabled,
-    soloLevel,
-    talkFreedomEnabled,
-    talkFreedom,
-    localVibeEnabled,
-    localVibe,
     storeCategory,
     drinkCategory,
     priceCategory,
@@ -128,12 +101,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   React.useEffect(() => {
     setDraft({
       query,
-      soloLevelEnabled,
-      soloLevel,
-      talkFreedomEnabled,
-      talkFreedom,
-      localVibeEnabled,
-      localVibe,
       storeCategory,
       drinkCategory,
       priceCategory,
@@ -143,12 +110,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     query,
-    soloLevelEnabled,
-    soloLevel,
-    talkFreedomEnabled,
-    talkFreedom,
-    localVibeEnabled,
-    localVibe,
     storeCategory,
     drinkCategory,
     priceCategory,
@@ -163,12 +124,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
       drinkCategory,
       priceCategory,
       openState,
-      soloLevelEnabled,
-      soloLevel,
-      talkFreedomEnabled,
-      talkFreedom,
-      localVibeEnabled,
-      localVibe,
       specials,
     })
   }, [
@@ -178,12 +133,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     drinkCategory,
     priceCategory,
     openState,
-    soloLevelEnabled,
-    soloLevel,
-    talkFreedomEnabled,
-    talkFreedom,
-    localVibeEnabled,
-    localVibe,
     specials,
   ])
 
@@ -193,12 +142,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
       onPageChange(1)
     }
   }, [
-    soloLevelEnabled,
-    soloLevel,
-    talkFreedomEnabled,
-    talkFreedom,
-    localVibeEnabled,
-    localVibe,
     storeCategory,
     drinkCategory,
     priceCategory,
@@ -209,12 +152,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   const applyDraft = () => {
     // Apply to parent state (URL sync happens there).
     setQuery(draft.query)
-    setSoloLevelEnabled(draft.soloLevelEnabled)
-    setSoloLevel(draft.soloLevel)
-    setTalkFreedomEnabled(draft.talkFreedomEnabled)
-    setTalkFreedom(draft.talkFreedom)
-    setLocalVibeEnabled(draft.localVibeEnabled)
-    setLocalVibe(draft.localVibe)
     setStoreCategory(draft.storeCategory)
     setDrinkCategory(draft.drinkCategory)
     setPriceCategory(draft.priceCategory)
@@ -234,12 +171,6 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     resetFilters()
     setDraft({
       query: '',
-      soloLevelEnabled: false,
-      soloLevel: 3,
-      talkFreedomEnabled: false,
-      talkFreedom: 3,
-      localVibeEnabled: false,
-      localVibe: 3,
       storeCategory: '전체',
       drinkCategory: '전체',
       priceCategory: '전체',

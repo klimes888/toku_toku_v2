@@ -3,12 +3,9 @@
 import * as React from 'react'
 import {
   Clock3,
-  HeartHandshake,
   Search,
   Sparkles,
-  Store,
   Tag,
-  UtensilsCrossed,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -24,7 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Slider } from '@/components/ui/slider'
 import {
   DRINK_CATEGORIES,
   PRICE_CATEGORIES,
@@ -36,12 +32,6 @@ import {
 
 export type DiscoveryCardFiltersDraft = {
   query: string
-  soloLevelEnabled: boolean
-  soloLevel: number
-  talkFreedomEnabled: boolean
-  talkFreedom: number
-  localVibeEnabled: boolean
-  localVibe: number
   storeCategory: string
   drinkCategory: string
   priceCategory: string
@@ -57,19 +47,11 @@ type Props = {
 }
 
 const SPECIALS: Array<{
-  key: SpecialKey | 'openNow' | 'solo' | 'dateTalk' | 'localBar'
+  key: SpecialKey | 'openNow'
   label: string
   icon: React.ComponentType<{ className?: string }>
   tone?: 'primary' | 'secondary'
 }> = [
-  { key: 'solo', label: '혼술', icon: UtensilsCrossed, tone: 'primary' },
-  {
-    key: 'dateTalk',
-    label: '이성 대화',
-    icon: HeartHandshake,
-    tone: 'secondary',
-  },
-  { key: 'localBar', label: '로컬 술집', icon: Store },
   ...SPECIAL_FILTERS.map((item) => ({
     key: item.key,
     label: item.label,
@@ -81,9 +63,6 @@ const SPECIALS: Array<{
 function buildHumanSummary(opts: DiscoveryCardFiltersDraft) {
   const parts: string[] = []
   if (opts.query.trim()) parts.push(`"${opts.query.trim()}"`)
-  if (opts.soloLevelEnabled) parts.push(`혼술 레벨 ${opts.soloLevel}+`)
-  if (opts.talkFreedomEnabled) parts.push(`대화 레벨 ${opts.talkFreedom}+`)
-  if (opts.localVibeEnabled) parts.push(`로컬 ${opts.localVibe}+`)
   if (opts.openState === 'open') parts.push('지금 영업중')
   if (opts.openState === 'closed') parts.push('영업 종료/휴무 포함')
   if (opts.storeCategory !== '전체') parts.push(opts.storeCategory)
@@ -92,125 +71,6 @@ function buildHumanSummary(opts: DiscoveryCardFiltersDraft) {
   if (opts.specials.length)
     parts.push(opts.specials.map((s) => s.replaceAll('_', ' ')).join(' · '))
   return parts.length ? parts.join(' · ') : '전체 매장'
-}
-
-function LevelChips({
-  label,
-  enabled,
-  value,
-  onToggle,
-  onChange,
-}: {
-  label: string
-  enabled: boolean
-  value: number
-  onToggle: (next: boolean) => void
-  onChange: (next: number) => void
-}) {
-  return (
-    <div className="grid gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-        <button
-          type="button"
-          onClick={() => onToggle(!enabled)}
-          className={[
-            'h-7 rounded-lg border px-2 text-[11px] font-semibold transition',
-            enabled
-              ? 'border-primary/50 bg-primary/10 text-foreground hover:bg-primary/15'
-              : 'border-border bg-card/40 text-muted-foreground hover:bg-card/55',
-          ].join(' ')}
-          aria-pressed={enabled}
-        >
-          {enabled ? '활성' : '해제'}
-        </button>
-      </div>
-
-      <div className="flex gap-1.5">
-        {[1, 2, 3, 4, 5].map((lv) => {
-          const active = enabled && value === lv
-          return (
-            <button
-              key={lv}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                if (!enabled) onToggle(true)
-                onChange(lv)
-              }}
-              className={[
-                'h-8 flex-1 rounded-lg border text-[11px] font-semibold transition',
-                active
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-card/40 text-foreground hover:bg-card/60',
-              ].join(' ')}
-            >
-              {lv}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-function SliderField({
-  label,
-  enabled,
-  value,
-  onToggle,
-  onChange,
-}: {
-  label: string
-  enabled: boolean
-  value: number
-  onToggle: (next: boolean) => void
-  onChange: (next: number) => void
-}) {
-  return (
-    <div className="grid gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full border border-border bg-card/40 px-2 py-0.5 text-[11px] font-semibold">
-            {enabled ? value : '-'}
-          </span>
-          <button
-            type="button"
-            onClick={() => onToggle(!enabled)}
-            className={[
-              'h-7 rounded-lg border px-2 text-[11px] font-semibold transition',
-              enabled
-                ? 'border-primary/50 bg-primary/10 text-foreground hover:bg-primary/15'
-                : 'border-border bg-card/40 text-muted-foreground hover:bg-card/55',
-            ].join(' ')}
-            aria-pressed={enabled}
-          >
-            {enabled ? '활성' : '해제'}
-          </button>
-        </div>
-      </div>
-      <Slider
-        value={[value]}
-        min={1}
-        max={5}
-        step={1}
-        disabled={!enabled}
-        onValueChange={(v) => {
-          if (!enabled) onToggle(true)
-          onChange(v[0] ?? 3)
-        }}
-        className="py-1"
-      />
-      <div className="flex justify-between px-0.5 text-[10px] text-muted-foreground">
-        <span>1</span>
-        <span>2</span>
-        <span>3</span>
-        <span>4</span>
-        <span>5</span>
-      </div>
-    </div>
-  )
 }
 
 export function DiscoveryCardFilters({
@@ -278,13 +138,7 @@ export function DiscoveryCardFilters({
                   const active =
                     s.key === 'openNow'
                       ? draft.openState === 'open'
-                      : s.key === 'solo'
-                        ? draft.soloLevelEnabled
-                        : s.key === 'dateTalk'
-                          ? draft.talkFreedomEnabled
-                          : s.key === 'localBar'
-                            ? draft.localVibeEnabled
-                            : draft.specials.includes(s.key as SpecialKey)
+                      : draft.specials.includes(s.key as SpecialKey)
                   return (
                     <button
                       key={s.key}
@@ -296,27 +150,6 @@ export function DiscoveryCardFilters({
                             ...draft,
                             openState:
                               draft.openState === 'open' ? 'all' : 'open',
-                          })
-                          return
-                        }
-                        if (s.key === 'solo') {
-                          onChange({
-                            ...draft,
-                            soloLevelEnabled: !draft.soloLevelEnabled,
-                          })
-                          return
-                        }
-                        if (s.key === 'dateTalk') {
-                          onChange({
-                            ...draft,
-                            talkFreedomEnabled: !draft.talkFreedomEnabled,
-                          })
-                          return
-                        }
-                        if (s.key === 'localBar') {
-                          onChange({
-                            ...draft,
-                            localVibeEnabled: !draft.localVibeEnabled,
                           })
                           return
                         }
@@ -354,36 +187,6 @@ export function DiscoveryCardFilters({
 
           {advancedOpen ? (
             <>
-              <div className="grid gap-4 md:grid-cols-3">
-                <LevelChips
-                  label="혼술 레벨"
-                  enabled={draft.soloLevelEnabled}
-                  value={draft.soloLevel}
-                  onToggle={(next) =>
-                    onChange({ ...draft, soloLevelEnabled: next })
-                  }
-                  onChange={(next) => onChange({ ...draft, soloLevel: next })}
-                />
-                <SliderField
-                  label="대화 레벨"
-                  enabled={draft.talkFreedomEnabled}
-                  value={draft.talkFreedom}
-                  onToggle={(next) =>
-                    onChange({ ...draft, talkFreedomEnabled: next })
-                  }
-                  onChange={(next) => onChange({ ...draft, talkFreedom: next })}
-                />
-                <SliderField
-                  label="로컬 지향"
-                  enabled={draft.localVibeEnabled}
-                  value={draft.localVibe}
-                  onToggle={(next) =>
-                    onChange({ ...draft, localVibeEnabled: next })
-                  }
-                  onChange={(next) => onChange({ ...draft, localVibe: next })}
-                />
-              </div>
-
               <div className="grid gap-3 md:grid-cols-4">
                 <Select
                   value={draft.storeCategory}

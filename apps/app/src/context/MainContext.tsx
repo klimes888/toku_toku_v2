@@ -23,12 +23,6 @@ function filterCards(
     drinkCategory: string
     priceCategory: string
     openState: OpenState
-    soloLevelEnabled: boolean
-    soloLevel: number
-    talkFreedomEnabled: boolean
-    talkFreedom: number
-    localVibeEnabled: boolean
-    localVibe: number
     specials: SpecialKey[]
   },
 ): StoreCard[] {
@@ -55,9 +49,6 @@ function filterCards(
     if (opts.priceCategory !== '전체' && s.priceCategory !== opts.priceCategory)
       return false
     if (opts.openState !== 'all' && s.openState !== opts.openState) return false
-    if (opts.soloLevelEnabled && s.solo < opts.soloLevel) return false
-    if (opts.talkFreedomEnabled && s.talk < opts.talkFreedom) return false
-    if (opts.localVibeEnabled && s.local < opts.localVibe) return false
     if (
       opts.specials.length &&
       !opts.specials.every((k) => s.special.includes(k))
@@ -92,21 +83,6 @@ export interface MainContextValue {
   setSort: (sort: string) => void
 
   // Filters
-  soloLevelEnabled: boolean
-  setSoloLevelEnabled: (enabled: boolean) => void
-  soloLevel: number
-  setSoloLevel: (level: number) => void
-
-  talkFreedomEnabled: boolean
-  setTalkFreedomEnabled: (enabled: boolean) => void
-  talkFreedom: number
-  setTalkFreedom: (freedom: number) => void
-
-  localVibeEnabled: boolean
-  setLocalVibeEnabled: (enabled: boolean) => void
-  localVibe: number
-  setLocalVibe: (vibe: number) => void
-
   storeCategory: string
   setStoreCategory: (category: string) => void
 
@@ -166,15 +142,6 @@ export function MainContextProvider({
   const [sort, setSort] = React.useState('-createdAt')
 
   // Filters
-  const [soloLevelEnabled, setSoloLevelEnabled] = React.useState(false)
-  const [soloLevel, setSoloLevel] = React.useState(3)
-
-  const [talkFreedomEnabled, setTalkFreedomEnabled] = React.useState(false)
-  const [talkFreedom, setTalkFreedom] = React.useState(3)
-
-  const [localVibeEnabled, setLocalVibeEnabled] = React.useState(false)
-  const [localVibe, setLocalVibe] = React.useState(3)
-
   const [storeCategory, setStoreCategory] = React.useState('전체')
   const [drinkCategory, setDrinkCategory] = React.useState('전체')
   const [priceCategory, setPriceCategory] = React.useState('전체')
@@ -183,12 +150,6 @@ export function MainContextProvider({
 
   const resetFilters = React.useCallback(() => {
     setQuery('')
-    setSoloLevelEnabled(false)
-    setTalkFreedomEnabled(false)
-    setLocalVibeEnabled(false)
-    setSoloLevel(3)
-    setTalkFreedom(3)
-    setLocalVibe(3)
     setStoreCategory('전체')
     setDrinkCategory('전체')
     setPriceCategory('전체')
@@ -213,9 +174,6 @@ export function MainContextProvider({
   const filterKey = React.useMemo(() => {
     return [
       openState,
-      soloLevelEnabled ? `solo:${soloLevel}` : 'solo:off',
-      talkFreedomEnabled ? `talk:${talkFreedom}` : 'talk:off',
-      localVibeEnabled ? `local:${localVibe}` : 'local:off',
       storeCategory,
       drinkCategory,
       priceCategory,
@@ -223,12 +181,6 @@ export function MainContextProvider({
     ].join('|')
   }, [
     openState,
-    soloLevelEnabled,
-    soloLevel,
-    talkFreedomEnabled,
-    talkFreedom,
-    localVibeEnabled,
-    localVibe,
     storeCategory,
     drinkCategory,
     priceCategory,
@@ -237,9 +189,6 @@ export function MainContextProvider({
 
   const isFilterActive =
     openState !== 'all' ||
-    soloLevelEnabled ||
-    talkFreedomEnabled ||
-    localVibeEnabled ||
     storeCategory !== '전체' ||
     drinkCategory !== '전체' ||
     priceCategory !== '전체' ||
@@ -278,12 +227,6 @@ export function MainContextProvider({
             drinkCategory,
             priceCategory,
             openState,
-            soloLevelEnabled,
-            soloLevel,
-            talkFreedomEnabled,
-            talkFreedom,
-            localVibeEnabled,
-            localVibe,
             specials,
           })
 
@@ -331,12 +274,6 @@ export function MainContextProvider({
       setCurrentPage(1)
     }
   }, [
-    soloLevelEnabled,
-    soloLevel,
-    talkFreedomEnabled,
-    talkFreedom,
-    localVibeEnabled,
-    localVibe,
     storeCategory,
     drinkCategory,
     priceCategory,
@@ -362,18 +299,6 @@ export function MainContextProvider({
     setQuery,
     sort,
     setSort,
-    soloLevelEnabled,
-    setSoloLevelEnabled,
-    soloLevel,
-    setSoloLevel,
-    talkFreedomEnabled,
-    setTalkFreedomEnabled,
-    talkFreedom,
-    setTalkFreedom,
-    localVibeEnabled,
-    setLocalVibeEnabled,
-    localVibe,
-    setLocalVibe,
     storeCategory,
     setStoreCategory,
     drinkCategory,
