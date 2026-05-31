@@ -1,5 +1,6 @@
 import type { Store } from '@/types/api'
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
+import type { AppLocale } from '@/i18n/locales'
 
 type LocalizedText =
   | {
@@ -211,7 +212,7 @@ function getOpenState(
   return 'closed'
 }
 
-function getText(value: LocalizedText, locale: string = 'ko'): string {
+function getText(value: LocalizedText, locale: AppLocale = 'ko'): string {
   if (!value) return ''
   if (typeof value === 'string') return value
   if (typeof value === 'object') {
@@ -221,10 +222,12 @@ function getText(value: LocalizedText, locale: string = 'ko'): string {
   return ''
 }
 
-function getFirstNonEmptyText(...values: LocalizedText[]): string {
+function getFirstNonEmptyText(
+  locale: AppLocale,
+  ...values: LocalizedText[]
+): string {
   for (const value of values) {
-    const text =
-      getText(value, 'ko') || getText(value, 'ja') || getText(value, 'en')
+    const text = getText(value, locale)
     if (text) return text
   }
   return ''
@@ -273,20 +276,21 @@ function getImageUrl(thumbnail?: (number | any)[] | null): string {
 function getCategories(
   categories?: (number | any)[] | null,
   genres?: (number | any)[] | null,
+  locale: AppLocale = 'ko',
 ): string[] {
   const result: string[] = []
 
   if (genres && Array.isArray(genres)) {
     for (const g of genres) {
       const title = typeof g === 'object' ? g?.title : null
-      if (title) result.push(getText(title, 'ko'))
+      if (title) result.push(getText(title, locale))
     }
   }
 
   if (categories && Array.isArray(categories)) {
     for (const c of categories) {
       const name = typeof c === 'object' ? c?.name : null
-      if (name) result.push(getText(name, 'ko'))
+      if (name) result.push(getText(name, locale))
     }
   }
 
@@ -450,8 +454,9 @@ function getSpecialMenuNames(store: Store): string[] {
     .slice(0, 3)
 }
 
-function getReason(store: Store): string {
+function getReason(store: Store, locale: AppLocale): string {
   const summary = getFirstNonEmptyText(
+    locale,
     (store as any).summary,
     (store as any).descript,
     (store as any).sub_descript,
@@ -461,8 +466,29 @@ function getReason(store: Store): string {
   return summary.length > 90 ? `${summary.slice(0, 90)}...` : summary
 }
 
-export function mapStoreToCard(store: Store, seed?: string): StoreCard {
-  const { region, area } = getRegionAndArea(store.address)
+function getRegionAndAreaByLocale(
+  address: any | null | undefined,
+  locale: AppLocale,
+): { region: string; area: string } {
+  if (!address || typeof address !== 'object') return { region: '', area: '' }
+
+  const byLocale = (address as any)?.[locale]
+  const fallback =
+    (address as any)?.ko ?? (address as any)?.ja ?? (address as any)?.en ?? null
+  const addr = byLocale ?? fallback ?? address
+
+  return {
+    region: addr?.address_region || '',
+    area: addr?.address_locality || '',
+  }
+}
+
+export function mapStoreToCard(
+  store: Store,
+  opts: { seed?: string; locale?: AppLocale } = {},
+): StoreCard {
+  const locale = opts.locale ?? 'ko'
+  const { region, area } = getRegionAndAreaByLocale(store.address, locale)
   const imageUrl = getImageUrl(store.thumbnail)
   const openState = getOpenState(store.store_opening_hours)
   const simplifiedOpenState: StoreCard['openState'] =
@@ -484,15 +510,15 @@ export function mapStoreToCard(store: Store, seed?: string): StoreCard {
     region,
     area,
     imageSeed:
-      seed ||
-      getFirstNonEmptyText(store.name) ||
+      opts.seed ||
+      getFirstNonEmptyText(locale, store.name) ||
       store.present_title ||
       'Store',
     openState: simplifiedOpenState,
     openLabel: OPEN_STATE_LABELS[openState],
     todayHours: getTodayHours(store.store_opening_hours),
     lastOrder: getLastOrder(store.store_opening_hours),
-    categories: getCategories(store.categories, store.genres),
+    categories: getCategories(store.categories, store.genres, locale),
     crowd: getCrowdInfo(store['popular-times']),
     priceCategory: getPriceCategory(store.store_price_range),
     storeCategory: store.slug?.split('-')[0] || 'unknown',
@@ -503,11 +529,14 @@ export function mapStoreToCard(store: Store, seed?: string): StoreCard {
     local: 3,
     tags: getCardTags(store),
     special: getSpecialMenuNames(store),
-    reason: getReason(store),
+    reason: getReason(store, locale),
     coordinates: { lat: store.lat, lng: store.lng },
   }
 }
 
-export function mapStoresToCards(stores: Store[]): StoreCard[] {
-  return stores.map((store) => mapStoreToCard(store))
+export function mapStoresToCards(
+  stores: Store[],
+  opts: { locale?: AppLocale } = {},
+): StoreCard[] {
+  return stores.map((store) => mapStoreToCard(store, opts))
 }

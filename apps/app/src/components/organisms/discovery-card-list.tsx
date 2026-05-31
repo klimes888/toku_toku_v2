@@ -180,7 +180,7 @@ export function DiscoveryCardList({
                       <p className="truncate text-lg font-semibold tracking-tight">
                         {t(locale, store.name)}
                       </p>
-                      <div className="flex flex-row gap-2">
+                      <div className="flex flex-row gap-3">
                         <p className="mt-1 flex items-center text-nowrap gap-1 text-xs text-muted-foreground">
                           <MapPin className="h-3.5 w-3.5 text-secondary" />
                           {/* {store.region} ·  */}
@@ -188,7 +188,7 @@ export function DiscoveryCardList({
                         </p>
                         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                           <CircleDollarSign className="h-3.5 w-3.5 text-secondary" />
-                          {store.region} · {store.area}
+                          {/* {store.} */}
                         </p>
                       </div>
                     </div>

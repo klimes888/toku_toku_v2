@@ -7,7 +7,7 @@ import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { Store, PaginatedResponse } from '@/types/api'
 
 export interface GetStoresResult {
-  cards: StoreCard[]
+  docs: Store[]
   totalDocs: number
   totalPages: number
   currentPage: number
@@ -33,10 +33,9 @@ export async function getStores(
       // Fallback to dummy data
       const totalDocs = DUMMY_STORES.length
       const totalPages = Math.ceil(totalDocs / limit)
-      const start = (page - 1) * limit
-      const cards = DUMMY_STORES.slice(start, start + limit)
+      // NOTE: dummy cards are UI-only; no raw Store docs available.
       return {
-        cards,
+        docs: [],
         totalDocs,
         totalPages,
         currentPage: page,
@@ -46,10 +45,8 @@ export async function getStores(
     }
 
     const data: PaginatedResponse<Store> = await response.json()
-    const cards = mapStoresToCards(data.docs || [])
-
     return {
-      cards,
+      docs: data.docs || [],
       totalDocs: data.totalDocs || 0,
       totalPages: data.totalPages || 0,
       currentPage: data.page || page,
@@ -61,10 +58,9 @@ export async function getStores(
     // Fallback to dummy data
     const totalDocs = DUMMY_STORES.length
     const totalPages = Math.ceil(totalDocs / limit)
-    const start = (page - 1) * limit
-    const cards = DUMMY_STORES.slice(start, start + limit)
+    // NOTE: dummy cards are UI-only; no raw Store docs available.
     return {
-      cards,
+      docs: [],
       totalDocs,
       totalPages,
       currentPage: page,
@@ -85,7 +81,7 @@ export async function getStoreById(id: string): Promise<StoreCard | null> {
     }
 
     const data: Store = await response.json()
-    return mapStoresToCards([data])[0] || null
+    return mapStoresToCards([data], { locale: 'ko' })[0] || null
   } catch (error) {
     console.error('Error fetching store:', error)
     return null
@@ -121,10 +117,8 @@ export async function searchStores(
       )
       const totalDocs = filtered.length
       const totalPages = Math.ceil(totalDocs / limit)
-      const start = (page - 1) * limit
-      const cards = filtered.slice(start, start + limit)
       return {
-        cards,
+        docs: [],
         totalDocs,
         totalPages,
         currentPage: page,
@@ -134,10 +128,8 @@ export async function searchStores(
     }
 
     const data: PaginatedResponse<Store> = await response.json()
-    const cards = mapStoresToCards(data.docs || [])
-
     return {
-      cards,
+      docs: data.docs || [],
       totalDocs: data.totalDocs || 0,
       totalPages: data.totalPages || 0,
       currentPage: data.page || page,
@@ -156,10 +148,8 @@ export async function searchStores(
     )
     const totalDocs = filtered.length
     const totalPages = Math.ceil(totalDocs / limit)
-    const start = (page - 1) * limit
-    const cards = filtered.slice(start, start + limit)
     return {
-      cards,
+      docs: [],
       totalDocs,
       totalPages,
       currentPage: page,

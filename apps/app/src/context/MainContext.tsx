@@ -9,6 +9,8 @@ import type {
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { GetStoresResult } from '@/actions/main.actions'
 import { getStores, searchStores } from '@/actions/main.actions'
+import { mapStoresToCards } from '@/lib/store-mapper'
+import type { Store } from '@/types/api'
 
 const PAGE_LIMIT = 20
 const MAX_FILTER_FETCH_PAGES = 10
@@ -155,7 +157,7 @@ export function MainContextProvider({
   const [isLoading, setIsLoading] = React.useState(false)
 
   // Store Data
-  const [stores, setStores] = React.useState(initialData.cards)
+  const [storeDocs, setStoreDocs] = React.useState<Store[]>(initialData.docs)
   const [currentPage, setCurrentPage] = React.useState(initialData.currentPage)
   const [totalPages, setTotalPages] = React.useState(initialData.totalPages)
 
@@ -204,6 +206,10 @@ export function MainContextProvider({
     setCurrentPage(page)
   }, [])
 
+  const stores = React.useMemo(() => {
+    return mapStoresToCards(storeDocs, { locale })
+  }, [storeDocs, locale])
+
   const filterKey = React.useMemo(() => {
     return [
       openState,
@@ -250,7 +256,7 @@ export function MainContextProvider({
         // If there is no text query but any filter is active, fetch a larger
         // candidate set so the user can "search" with filters only.
         if (!q && isFilterActive) {
-          const collected: StoreCard[] = []
+          const collected: Store[] = []
           let pageToFetch = 1
           let hasNext = true
 
@@ -260,12 +266,13 @@ export function MainContextProvider({
             collected.length < currentPage * PAGE_LIMIT
           ) {
             const pageResult = await getStores(pageToFetch, PAGE_LIMIT, sort)
-            collected.push(...pageResult.cards)
+            collected.push(...pageResult.docs)
             hasNext = pageResult.hasNextPage
             pageToFetch += 1
           }
 
-          const filtered = filterCards(collected, {
+          const collectedCards = mapStoresToCards(collected, { locale })
+          const filtered = filterCards(collectedCards, {
             query: q,
             storeCategory,
             drinkCategory,
@@ -283,22 +290,26 @@ export function MainContextProvider({
           const totalDocs = filtered.length
           const totalPages = Math.max(1, Math.ceil(totalDocs / PAGE_LIMIT))
           const start = (currentPage - 1) * PAGE_LIMIT
-          const cards = filtered.slice(start, start + PAGE_LIMIT)
+          const pageCards = filtered.slice(start, start + PAGE_LIMIT)
 
-          result = {
-            cards,
-            totalDocs,
-            totalPages,
-            currentPage,
-            hasNextPage: currentPage < totalPages,
-            hasPrevPage: currentPage > 1,
+          const docsById = new Map<string, Store>()
+          for (const doc of collected) {
+            const key = doc?.id == null ? null : String(doc.id)
+            if (key) docsById.set(key, doc)
           }
+          const pageDocs = pageCards
+            .map((card) => docsById.get(card.id))
+            .filter((doc): doc is Store => Boolean(doc))
+
+          setStoreDocs(pageDocs)
+          setTotalPages(totalPages)
+          return
         } else if (q) {
           result = await searchStores(q, currentPage, PAGE_LIMIT, sort)
         } else {
           result = await getStores(currentPage, PAGE_LIMIT, sort)
         }
-        setStores(result.cards)
+        setStoreDocs(result.docs)
         setTotalPages(result.totalPages)
       } finally {
         setIsLoading(false)
