@@ -3,6 +3,7 @@
 import * as React from 'react'
 
 import type { AppLocale } from '@/i18n/locales'
+import { useMainContext } from '@/context/MainContext'
 import type {
   OpenState,
   SpecialKey,
@@ -18,36 +19,6 @@ import {
 
 type DiscoveryCardViewProps = {
   locale: AppLocale
-  stores: StoreCard[]
-  currentPage: number
-  totalPages: number
-  onPageChange: (page: number) => void
-  isLoading?: boolean
-  query: string
-  onChangeQuery: (next: string) => void
-  soloLevelEnabled: boolean
-  onToggleSoloLevelEnabled: (next: boolean) => void
-  soloLevel: number
-  onChangeSoloLevel: (next: number) => void
-  talkFreedomEnabled: boolean
-  onToggleTalkFreedomEnabled: (next: boolean) => void
-  talkFreedom: number
-  onChangeTalkFreedom: (next: number) => void
-  localVibeEnabled: boolean
-  onToggleLocalVibeEnabled: (next: boolean) => void
-  localVibe: number
-  onChangeLocalVibe: (next: number) => void
-  storeCategory: string
-  onChangeStoreCategory: (next: string) => void
-  drinkCategory: string
-  onChangeDrinkCategory: (next: string) => void
-  priceCategory: string
-  onChangePriceCategory: (next: string) => void
-  openState: OpenState
-  onChangeOpenState: (next: OpenState) => void
-  specials: SpecialKey[]
-  onToggleSpecial: (key: SpecialKey) => void
-  onResetFilters: () => void
 }
 
 function filterStores(
@@ -103,39 +74,40 @@ function filterStores(
 }
 
 export function DiscoveryCardView(props: DiscoveryCardViewProps) {
+  const { locale } = props
+
   const {
-    locale,
     stores,
     currentPage,
     totalPages,
     onPageChange,
-    isLoading = false,
+    isLoading,
     query,
-    onChangeQuery,
+    setQuery,
     soloLevelEnabled,
-    onToggleSoloLevelEnabled,
+    setSoloLevelEnabled,
     soloLevel,
-    onChangeSoloLevel,
+    setSoloLevel,
     talkFreedomEnabled,
-    onToggleTalkFreedomEnabled,
+    setTalkFreedomEnabled,
     talkFreedom,
-    onChangeTalkFreedom,
+    setTalkFreedom,
     localVibeEnabled,
-    onToggleLocalVibeEnabled,
+    setLocalVibeEnabled,
     localVibe,
-    onChangeLocalVibe,
+    setLocalVibe,
     storeCategory,
-    onChangeStoreCategory,
+    setStoreCategory,
     drinkCategory,
-    onChangeDrinkCategory,
+    setDrinkCategory,
     priceCategory,
-    onChangePriceCategory,
+    setPriceCategory,
     openState,
-    onChangeOpenState,
+    setOpenState,
     specials,
-    onToggleSpecial,
-    onResetFilters,
-  } = props
+    toggleSpecial,
+    resetFilters,
+  } = useMainContext()
 
   // Draft state is edited freely, but only applied when pressing "검색".
   const [draft, setDraft] = React.useState<DiscoveryCardFiltersDraft>(() => ({
@@ -236,17 +208,17 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
 
   const applyDraft = () => {
     // Apply to parent state (URL sync happens there).
-    onChangeQuery(draft.query)
-    onToggleSoloLevelEnabled(draft.soloLevelEnabled)
-    onChangeSoloLevel(draft.soloLevel)
-    onToggleTalkFreedomEnabled(draft.talkFreedomEnabled)
-    onChangeTalkFreedom(draft.talkFreedom)
-    onToggleLocalVibeEnabled(draft.localVibeEnabled)
-    onChangeLocalVibe(draft.localVibe)
-    onChangeStoreCategory(draft.storeCategory)
-    onChangeDrinkCategory(draft.drinkCategory)
-    onChangePriceCategory(draft.priceCategory)
-    onChangeOpenState(draft.openState)
+    setQuery(draft.query)
+    setSoloLevelEnabled(draft.soloLevelEnabled)
+    setSoloLevel(draft.soloLevel)
+    setTalkFreedomEnabled(draft.talkFreedomEnabled)
+    setTalkFreedom(draft.talkFreedom)
+    setLocalVibeEnabled(draft.localVibeEnabled)
+    setLocalVibe(draft.localVibe)
+    setStoreCategory(draft.storeCategory)
+    setDrinkCategory(draft.drinkCategory)
+    setPriceCategory(draft.priceCategory)
+    setOpenState(draft.openState)
 
     // parent uses toggle API, so diff and toggle.
     const currentSet = new Set(specials)
@@ -254,12 +226,12 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     for (const key of new Set([...currentSet, ...nextSet])) {
       const hasCurrent = currentSet.has(key)
       const hasNext = nextSet.has(key)
-      if (hasCurrent !== hasNext) onToggleSpecial(key)
+      if (hasCurrent !== hasNext) toggleSpecial(key)
     }
   }
 
   const resetAndApply = () => {
-    onResetFilters()
+    resetFilters()
     setDraft({
       query: '',
       soloLevelEnabled: false,

@@ -25,6 +25,7 @@ import {
   STORE_CATEGORIES,
   type OpenState,
 } from '@/components/organisms/discovery-filter-data'
+import { useMainContext } from '@/context/MainContext'
 
 function SoloLevelField({
   enabled,
@@ -85,36 +86,6 @@ function SoloLevelField({
       </div>
     </div>
   )
-}
-
-type DiscoveryNavProps = {
-  panelCollapsed: boolean
-  onTogglePanelCollapsed: () => void
-  query: string
-  onChangeQuery: (next: string) => void
-  soloLevelEnabled: boolean
-  onToggleSoloLevelEnabled: (next: boolean) => void
-  soloLevel: number
-  onChangeSoloLevel: (next: number) => void
-  talkFreedomEnabled: boolean
-  onToggleTalkFreedomEnabled: (next: boolean) => void
-  talkFreedom: number
-  onChangeTalkFreedom: (next: number) => void
-  localVibeEnabled: boolean
-  onToggleLocalVibeEnabled: (next: boolean) => void
-  localVibe: number
-  onChangeLocalVibe: (next: number) => void
-  storeCategory: string
-  onChangeStoreCategory: (next: string) => void
-  drinkCategory: string
-  onChangeDrinkCategory: (next: string) => void
-  priceCategory: string
-  onChangePriceCategory: (next: string) => void
-  openState: OpenState
-  onChangeOpenState: (next: OpenState) => void
-  onResetFilters: () => void
-  mobileFilterOpen: boolean
-  onCloseMobileFilter: () => void
 }
 
 function SliderField({
@@ -209,35 +180,39 @@ function SelectField({
   )
 }
 
-export function DiscoveryNav({
-  panelCollapsed,
-  onTogglePanelCollapsed,
-  query,
-  onChangeQuery,
-  soloLevelEnabled,
-  onToggleSoloLevelEnabled,
-  soloLevel,
-  onChangeSoloLevel,
-  talkFreedomEnabled,
-  onToggleTalkFreedomEnabled,
-  talkFreedom,
-  onChangeTalkFreedom,
-  localVibeEnabled,
-  onToggleLocalVibeEnabled,
-  localVibe,
-  onChangeLocalVibe,
-  storeCategory,
-  onChangeStoreCategory,
-  drinkCategory,
-  onChangeDrinkCategory,
-  priceCategory,
-  onChangePriceCategory,
-  openState,
-  onChangeOpenState,
-  onResetFilters,
-  mobileFilterOpen,
-  onCloseMobileFilter,
-}: DiscoveryNavProps) {
+export function DiscoveryNav() {
+  const {
+    panelCollapsed,
+    setPanelCollapsed,
+    query,
+    setQuery,
+    soloLevelEnabled,
+    setSoloLevelEnabled,
+    soloLevel,
+    setSoloLevel,
+    talkFreedomEnabled,
+    setTalkFreedomEnabled,
+    talkFreedom,
+    setTalkFreedom,
+    localVibeEnabled,
+    setLocalVibeEnabled,
+    localVibe,
+    setLocalVibe,
+    storeCategory,
+    setStoreCategory,
+    drinkCategory,
+    setDrinkCategory,
+    priceCategory,
+    setPriceCategory,
+    openState,
+    setOpenState,
+    mobileFilterOpen,
+    setMobileFilterOpen,
+    resetFilters,
+  } = useMainContext()
+
+  const onTogglePanelCollapsed = () => setPanelCollapsed(!panelCollapsed)
+  const onCloseMobileFilter = () => setMobileFilterOpen(false)
   return (
     <>
       <aside
@@ -275,7 +250,7 @@ export function DiscoveryNav({
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={query}
-                onChange={(event) => onChangeQuery(event.currentTarget.value)}
+                onChange={(event) => setQuery(event.currentTarget.value)}
                 placeholder="매장명, 설명, 분위기, 태그"
                 className="h-8 pl-8 text-xs"
               />
@@ -284,40 +259,40 @@ export function DiscoveryNav({
             <SoloLevelField
               enabled={soloLevelEnabled}
               value={soloLevel}
-              onToggle={onToggleSoloLevelEnabled}
-              onChange={onChangeSoloLevel}
+              onToggle={setSoloLevelEnabled}
+              onChange={setSoloLevel}
             />
             <SelectField
               label="가게 범주"
               value={storeCategory}
               options={STORE_CATEGORIES}
-              onChange={onChangeStoreCategory}
+              onChange={setStoreCategory}
             />
             <SelectField
               label="술 범주"
               value={drinkCategory}
               options={DRINK_CATEGORIES}
-              onChange={onChangeDrinkCategory}
+              onChange={setDrinkCategory}
             />
             <SelectField
               label="가격 범주"
               value={priceCategory}
               options={PRICE_CATEGORIES}
-              onChange={onChangePriceCategory}
+              onChange={setPriceCategory}
             />
             <SliderField
               label="대화 참여 자유도"
               enabled={talkFreedomEnabled}
               value={talkFreedom}
-              onToggle={onToggleTalkFreedomEnabled}
-              onChange={onChangeTalkFreedom}
+              onToggle={setTalkFreedomEnabled}
+              onChange={setTalkFreedom}
             />
             <SliderField
               label="로컬 지향"
               enabled={localVibeEnabled}
               value={localVibe}
-              onToggle={onToggleLocalVibeEnabled}
-              onChange={onChangeLocalVibe}
+              onToggle={setLocalVibeEnabled}
+              onChange={setLocalVibe}
             />
 
             <div className="grid gap-1.5">
@@ -337,7 +312,7 @@ export function DiscoveryNav({
                     variant={openState === item.key ? 'default' : 'outline'}
                     className="h-7 w-full rounded-lg px-2 text-[11px]"
                     aria-pressed={openState === item.key}
-                    onClick={() => onChangeOpenState(item.key as OpenState)}
+                    onClick={() => setOpenState(item.key as OpenState)}
                   >
                     {item.label}
                   </Button>
@@ -358,7 +333,7 @@ export function DiscoveryNav({
                 size="sm"
                 variant="outline"
                 className="h-8 flex-1 rounded-lg px-2 text-[11px]"
-                onClick={onResetFilters}
+                onClick={resetFilters}
               >
                 <Settings2 className="mr-1 h-3 w-3" />
                 초기화
@@ -383,7 +358,7 @@ export function DiscoveryNav({
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={query}
-                onChange={(event) => onChangeQuery(event.currentTarget.value)}
+                onChange={(event) => setQuery(event.currentTarget.value)}
                 placeholder="매장명, 설명, 분위기, 태그"
                 className="h-9 pl-9 text-sm"
               />
@@ -391,13 +366,13 @@ export function DiscoveryNav({
             <SoloLevelField
               enabled={soloLevelEnabled}
               value={soloLevel}
-              onToggle={onToggleSoloLevelEnabled}
-              onChange={onChangeSoloLevel}
+              onToggle={setSoloLevelEnabled}
+              onChange={setSoloLevel}
             />
             <div className="grid grid-cols-3 gap-2">
               <Select
                 value={storeCategory}
-                onValueChange={onChangeStoreCategory}
+                onValueChange={setStoreCategory}
               >
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue />
@@ -412,7 +387,7 @@ export function DiscoveryNav({
               </Select>
               <Select
                 value={drinkCategory}
-                onValueChange={onChangeDrinkCategory}
+                onValueChange={setDrinkCategory}
               >
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue />
@@ -427,7 +402,7 @@ export function DiscoveryNav({
               </Select>
               <Select
                 value={priceCategory}
-                onValueChange={onChangePriceCategory}
+                onValueChange={setPriceCategory}
               >
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue />
@@ -446,15 +421,15 @@ export function DiscoveryNav({
                 label="대화 참여 자유도"
                 enabled={talkFreedomEnabled}
                 value={talkFreedom}
-                onToggle={onToggleTalkFreedomEnabled}
-                onChange={onChangeTalkFreedom}
+                onToggle={setTalkFreedomEnabled}
+                onChange={setTalkFreedom}
               />
               <SliderField
                 label="로컬 지향"
                 enabled={localVibeEnabled}
                 value={localVibe}
-                onToggle={onToggleLocalVibeEnabled}
-                onChange={onChangeLocalVibe}
+                onToggle={setLocalVibeEnabled}
+                onChange={setLocalVibe}
               />
             </div>
             <div className="grid gap-1.5">
@@ -474,7 +449,7 @@ export function DiscoveryNav({
                     variant={openState === item.key ? 'default' : 'outline'}
                     className="h-8 w-full rounded-lg px-2 text-[11px]"
                     aria-pressed={openState === item.key}
-                    onClick={() => onChangeOpenState(item.key as OpenState)}
+                    onClick={() => setOpenState(item.key as OpenState)}
                   >
                     {item.label}
                   </Button>
@@ -489,7 +464,7 @@ export function DiscoveryNav({
                 type="button"
                 variant="outline"
                 className="h-9 flex-1 rounded-lg text-sm"
-                onClick={onResetFilters}
+                onClick={resetFilters}
               >
                 초기화
               </Button>

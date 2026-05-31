@@ -9,16 +9,11 @@ import { DiscoveryNav } from '@/components/organisms/discovery-nav'
 import { DiscoveryCardView } from '@/components/organisms/discovery-card-view'
 import { useI18n } from '@/i18n/i18nProvider'
 import {
-  DEFAULT_DRINK_CATEGORY,
-  DEFAULT_PRICE_CATEGORY,
-  DEFAULT_STORE_CATEGORY,
   DRINK_CATEGORIES,
   PRICE_CATEGORIES,
   STORE_CATEGORIES,
-  normalizeSpecials,
   isFilterOption,
 } from '@/components/organisms/discovery-filter-data'
-import { getStores, searchStores } from '@/actions/main.actions'
 import type { GetStoresResult } from '@/actions/main.actions'
 import { MainContextProvider, useMainContext } from '@/context/MainContext'
 
@@ -35,41 +30,20 @@ function DiscoveryPageInner() {
   const {
     viewMode,
     setViewMode,
-    mobileFilterOpen,
     setMobileFilterOpen,
-    panelCollapsed,
-    setPanelCollapsed,
-    isLoading,
-    stores,
-    currentPage,
-    totalPages,
-    onPageChange,
     query,
     setQuery,
     setSort,
-    soloLevelEnabled,
     setSoloLevelEnabled,
-    soloLevel,
     setSoloLevel,
-    talkFreedomEnabled,
     setTalkFreedomEnabled,
-    talkFreedom,
     setTalkFreedom,
-    localVibeEnabled,
     setLocalVibeEnabled,
-    localVibe,
     setLocalVibe,
-    storeCategory,
     setStoreCategory,
-    drinkCategory,
     setDrinkCategory,
-    priceCategory,
     setPriceCategory,
-    openState,
     setOpenState,
-    specials,
-    toggleSpecial,
-    resetFilters,
   } = useMainContext()
 
   const initializedRef = React.useRef(false)
@@ -191,70 +165,10 @@ function DiscoveryPageInner() {
         {viewMode === 'map' ? (
           <>
             <DiscoveryMapView locale={locale} />
-            <DiscoveryNav
-              panelCollapsed={panelCollapsed}
-              onTogglePanelCollapsed={() => setPanelCollapsed(!panelCollapsed)}
-              query={query}
-              onChangeQuery={setQuery}
-              soloLevelEnabled={soloLevelEnabled}
-              onToggleSoloLevelEnabled={setSoloLevelEnabled}
-              soloLevel={soloLevel}
-              onChangeSoloLevel={setSoloLevel}
-              talkFreedomEnabled={talkFreedomEnabled}
-              onToggleTalkFreedomEnabled={setTalkFreedomEnabled}
-              talkFreedom={talkFreedom}
-              onChangeTalkFreedom={setTalkFreedom}
-              localVibeEnabled={localVibeEnabled}
-              onToggleLocalVibeEnabled={setLocalVibeEnabled}
-              localVibe={localVibe}
-              onChangeLocalVibe={setLocalVibe}
-              storeCategory={storeCategory}
-              onChangeStoreCategory={setStoreCategory}
-              drinkCategory={drinkCategory}
-              onChangeDrinkCategory={setDrinkCategory}
-              priceCategory={priceCategory}
-              onChangePriceCategory={setPriceCategory}
-              openState={openState}
-              onChangeOpenState={setOpenState}
-              onResetFilters={resetFilters}
-              mobileFilterOpen={mobileFilterOpen}
-              onCloseMobileFilter={() => setMobileFilterOpen(false)}
-            />
+            <DiscoveryNav />
           </>
         ) : (
-          <DiscoveryCardView
-            locale={locale}
-            stores={stores}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={onPageChange}
-            isLoading={isLoading}
-            query={query}
-            onChangeQuery={setQuery}
-            soloLevelEnabled={soloLevelEnabled}
-            onToggleSoloLevelEnabled={setSoloLevelEnabled}
-            soloLevel={soloLevel}
-            onChangeSoloLevel={setSoloLevel}
-            talkFreedomEnabled={talkFreedomEnabled}
-            onToggleTalkFreedomEnabled={setTalkFreedomEnabled}
-            talkFreedom={talkFreedom}
-            onChangeTalkFreedom={setTalkFreedom}
-            localVibeEnabled={localVibeEnabled}
-            onToggleLocalVibeEnabled={setLocalVibeEnabled}
-            localVibe={localVibe}
-            onChangeLocalVibe={setLocalVibe}
-            storeCategory={storeCategory}
-            onChangeStoreCategory={setStoreCategory}
-            drinkCategory={drinkCategory}
-            onChangeDrinkCategory={setDrinkCategory}
-            priceCategory={priceCategory}
-            onChangePriceCategory={setPriceCategory}
-            openState={openState}
-            onChangeOpenState={setOpenState}
-            specials={specials}
-            onToggleSpecial={toggleSpecial}
-            onResetFilters={resetFilters}
-          />
+          <DiscoveryCardView locale={locale} />
         )}
       </div>
     </main>
