@@ -37,11 +37,5 @@ export const Tags: ExtendCollectType = {
       required: true,
       unique: true,
     },
-    {
-      name: 'stores',
-      type: 'join',
-      collection: 'stores',
-      on: 'tags',
-    },
   ],
 }

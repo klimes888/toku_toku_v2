@@ -116,9 +116,6 @@ export interface Config {
     genres: {
       stores: 'stores';
     };
-    tags: {
-      stores: 'stores';
-    };
   };
   collectionsSelect: {
     permissions: PermissionsSelect<false> | PermissionsSelect<true>;
@@ -961,11 +958,6 @@ export interface Tag {
     | boolean
     | null;
   slug: string;
-  stores?: {
-    docs?: (number | Store)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
   updatedAt: string;
   createdAt: string;
 }
@@ -2534,7 +2526,6 @@ export interface TagsSelect<T extends boolean = true> {
   present_title?: T;
   title?: T;
   slug?: T;
-  stores?: T;
   updatedAt?: T;
   createdAt?: T;
 }

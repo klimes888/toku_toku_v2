@@ -32,7 +32,15 @@ function supportsCustomTemperature(model: string) {
 }
 
 type RawStoreAiResponse = {
-  tags?: Array<{ en?: string; ja?: string; ko?: string }>
+  tags?: {
+    drink?: { en?: string; ja?: string; ko?: string } | null
+    purpose?: { en?: string; ja?: string; ko?: string } | null
+    store_type?: { en?: string; ja?: string; ko?: string } | null
+    mood?: { en?: string; ja?: string; ko?: string } | null
+    gender?: { en?: string; ja?: string; ko?: string } | null
+    age_group?: { en?: string; ja?: string; ko?: string } | null
+    interaction?: { en?: string; ja?: string; ko?: string } | null
+  } | null
   rating?: {
     value?: number | null
     confidence_score?: number
@@ -48,13 +56,20 @@ function buildPrompt(input: StoreAiInput) {
   return [
     'You generate store fields for a Japanese dining/drinking venue record.',
     'Return JSON only with this strict shape:',
-    '{"tags":[{"ja":string,"ko":string,"en":string}],"rating":{"value":number|null,"confidence_score":number,"reason":{"ja":string,"ko":string,"en":string}},"notice":{"ja":string,"ko":string,"en":string},"descript":{"ja":string,"ko":string,"en":string},"sub_descript":{"ja":string,"ko":string,"en":string},"summary":{"ja":string,"ko":string,"en":string}}',
+    '{"tags":{"drink":Tag|null,"purpose":Tag|null,"store_type":Tag|null,"mood":Tag|null,"gender":Tag|null,"age_group":Tag|null,"interaction":Tag|null},"rating":{"value":number|null,"confidence_score":number,"reason":{"ja":string,"ko":string,"en":string}},"notice":{"ja":string,"ko":string,"en":string},"descript":{"ja":string,"ko":string,"en":string},"sub_descript":{"ja":string,"ko":string,"en":string},"summary":{"ja":string,"ko":string,"en":string}}',
+    'Where Tag is {"ja":string,"ko":string,"en":string}.',
     'Rules:',
-    '- tags: up to 10 short vibe/usage tags. Output [] when not clearly supported by the input.',
-    '-   CRITICAL: Every tag MUST be a single, concise noun or a well-known keyword (e.g., "혼술", "낮술", "가성비", "데이트", "노포"). ',
-    '-   NEVER use sentences, prices, or numeric deals like "3잔째 88엔", "포장 가능". Convert them into simple keyword chips (e.g., Change "昼飲みOK" to "낮술", "テイクアウト可" to "포장").',
-    '-   Do not use descriptions like "신형·깔끔" or "가성비 좋음". Trim them down to neat, single tags like "깔끔한", "가성비".',
-    '-   Total length per tag must be strictly under 5-6 characters.,',
+    '- tags: up to 7 tags total, exactly one per category at most. If not supported, output null for that category.',
+    '-   Categories (one tag each, optional):',
+    '-   1) drink: representative or popular drink (e.g., "시원한 맥주", "달콤한 사워").',
+    '-   2) purpose: visit purpose (e.g., "회식", "가족 모임").',
+    '-   3) store_type: what kind of bar (e.g., "선술집", "타치노미", "야타이"). Do NOT output "이자카야".',
+    '-   4) mood: atmosphere (e.g., "활기찬", "소란스러운", "차분한").',
+    '-   5) gender: gender mix (e.g., "여성이 많은", "혼성", "남성이 많은"). Only when clearly supported.',
+    '-   6) age_group: audience age group (e.g., "20대 많은", "30대 많은"). Only when clearly supported.',
+    '-   7) interaction: interaction style (e.g., "혼술", "친구 사귀기", "대화 편한").',
+    '-   CRITICAL: Each tag MUST be one short keyword/phrase (not a sentence). Avoid prices/numbers/deals.',
+    '-   If evidence is weak or missing, leave the category null (do not guess).',
     '- All text must be based on the input facts, but written in an engaging, natural, and readable tone (No robotic direct translations).',
     '- notice: up to 3 lines separated by "\\n". Each line is a user-facing caution (e.g., smoking, noisy, salty, cash-only).',
     '  - Include a notice line only when clearly supported by reviews/menus/ratings in the input.',
@@ -119,11 +134,29 @@ export class StoreAiService {
 
     const parsed = parseJsonObject<RawStoreAiResponse>(response)
 
-    const tags = Array.isArray(parsed.tags)
-      ? parsed.tags
+    const tagsByCategory =
+      parsed.tags && typeof parsed.tags === 'object'
+        ? (parsed.tags as NonNullable<RawStoreAiResponse['tags']>)
+        : null
+    const tags = tagsByCategory
+      ? ([
+          tagsByCategory.drink,
+          tagsByCategory.purpose,
+          tagsByCategory.store_type,
+          tagsByCategory.mood,
+          tagsByCategory.gender,
+          tagsByCategory.age_group,
+          tagsByCategory.interaction,
+        ] as const)
           .map((tag) => normalizeLocalizedText(tag))
+          .map((tag) => ({
+            en: cleanText(tag.en),
+            ja: cleanText(tag.ja),
+            ko: cleanText(tag.ko),
+          }))
           .filter((tag) => tag.en || tag.ja || tag.ko)
-          .slice(0, 10)
+          .filter((tag) => cleanText(tag.ko) !== '이자카야')
+          .slice(0, 7)
       : []
 
     const ratingValueRaw = parsed.rating?.value

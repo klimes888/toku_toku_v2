@@ -63,8 +63,18 @@ export interface Store {
   menus?: (number | Menu)[] | null
   seats?: (number | Seat)[] | null
   'popular-times'?: (number | PopularTime)[] | null
+  tags?: (number | Tag)[] | null
   updatedAt: string
   createdAt: string
+}
+
+export interface Tag {
+  id: number
+  present_title?: string | null
+  title?: Record<string, any> | string | null
+  slug?: string | null
+  updatedAt?: string
+  createdAt?: string
 }
 
 export interface RatingSummary {

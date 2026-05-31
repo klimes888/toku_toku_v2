@@ -146,6 +146,7 @@ function getOpeningRangeMinutes(
 
   const openText = getTimeText(hour.open_time)
   const closeText = getTimeText(hour.close_time)
+
   const open = getMinutesFromTimeText(openText)
   const close = getMinutesFromTimeText(closeText)
 
@@ -197,7 +198,6 @@ function getOpenState(
 ): StoreOpenState {
   const now = new Date()
   const ranges = getTodayOpeningRanges(store_opening_hours, now)
-
   if (ranges.length === 0) {
     return hasTodayClosedRecord(store_opening_hours, now) ? 'day_off' : 'closed'
   }
@@ -441,6 +441,23 @@ function getStoreRating(store: Store): number {
 function getCardTags(store: Store, locale: AppLocale): string[] {
   const tags = new Set<string>()
 
+  const storeTags = (store as any).tags
+  if (Array.isArray(storeTags)) {
+    for (const tag of storeTags) {
+      if (!tag || typeof tag !== 'object') continue
+      const title = getText((tag as any).title, locale)
+      const presentTitle =
+        typeof (tag as any).present_title === 'string'
+          ? (tag as any).present_title
+          : ''
+      const value = (title || presentTitle).trim()
+      if (value) tags.add(value)
+    }
+  }
+
+  const openState = getOpenState(store.store_opening_hours)
+  if (openState === 'open') tags.add(getOpenStateLabel(locale, openState))
+
   const ratingSummaries = (store as any).rating_summaries
   if (Array.isArray(ratingSummaries)) {
     const tabelog = ratingSummaries.find(
@@ -474,8 +491,6 @@ function getCardTags(store: Store, locale: AppLocale): string[] {
   ) {
     tags.add(msg(locale, 'store.mapper.tags.cardAccepted'))
   }
-  const openState = getOpenState(store.store_opening_hours)
-  tags.add(getOpenStateLabel(locale, openState))
 
   return Array.from(tags).slice(0, 4)
 }

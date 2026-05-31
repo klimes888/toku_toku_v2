@@ -219,12 +219,12 @@ export function DiscoveryCardList({
                     {store.reason}
                   </p>
 
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {store.tags.slice(0, 4).map((tag) => (
+                  <div className="mt-4 flex flex-nowrap gap-2 overflow-hidden">
+                    {store.tags.map((tag) => (
                       <Badge
                         key={tag}
                         variant="outline"
-                        className="bg-background/25"
+                        className="shrink-0 bg-background/25"
                       >
                         {tag}
                       </Badge>
