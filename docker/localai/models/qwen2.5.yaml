@@ -9,7 +9,7 @@ f16: true
 mmap: true
 parameters:
   model: Qwen2.5-7B-q4_k_m.gguf
-templateㅓ:
+template:
   chat: |
     <|im_start|>system
     You are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>

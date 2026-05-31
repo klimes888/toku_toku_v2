@@ -138,7 +138,9 @@ export const seedStores = async ({
       name: toLocalizedText(unit.store.name),
       opened_date: normalizeText(unit.store.openedDate),
       present_title: buildStorePresentTitle(unit),
-      price_avg: normalizeText(unit.store.priceAvg),
+      price_avg:
+        computePriceAvgFromRanges(unit.storePriceRange) ??
+        normalizeText(unit.store.priceAvg),
       search_text: toLocalizedText(unit.store.searchText),
       search_token: {
         en: unit.store.searchToken.en,
@@ -817,8 +819,116 @@ function toLocalizedText(
 
 function normalizeText(value: unknown) {
   if (typeof value !== 'string') return null
-  const text = value.trim()
+  const text = value
+    .replaceAll('&nbsp;', ' ')
+    .replace(/\u00a0/g, ' ')
+    .trim()
   return text.length > 0 ? text : null
+}
+
+function computePriceAvgFromRanges(
+  ranges: MergedStoreSeedUnit['storePriceRange'],
+): string | null {
+  if (!Array.isArray(ranges) || ranges.length === 0) return null
+
+  const extractNumbers = (value: string): number[] => {
+    const normalized = value
+      .replaceAll('&nbsp;', ' ')
+      .replace(/\u00a0/g, ' ')
+      .replace(/[￥¥,]/g, '')
+      .trim()
+
+    return (normalized.match(/\d+/g) ?? [])
+      .map((digits) => Number(digits))
+      .filter((n) => Number.isFinite(n) && n > 0)
+  }
+
+  const parsePriceMin = (value: unknown): number | null => {
+    if (typeof value === 'number' && Number.isFinite(value)) return value
+    if (typeof value !== 'string') return null
+    return extractNumbers(value)[0] ?? null
+  }
+
+  const parsePriceMax = (value: unknown): number | null => {
+    if (typeof value === 'number' && Number.isFinite(value)) return value
+    if (typeof value !== 'string') return null
+    const numbers = extractNumbers(value)
+    return numbers.length ? (numbers[numbers.length - 1] ?? null) : null
+  }
+
+  // Prefer "cheaper-looking" output: pick the most-voted MIN bucket,
+  // and bias to the lower bucket on ties.
+  const bucketWeights = new Map<number, number>()
+  const baseWeight = ranges.length
+
+  const bucketMinsSorted = (() => {
+    const mins = new Set<number>()
+    for (const range of ranges) {
+      const minRaw = (range as any)?.minPrice
+      const maxRaw = (range as any)?.maxPrice
+      const min = parsePriceMin(minRaw)
+      if (!min || min <= 0) continue
+      const max =
+        parsePriceMax(maxRaw) ??
+        (typeof minRaw === 'string' ? parsePriceMax(minRaw) : null) ??
+        min
+      const normalizedMin = Math.min(min, max)
+      const bucketMin = Math.floor(normalizedMin / 1000) * 1000
+      mins.add(bucketMin)
+    }
+    return Array.from(mins).sort((a, b) => a - b)
+  })()
+
+  const bonusByBucketMin = new Map<number, number>()
+  for (const [index, bucketMin] of bucketMinsSorted.entries()) {
+    // Cheaper buckets get extra weight: +0.25 per step closer to the minimum.
+    const stepsFromMin = index
+    const bonus = 0.25 * (bucketMinsSorted.length - 1 - stepsFromMin)
+    bonusByBucketMin.set(bucketMin, bonus)
+  }
+
+  for (const range of ranges) {
+    const minRaw = (range as any)?.minPrice
+    const maxRaw = (range as any)?.maxPrice
+
+    // Some crawlers store "￥3,000～￥3,999" in min_price; support that too.
+    const min = parsePriceMin(minRaw)
+    if (!min || min <= 0) continue
+
+    const max =
+      parsePriceMax(maxRaw) ??
+      (typeof minRaw === 'string' ? parsePriceMax(minRaw) : null) ??
+      min
+
+    const vote =
+      typeof range?.vote === 'number' && Number.isFinite(range.vote)
+        ? range.vote
+        : 1
+
+    // If the crawler recorded 0 votes, treat it as "no signal" and ignore.
+    if (vote <= 0) continue
+
+    const normalizedMin = Math.min(min, max)
+    const bucketMin = Math.floor(normalizedMin / 1000) * 1000
+    const bias = bonusByBucketMin.get(bucketMin) ?? 0
+    const weight = vote * (baseWeight + bias)
+    bucketWeights.set(bucketMin, (bucketWeights.get(bucketMin) ?? 0) + weight)
+  }
+
+  if (bucketWeights.size === 0) return null
+
+  let pickedMin = 0
+  let pickedWeight = -1
+  for (const [bucketMin, w] of bucketWeights.entries()) {
+    if (w > pickedWeight || (w === pickedWeight && bucketMin < pickedMin)) {
+      pickedMin = bucketMin
+      pickedWeight = w
+    }
+  }
+
+  const avgMin = pickedMin
+  const avgMax = avgMin + 1000
+  return `￥${avgMin.toLocaleString()}～￥${avgMax.toLocaleString()}`
 }
 
 function toNumberId(value: unknown): number | null {
