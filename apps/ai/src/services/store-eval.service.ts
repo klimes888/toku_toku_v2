@@ -5,6 +5,108 @@ import type { FeatureTagEvalItem, ScalarScore } from '../types/store-eval.types'
 
 type EvalInput = Record<string, unknown>
 
+const FEATURE_TAG_ALLOWED_VALUES = {
+  drink: [
+    'beer',
+    'wine',
+    'rice_wine',
+    'fruit_fermented',
+    'whiskey',
+    'vodka',
+    'gin',
+    'rum',
+    'tequila',
+    'mezcal',
+    'brandy',
+    'asian_spirits',
+    'fruit_liqueur',
+    'herbal_liqueur',
+    'cream_liqueur',
+    'nut_liqueur',
+    'coffee_liqueur',
+    'highball',
+    'sour',
+    'classic',
+    'tropical',
+    'agave_based',
+    'non_alcoholic',
+  ],
+  purpose: [
+    'drink_alone',
+    'opposite_sex_talk',
+    'just_talk',
+    'meet_people',
+    'travel_friendly',
+    'dining_together',
+    'dining_family',
+    'exploration',
+  ],
+  store_type: [
+    'tachinomi',
+    'snack_bar',
+    'yakitori',
+    'izakaya',
+    'bar',
+    'restaurant',
+    'ramen',
+    'yatai',
+  ],
+  mood: [
+    'quiet',
+    'lively',
+    'cozy',
+    'romantic',
+    'local',
+    'casual',
+    'premium',
+    'retro',
+    'hidden',
+  ],
+  age_group: [
+    'early_20s',
+    'mid_20s',
+    'late_20s',
+    'early_30s',
+    'mid_30s',
+    'late_30s',
+    'early_40s',
+    'mid_40s',
+    'late_40s',
+    '50s_plus',
+  ],
+  budget: ['low_price', 'reasonable_price'],
+  nationality: [
+    'japanese',
+    'korean',
+    'chinese',
+    'taiwanese',
+    'southeast_asian',
+    'westerner',
+  ],
+  gender_group: ['women', 'men', 'mixed'],
+  companions: ['solo', 'couple', 'friends', 'coworkers', 'family', 'group'],
+  food: [
+    'yakitori',
+    'seafood',
+    'sashimi',
+    'oden',
+    'ramen',
+    'meat',
+    'fried_food',
+    'vegetable',
+    'local_food',
+    'small_dishes',
+    'meal',
+  ],
+} as const
+
+type FeatureTagType = keyof typeof FEATURE_TAG_ALLOWED_VALUES
+
+function isAllowedFeatureTagValue(type: string, value: string) {
+  if (!(type in FEATURE_TAG_ALLOWED_VALUES)) return false
+  return (FEATURE_TAG_ALLOWED_VALUES[type as FeatureTagType] as readonly string[]).includes(value)
+}
+
 type CoreEvalResult = {
   age_group_popularity: FeatureTagEvalItem[]
   core_scores: {
@@ -128,6 +230,7 @@ function normalizeFeatureTagEvalItem(args: {
   const type = cleanText(source.type)
   const itemValue = cleanText(source.value)
   if (!type || !itemValue) return null
+  if (!isAllowedFeatureTagValue(type, itemValue)) return null
 
   return {
     confidence_score: clampScore(source.confidence_score, 1),
@@ -165,6 +268,18 @@ function buildCorePrompt(args: {
   summaryMaxChars: number
 }) {
   const { evaluationTargets, input, reasonMaxChars, summaryMaxChars } = args
+  const allowedLines = [
+    `Allowed drink values: ${FEATURE_TAG_ALLOWED_VALUES.drink.join(', ')}.`,
+    `Allowed purpose values: ${FEATURE_TAG_ALLOWED_VALUES.purpose.join(', ')}.`,
+    `Allowed store_type values: ${FEATURE_TAG_ALLOWED_VALUES.store_type.join(', ')}.`,
+    `Allowed mood values: ${FEATURE_TAG_ALLOWED_VALUES.mood.join(', ')}.`,
+    `Allowed age_group values: ${FEATURE_TAG_ALLOWED_VALUES.age_group.join(', ')}.`,
+    `Allowed budget values: ${FEATURE_TAG_ALLOWED_VALUES.budget.join(', ')}.`,
+    `Allowed nationality values: ${FEATURE_TAG_ALLOWED_VALUES.nationality.join(', ')}.`,
+    `Allowed gender_group values: ${FEATURE_TAG_ALLOWED_VALUES.gender_group.join(', ')}.`,
+    `Allowed companions values: ${FEATURE_TAG_ALLOWED_VALUES.companions.join(', ')}.`,
+    `Allowed food values: ${FEATURE_TAG_ALLOWED_VALUES.food.join(', ')}.`,
+  ]
   return [
     'You evaluate a Japanese drinking venue for casual recommendation and matching.',
     'Return JSON only.',
@@ -223,11 +338,14 @@ function buildCorePrompt(args: {
     'Score = {"score":0-10,"confidence_score":0-1,"reason":string,"evidence":{}}',
     'TagItem = {"type":string,"value":string,"score":0-10,"negative_score":0-10,"confidence_score":0-1,"weight":0-1,"reason":string,"evidence":{}}',
     'Always return evidence as an empty object {}.',
-    'Allowed age_group values: early_20s, mid_20s, late_20s, early_30s, mid_30s, late_30s, early_40s, mid_40s, late_40s, 50s_plus.',
-    'Allowed gender_group values: women, men, mixed.',
-    'Allowed purpose values for direct output tags: drink_alone, just_talk, opposite_sex_talk.',
-    'Allowed mood values for direct output tags: quiet, lively, cozy, romantic, local, casual, premium, retro, hidden.',
-    'Allowed budget values: low_price, reasonable_price.',
+    ...allowedLines,
+    'IMPORTANT: For any TagItem, the value MUST be one of the allowed values for that type. If you cannot map confidently, omit the tag.',
+    'Mapping guidance examples:',
+    '- レモンサワー -> type:"drink", value:"sour"',
+    '- ハイボール -> type:"drink", value:"highball"',
+    '- 日本酒/地酒 -> type:"drink", value:"rice_wine"',
+    '- 焼酎 -> type:"drink", value:"asian_spirits"',
+    '- 餃子/唐揚げ/揚げ物 -> type:"food", value:"fried_food" OR "small_dishes" (choose best fit, otherwise omit)',
     'Allowed filter tag types only: drink, purpose, store_type, mood, budget, gender_group, companions, food.',
     'Compact input notes:',
     '- r rows are [type, score, vote_count?]. vote_count may be null/undefined.',

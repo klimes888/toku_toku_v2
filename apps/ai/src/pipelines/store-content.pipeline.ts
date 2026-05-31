@@ -29,7 +29,6 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 const AI_ROOT = path.resolve(dirname, '../..')
 const REPO_ROOT = path.resolve(AI_ROOT, '../..')
-const DEFAULT_DATAIZATION_ROOT = path.join(REPO_ROOT, 'crawler/outputs/dataization')
 const DEFAULT_CATEGORIZATION_ROOT = path.join(AI_ROOT, 'outputs/categorization')
 const DEFAULT_OUTPUT_ROOT = path.join(AI_ROOT, 'outputs/store_contents')
 const DEFAULT_INPUT_DATA_ROOT = path.join(REPO_ROOT, 'apps/ai/inputs/input_data')
@@ -377,14 +376,14 @@ export async function runStoreContentPipeline(
     ENV.STORE_CONTENT_GENERATE_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
   const translationModel =
     ENV.STORE_TRANS_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
-  const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
+  const inputDataRoot = await resolveLatestRunRoot(DEFAULT_INPUT_DATA_ROOT)
+  if (!inputDataRoot) {
+    throw new Error(`Missing input_data run under ${DEFAULT_INPUT_DATA_ROOT}`)
+  }
   const categorizationRoot = await resolveLatestRunRoot(DEFAULT_CATEGORIZATION_ROOT)
   const outputRoot = path.join(DEFAULT_OUTPUT_ROOT, formatTimestamp(new Date()))
   const extractRoot = await resolveLatestRunRoot(DEFAULT_EXTRACT_ROOT)
-  const inputDataRoot = await resolveLatestRunRoot(DEFAULT_INPUT_DATA_ROOT)
-  const effectiveInputDataRoot =
-    inputDataRoot && inputDataRoot !== DEFAULT_INPUT_DATA_ROOT ? inputDataRoot : null
-  const entries = await readdir(effectiveInputDataRoot ?? dataizationRoot, { withFileTypes: true })
+  const entries = await readdir(inputDataRoot, { withFileTypes: true })
   const allStoreDirNames = entries
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -432,9 +431,9 @@ export async function runStoreContentPipeline(
         try {
           const unit = await loadUnit({
             categorizationRoot,
-            dataizationRoot,
+            dataizationRoot: inputDataRoot,
             extractRoot,
-            inputDataRoot: effectiveInputDataRoot,
+            inputDataRoot: inputDataRoot,
             storeDirName,
           })
           const input = buildStoreContentInput(unit)

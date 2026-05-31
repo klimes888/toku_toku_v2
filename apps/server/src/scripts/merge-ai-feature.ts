@@ -47,6 +47,15 @@ async function readJsonFile<T>(filePath: string): Promise<T> {
   return JSON.parse(content) as T
 }
 
+async function fileExists(filePath: string) {
+  try {
+    await readFile(filePath, 'utf-8')
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function resolveLatestRunDir(rootDir: string) {
   const entries = await readdir(rootDir, { withFileTypes: true })
   const datedDirs = entries
@@ -130,11 +139,27 @@ async function main() {
   }
 
   let processed = 0
+  let skippedMissing = 0
 
   for (const storeDirName of storeDirs) {
     const storeDir = path.join(runDir, storeDirName)
     const featureStorePath = path.join(storeDir, 'feature_store.ai.json')
     const featureTagsPath = path.join(storeDir, 'feature_tags.ai.json')
+
+    const [hasFeatureStore, hasFeatureTags] = await Promise.all([
+      fileExists(featureStorePath),
+      fileExists(featureTagsPath),
+    ])
+    if (!hasFeatureStore || !hasFeatureTags) {
+      skippedMissing += 1
+      // eslint-disable-next-line no-console
+      console.warn('[merge-ai-feature] store skipped (missing outputs)', {
+        storeDirName,
+        featureStore: hasFeatureStore,
+        featureTags: hasFeatureTags,
+      })
+      continue
+    }
 
     const featureStore = await readJsonFile<FeatureStoreAi>(featureStorePath)
     const featureTags = await readJsonFile<FeatureTagsAi>(featureTagsPath)
@@ -344,7 +369,7 @@ async function main() {
   }
 
   // eslint-disable-next-line no-console
-  console.log('[merge-ai-feature] done', { processed, runDir })
+  console.log('[merge-ai-feature] done', { processed, runDir, skippedMissing })
   process.exit(0)
 }
 

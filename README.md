@@ -38,6 +38,10 @@
 7. pnpm start:eval-stores으로 평가 시작 (6번 데이터를 참고)
 8. pnpm start:post-processing:eval-stores SEED 데이터 삽입 전 후가공 (누락 데이터)
 
+**
+app/ai　에서 start:store-content와 start:eval-stores로 데이터 생성했다면 
+9. merge:ai-data로 start:store-content를 seed로 밀어 넣기
+10. merge:ai-feature로 start:eval-stores 데이터 밀어 넣기
 
 seed 삽입
 

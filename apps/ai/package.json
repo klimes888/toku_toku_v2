@@ -6,7 +6,6 @@
     "start:trans:categories": "tsx src/index.ts categories",
     "start:categorize": "tsx src/index.ts categorize",
     "start:eval-stores": "tsx src/index.ts eval-stores",
-    "start:store-ai": "tsx src/index.ts store-ai",
     "start:post-processing:eval-stores": "tsx src/index.ts post-process-eval-stores",
     "start:menu-content": "tsx src/index.ts menu-content",
     "start:store-content": "tsx src/index.ts store-content",
