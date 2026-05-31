@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 
 import type { AppLocale } from '@/i18n/locales'
+import { useI18n } from '@/i18n/i18nProvider'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -59,16 +60,16 @@ function t(locale: AppLocale, text: LocalizedText) {
   return text[locale] || text.ko || text.ja || text.en
 }
 
-function statusUI(status: StoreHeaderModel['business_status']) {
+function statusKey(status: StoreHeaderModel['business_status']) {
   switch (status) {
     case 'open':
-      return { label: '영업중', variant: 'secondary' as const }
+      return { key: 'store.detail.header.status.open', variant: 'secondary' as const }
     case 'break':
-      return { label: '브레이크타임', variant: 'outline' as const }
+      return { key: 'store.detail.header.status.break', variant: 'outline' as const }
     case 'closed':
-      return { label: '영업종료', variant: 'outline' as const }
+      return { key: 'store.detail.header.status.closed', variant: 'outline' as const }
     case 'holiday':
-      return { label: '휴무', variant: 'destructive' as const }
+      return { key: 'store.detail.header.status.holiday', variant: 'destructive' as const }
   }
 }
 
@@ -79,12 +80,15 @@ export function StoreDetailHeader({
   locale: AppLocale
   store: StoreHeaderModel
 }) {
+  const { locale: ctxLocale, t: msg } = useI18n()
+  const effectiveLocale = locale ?? ctxLocale
+
   const [liked, setLiked] = React.useState(false)
   const [favorited, setFavorited] = React.useState(false)
 
-  const name = t(locale, store.name) || store.present_title
-  const aiSummary = t(locale, store.ai_summary)
-  const status = statusUI(store.business_status)
+  const name = t(effectiveLocale, store.name) || store.present_title
+  const aiSummary = t(effectiveLocale, store.ai_summary)
+  const status = statusKey(store.business_status)
   const tabelogSummary =
     store.rating_summaries.find((s) => s.service_type === 'tabelog') ?? null
   const googleSummary =
@@ -168,7 +172,7 @@ export function StoreDetailHeader({
                     // ignore
                   }
                 }}
-                aria-label="URL 복사"
+                aria-label={msg('store.detail.header.aria.copyUrl')}
               >
                 <LinkIcon className="h-4 w-4 text-secondary" />
               </Button>
@@ -177,7 +181,7 @@ export function StoreDetailHeader({
                 size="icon"
                 variant="outline"
                 className="h-8 w-8 bg-card/70 backdrop-blur-sm"
-                aria-label="공유"
+                aria-label={msg('store.detail.header.aria.share')}
               >
                 <Share2 className="h-4 w-4 text-secondary" />
               </Button>
@@ -188,17 +192,24 @@ export function StoreDetailHeader({
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div className="min-w-0">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
-                      <Badge variant={status.variant}>{status.label}</Badge>
+                      <Badge variant={status.variant}>{msg(status.key)}</Badge>
                       <div className="inline-flex items-center gap-2 rounded-full border border-border bg-[rgba(18,18,20,0.55)] px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm">
                         <Sparkles className="h-3.5 w-3.5 text-primary" />
-                        등록 이미지 {store.images.length}장
+                        {msg('store.detail.header.imagesCount').replace(
+                          '{count}',
+                          String(store.images.length),
+                        )}
                       </div>
                     </div>
                     <h1 className="truncate text-3xl font-semibold tracking-tight md:text-4xl">
                       {name}
                     </h1>
                     <p className="mt-1 text-base text-muted-foreground">
-                      {store.location_summary} · 1인 {store.price_per_person}
+                      {store.location_summary}{' '}
+                      {msg('store.detail.header.pricePerPerson').replace(
+                        '{price}',
+                        store.price_per_person,
+                      )}
                     </p>
                   </div>
 
@@ -208,7 +219,7 @@ export function StoreDetailHeader({
                       size="sm"
                       className="h-9 rounded-xl px-3 text-xs"
                     >
-                      리뷰 쓰기
+                      {msg('store.detail.header.actions.writeReview')}
                     </Button>
                     <Button
                       type="button"
@@ -216,7 +227,7 @@ export function StoreDetailHeader({
                       variant="outline"
                       className="h-9 rounded-xl px-3 text-xs bg-card/60"
                     >
-                      예약 링크
+                      {msg('store.detail.header.actions.reserveLink')}
                     </Button>
                     {store.telephone ? (
                       <Button
@@ -228,7 +239,7 @@ export function StoreDetailHeader({
                       >
                         <a href={`tel:${store.telephone}`}>
                           <Phone className="mr-1.5 h-4 w-4" />
-                          전화하기
+                          {msg('store.detail.header.actions.call')}
                         </a>
                       </Button>
                     ) : null}
@@ -248,7 +259,12 @@ export function StoreDetailHeader({
                     {c}
                   </Badge>
                 ))}
-                <Badge variant="secondary">혼술 LV.{store.solo_level}</Badge>
+                <Badge variant="secondary">
+                  {msg('store.detail.header.soloLevel').replace(
+                    '{level}',
+                    String(store.solo_level),
+                  )}
+                </Badge>
                 {store.mood_tags.slice(0, 8).map((tag) => (
                   <Badge key={tag} variant="outline">
                     {tag}
@@ -261,7 +277,7 @@ export function StoreDetailHeader({
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-semibold text-muted-foreground">
-                        자체 평가
+                        {msg('store.detail.header.ratings.self')}
                       </p>
                       <div className="flex items-center gap-1 text-sm">
                         <Star className="h-4 w-4 text-primary" />
@@ -321,16 +337,20 @@ export function StoreDetailHeader({
                 <div className="rounded-2xl border border-border bg-background/25 p-3">
                   <div className="mb-1 flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-primary" />
-                    <p className="text-sm font-semibold">AI 요약</p>
+                    <p className="text-sm font-semibold">
+                      {msg('store.detail.header.aiSummary.title')}
+                    </p>
                   </div>
                   <p className="text-base text-muted-foreground leading-relaxed">
-                    {aiSummary || '이 매장의 분위기와 포인트를 정리 중입니다.'}
+                    {aiSummary || msg('store.detail.header.aiSummary.fallback')}
                   </p>
                 </div>
 
                 <div className="rounded-2xl border border-border bg-background/25 p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <p className="text-sm font-semibold">인기 시간대</p>
+                    <p className="text-sm font-semibold">
+                      {msg('store.detail.header.popularity.title')}
+                    </p>
                     <Badge variant="outline">
                       <Timer className="h-3.5 w-3.5" />
                       {store.popularity_now.label}
@@ -350,7 +370,7 @@ export function StoreDetailHeader({
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    지금 분위기를 가볍게 참고해보세요.
+                    {msg('store.detail.header.popularity.hint')}
                   </p>
                 </div>
               </div>

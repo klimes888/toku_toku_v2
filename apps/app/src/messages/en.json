@@ -113,4 +113,69 @@
       }
     }
   }
+  ,
+  "store": {
+    "detail": {
+      "header": {
+        "status": {
+          "open": "Open now",
+          "break": "Break time",
+          "closed": "Closed",
+          "holiday": "Day off"
+        },
+        "imagesCount": "{count} photos",
+        "pricePerPerson": "· {price} per person",
+        "actions": {
+          "writeReview": "Write a review",
+          "reserveLink": "Reservation link",
+          "call": "Call"
+        },
+        "aria": {
+          "copyUrl": "Copy URL",
+          "share": "Share"
+        },
+        "soloLevel": "Solo LV.{level}",
+        "ratings": {
+          "self": "Our rating"
+        },
+        "aiSummary": {
+          "title": "AI summary",
+          "fallback": "We’re preparing a quick summary of the vibe and highlights."
+        },
+        "popularity": {
+          "title": "Popular time",
+          "hint": "Use this as a light reference for the current vibe."
+        }
+      }
+    }
+    ,
+    "mapper": {
+      "openState": {
+        "open": "Open now",
+        "closing_soon": "Closing soon",
+        "opening_soon": "Opening soon",
+        "break_time": "Break time",
+        "closed": "Closed",
+        "day_off": "Day off"
+      },
+      "crowd": {
+        "0": "No data",
+        "1": "Quiet",
+        "2": "Relaxed",
+        "3": "Normal",
+        "4": "Busy",
+        "5": "Very busy"
+      },
+      "price": {
+        "unknown": "No data",
+        "minOrMore": "From ¥{min}",
+        "range": "¥{min}–¥{max}"
+      },
+      "tags": {
+        "cardAccepted": "Cards accepted",
+        "tabelogRating": "Tabelog {rating}",
+        "googleRating": "Google {rating}"
+      }
+    }
+  }
 }

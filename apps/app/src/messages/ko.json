@@ -113,4 +113,69 @@
       }
     }
   }
+  ,
+  "store": {
+    "detail": {
+      "header": {
+        "status": {
+          "open": "영업중",
+          "break": "브레이크타임",
+          "closed": "영업종료",
+          "holiday": "휴무"
+        },
+        "imagesCount": "등록 이미지 {count}장",
+        "pricePerPerson": "· 1인 {price}",
+        "actions": {
+          "writeReview": "리뷰 쓰기",
+          "reserveLink": "예약 링크",
+          "call": "전화하기"
+        },
+        "aria": {
+          "copyUrl": "URL 복사",
+          "share": "공유"
+        },
+        "soloLevel": "혼술 LV.{level}",
+        "ratings": {
+          "self": "자체 평가"
+        },
+        "aiSummary": {
+          "title": "AI 요약",
+          "fallback": "이 매장의 분위기와 포인트를 정리 중입니다."
+        },
+        "popularity": {
+          "title": "인기 시간대",
+          "hint": "지금 분위기를 가볍게 참고해보세요."
+        }
+      }
+    }
+    ,
+    "mapper": {
+      "openState": {
+        "open": "영업중",
+        "closing_soon": "잠시 후 영업종료",
+        "opening_soon": "잠시 후 영업",
+        "break_time": "브레이크타임",
+        "closed": "영업종료",
+        "day_off": "휴무"
+      },
+      "crowd": {
+        "0": "정보 없음",
+        "1": "한산",
+        "2": "여유",
+        "3": "보통",
+        "4": "붐빔",
+        "5": "매우 붐빔"
+      },
+      "price": {
+        "unknown": "정보 없음",
+        "minOrMore": "{min}엔 이상",
+        "range": "{min}엔 ~ {max}엔"
+      },
+      "tags": {
+        "cardAccepted": "카드 가능",
+        "tabelogRating": "타베로그 {rating}",
+        "googleRating": "구글 {rating}"
+      }
+    }
+  }
 }

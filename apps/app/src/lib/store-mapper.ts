@@ -1,6 +1,9 @@
 import type { Store } from '@/types/api'
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { AppLocale } from '@/i18n/locales'
+import koMessages from '@/messages/ko.json'
+import jaMessages from '@/messages/ja.json'
+import enMessages from '@/messages/en.json'
 
 type LocalizedText =
   | {
@@ -20,26 +23,42 @@ type StoreOpenState =
   | 'closed'
   | 'day_off'
 
-const OPEN_STATE_LABELS: Record<StoreOpenState, string> = {
-  open: '영업중',
-  closing_soon: '잠시 후 영업종료',
-  opening_soon: '잠시 후 영업',
-  break_time: '브레이크타임',
-  closed: '영업종료',
-  day_off: '휴무',
+const messagesByLocale = {
+  ko: koMessages,
+  ja: jaMessages,
+  en: enMessages,
+} as const
+
+function getNestedValue(obj: unknown, path: string): string | undefined {
+  return path.split('.').reduce<unknown>((acc, key) => {
+    if (acc && typeof acc === 'object' && key in acc) {
+      return (acc as Record<string, unknown>)[key]
+    }
+    return undefined
+  }, obj) as string | undefined
+}
+
+function msg(
+  locale: AppLocale,
+  path: string,
+  vars: Record<string, string | number> = {},
+): string {
+  const template = getNestedValue(messagesByLocale[locale], path) ?? path
+  return Object.entries(vars).reduce((acc, [key, value]) => {
+    return acc.replaceAll(`{${key}}`, String(value))
+  }, template)
+}
+
+function getOpenStateLabel(locale: AppLocale, state: StoreOpenState): string {
+  return msg(locale, `store.mapper.openState.${state}`)
 }
 
 const SOON_THRESHOLD_MINUTES = 30
 
 type CrowdInfo = StoreCard['crowd']
 
-const CROWD_LABELS_BY_LEVEL: Record<CrowdInfo['level'], string> = {
-  0: '정보 없음',
-  1: '한산',
-  2: '여유',
-  3: '보통',
-  4: '붐빔',
-  5: '매우 붐빔',
+function getCrowdLabel(locale: AppLocale, level: CrowdInfo['level']): string {
+  return msg(locale, `store.mapper.crowd.${String(level)}`)
 }
 
 function getDayOfWeekIndex(dayOfWeek: string | number | undefined): number {
@@ -88,9 +107,12 @@ function getCrowdLevelByPercent(percent: number): CrowdInfo['level'] {
   return 1
 }
 
-function getCrowdInfo(popularTimes?: (number | any)[] | null): CrowdInfo {
+function getCrowdInfo(
+  popularTimes: (number | any)[] | null | undefined,
+  locale: AppLocale,
+): CrowdInfo {
   if (!popularTimes || !Array.isArray(popularTimes)) {
-    return { label: '정보 없음', level: 0 }
+    return { label: getCrowdLabel(locale, 0), level: 0 }
   }
 
   const now = new Date()
@@ -107,12 +129,12 @@ function getCrowdInfo(popularTimes?: (number | any)[] | null): CrowdInfo {
   const percent = Number(currentPopularTime?.occupancy_percent)
 
   if (!Number.isFinite(percent)) {
-    return { label: '정보 없음', level: 0 }
+    return { label: getCrowdLabel(locale, 0), level: 0 }
   }
 
   const level = getCrowdLevelByPercent(percent)
   return {
-    label: CROWD_LABELS_BY_LEVEL[level],
+    label: getCrowdLabel(locale, level),
     level,
   }
 }
@@ -364,9 +386,12 @@ function getLastOrder(
   return null
 }
 
-function getPriceCategory(store_price_range?: (number | any)[] | null): string {
+function getPriceCategory(
+  store_price_range: (number | any)[] | null | undefined,
+  locale: AppLocale,
+): string {
   if (!store_price_range || !Array.isArray(store_price_range)) {
-    return '정보 없음'
+    return msg(locale, 'store.mapper.price.unknown')
   }
 
   const ranges = store_price_range
@@ -381,15 +406,21 @@ function getPriceCategory(store_price_range?: (number | any)[] | null): string {
     })
 
   const priceInfo = ranges[0]
-  if (!priceInfo) return '정보 없음'
+  if (!priceInfo) return msg(locale, 'store.mapper.price.unknown')
 
   const min = Number(priceInfo.min_price ?? 0)
   const max = priceInfo.max_price == null ? null : Number(priceInfo.max_price)
 
-  if (min === 0 && (!max || max === 0)) return '정보 없음'
-  if (max == null || max === 0) return `${min.toLocaleString()}엔 이상`
+  if (min === 0 && (!max || max === 0)) return msg(locale, 'store.mapper.price.unknown')
+  if (max == null || max === 0)
+    return msg(locale, 'store.mapper.price.minOrMore', {
+      min: min.toLocaleString(),
+    })
 
-  return `${min.toLocaleString()}엔 ~ ${max.toLocaleString()}엔`
+  return msg(locale, 'store.mapper.price.range', {
+    min: min.toLocaleString(),
+    max: max.toLocaleString(),
+  })
 }
 
 function getStoreRating(store: Store): number {
@@ -406,7 +437,7 @@ function getStoreRating(store: Store): number {
   return Number(totalRating?.ratings ?? 0)
 }
 
-function getCardTags(store: Store): string[] {
+function getCardTags(store: Store, locale: AppLocale): string[] {
   const tags = new Set<string>()
 
   const ratingSummaries = (store as any).rating_summaries
@@ -419,10 +450,18 @@ function getCardTags(store: Store): string[] {
       (summary: any) => summary?.service_type === 'google',
     )
     if (tabelog?.rating >= 3.4)
-      tags.add(`타베로그 ${Number(tabelog.rating).toFixed(2)}`)
+      tags.add(
+        msg(locale, 'store.mapper.tags.tabelogRating', {
+          rating: Number(tabelog.rating).toFixed(2),
+        }),
+      )
 
     if (google?.rating < 4.2)
-      tags.add(`구글 ${Number(tabelog.rating).toFixed(2)}`)
+      tags.add(
+        msg(locale, 'store.mapper.tags.googleRating', {
+          rating: Number(google.rating).toFixed(2),
+        }),
+      )
     // if (tabelog?.review_count) tags.add(`리뷰 ${tabelog.review_count}개`)
   }
   const payments = store.payments
@@ -432,11 +471,10 @@ function getCardTags(store: Store): string[] {
       (p) => typeof p === 'object' && p !== null && (p as any).type === 'card',
     )
   ) {
-    tags.add('카드 가능')
+    tags.add(msg(locale, 'store.mapper.tags.cardAccepted'))
   }
-  console.log('store.store_opening_hours', store.store_opening_hours)
   const openState = getOpenState(store.store_opening_hours)
-  tags.add(OPEN_STATE_LABELS[openState])
+  tags.add(getOpenStateLabel(locale, openState))
 
   return Array.from(tags).slice(0, 4)
 }
@@ -515,19 +553,19 @@ export function mapStoreToCard(
       store.present_title ||
       'Store',
     openState: simplifiedOpenState,
-    openLabel: OPEN_STATE_LABELS[openState],
+    openLabel: getOpenStateLabel(locale, openState),
     todayHours: getTodayHours(store.store_opening_hours),
     lastOrder: getLastOrder(store.store_opening_hours),
     categories: getCategories(store.categories, store.genres, locale),
-    crowd: getCrowdInfo(store['popular-times']),
-    priceCategory: getPriceCategory(store.store_price_range),
+    crowd: getCrowdInfo(store['popular-times'], locale),
+    priceCategory: getPriceCategory(store.store_price_range, locale),
     storeCategory: store.slug?.split('-')[0] || 'unknown',
     drinkCategory: '상관없음',
     rating: getStoreRating(store),
     solo: 3,
     talk: 3,
     local: 3,
-    tags: getCardTags(store),
+    tags: getCardTags(store, locale),
     special: getSpecialMenuNames(store),
     reason: getReason(store, locale),
     coordinates: { lat: store.lat, lng: store.lng },

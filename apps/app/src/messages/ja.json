@@ -113,4 +113,69 @@
       }
     }
   }
+  ,
+  "store": {
+    "detail": {
+      "header": {
+        "status": {
+          "open": "営業中",
+          "break": "休憩時間",
+          "closed": "営業終了",
+          "holiday": "休業"
+        },
+        "imagesCount": "登録画像 {count}枚",
+        "pricePerPerson": "・1人 {price}",
+        "actions": {
+          "writeReview": "レビューを書く",
+          "reserveLink": "予約リンク",
+          "call": "電話する"
+        },
+        "aria": {
+          "copyUrl": "URLをコピー",
+          "share": "共有"
+        },
+        "soloLevel": "ひとり飲み LV.{level}",
+        "ratings": {
+          "self": "独自評価"
+        },
+        "aiSummary": {
+          "title": "AI要約",
+          "fallback": "このお店の雰囲気とポイントを整理しています。"
+        },
+        "popularity": {
+          "title": "混雑しやすい時間帯",
+          "hint": "今の雰囲気の参考にしてください。"
+        }
+      }
+    }
+    ,
+    "mapper": {
+      "openState": {
+        "open": "営業中",
+        "closing_soon": "まもなく営業終了",
+        "opening_soon": "まもなく営業開始",
+        "break_time": "休憩時間",
+        "closed": "営業終了",
+        "day_off": "休業"
+      },
+      "crowd": {
+        "0": "情報なし",
+        "1": "空いている",
+        "2": "余裕あり",
+        "3": "普通",
+        "4": "混雑",
+        "5": "大混雑"
+      },
+      "price": {
+        "unknown": "情報なし",
+        "minOrMore": "{min}円〜",
+        "range": "{min}円〜{max}円"
+      },
+      "tags": {
+        "cardAccepted": "カード可",
+        "tabelogRating": "食べログ {rating}",
+        "googleRating": "Google {rating}"
+      }
+    }
+  }
 }
