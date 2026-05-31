@@ -31,6 +31,8 @@ export interface MainContextValue {
   // Search & Query
   query: string
   setQuery: (query: string) => void
+  sort: string
+  setSort: (sort: string) => void
 
   // Filters
   soloLevelEnabled: boolean
@@ -104,6 +106,7 @@ export function MainContextProvider({
 
   // Search & Query
   const [query, setQuery] = React.useState('')
+  const [sort, setSort] = React.useState('-createdAt')
 
   // Filters
   const [soloLevelEnabled, setSoloLevelEnabled] = React.useState(false)
@@ -153,9 +156,9 @@ export function MainContextProvider({
       try {
         let result: GetStoresResult
         if (query.trim()) {
-          result = await searchStores(query, currentPage, 20)
+          result = await searchStores(query, currentPage, 20, sort)
         } else {
-          result = await getStores(currentPage, 20)
+          result = await getStores(currentPage, 20, sort)
         }
         setStores(result.cards)
         setTotalPages(result.totalPages)
@@ -165,7 +168,7 @@ export function MainContextProvider({
     }
 
     loadStores()
-  }, [query, currentPage])
+  }, [query, currentPage, sort])
 
   // When query changes, jump back to page 1 (fetch will happen via effect above).
   React.useEffect(() => {
@@ -208,6 +211,8 @@ export function MainContextProvider({
     onPageChange,
     query,
     setQuery,
+    sort,
+    setSort,
     soloLevelEnabled,
     setSoloLevelEnabled,
     soloLevel,

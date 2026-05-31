@@ -18,7 +18,7 @@ function parseSort(sortRaw: string | null): {
   columnSql: ReturnType<typeof sql>
   directionSql: ReturnType<typeof sql>
 } {
-  const raw = sortRaw?.trim() || '-createdAt'
+  const raw = sortRaw?.trim() || '-updatedAt'
   const desc = raw.startsWith('-')
   const field = (desc ? raw.slice(1) : raw) || 'createdAt'
 
@@ -27,8 +27,8 @@ function parseSort(sortRaw: string | null): {
       ? storesTable.createdAt
       : field === 'updatedAt'
         ? storesTable.updatedAt
-        : field === 'total_rating' || field === 'totalRating'
-          ? storesTable.total_rating
+        : field === 'rating'
+          ? storesTable.rating
           : storesTable.createdAt
 
   return {
@@ -55,7 +55,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const url = new URL(req.url)
     const page = readInt(url.searchParams.get('page'), 1)
     const limit = readInt(url.searchParams.get('limit'), 20)
-    const sort = readString(url.searchParams.get('sort')) ?? '-createdAt'
+    const sort = readString(url.searchParams.get('sort')) ?? '-updatedAt'
     const search =
       readString(url.searchParams.get('search')) ??
       readString(url.searchParams.get('q'))

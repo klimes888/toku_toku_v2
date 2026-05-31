@@ -18,10 +18,11 @@ export interface GetStoresResult {
 export async function getStores(
   page: number = 1,
   limit: number = 20,
+  sort: string = '-createdAt',
 ): Promise<GetStoresResult> {
   try {
     const response = await fetchCMSApi(
-      `stores/public?page=${page}&limit=${limit}&sort=-createdAt`,
+      `stores/public?page=${page}&limit=${limit}&sort=${encodeURIComponent(sort)}`,
       {
         method: 'GET',
       },
@@ -95,12 +96,14 @@ export async function searchStores(
   query: string,
   page: number = 1,
   limit: number = 20,
+  sort: string = '-createdAt',
 ): Promise<GetStoresResult> {
   try {
     const params = new URLSearchParams({
       search: query,
       page: String(page),
       limit: String(limit),
+      sort,
     })
 
     const response = await fetchCMSApi(`stores/public?${params.toString()}`, {

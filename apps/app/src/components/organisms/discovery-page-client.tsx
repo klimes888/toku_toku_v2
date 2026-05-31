@@ -46,6 +46,7 @@ function DiscoveryPageInner() {
     onPageChange,
     query,
     setQuery,
+    setSort,
     soloLevelEnabled,
     setSoloLevelEnabled,
     soloLevel,
@@ -94,6 +95,9 @@ function DiscoveryPageInner() {
 
     const q = searchParams.get('q') ?? ''
     if (q) setQuery(q)
+
+    const sortRaw = searchParams.get('sort')
+    if (sortRaw) setSort(sortRaw)
 
     const soloRaw = searchParams.get('solo')
     if (soloRaw) {
