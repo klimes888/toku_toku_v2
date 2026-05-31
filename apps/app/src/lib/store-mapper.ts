@@ -63,6 +63,10 @@ function getCrowdLabel(locale: AppLocale, level: CrowdInfo['level']): string {
 
 function getDayOfWeekIndex(dayOfWeek: string | number | undefined): number {
   if (typeof dayOfWeek === 'number') return dayOfWeek
+  if (typeof dayOfWeek === 'string' && /^\d+$/.test(dayOfWeek)) {
+    const n = Number.parseInt(dayOfWeek, 10)
+    return Number.isFinite(n) ? n : -1
+  }
   switch (dayOfWeek) {
     case 'sunday':
       return 0
@@ -84,14 +88,20 @@ function getDayOfWeekIndex(dayOfWeek: string | number | undefined): number {
 }
 
 function getMinutesFromTimeText(value: string): number | null {
-  const [hours, minutes] = value.split(':').map(Number)
+  const parts = value.split(':')
+  if (parts.length < 2) return null
+
+  const hours = Number(parts[0])
+  const minutes = Number(parts[1])
   if (
-    !hours ||
-    !minutes ||
     !Number.isFinite(hours) ||
-    !Number.isFinite(minutes)
-  )
+    !Number.isFinite(minutes) ||
+    Number.isNaN(hours) ||
+    Number.isNaN(minutes)
+  ) {
     return null
+  }
+
   return hours * 60 + minutes
 }
 
@@ -492,7 +502,7 @@ function getCardTags(store: Store, locale: AppLocale): string[] {
     tags.add(msg(locale, 'store.mapper.tags.cardAccepted'))
   }
 
-  return Array.from(tags).slice(0, 4)
+  return Array.from(tags)
 }
 
 function getSpecialMenuNames(store: Store): string[] {
@@ -562,7 +572,7 @@ export function mapStoreToCard(
         store.present_title,
     },
     region,
-    area,
+    area: area ? area : '-',
     imageSeed:
       opts.seed ||
       getFirstNonEmptyText(locale, store.name) ||

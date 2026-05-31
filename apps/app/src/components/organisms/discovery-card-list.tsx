@@ -219,16 +219,18 @@ export function DiscoveryCardList({
                     {store.reason}
                   </p>
 
-                  <div className="mt-4 flex flex-nowrap gap-2 overflow-hidden">
-                    {store.tags.map((tag) => (
-                      <Badge
-                        key={tag}
-                        variant="outline"
-                        className="shrink-0 bg-background/25"
-                      >
-                        {tag}
-                      </Badge>
-                    ))}
+                  <div className="relative h-8 mt-4 overflow-hidden">
+                    <div className="flex flex-wrap gap-2">
+                      {store.tags.map((tag) => (
+                        <Badge
+                          key={tag}
+                          variant="outline"
+                          className="shrink-0 bg-background/25"
+                        >
+                          {tag}
+                        </Badge>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="mt-4 flex items-center justify-between gap-2">
