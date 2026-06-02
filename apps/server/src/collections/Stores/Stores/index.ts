@@ -106,6 +106,16 @@ export const Stores: ExtendCollectType = {
       },
     },
     {
+      name: 'notice', // ai 용 (user-facing cautions)
+      type: 'json',
+      required: true,
+      defaultValue: {
+        en: '',
+        ja: '',
+        ko: '',
+      },
+    },
+    {
       name: 'address',
       type: 'json',
       required: true,

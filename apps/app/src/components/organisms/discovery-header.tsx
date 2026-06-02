@@ -84,7 +84,7 @@ export function DiscoveryHeader({
             value={viewMode}
             onValueChange={(v) => onChangeViewMode(v as ViewMode)}
           >
-            <TabsList className="h-8">
+            <TabsList className="h-10">
               <TabsTrigger value="card" className="gap-1.5 px-2 text-xs">
                 <Compass className="h-4 w-4" />
                 직접 찾기

@@ -143,6 +143,7 @@ function getCrowdInfo(
   }
 
   const level = getCrowdLevelByPercent(percent)
+
   return {
     label: getCrowdLabel(locale, level),
     level,
@@ -254,17 +255,6 @@ function getText(value: LocalizedText, locale: AppLocale = 'ko'): string {
   return ''
 }
 
-function getFirstNonEmptyText(
-  locale: AppLocale,
-  ...values: LocalizedText[]
-): string {
-  for (const value of values) {
-    const text = getText(value, locale)
-    if (text) return text
-  }
-  return ''
-}
-
 function getTimeText(value: unknown): string {
   if (!value) return ''
 
@@ -305,28 +295,64 @@ function getImageUrl(thumbnail?: (number | any)[] | null): string {
   return ''
 }
 
-function getCategories(
+type CategoryScope = 'store' | 'menu' | string
+
+type CardCategory = {
+  id: string
+  title: string
+}
+
+function getCategoryScope(category: any): string {
+  const fullPath =
+    typeof category?.full_path === 'string' ? category.full_path : ''
+  return fullPath.split('/')[0] || ''
+}
+
+function getStoreCategories(
   categories?: (number | any)[] | null,
+  locale: AppLocale = 'ko',
+  scope: CategoryScope = 'store',
+): CardCategory[] {
+  if (!categories || !Array.isArray(categories)) return []
+
+  return categories
+    .filter((category) => {
+      if (!category || typeof category !== 'object') return false
+      return getCategoryScope(category) === scope
+    })
+    .map((category) => {
+      return {
+        id: String(category.id),
+        title: getText(category.title, locale),
+      }
+    })
+    .filter((category) => category.id && category.title)
+}
+
+function getGenres(
   genres?: (number | any)[] | null,
   locale: AppLocale = 'ko',
 ): string[] {
-  const result: string[] = []
+  if (!genres || !Array.isArray(genres)) return []
 
-  if (genres && Array.isArray(genres)) {
-    for (const g of genres) {
-      const title = typeof g === 'object' ? g?.title : null
-      if (title) result.push(getText(title, locale))
-    }
-  }
+  return genres
+    .map((genre) => {
+      const title = typeof genre === 'object' ? genre?.title : null
+      return getText(title, locale)
+    })
+    .filter(Boolean)
+}
 
-  if (categories && Array.isArray(categories)) {
-    for (const c of categories) {
-      const name = typeof c === 'object' ? c?.name : null
-      if (name) result.push(getText(name, locale))
-    }
-  }
-
-  return result.slice(0, 3)
+function getCategories(
+  categories?: (number | any)[] | null,
+  locale: AppLocale = 'ko',
+  scope: CategoryScope = 'store',
+): string[] {
+  return [
+    ...getStoreCategories(categories, locale, scope).map(
+      (category) => category.title,
+    ),
+  ].slice(0, 3)
 }
 
 function getRegionAndArea(address?: any | null): {
@@ -518,16 +544,12 @@ function getSpecialMenuNames(store: Store): string[] {
     .slice(0, 3)
 }
 
-function getReason(store: Store, locale: AppLocale): string {
-  const summary = getFirstNonEmptyText(
-    locale,
-    (store as any).summary,
-    (store as any).descript,
-    (store as any).sub_descript,
-  )
+function getReason(store: Store, locale: AppLocale): Record<string, string> {
+  const summary = getText((store as any)?.summary, locale)
+  const descript = getText(store?.descript, locale)
+  const subDescript = getText(store?.sub_descript, locale)
 
-  if (!summary) return ''
-  return summary.length > 90 ? `${summary.slice(0, 90)}...` : summary
+  return { summary, descript, subDescript }
 }
 
 function getRegionAndAreaByLocale(
@@ -575,22 +597,21 @@ export function mapStoreToCard(
     area: area ? area : '-',
     imageSeed:
       opts.seed ||
-      getFirstNonEmptyText(locale, store.name) ||
+      // getFirstNonEmptyText(locale, store.name) ||
       store.present_title ||
       'Store',
     openState: simplifiedOpenState,
     openLabel: getOpenStateLabel(locale, openState),
     todayHours: getTodayHours(store.store_opening_hours),
     lastOrder: getLastOrder(store.store_opening_hours),
-    categories: getCategories(store.categories, store.genres, locale),
+    genres: getGenres(store.genres, locale),
+    categories: getCategories(store.categories, locale, 'store'),
     crowd: getCrowdInfo(store['popular-times'], locale),
     priceCategory: getPriceCategory(store.store_price_range, locale),
     priceAvg:
       typeof (store as any).price_avg === 'string'
         ? (store as any).price_avg
         : '-',
-    storeCategory: store.slug?.split('-')[0] || 'unknown',
-    drinkCategory: '상관없음',
     rating: getStoreRating(store),
     solo: 3,
     talk: 3,

@@ -490,6 +490,15 @@ export interface Store {
     | number
     | boolean
     | null;
+  notice:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   address:
     | {
         [k: string]: unknown;
@@ -1926,6 +1935,7 @@ export interface StoresSelect<T extends boolean = true> {
   search_token?: T;
   search_text?: T;
   summary?: T;
+  notice?: T;
   address?: T;
   lat?: T;
   lng?: T;

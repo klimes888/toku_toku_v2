@@ -18,6 +18,11 @@ export interface Store {
     ja?: string
     ko?: string
   } | string | null
+  notice?: {
+    en?: string
+    ja?: string
+    ko?: string
+  } | string | null
   address?: {
     en?: {
       street_address?: string

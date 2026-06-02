@@ -12,6 +12,10 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-tertiary: var(--tertiary);
+  --color-tertiary-foreground: var(--tertiary-foreground);
+  --color-quaternary: var(--quaternary);
+  --color-quaternary-foreground: var(--quaternary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -74,6 +78,10 @@
   --primary-foreground: #ffffff;
   --secondary: #f2b446;
   --secondary-foreground: #2b2623;
+  --tertiary: #2f6f5e;
+  --tertiary-foreground: #fff8f3;
+  --quaternary: #c86f3d;
+  --quaternary-foreground: #ffffff;
   --muted: #eed9c8;
   --muted-foreground: #6b625e;
   --accent: #7a4e2a;
@@ -132,6 +140,10 @@
   --primary-foreground: #ffffff;
   --secondary: #d8a24a;
   --secondary-foreground: #1e1714;
+  --tertiary: #58a88f;
+  --tertiary-foreground: #10231d;
+  --quaternary: #e08a55;
+  --quaternary-foreground: #2b1408;
   --muted: #261d18;
   --muted-foreground: #bdaaa0;
   --accent: #724828;
