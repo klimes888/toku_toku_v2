@@ -132,6 +132,12 @@ function parseRunOptions(
       continue;
     }
 
+    if (arg === "--request-batch-size") {
+      options.requestBatchSize = parseInteger(next, arg);
+      index += 1;
+      continue;
+    }
+
     if (arg === "--provider") {
       if (next !== "localai" && next !== "openai") {
         throw new Error(`Invalid value for ${arg}: ${next}`);

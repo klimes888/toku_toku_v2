@@ -31,6 +31,16 @@ export interface TranslationTask {
   taskId: string
 }
 
+export interface TranslationBatchTask {
+  context?: string[]
+  id: string
+  kind: TranslationTaskKind
+  promptProfile: TranslationPromptProfile
+  sourceLocale: SupportedLocale
+  sourceText: string
+  targetLocales: SupportedLocale[]
+}
+
 export interface TranslationTaskResult {
   documentId: string
   field: string
@@ -42,6 +52,14 @@ export interface TranslationTaskResult {
   translations: LocalizedText
 }
 
+export interface TranslationBatchTaskResult {
+  id: string
+  sourceLocale: SupportedLocale
+  sourceText: string
+  targetLocales: SupportedLocale[]
+  translations: LocalizedText
+}
+
 export interface TranslationRunOptions {
   batchSize?: number
   concurrency?: number
@@ -49,6 +67,7 @@ export interface TranslationRunOptions {
   end?: number
   force?: boolean
   provider?: LLMProvider
+  requestBatchSize?: number
   start?: number
 }
 

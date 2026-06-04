@@ -2,8 +2,13 @@ import type { LocalizedText, SupportedLocale } from "@repo/types";
 
 import { parseJsonObject } from "../json";
 import type { LLMClient } from "../llm-client";
-import { buildTranslationPromptMessages } from "./prompt-profiles";
+import {
+  buildTranslationBatchPromptMessages,
+  buildTranslationPromptMessages,
+} from "./prompt-profiles";
 import type {
+  TranslationBatchTask,
+  TranslationBatchTaskResult,
   TranslationPromptProfile,
   TranslationTask,
   TranslationTaskKind,
@@ -17,6 +22,13 @@ export interface TranslationServiceOptions {
 
 interface TranslationResponse {
   translations: Partial<Record<SupportedLocale, string>>;
+}
+
+interface TranslationBatchResponse {
+  items?: Array<{
+    id?: string;
+    translations?: Partial<Record<SupportedLocale, string>>;
+  }>;
 }
 
 const translationLocales: SupportedLocale[] = ["en", "ja", "ko"];
@@ -63,6 +75,64 @@ export class TranslationService {
 
     const payload = parseJsonObject<TranslationResponse>(response);
     return payload.translations ?? {};
+  }
+
+  async translateTextBatch(options: {
+    items: TranslationBatchTask[];
+  }): Promise<TranslationBatchTaskResult[]> {
+    if (options.items.length === 0) {
+      return [];
+    }
+
+    const first = options.items[0] as TranslationBatchTask;
+    const targets = first.targetLocales;
+    const prompt = buildTranslationBatchPromptMessages({
+      context: first.context,
+      items: options.items.map((item) => ({
+        context: item.context,
+        id: item.id,
+        text: item.sourceText,
+      })),
+      kind: first.kind,
+      promptProfile: first.promptProfile,
+      sourceLocale: first.sourceLocale,
+      targetLocales: targets,
+      text: first.sourceText,
+    });
+    const response = await this.client.createChatCompletion({
+      model: this.model,
+      messages: [
+        {
+          role: "system",
+          content: prompt.system,
+        },
+        {
+          role: "user",
+          content: prompt.user,
+        },
+      ],
+    });
+
+    const payload = parseJsonObject<TranslationBatchResponse>(response);
+    const responseItems = Array.isArray(payload.items) ? payload.items : [];
+    const translationById = new Map<
+      string,
+      Partial<Record<SupportedLocale, string>>
+    >();
+
+    for (const item of responseItems) {
+      const id = typeof item?.id === "string" ? item.id.trim() : "";
+      if (!id) continue;
+      translationById.set(id, item.translations ?? {});
+    }
+
+    return options.items.map((item) => ({
+      id: item.id,
+      sourceLocale: item.sourceLocale,
+      sourceText: item.sourceText,
+      targetLocales: item.targetLocales,
+      translations: translationById.get(item.id) ?? {},
+    }));
   }
 
   async translateStoreName(

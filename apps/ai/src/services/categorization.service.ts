@@ -114,12 +114,19 @@ function buildMenuPrompt(args: {
     menuGroups: args.menuGroups,
     menus: args.menus,
   })
-  const foodCategories = args.categories.filter((category) => category.slug === 'food' || category.slug.startsWith('food_'))
-  const drinkCategories = args.categories.filter(
-    (category) => category.slug === 'drink' || category.slug.startsWith('drink_'),
+  const foodCategories = args.categories.filter(
+    (category) => category.slug === 'food' || category.slug.startsWith('food_'),
   )
-  const foodIndex = compact.needsFoodPool ? buildCompactCategoryIndex(foodCategories) : null
-  const drinkIndex = compact.needsDrinkPool ? buildCompactCategoryIndex(drinkCategories) : null
+  const drinkCategories = args.categories.filter(
+    (category) =>
+      category.slug === 'drink' || category.slug.startsWith('drink_'),
+  )
+  const foodIndex = compact.needsFoodPool
+    ? buildCompactCategoryIndex(foodCategories)
+    : null
+  const drinkIndex = compact.needsDrinkPool
+    ? buildCompactCategoryIndex(drinkCategories)
+    : null
   const poolSections = [
     foodIndex ? `Food candidates:\n${foodIndex.lines}` : null,
     drinkIndex ? `Drink candidates:\n${drinkIndex.lines}` : null,
@@ -170,7 +177,9 @@ export class CategorizationService {
       ...(supportsCustomTemperature(this.model) ? { temperature: 0 } : {}),
     })
 
-    const allowedSlugs = new Set(args.categories.map((category) => category.slug))
+    const allowedSlugs = new Set(
+      args.categories.map((category) => category.slug),
+    )
     const parsed = extractJsonObject<{
       categories?: unknown
       category_indexes?: unknown
@@ -185,9 +194,12 @@ export class CategorizationService {
         slugByIndex: categoryIndex.slugByIndex,
         value: parsed.category_indexes ?? parsed.categories,
       }),
-      confidence: typeof parsed.confidence === 'number' ? parsed.confidence : null,
+      confidence:
+        typeof parsed.confidence === 'number' ? parsed.confidence : null,
       reasoning_summary:
-        typeof parsed.reasoning_summary === 'string' ? parsed.reasoning_summary.trim() : null,
+        typeof parsed.reasoning_summary === 'string'
+          ? parsed.reasoning_summary.trim()
+          : null,
     }
   }
 
@@ -199,9 +211,13 @@ export class CategorizationService {
   }): Promise<MenuCategorizationItem[]> {
     if (args.menus.length === 0) return []
 
-    const foodCategories = args.categories.filter((category) => category.slug === 'food' || category.slug.startsWith('food_'))
+    const foodCategories = args.categories.filter(
+      (category) =>
+        category.slug === 'food' || category.slug.startsWith('food_'),
+    )
     const drinkCategories = args.categories.filter(
-      (category) => category.slug === 'drink' || category.slug.startsWith('drink_'),
+      (category) =>
+        category.slug === 'drink' || category.slug.startsWith('drink_'),
     )
     const foodIndex = buildCompactCategoryIndex(foodCategories)
     const drinkIndex = buildCompactCategoryIndex(drinkCategories)
@@ -209,7 +225,8 @@ export class CategorizationService {
     const content = await this.client.createChatCompletion({
       messages: [
         {
-          content: 'You are a precise menu taxonomy classifier. Output JSON only.',
+          content:
+            'You are a precise menu taxonomy classifier. Output JSON only.',
           role: 'system',
         },
         {
@@ -221,7 +238,9 @@ export class CategorizationService {
       ...(supportsCustomTemperature(this.model) ? { temperature: 0 } : {}),
     })
 
-    const allowedSlugs = new Set(args.categories.map((category) => category.slug))
+    const allowedSlugs = new Set(
+      args.categories.map((category) => category.slug),
+    )
     const parsed = extractJsonObject<{ items?: unknown }>(content)
     const items = Array.isArray(parsed.items) ? parsed.items : []
 
@@ -230,9 +249,12 @@ export class CategorizationService {
     for (const item of items) {
       if (!item || typeof item !== 'object') continue
       const row = item as Record<string, unknown>
-      const menuKey = typeof row.menu_key === 'string' ? row.menu_key.trim() : ''
+      const menuKey =
+        typeof row.menu_key === 'string' ? row.menu_key.trim() : ''
       const menuKind =
-        row.menu_kind === 'food' || row.menu_kind === 'drink' || row.menu_kind === 'unknown'
+        row.menu_kind === 'food' ||
+        row.menu_kind === 'drink' ||
+        row.menu_kind === 'unknown'
           ? row.menu_kind
           : 'unknown'
 
@@ -242,14 +264,19 @@ export class CategorizationService {
         categories: normalizeCategorySelection({
           allowedSlugs,
           maxCount: 4,
-          slugByIndex: menuKind === 'drink' ? drinkIndex.slugByIndex : foodIndex.slugByIndex,
+          slugByIndex:
+            menuKind === 'drink'
+              ? drinkIndex.slugByIndex
+              : foodIndex.slugByIndex,
           value: row.category_indexes ?? row.categories,
         }),
         confidence: typeof row.confidence === 'number' ? row.confidence : null,
         menu_key: menuKey,
         menu_kind: menuKind,
         reasoning_summary:
-          typeof row.reasoning_summary === 'string' ? row.reasoning_summary.trim() : null,
+          typeof row.reasoning_summary === 'string'
+            ? row.reasoning_summary.trim()
+            : null,
       })
     }
 
@@ -264,7 +291,8 @@ export class CategorizationService {
     const content = await this.client.createChatCompletion({
       messages: [
         {
-          content: 'You are a precise location taxonomy classifier. Output JSON only.',
+          content:
+            'You are a precise location taxonomy classifier. Output JSON only.',
           role: 'system',
         },
         {
@@ -276,7 +304,9 @@ export class CategorizationService {
       ...(supportsCustomTemperature(this.model) ? { temperature: 0 } : {}),
     })
 
-    const allowedSlugs = new Set(args.categories.map((category) => category.slug))
+    const allowedSlugs = new Set(
+      args.categories.map((category) => category.slug),
+    )
     const parsed = extractJsonObject<{
       categories?: unknown
       category_indexes?: unknown
@@ -291,13 +321,18 @@ export class CategorizationService {
         slugByIndex: categoryIndex.slugByIndex,
         value: parsed.category_indexes ?? parsed.categories,
       }),
-      confidence: typeof parsed.confidence === 'number' ? parsed.confidence : null,
+      confidence:
+        typeof parsed.confidence === 'number' ? parsed.confidence : null,
       reasoning_summary:
-        typeof parsed.reasoning_summary === 'string' ? parsed.reasoning_summary.trim() : null,
+        typeof parsed.reasoning_summary === 'string'
+          ? parsed.reasoning_summary.trim()
+          : null,
     }
   }
 
-  categorizeSeats(seats: Array<{ key: string; type?: string | null }>): SeatCategorizationItem[] {
+  categorizeSeats(
+    seats: Array<{ key: string; type?: string | null }>,
+  ): SeatCategorizationItem[] {
     const slugByType: Record<string, string | null> = {
       Separation: null,
       booking: null,
@@ -312,7 +347,7 @@ export class CategorizationService {
     }
 
     return seats.map((seat) => {
-      const slug = seat.type ? slugByType[seat.type] ?? null : null
+      const slug = seat.type ? (slugByType[seat.type] ?? null) : null
       return {
         categories: slug ? [slug] : [],
         reasoning_summary: slug

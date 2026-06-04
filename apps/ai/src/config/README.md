@@ -58,7 +58,10 @@
 
 - `BATCH_SIZE`
   - store 단위 outer batch 크기입니다.
-  - `categories`, `categorize`, `store-content`, `menu-content`, `eval-stores`에서 병렬 store 처리 묶음 크기로 사용됩니다.
+  - `categorize`, `store-content`, `menu-content`, `eval-stores`에서 병렬 store 처리 묶음 크기로 사용됩니다.
+  - `categories`에서는 `CATEGORY_TRANSLATION_REQUEST_BATCH_SIZE`보다 작으면 자동으로 그 값 이상으로 보정됩니다.
+- `CATEGORY_TRANSLATION_REQUEST_BATCH_SIZE`
+  - `start:categories`에서 한 번의 LLM 호출에 넣는 category 입력 개수입니다.
 - `MENU_CONTENT_REQUEST_BATCH_SIZE`
   - `menu-content` 내부 요청 배치 크기입니다.
 

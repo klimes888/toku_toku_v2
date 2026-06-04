@@ -1,15 +1,15 @@
-import { TranslationRunner, TranslationService } from '@repo/ai'
 import type { LLMProvider, TranslationRunOptions } from '@repo/ai'
 
-import { createLLMClient } from '../clients/create-llm-client'
+import { runCategoriesPipeline } from '../pipelines/categories.pipeline'
 import ENV from '../config/env'
-import { createCategoriesTranslationJob } from '../jobs/categories.job'
 
 export const runCategoriesWorker = async (options: TranslationRunOptions = {}) => {
   const provider = options.provider ?? ENV.AI_PROVIDER
-  const model = provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL
-  const batchSize = options.batchSize ?? ENV.BATCH_SIZE
-  const concurrency = options.concurrency ?? 10
+  const requestBatchSize =
+    options.requestBatchSize ?? ENV.CATEGORY_TRANSLATION_REQUEST_BATCH_SIZE
+  const batchSize =
+    options.batchSize ?? Math.max(ENV.BATCH_SIZE, requestBatchSize)
+  const concurrency = options.concurrency ?? 4
 
   console.log('[categories] worker started', {
     batchSize,
@@ -17,37 +17,24 @@ export const runCategoriesWorker = async (options: TranslationRunOptions = {}) =
     dryRun: options.dryRun === true,
     end: options.end,
     force: options.force === true,
-    localAiUrl: ENV.LOCALAI_URL,
-    model,
-    openAiBaseUrl: provider === 'openai' ? ENV.OPENAI_BASE_URL : undefined,
+    model: provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL,
     provider,
+    requestBatchSize,
     start: options.start ?? 0,
   })
 
-  const aiClient = createLLMClient(provider as LLMProvider)
-  const service = new TranslationService({
-    client: aiClient,
-    model,
-  })
-  const runner = new TranslationRunner({ service })
-  const config = createCategoriesTranslationJob()
-
-  const summary = await runner.run({
-    config,
-    options: {
-      batchSize,
-      concurrency,
-      dryRun: options.dryRun,
-      end: options.end,
-      force: options.force,
-      start: options.start,
-    },
+  const summary = await runCategoriesPipeline({
+    ...options,
+    batchSize,
+    concurrency,
+    provider: provider as LLMProvider,
+    requestBatchSize,
   })
 
   console.log('[categories] worker finished', summary)
 
   return {
-    job: config.jobName,
+    job: 'categories',
     ...summary,
   }
 }
