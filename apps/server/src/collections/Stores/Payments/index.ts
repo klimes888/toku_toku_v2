@@ -17,6 +17,10 @@ export const Payments: ExtendCollectType = {
   },
   fields: [
     {
+      name: 'code',
+      type: 'text',
+    },
+    {
       name: 'type',
       type: 'text',
       required: true,
@@ -30,12 +34,6 @@ export const Payments: ExtendCollectType = {
       type: 'text',
       required: true,
       index: true,
-    },
-    {
-      name: 'store',
-      type: 'relationship',
-      relationTo: 'stores',
-      required: true,
     },
   ],
 }

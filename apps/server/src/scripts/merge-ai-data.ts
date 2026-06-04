@@ -7,6 +7,29 @@ import { getPayload } from 'payload'
 
 type StoreContentAi = {
   ai_rating?: { value?: number | null } | null
+  address?: {
+    en?: {
+      address_country?: string | null
+      address_locality?: string | null
+      address_region?: string | null
+      postal_code?: string | null
+      street_address?: string | null
+    } | null
+    ja?: {
+      address_country?: string | null
+      address_locality?: string | null
+      address_region?: string | null
+      postal_code?: string | null
+      street_address?: string | null
+    } | null
+    ko?: {
+      address_country?: string | null
+      address_locality?: string | null
+      address_region?: string | null
+      postal_code?: string | null
+      street_address?: string | null
+    } | null
+  } | null
   descript?: { en?: string; ja?: string; ko?: string } | null
   name?: { en?: string; ja?: string; ko?: string } | null
   notice?: { en?: string; ja?: string; ko?: string } | null
@@ -39,6 +62,34 @@ function mergeLocalizedValue(existing: any, next: any) {
       result[key] = value
     }
   }
+  return result
+}
+
+function mergeAddressValue(existing: any, next: any) {
+  const result = {
+    en: { ...(existing?.en ?? {}) },
+    ja: { ...(existing?.ja ?? {}) },
+    ko: { ...(existing?.ko ?? {}) },
+  }
+
+  for (const locale of ['en', 'ja', 'ko'] as const) {
+    const source = next?.[locale]
+    if (!source || typeof source !== 'object') continue
+
+    for (const key of [
+      'address_country',
+      'address_locality',
+      'address_region',
+      'postal_code',
+      'street_address',
+    ] as const) {
+      const value = cleanText(source[key])
+      if (value) {
+        result[locale][key] = value
+      }
+    }
+  }
+
   return result
 }
 
@@ -223,6 +274,7 @@ async function main() {
     if (ai.sub_descript) nextData.sub_descript = mergeLocalizedValue(store.sub_descript, ai.sub_descript)
     if (ai.summary) nextData.summary = mergeLocalizedValue(store.summary, ai.summary)
     if (ai.notice) nextData.notice = mergeLocalizedValue((store as any).notice, ai.notice)
+    if (ai.address) nextData.address = mergeAddressValue((store as any).address, ai.address)
 
     const ratingValue = ai.ai_rating?.value
     if (typeof ratingValue === 'number' && Number.isFinite(ratingValue)) {

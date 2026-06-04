@@ -45,6 +45,11 @@ export type StoreCard = {
   local: number // 1-5
   tags: string[]
   special: string[]
+  matchVector?: {
+    key: string
+    label: string
+    score: number
+  }[]
   reason: Record<string, string>
   coordinates: { lat: string; lng: string }
 }

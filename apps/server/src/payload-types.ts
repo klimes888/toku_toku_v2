@@ -107,6 +107,17 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    stores: {
+      store_opening_hours: 'store_opening_hours';
+      store_special_hours: 'store_special_hours';
+      store_price_range: 'store_price_range';
+      ratings: 'ratings';
+      'menu-groups': 'menu-groups';
+      menus: 'menus';
+      seats: 'seats';
+      'popular-times': 'popular-times';
+      feature_stores: 'feature_stores';
+    };
     users: {
       access_grants: 'access_grants';
     };
@@ -554,15 +565,52 @@ export interface Store {
     | null;
   categories?: (number | Category)[] | null;
   payments?: (number | Payment)[] | null;
-  store_opening_hours?: (number | StoreOpeningHour)[] | null;
-  store_special_hours?: (number | StoreSpecialHour)[] | null;
-  store_price_range?: (number | StorePriceRange)[] | null;
-  ratings?: (number | Rating)[] | null;
-  'menu-groups'?: (number | MenuGroup)[] | null;
-  menus?: (number | Menu)[] | null;
+  store_opening_hours?: {
+    docs?: (number | StoreOpeningHour)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  store_special_hours?: {
+    docs?: (number | StoreSpecialHour)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  store_price_range?: {
+    docs?: (number | StorePriceRange)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  ratings?: {
+    docs?: (number | Rating)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  'menu-groups'?: {
+    docs?: (number | MenuGroup)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  menus?: {
+    docs?: (number | Menu)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   tags?: (number | Tag)[] | null;
-  seats?: (number | Seat)[] | null;
-  'popular-times'?: (number | PopularTime)[] | null;
+  seats?: {
+    docs?: (number | Seat)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  'popular-times'?: {
+    docs?: (number | PopularTime)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  feature_stores?: {
+    docs?: (number | FeatureStore)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -875,10 +923,10 @@ export interface Seat {
  */
 export interface Payment {
   id: number;
+  code?: string | null;
   type: string;
   descript?: string | null;
   value: string;
-  store: number | Store;
   updatedAt: string;
   createdAt: string;
 }
@@ -980,6 +1028,185 @@ export interface PopularTime {
   day_of_week: number;
   hour: number;
   occupancy_percent: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_stores".
+ */
+export interface FeatureStore {
+  id: number;
+  store: number | Store;
+  status: 'draft' | 'analyzing' | 'analyzed' | 'approved' | 'rejected' | 'failed';
+  source: 'ai' | 'admin' | 'system';
+  /**
+   * AI 분석에 사용한 모델명
+   */
+  model_name?: string | null;
+  /**
+   * 매장 전체 추천 적합도. 다른 매장과의 순위보다, 이 매장 데이터의 추천 가능성을 표현.
+   */
+  overall_score?: number | null;
+  /**
+   * AI 분석 신뢰도. 리뷰/메뉴/평점 등 근거 데이터가 충분할수록 높음.
+   */
+  confidence_score?: number | null;
+  /**
+   * AI가 생성한 매장 추천 요약 문구
+   */
+  summary?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * 카드/상세페이지에서 보여줄 추천 문구
+   */
+  recommendation_copy?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * AI가 분석한 type/value별 feature 점수. 이 데이터를 기반으로 FeatureTags를 생성/갱신한다.
+   */
+  feature_scores?:
+    | {
+        type:
+          | 'drink'
+          | 'purpose'
+          | 'store_type'
+          | 'mood'
+          | 'age_group'
+          | 'budget'
+          | 'nationality'
+          | 'gender_group'
+          | 'companions'
+          | 'food';
+        value: string;
+        /**
+         * 해당 매장 안에서 이 feature가 얼마나 강한지 나타내는 0~10 점수.
+         */
+        score: number;
+        /**
+         * 리뷰 언급량, 메뉴 노출, 대표성 등을 기반으로 한 인기 점수.
+         */
+        popularity_score?: number | null;
+        /**
+         * 리뷰 감성, 평점, 긍정 표현 등을 기반으로 한 품질/만족도 점수.
+         */
+        quality_score?: number | null;
+        /**
+         * 해당 feature 점수의 신뢰도.
+         */
+        confidence_score?: number | null;
+        reason?: string | null;
+        /**
+         * 리뷰 키워드, 메뉴 매칭, 평점, 좌석, 혼잡도 등 AI 판단 근거.
+         */
+        evidence?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 추천 매칭 계산용으로 정규화된 feature score map
+   */
+  match_vector?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * 해당 매장의 대표 강점 feature. UI 추천 배지나 카드 문구에 사용.
+   */
+  strong_features?:
+    | {
+        type: string;
+        value: string;
+        label?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        score?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 추천에서 강조하지 않을 feature. 필터 제외나 관리자 검수 참고용.
+   */
+  weak_features?:
+    | {
+        type: string;
+        value: string;
+        reason?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * AI 분석에 사용한 stores/reviews/ratings/menus/seats/popular_times 요약 데이터.
+   */
+  input_snapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * AI 원본 응답. 디버깅 및 재분석용.
+   */
+  raw_ai_response?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  error_message?: string | null;
+  analyzed_at?: string | null;
+  approved_at?: string | null;
+  /**
+   * AI가 몇개의 리뷰를 보고 판단했는가
+   */
+  review_stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1221,185 +1448,6 @@ export interface FeatureTag {
    *
    */
   evidence?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "feature_stores".
- */
-export interface FeatureStore {
-  id: number;
-  store: number | Store;
-  status: 'draft' | 'analyzing' | 'analyzed' | 'approved' | 'rejected' | 'failed';
-  source: 'ai' | 'admin' | 'system';
-  /**
-   * AI 분석에 사용한 모델명
-   */
-  model_name?: string | null;
-  /**
-   * 매장 전체 추천 적합도. 다른 매장과의 순위보다, 이 매장 데이터의 추천 가능성을 표현.
-   */
-  overall_score?: number | null;
-  /**
-   * AI 분석 신뢰도. 리뷰/메뉴/평점 등 근거 데이터가 충분할수록 높음.
-   */
-  confidence_score?: number | null;
-  /**
-   * AI가 생성한 매장 추천 요약 문구
-   */
-  summary?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * 카드/상세페이지에서 보여줄 추천 문구
-   */
-  recommendation_copy?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * AI가 분석한 type/value별 feature 점수. 이 데이터를 기반으로 FeatureTags를 생성/갱신한다.
-   */
-  feature_scores?:
-    | {
-        type:
-          | 'drink'
-          | 'purpose'
-          | 'store_type'
-          | 'mood'
-          | 'age_group'
-          | 'budget'
-          | 'nationality'
-          | 'gender_group'
-          | 'companions'
-          | 'food';
-        value: string;
-        /**
-         * 해당 매장 안에서 이 feature가 얼마나 강한지 나타내는 0~10 점수.
-         */
-        score: number;
-        /**
-         * 리뷰 언급량, 메뉴 노출, 대표성 등을 기반으로 한 인기 점수.
-         */
-        popularity_score?: number | null;
-        /**
-         * 리뷰 감성, 평점, 긍정 표현 등을 기반으로 한 품질/만족도 점수.
-         */
-        quality_score?: number | null;
-        /**
-         * 해당 feature 점수의 신뢰도.
-         */
-        confidence_score?: number | null;
-        reason?: string | null;
-        /**
-         * 리뷰 키워드, 메뉴 매칭, 평점, 좌석, 혼잡도 등 AI 판단 근거.
-         */
-        evidence?:
-          | {
-              [k: string]: unknown;
-            }
-          | unknown[]
-          | string
-          | number
-          | boolean
-          | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * 추천 매칭 계산용으로 정규화된 feature score map
-   */
-  match_vector?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * 해당 매장의 대표 강점 feature. UI 추천 배지나 카드 문구에 사용.
-   */
-  strong_features?:
-    | {
-        type: string;
-        value: string;
-        label?:
-          | {
-              [k: string]: unknown;
-            }
-          | unknown[]
-          | string
-          | number
-          | boolean
-          | null;
-        score?: number | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * 추천에서 강조하지 않을 feature. 필터 제외나 관리자 검수 참고용.
-   */
-  weak_features?:
-    | {
-        type: string;
-        value: string;
-        reason?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * AI 분석에 사용한 stores/reviews/ratings/menus/seats/popular_times 요약 데이터.
-   */
-  input_snapshot?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * AI 원본 응답. 디버깅 및 재분석용.
-   */
-  raw_ai_response?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  error_message?: string | null;
-  analyzed_at?: string | null;
-  approved_at?: string | null;
-  /**
-   * AI가 몇개의 리뷰를 보고 판단했는가
-   */
-  review_stats?:
     | {
         [k: string]: unknown;
       }
@@ -1970,6 +2018,7 @@ export interface StoresSelect<T extends boolean = true> {
   tags?: T;
   seats?: T;
   'popular-times'?: T;
+  feature_stores?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2283,10 +2332,10 @@ export interface GenresSelect<T extends boolean = true> {
  * via the `definition` "payments_select".
  */
 export interface PaymentsSelect<T extends boolean = true> {
+  code?: T;
   type?: T;
   descript?: T;
   value?: T;
-  store?: T;
   updatedAt?: T;
   createdAt?: T;
 }

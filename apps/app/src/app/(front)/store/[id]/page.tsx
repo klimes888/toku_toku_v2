@@ -549,6 +549,8 @@ const DUMMY_STORE_FEATURE_INSIGHTS = generateFeatureInsights(
   { maxItems: 6 },
 )
 
+console.log('DUMMY_STORE_FEATURE_INSIGHTS', DUMMY_STORE_FEATURE_INSIGHTS)
+
 const DUMMY_MATCHING_MODEL: StoreDetailMatchingModel = {
   isLoggedIn: true, // toggle to false to see non-logged-in UI
   audienceGenderRatio: {

@@ -1,6 +1,7 @@
 import type { Store } from '@/types/api'
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { AppLocale } from '@/i18n/locales'
+import { feature_tags } from '@/lib/features/feature-tags-lang'
 import koMessages from '@/messages/ko.json'
 import jaMessages from '@/messages/ja.json'
 import enMessages from '@/messages/en.json'
@@ -118,10 +119,11 @@ function getCrowdLevelByPercent(percent: number): CrowdInfo['level'] {
 }
 
 function getCrowdInfo(
-  popularTimes: (number | any)[] | null | undefined,
+  popularTimes: RelationalList<any>,
   locale: AppLocale,
 ): CrowdInfo {
-  if (!popularTimes || !Array.isArray(popularTimes)) {
+  const items = getRelationDocs(popularTimes)
+  if (!items.length) {
     return { label: getCrowdLabel(locale, 0), level: 0 }
   }
 
@@ -129,7 +131,7 @@ function getCrowdInfo(
   const today = now.getDay()
   const currentHour = now.getHours()
 
-  const currentPopularTime = popularTimes.find(
+  const currentPopularTime = items.find(
     (popularTime) =>
       typeof popularTime === 'object' &&
       getDayOfWeekIndex(popularTime?.day_of_week) === today &&
@@ -170,14 +172,15 @@ function getOpeningRangeMinutes(
 }
 
 function getTodayOpeningRanges(
-  store_opening_hours?: (number | any)[] | null,
+  store_opening_hours?: RelationalList<any>,
   now: Date = new Date(),
 ): Array<{ open: number; close: number }> {
-  if (!store_opening_hours || !Array.isArray(store_opening_hours)) return []
+  const hours = getRelationDocs(store_opening_hours)
+  if (!hours.length) return []
 
   const today = now.getDay()
 
-  return store_opening_hours
+  return hours
     .filter(
       (hour) =>
         typeof hour === 'object' &&
@@ -189,14 +192,15 @@ function getTodayOpeningRanges(
 }
 
 function hasTodayClosedRecord(
-  store_opening_hours?: (number | any)[] | null,
+  store_opening_hours?: RelationalList<any>,
   now: Date = new Date(),
 ): boolean {
-  if (!store_opening_hours || !Array.isArray(store_opening_hours)) return false
+  const hours = getRelationDocs(store_opening_hours)
+  if (!hours.length) return false
 
   const today = now.getDay()
 
-  return store_opening_hours.some(
+  return hours.some(
     (hour) =>
       typeof hour === 'object' &&
       getDayOfWeekIndex(hour?.day_of_week) === today &&
@@ -205,7 +209,7 @@ function hasTodayClosedRecord(
 }
 
 function getOpenState(
-  store_opening_hours?: (number | any)[] | null,
+  store_opening_hours?: RelationalList<any>,
 ): StoreOpenState {
   const now = new Date()
   const ranges = getTodayOpeningRanges(store_opening_hours, now)
@@ -245,7 +249,7 @@ function getOpenState(
   return 'closed'
 }
 
-function getText(value: LocalizedText, locale: AppLocale = 'ko'): string {
+function getText(value: unknown, locale: AppLocale = 'ko'): string {
   if (!value) return ''
   if (typeof value === 'string') return value
   if (typeof value === 'object') {
@@ -253,6 +257,79 @@ function getText(value: LocalizedText, locale: AppLocale = 'ko'): string {
     return record[locale] || record.ko || record.ja || record.en || ''
   }
   return ''
+}
+
+type RelationalList<T> =
+  | Array<number | T>
+  | {
+      docs?: Array<number | T>
+      hasNextPage?: boolean
+      totalDocs?: number
+    }
+  | null
+  | undefined
+
+function getRelationDocs<T>(value: RelationalList<T>): Array<number | T> {
+  if (!value) return []
+  if (Array.isArray(value)) return value
+  if (typeof value === 'object' && Array.isArray(value.docs)) return value.docs
+  return []
+}
+
+function getLocalizedFeatureLabel(key: string, locale: AppLocale): string {
+  const normalizedKey = key.toLowerCase()
+  const label = feature_tags[normalizedKey as keyof typeof feature_tags]
+  if (!label) return key
+  return label[locale] || label.ko || label.ja || label.en || key
+}
+
+function getMatchVectorScore(value: unknown): number | null {
+  const score = Number(value)
+  if (!Number.isFinite(score) || score <= 0) return null
+  return Math.max(0, Math.min(1, score))
+}
+
+function getMatchVectorEntries(
+  featureStores: RelationalList<any>,
+  locale: AppLocale,
+): MatchVectorEntry[] {
+  const stores = getRelationDocs(featureStores)
+  if (!stores.length) return []
+
+  const scoreByKey = new Map<string, number>()
+
+  for (const featureStore of stores) {
+    if (!featureStore || typeof featureStore !== 'object') continue
+
+    const vector = (featureStore as any).match_vector
+    if (!vector || typeof vector !== 'object' || Array.isArray(vector)) continue
+
+    for (const [rawKey, rawValue] of Object.entries(
+      vector as Record<string, unknown>,
+    )) {
+      const key = rawKey.trim().toLowerCase()
+      if (!key) continue
+
+      const score = getMatchVectorScore(rawValue)
+      if (score == null) continue
+
+      const current = scoreByKey.get(key)
+      if (current == null || score > current) {
+        scoreByKey.set(key, score)
+      }
+    }
+  }
+
+  return Array.from(scoreByKey.entries())
+    .map(([key, score]) => ({
+      key,
+      label: getLocalizedFeatureLabel(key, locale),
+      score,
+    }))
+    .sort((left, right) => {
+      if (right.score !== left.score) return right.score - left.score
+      return left.label.localeCompare(right.label)
+    })
 }
 
 function getTimeText(value: unknown): string {
@@ -300,6 +377,12 @@ type CategoryScope = 'store' | 'menu' | string
 type CardCategory = {
   id: string
   title: string
+}
+
+type MatchVectorEntry = {
+  key: string
+  label: string
+  score: number
 }
 
 function getCategoryScope(category: any): string {
@@ -379,15 +462,16 @@ function getRegionAndArea(address?: any | null): {
   return { region, area }
 }
 
-function getTodayHours(store_opening_hours?: (number | any)[] | null): string {
-  if (!store_opening_hours || !Array.isArray(store_opening_hours)) {
-    return '정보 없음'
+function getTodayHours(store_opening_hours?: RelationalList<any>): string {
+  const hours = getRelationDocs(store_opening_hours)
+  if (!hours.length) {
+    return '-'
   }
 
   const today = new Date()
   const dayOfWeek = today.getDay()
 
-  for (const hour of store_opening_hours) {
+  for (const hour of hours) {
     if (
       typeof hour === 'object' &&
       getDayOfWeekIndex(hour?.day_of_week) === dayOfWeek
@@ -399,18 +483,19 @@ function getTodayHours(store_opening_hours?: (number | any)[] | null): string {
     }
   }
 
-  return '정보 없음'
+  return '-'
 }
 
 function getLastOrder(
-  store_opening_hours?: (number | any)[] | null,
+  store_opening_hours?: RelationalList<any>,
 ): string | null {
-  if (!store_opening_hours || !Array.isArray(store_opening_hours)) return null
+  const hours = getRelationDocs(store_opening_hours)
+  if (!hours.length) return null
 
   const today = new Date()
   const dayOfWeek = today.getDay()
 
-  for (const hour of store_opening_hours) {
+  for (const hour of hours) {
     if (
       typeof hour === 'object' &&
       getDayOfWeekIndex(hour?.day_of_week) === dayOfWeek
@@ -424,14 +509,15 @@ function getLastOrder(
 }
 
 function getPriceCategory(
-  store_price_range: (number | any)[] | null | undefined,
+  store_price_range: RelationalList<any>,
   locale: AppLocale,
 ): string {
-  if (!store_price_range || !Array.isArray(store_price_range)) {
+  const ranges = getRelationDocs(store_price_range)
+  if (!ranges.length) {
     return msg(locale, 'store.mapper.price.unknown')
   }
 
-  const ranges = store_price_range
+  const sortedRanges = ranges
     .filter((range) => typeof range === 'object')
     .sort((a, b) => {
       const voteDiff = Number(b?.vote ?? 0) - Number(a?.vote ?? 0)
@@ -442,7 +528,7 @@ function getPriceCategory(
       )
     })
 
-  const priceInfo = ranges[0]
+  const priceInfo = sortedRanges[0]
   if (!priceInfo) return msg(locale, 'store.mapper.price.unknown')
 
   const min = Number(priceInfo.min_price ?? 0)
@@ -465,12 +551,10 @@ function getStoreRating(store: Store): number {
   const directRating = Number((store as any).rating ?? 0)
   if (directRating > 0) return directRating
 
-  const totalRating = Array.isArray((store as any).ratings)
-    ? (store as any).ratings.find(
-        (rating: any) =>
-          rating?.type === 'total' || rating?.section === 'average',
-      )
-    : null
+  const ratings = getRelationDocs((store as any).ratings)
+  const totalRating = ratings.find((rating: any) => {
+    return rating?.type === 'total' || rating?.section === 'average'
+  }) as any
 
   return Number(totalRating?.ratings ?? 0)
 }
@@ -478,18 +562,16 @@ function getStoreRating(store: Store): number {
 function getCardTags(store: Store, locale: AppLocale): string[] {
   const tags = new Set<string>()
 
-  const storeTags = (store as any).tags
-  if (Array.isArray(storeTags)) {
-    for (const tag of storeTags) {
-      if (!tag || typeof tag !== 'object') continue
-      const title = getText((tag as any).title, locale)
-      const presentTitle =
-        typeof (tag as any).present_title === 'string'
-          ? (tag as any).present_title
-          : ''
-      const value = (title || presentTitle).trim()
-      if (value) tags.add(value)
-    }
+  const storeTags = getRelationDocs((store as any).tags)
+  for (const tag of storeTags) {
+    if (!tag || typeof tag !== 'object') continue
+    const title = getText((tag as any).title, locale)
+    const presentTitle =
+      typeof (tag as any).present_title === 'string'
+        ? (tag as any).present_title
+        : ''
+    const value = (title || presentTitle).trim()
+    if (value) tags.add(value)
   }
 
   const openState = getOpenState(store.store_opening_hours)
@@ -533,8 +615,8 @@ function getCardTags(store: Store, locale: AppLocale): string[] {
 }
 
 function getSpecialMenuNames(store: Store): string[] {
-  const menus = (store as any).menus
-  if (!Array.isArray(menus)) return []
+  const menus = getRelationDocs((store as any).menus)
+  if (!menus.length) return []
 
   return menus
     .filter(
@@ -565,8 +647,8 @@ function getRegionAndAreaByLocale(
   const addr = byLocale ?? fallback ?? address
 
   return {
-    region: addr?.address_region || '',
-    area: addr?.address_locality || '',
+    region: String(addr?.address_region || ''),
+    area: String(addr?.address_locality || ''),
   }
 }
 
@@ -575,10 +657,12 @@ export function mapStoreToCard(
   opts: { seed?: string; locale?: AppLocale } = {},
 ): StoreCard {
   const locale = opts.locale ?? 'ko'
+  console.log('store.address', store.address)
   const { region, area } = getRegionAndAreaByLocale(store.address, locale)
-  console.log('store.thumbnail', store)
+
   const imageUrl = getImageUrl(store.thumbnail)
   const openState = getOpenState(store.store_opening_hours)
+  const matchVector = getMatchVectorEntries(store.feature_stores, locale)
   const simplifiedOpenState: StoreCard['openState'] =
     openState === 'open' ? 'open' : 'closed'
   return {
@@ -620,6 +704,7 @@ export function mapStoreToCard(
     local: 3,
     tags: getCardTags(store, locale),
     special: getSpecialMenuNames(store),
+    matchVector,
     reason: getReason(store, locale),
     coordinates: { lat: store.lat, lng: store.lng },
   }
