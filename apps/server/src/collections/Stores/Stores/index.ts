@@ -149,6 +149,10 @@ export const Stores: ExtendCollectType = {
       required: true,
     },
     {
+      name: 'is_closure',
+      type: 'checkbox',
+    },
+    {
       name: 'lng',
       type: 'text',
       required: true,

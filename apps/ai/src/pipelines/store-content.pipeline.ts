@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url'
 import { createLLMClient } from '../clients/create-llm-client'
 import { resolveStoreContentRange } from '../config/ai.config'
 import ENV from '../config/env'
-import { StoreContentService } from '../services/store-content.service'
+import {
+  StoreContentJsonParseError,
+  StoreContentService,
+} from '../services/store-content.service'
 import { StoreAiService } from '../services/store-ai.service'
 import type {
   MenuGroup,
@@ -368,6 +371,11 @@ async function writeJson(filePath: string, payload: unknown) {
   await writeFile(filePath, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
 }
 
+async function writeErrorJson(filePath: string, payload: unknown) {
+  await mkdir(path.dirname(filePath), { recursive: true })
+  await writeFile(filePath, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
+}
+
 export async function runStoreContentPipeline(
   options: StoreContentRunOptions = {},
 ): Promise<StoreContentSummary> {
@@ -536,9 +544,45 @@ export async function runStoreContentPipeline(
           })
         } catch (error) {
           failed += 1
+          const isJsonParseError = error instanceof StoreContentJsonParseError
+          const debugPayload = {
+            error: {
+              cause:
+                error instanceof Error
+                  ? error.cause instanceof Error
+                    ? {
+                        message: error.cause.message,
+                        name: error.cause.name,
+                        stack: error.cause.stack,
+                      }
+                    : error.cause ?? null
+                  : null,
+              message: error instanceof Error ? error.message : String(error),
+              name: error instanceof Error ? error.name : 'Error',
+              response:
+                isJsonParseError && typeof error.response === 'string'
+                  ? error.response
+                  : null,
+              stage:
+                isJsonParseError && typeof error.stage === 'string'
+                  ? error.stage
+                  : null,
+              stack: error instanceof Error ? error.stack : null,
+            },
+            store: storeDirName,
+            timestamps: {
+              at: new Date().toISOString(),
+            },
+          }
+
+          await writeErrorJson(
+            path.join(outputRoot, storeDirName, 'store_content.error.json'),
+            debugPayload,
+          )
           console.error('[store-content] store failed', {
             error: error instanceof Error ? error.message : String(error),
             store: storeDirName,
+            stage: isJsonParseError ? error.stage : undefined,
           })
         }
       }),

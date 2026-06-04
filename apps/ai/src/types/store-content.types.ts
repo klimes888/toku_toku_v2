@@ -145,6 +145,8 @@ export type StoreContentOutput = {
     en: StoreAddress
     ja: StoreAddress
     ko: StoreAddress
+    raw_response?: string | null
+    valid_json?: boolean
   }
   ai_rating: {
     confidence_score: number

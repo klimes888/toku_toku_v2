@@ -28,6 +28,21 @@ type AddressTranslationResponse = {
   ko?: StoreAddress
 }
 
+export class StoreContentJsonParseError extends Error {
+  readonly response: string
+  readonly stage: string
+
+  constructor(args: { cause: unknown; response: string; stage: string }) {
+    const message =
+      args.cause instanceof Error ? args.cause.message : String(args.cause)
+    super(message)
+    this.name = 'StoreContentJsonParseError'
+    this.response = args.response
+    this.stage = args.stage
+    this.cause = args.cause
+  }
+}
+
 function cleanText(value: unknown) {
   if (typeof value !== 'string') return ''
   return value.trim()
@@ -45,6 +60,21 @@ function normalizeAddress(value: unknown): StoreAddress {
     address_region: cleanText(address.address_region) || null,
     postal_code: cleanText(address.postal_code) || null,
     street_address: cleanText(address.street_address) || null,
+  }
+}
+
+function parseJsonOrThrow<T>(args: {
+  response: string
+  stage: string
+}): T {
+  try {
+    return parseJsonObject<T>(args.response)
+  } catch (error) {
+    throw new StoreContentJsonParseError({
+      cause: error,
+      response: args.response,
+      stage: args.stage,
+    })
   }
 }
 
@@ -147,7 +177,10 @@ export class StoreContentService {
         : {}),
     })
 
-    const payload = parseJsonObject<GeneratedJaContent>(response)
+    const payload = parseJsonOrThrow<GeneratedJaContent>({
+      response,
+      stage: 'generateJapaneseContent',
+    })
     return {
       descript_ja: cleanText(payload.descript_ja),
       sub_descript_ja: cleanText(payload.sub_descript_ja),
@@ -193,7 +226,10 @@ export class StoreContentService {
         : {}),
     })
 
-    const payload = parseJsonObject<TranslationResponse>(response)
+    const payload = parseJsonOrThrow<TranslationResponse>({
+      response,
+      stage: 'translateField',
+    })
     return {
       en: cleanText(payload.en),
       ja: cleanText(args.sourceText),
@@ -237,7 +273,10 @@ export class StoreContentService {
         : {}),
     })
 
-    const payload = parseJsonObject<TranslationResponse>(response)
+    const payload = parseJsonOrThrow<TranslationResponse>({
+      response,
+      stage: 'translateNotice',
+    })
     return {
       en: cleanText(payload.en),
       ja,
@@ -247,7 +286,13 @@ export class StoreContentService {
 
   async translateAddress(
     address: StoreAddress,
-  ): Promise<{ en: StoreAddress; ja: StoreAddress; ko: StoreAddress }> {
+  ): Promise<{
+    en: StoreAddress
+    ja: StoreAddress
+    ko: StoreAddress
+    raw_response: string | null
+    valid_json: boolean
+  }> {
     const response = await this.client.createChatCompletion({
       messages: [
         {
@@ -266,11 +311,29 @@ export class StoreContentService {
         : {}),
     })
 
-    const payload = parseJsonObject<AddressTranslationResponse>(response)
+    let payload: AddressTranslationResponse | null = null
+    try {
+      payload = parseJsonObject<AddressTranslationResponse>(response)
+    } catch {
+      payload = null
+    }
+
+    if (!payload) {
+      return {
+        en: {},
+        ja: address,
+        ko: {},
+        raw_response: response,
+        valid_json: false,
+      }
+    }
+
     return {
       en: normalizeAddress(payload.en),
       ja: address,
       ko: normalizeAddress(payload.ko),
+      raw_response: null,
+      valid_json: true,
     }
   }
 }
