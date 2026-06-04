@@ -11,7 +11,7 @@ export default async function HomePage({
   const resolvedSearchParams = searchParams ? await searchParams : undefined
 
   const sortRaw = resolvedSearchParams?.sort
-  const sort = typeof sortRaw === 'string' ? sortRaw : '-createdAt'
+  const sort = typeof sortRaw === 'string' ? sortRaw : '-updatedAt'
   const initialData = await getStores(1, 20, sort)
 
   return <DiscoveryPageClient initialData={initialData} />

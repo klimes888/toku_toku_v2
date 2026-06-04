@@ -19,7 +19,7 @@ function filterCards(
   cards: StoreCard[],
   opts: {
     query: string
-    storeCategory: string
+    categories: string[]
     drinkCategory: string
     priceCategory: string
     openState: OpenState
@@ -139,7 +139,7 @@ export function MainContextProvider({
 
   // Search & Query
   const [query, setQuery] = React.useState('')
-  const [sort, setSort] = React.useState('-createdAt')
+  const [sort, setSort] = React.useState('-updatedAt')
 
   // Filters
   const [storeCategory, setStoreCategory] = React.useState('전체')
@@ -179,13 +179,7 @@ export function MainContextProvider({
       priceCategory,
       specials.join(','),
     ].join('|')
-  }, [
-    openState,
-    storeCategory,
-    drinkCategory,
-    priceCategory,
-    specials,
-  ])
+  }, [openState, storeCategory, drinkCategory, priceCategory, specials])
 
   const isFilterActive =
     openState !== 'all' ||

@@ -314,8 +314,9 @@ function getStoreCategories(
   scope: CategoryScope = 'store',
 ): CardCategory[] {
   if (!categories || !Array.isArray(categories)) return []
-
-  return categories
+  // console.log('locale', locale)
+  console.log('categories', categories)
+  const test = categories
     .filter((category) => {
       if (!category || typeof category !== 'object') return false
       return getCategoryScope(category) === scope
@@ -327,6 +328,8 @@ function getStoreCategories(
       }
     })
     .filter((category) => category.id && category.title)
+  console.log('test -->', test)
+  return test
 }
 
 function getGenres(
@@ -348,11 +351,9 @@ function getCategories(
   locale: AppLocale = 'ko',
   scope: CategoryScope = 'store',
 ): string[] {
-  return [
-    ...getStoreCategories(categories, locale, scope).map(
-      (category) => category.title,
-    ),
-  ].slice(0, 3)
+  return getStoreCategories(categories, locale, scope)
+    .slice(0, 3)
+    .map((a) => a.title)
 }
 
 function getRegionAndArea(address?: any | null): {
@@ -575,6 +576,7 @@ export function mapStoreToCard(
 ): StoreCard {
   const locale = opts.locale ?? 'ko'
   const { region, area } = getRegionAndAreaByLocale(store.address, locale)
+  console.log('store.thumbnail', store)
   const imageUrl = getImageUrl(store.thumbnail)
   const openState = getOpenState(store.store_opening_hours)
   const simplifiedOpenState: StoreCard['openState'] =

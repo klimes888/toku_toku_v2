@@ -1,6 +1,3 @@
-import { readdir, readFile } from 'node:fs/promises'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import type { Payload, PayloadRequest } from 'payload'
 
 import type { CategoryItem, CategoryName } from './data/categories'
@@ -10,12 +7,6 @@ import { seat_category } from './data/categories/seat_categories'
 import { store_category } from './data/categories/store_categories'
 
 const CATEGORY_COLLECTION = 'categories'
-const filename = fileURLToPath(import.meta.url)
-const dirname = path.dirname(filename)
-const TRANSLATED_CATEGORIES_ROOT = path.resolve(
-  dirname,
-  '../../../../../../ai/outputs/tran_categories',
-)
 
 const EMPTY_CATEGORY_DESCRIPTION: CategoryName = {
   en: '',
@@ -35,23 +26,13 @@ type ExistingCategoryDoc = {
   slug: string
 }
 
-type CategoryTranslationOutput = {
-  descript?: Partial<CategoryName> | null
-  slug?: string
-  title?: Partial<CategoryName> | null
-}
-
 function toCategoryData(
   item: CategoryItem,
   parentId: ExistingCategoryDoc['id'] | null,
-  translated?: CategoryTranslationOutput | null,
 ) {
   return {
-    title: mergeCategoryName(item.name, translated?.title),
-    descript: mergeCategoryName(
-      EMPTY_CATEGORY_DESCRIPTION,
-      translated?.descript,
-    ),
+    title: item.name,
+    descript: EMPTY_CATEGORY_DESCRIPTION,
     slug: item.slug,
     full_path: item.path,
     parent: parentId ? Number(parentId) : null,
@@ -102,7 +83,7 @@ export const seedCategories = async ({
   )
 
   let created = 0
-  let updated = 0
+  let skipped = 0
 
   for (const item of items) {
     const parentId = item.parent ? (idBySlug.get(item.parent) ?? null) : null
@@ -111,27 +92,16 @@ export const seedCategories = async ({
       throw new Error(`Missing parent category for slug: ${item.slug}`)
     }
 
-    const translated = await loadTranslatedCategory(item.slug)
-    const data = toCategoryData(item, parentId, translated)
     const existing = existingBySlug.get(item.slug)
 
     if (existing) {
-      await payload.update({
-        collection: CATEGORY_COLLECTION,
-        id: existing.id,
-        data,
-        depth: 0,
-        overrideAccess: true,
-        req,
-      })
-
-      updated += 1
+      skipped += 1
       continue
     }
 
     const createdDoc = await payload.create({
       collection: CATEGORY_COLLECTION,
-      data,
+      data: toCategoryData(item, parentId),
       depth: 0,
       overrideAccess: true,
       req,
@@ -150,84 +120,14 @@ export const seedCategories = async ({
   payload.logger.info({
     collection: CATEGORY_COLLECTION,
     created,
+    skipped,
     total: items.length,
-    updated,
   })
 
   return {
     collection: CATEGORY_COLLECTION,
     created,
+    skipped,
     total: items.length,
-    updated,
-  }
-}
-
-async function loadTranslatedCategory(
-  slug: string,
-): Promise<CategoryTranslationOutput | null> {
-  const translatedRoot = await resolveLatestDatedDirectory(
-    TRANSLATED_CATEGORIES_ROOT,
-  )
-  const filePath = path.join(translatedRoot ?? TRANSLATED_CATEGORIES_ROOT, `${slug}.ai.json`)
-
-  try {
-    const raw = await readFile(filePath, 'utf-8')
-    return JSON.parse(raw) as CategoryTranslationOutput
-  } catch (error) {
-    if (isMissingFileError(error)) {
-      return null
-    }
-
-    throw error
-  }
-}
-
-function mergeCategoryName(
-  base: CategoryName,
-  translated?: Partial<CategoryName> | null,
-): CategoryName {
-  return {
-    en: normalizeCategoryValue(translated?.en) ?? base.en,
-    ja: normalizeCategoryValue(translated?.ja) ?? base.ja,
-    ko: normalizeCategoryValue(translated?.ko) ?? base.ko,
-  }
-}
-
-function normalizeCategoryValue(value: unknown): string | null {
-  if (typeof value !== 'string') {
-    return null
-  }
-
-  const normalized = value.trim()
-  return normalized ? normalized : null
-}
-
-function isMissingFileError(error: unknown): error is NodeJS.ErrnoException {
-  return Boolean(
-    error &&
-    typeof error === 'object' &&
-    'code' in error &&
-    error.code === 'ENOENT',
-  )
-}
-
-async function resolveLatestDatedDirectory(
-  rootDir: string,
-): Promise<string | null> {
-  try {
-    const entries = await readdir(rootDir, { withFileTypes: true })
-    const datedDirs = entries
-      .filter((entry) => entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name))
-      .map((entry) => entry.name)
-      .sort()
-
-    if (datedDirs.length === 0) {
-      return null
-    }
-
-    const latestDir = datedDirs[datedDirs.length - 1]
-    return latestDir ? path.join(rootDir, latestDir) : null
-  } catch {
-    return null
   }
 }
