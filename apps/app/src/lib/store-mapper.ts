@@ -1,7 +1,7 @@
 import type { Store } from '@/types/api'
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { AppLocale } from '@/i18n/locales'
-import { feature_tags } from '@/lib/features/feature-tags-lang'
+import { getFeatureTagLabel } from '@/lib/features/feature-tags-lang'
 import koMessages from '@/messages/ko.json'
 import jaMessages from '@/messages/ja.json'
 import enMessages from '@/messages/en.json'
@@ -276,13 +276,6 @@ function getRelationDocs<T>(value: RelationalList<T>): Array<number | T> {
   return []
 }
 
-function getLocalizedFeatureLabel(key: string, locale: AppLocale): string {
-  const normalizedKey = key.toLowerCase()
-  const label = feature_tags[normalizedKey as keyof typeof feature_tags]
-  if (!label) return key
-  return label[locale] || label.ko || label.ja || label.en || key
-}
-
 function getMatchVectorScore(value: unknown): number | null {
   const score = Number(value)
   if (!Number.isFinite(score) || score <= 0) return null
@@ -323,7 +316,7 @@ function getMatchVectorEntries(
   return Array.from(scoreByKey.entries())
     .map(([key, score]) => ({
       key,
-      label: getLocalizedFeatureLabel(key, locale),
+      label: getFeatureTagLabel(key, locale),
       score,
     }))
     .sort((left, right) => {
@@ -657,14 +650,22 @@ export function mapStoreToCard(
   opts: { seed?: string; locale?: AppLocale } = {},
 ): StoreCard {
   const locale = opts.locale ?? 'ko'
-  console.log('store.address', store.address)
+
   const { region, area } = getRegionAndAreaByLocale(store.address, locale)
 
   const imageUrl = getImageUrl(store.thumbnail)
+  const openingHours = getRelationDocs(store.store_opening_hours)
+  const hasOpeningHours = openingHours.length > 0
   const openState = getOpenState(store.store_opening_hours)
   const matchVector = getMatchVectorEntries(store.feature_stores, locale)
+
   const simplifiedOpenState: StoreCard['openState'] =
     openState === 'open' ? 'open' : 'closed'
+  const openLabel =
+    hasOpeningHours && openState !== 'open'
+      ? getOpenStateLabel(locale, openState)
+      : ''
+
   return {
     id: String(store.id),
     imageUrl: imageUrl || undefined,
@@ -687,7 +688,7 @@ export function mapStoreToCard(
       store.present_title ||
       'Store',
     openState: simplifiedOpenState,
-    openLabel: getOpenStateLabel(locale, openState),
+    openLabel,
     todayHours: getTodayHours(store.store_opening_hours),
     lastOrder: getLastOrder(store.store_opening_hours),
     genres: getGenres(store.genres, locale),

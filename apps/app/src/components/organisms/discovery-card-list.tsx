@@ -3,15 +3,11 @@
 import * as React from 'react'
 import Link from 'next/link'
 import {
-  Activity,
   Bookmark,
-  DoorOpen,
-  Flame,
+  ThumbsUp,
   MapPin,
-  Minus,
   Sparkles,
   Star,
-  X,
   CircleDollarSign,
 } from 'lucide-react'
 
@@ -100,6 +96,26 @@ function crowdTone(level: 0 | 1 | 2 | 3 | 4 | 5) {
   return null
 }
 
+function getMatchVectorMajorKey(key: string): string {
+  const major = key.split(':', 1)[0]?.trim().toLowerCase()
+  return major || key.trim().toLowerCase()
+}
+
+function getVisibleMatchVector(matchVector: StoreCard['matchVector']) {
+  const picked = new Set<string>()
+
+  return [...(matchVector ?? [])]
+    .sort((left, right) => right.score - left.score)
+    .filter((item) => item.score >= 0.8)
+    .filter((item) => {
+      const majorKey = getMatchVectorMajorKey(item.key)
+      if (picked.has(majorKey)) return false
+      picked.add(majorKey)
+      return true
+    })
+    .slice(0, 3)
+}
+
 function SummaryLine({
   label,
   value,
@@ -152,9 +168,10 @@ export function DiscoveryCardList({
                 </CardContent>
               </Card>
             ))
-          : stores.map((store, k) => {
+          : stores.map((store) => {
               const crowd = crowdTone(store.crowd.level)
               const isExpanded = expandedId === store.id
+              const matchVector = getVisibleMatchVector(store.matchVector)
               return (
                 <Card
                   key={store.id}
@@ -172,9 +189,11 @@ export function DiscoveryCardList({
                     />
                     <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(10,10,11,0.88),rgba(10,10,11,0.12))]" />
                     <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-                      <Badge className="bg-primary text-primary-foreground">
-                        {store.openLabel}
-                      </Badge>
+                      {store.openLabel ? (
+                        <Badge className="bg-primary text-primary-foreground">
+                          {store.openLabel}
+                        </Badge>
+                      ) : null}
                       <Badge
                         variant="outline"
                         className="bg-background/50 text-white font-bold"
@@ -188,6 +207,20 @@ export function DiscoveryCardList({
                         <Badge className="bg-accent text-primary-foreground">
                           {crowd}
                         </Badge>
+                      </div>
+                    ) : null}
+                    {matchVector.length ? (
+                      <div className="absolute bottom-2 left-2 flex flex-wrap gap-2">
+                        {matchVector.map((item) => (
+                          <Badge
+                            key={item.key}
+                            variant="outline"
+                            className="flex items-center font-bold rounded-full bg-background/35 px-3 py-1 text-xs"
+                          >
+                            <ThumbsUp className="text-secondary" />
+                            <span>{item.label}</span>
+                          </Badge>
+                        ))}
                       </div>
                     ) : null}
                   </div>

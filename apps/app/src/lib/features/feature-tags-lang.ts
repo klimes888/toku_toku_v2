@@ -1,3 +1,11 @@
+import type { AppLocale } from '@/i18n/locales'
+
+export type FeatureTagEntry = {
+  ja: string
+  en: string
+  ko: string
+}
+
 export const feature_tags = {
   'drink:beer': { ja: 'ビール', en: 'Beer', ko: '맥주' },
   'drink:wine': { ja: 'ワイン', en: 'Wine', ko: '와인' },
@@ -134,7 +142,7 @@ export const feature_tags = {
   'age_group:late_40s': { ja: '40代後半', en: 'Late 40s', ko: '40대 후반' },
   'age_group:50s_plus': { ja: '50代以上', en: '50s & Above', ko: '50대 이상' },
 
-  'budget:low_price': { ja: '格安', en: 'Budget-Friendly', ko: '초가성비' },
+  'budget:low_price': { ja: '格安', en: 'Budget-Friendly', ko: '저렴한' },
   'budget:reasonable_price': {
     ja: 'コスパ良し',
     en: 'Reasonable',
@@ -186,4 +194,18 @@ export const feature_tags = {
     ko: '가벼운 안주',
   },
   'food:meal': { ja: 'ご飯もの', en: 'Main Meals', ko: '식사 메뉴' },
+} satisfies Record<string, FeatureTagEntry>
+
+export type FeatureTagKey = keyof typeof feature_tags
+export type FeatureTagLocale = AppLocale
+
+export function getFeatureTagLabel(
+  key: string,
+  locale: FeatureTagLocale,
+): string {
+  const normalizedKey = key.trim().toLowerCase()
+  const entry = feature_tags[normalizedKey as FeatureTagKey]
+  if (!entry) return key
+
+  return entry[locale] || entry.ko || entry.ja || entry.en || key
 }
