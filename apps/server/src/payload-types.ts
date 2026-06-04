@@ -520,7 +520,7 @@ export interface Store {
     | boolean
     | null;
   lat: string;
-  is_closure?: boolean | null;
+  is_closed?: boolean | null;
   lng: string;
   price_avg?: string | null;
   genres?: (number | Genre)[] | null;
@@ -1987,7 +1987,7 @@ export interface StoresSelect<T extends boolean = true> {
   notice?: T;
   address?: T;
   lat?: T;
-  is_closure?: T;
+  is_closed?: T;
   lng?: T;
   price_avg?: T;
   genres?: T;

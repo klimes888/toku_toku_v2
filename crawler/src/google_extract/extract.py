@@ -242,6 +242,8 @@ def extract_reviews(review_doms: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 def extract_file(source_path: Path, image_config: Dict[str, Any]) -> Dict[str, Any]:
     data = load_json(source_path)
     return {
+        "closure_notice": data.get("closure_notice"),
+        "is_closed": bool(data.get("is_closed")),
         "query": data.get("query"),
         "store_ref": data.get("store_ref"),
         "tabelog_store_id": data.get("tabelog_store_id"),

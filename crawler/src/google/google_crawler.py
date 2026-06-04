@@ -218,6 +218,8 @@ class GoogleMapsCrawler:
         already_on_page: bool = False,
     ) -> dict[str, Any]:
         result: dict[str, Any] = {
+            "is_closed": False,
+            "closure_notice": None,
             "url": place_url,
             "query": None,
             "review_count": 0,
@@ -242,17 +244,20 @@ class GoogleMapsCrawler:
 
             image_started = time.perf_counter()
             popular_started = time.perf_counter()
+            closure_started = time.perf_counter()
             reviews_started = time.perf_counter()
 
             image_task = asyncio.create_task(
                 self._extract_image_panel_and_urls(place_url=place_url, max_images=self.image_max_count)
             )
+            closure_task = asyncio.create_task(self._extract_closure_notice(page))
             popular_task = asyncio.create_task(self._extract_popular_times(page))
             reviews_task = asyncio.create_task(self._extract_reviews(page, review_count))
             rating_task = asyncio.create_task(self._extract_place_rating_summary(page))
 
-            image_result, popular_times_html, reviews_html, rating_summary = await asyncio.gather(
+            image_result, closure_notice, popular_times_html, reviews_html, rating_summary = await asyncio.gather(
                 image_task,
+                closure_task,
                 popular_task,
                 reviews_task,
                 rating_task,
@@ -261,11 +266,14 @@ class GoogleMapsCrawler:
             image_panel_url, image_urls = image_result
             if self.logger:
                 self.logger.log_timing("extract_images", time.perf_counter() - image_started)
+                self.logger.log_timing("extract_closure_notice", time.perf_counter() - closure_started)
                 self.logger.log_timing("extract_popular_times", time.perf_counter() - popular_started)
                 self.logger.log_timing("extract_reviews", time.perf_counter() - reviews_started)
 
             result["image_panel_url"] = image_panel_url
             result["image_urls"] = image_urls
+            result["closure_notice"] = closure_notice
+            result["is_closed"] = bool(closure_notice)
             result["popular_times"] = popular_times_html
             result["reviews"] = reviews_html
             result["review_count"] = len(reviews_html)
@@ -275,6 +283,15 @@ class GoogleMapsCrawler:
             if self.logger:
                 self.logger.debug(
                     f"  Image panel URL: {image_panel_url or 'missing'} | image_urls={len(image_urls)}"
+                )
+                self.logger.debug(
+                    "  Closure notice: "
+                    f"{'found' if closure_notice else 'missing'}"
+                    + (
+                        f" | text={closure_notice.get('text')}"
+                        if isinstance(closure_notice, dict) and closure_notice.get("text")
+                        else ""
+                    )
                 )
                 self.logger.debug(
                     f"  Popular times raw DOM: {'found' if popular_times_html else 'missing'}"
@@ -293,6 +310,62 @@ class GoogleMapsCrawler:
                 self.logger.log_timing("crawl_place_internal", time.perf_counter() - started)
 
         return result
+
+    async def _extract_closure_notice(self, page: Page) -> Optional[dict[str, Any]]:
+        """
+        Detect whether the place is marked as closed on the Google Maps page.
+        The UI can vary, so this scans for a button-like notice containing the
+        "閉業" text and returns a compact summary.
+        """
+        try:
+            payload = await page.evaluate(
+                """() => {
+                    const clean = (value) => typeof value === 'string' ? value.replace(/\\s+/g, ' ').trim() : ''
+                    const hasClosureText = (text) => {
+                      if (!text) return false
+                      return text.includes('閉業')
+                    }
+
+                    const candidates = Array.from(
+                      document.querySelectorAll('button, [role="button"], div, span')
+                    )
+
+                    for (const el of candidates) {
+                      const text = clean(el.textContent)
+                      const aria = clean(el.getAttribute('aria-label'))
+                      if (!hasClosureText(text) && !hasClosureText(aria)) continue
+
+                      const host = el.closest('button, [role="button"], [aria-expanded]') || el
+                      return {
+                        is_closed: true,
+                        text: text || aria || '閉業',
+                        aria_label: aria || null,
+                        role: clean(host.getAttribute('role')) || null,
+                        tag: host.tagName ? host.tagName.toLowerCase() : null,
+                      }
+                    }
+
+                    return null
+                }"""
+            )
+        except Exception:
+            return None
+
+        if not isinstance(payload, dict) or not payload.get("is_closed"):
+            return None
+
+        text = payload.get("text")
+        aria_label = payload.get("aria_label")
+        role = payload.get("role")
+        tag = payload.get("tag")
+
+        return {
+            "is_closed": True,
+            "text": text if isinstance(text, str) and text else "閉業",
+            "aria_label": aria_label if isinstance(aria_label, str) else None,
+            "role": role if isinstance(role, str) else None,
+            "tag": tag if isinstance(tag, str) else None,
+        }
 
     async def _extract_place_rating_summary(self, page: Page) -> Tuple[Optional[float], Optional[int]]:
         """

@@ -32,6 +32,7 @@ const STORE_PRICE_RANGE_COLLECTION = 'store_price_range'
 type ExistingStoreDoc = {
   genres?: Store['genres'] | null
   id: number | string
+  is_closed?: Store['is_closed'] | null
   payments?: Store['payments'] | null
   ratings?: Store['ratings'] | null
   slug?: string | null
@@ -133,10 +134,13 @@ export const seedStores = async ({
       categories: categoryIds,
       descript: toLocalizedText(unit.store.descript),
       google_place_id: normalizeText(unit.store.googlePlaceId),
+      is_closed:
+        unit.store.isClosed ?? existing?.is_closed ?? null,
       lat: normalizeText(unit.store.lat) ?? '',
       lng: normalizeText(unit.store.lng) ?? '',
       name: toLocalizedText(unit.store.name),
       opened_date: normalizeText(unit.store.openedDate),
+      notice: toLocalizedText(unit.store.notice),
       present_title: buildStorePresentTitle(unit),
       price_avg:
         computePriceAvgFromRanges(unit.storePriceRange) ??
@@ -166,14 +170,14 @@ export const seedStores = async ({
         ? await payload.update({
             collection: STORES_COLLECTION,
             id: existing.id,
-            data,
+            data: data as any,
             depth: 0,
             overrideAccess: true,
             req,
           })
         : await payload.create({
             collection: STORES_COLLECTION,
-            data,
+            data: data as any,
             draft: false,
             depth: 0,
             overrideAccess: true,
@@ -255,7 +259,7 @@ export const seedStores = async ({
         store_price_range: priceRangeIds,
         store_special_hours: specialHourIds,
         thumbnail: imageResult.imageIds,
-      },
+      } as any,
       depth: 0,
       overrideAccess: true,
       req,

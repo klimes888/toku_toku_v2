@@ -195,6 +195,7 @@ async def crawl_single_store(
                 cleaned_data.get("review_count", 0),
                 bool(cleaned_data.get("popular_times")),
                 output_path.name,
+                bool(cleaned_data.get("is_closed")),
             )
         except Exception as e:
             logger.log_exception(idx, store_name, e)

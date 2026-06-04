@@ -94,6 +94,14 @@ crawler/outputs/google_crawler/
 {
   "query": "魚一番 博多駅前店",
   "url": "https://www.google.com/maps/place/...",
+  "is_closed": false,
+  "closure_notice": {
+    "is_closed": true,
+    "text": "閉業",
+    "aria_label": "お知らせ",
+    "role": "button",
+    "tag": "div"
+  },
   "popular_times": {
     "sun": { "closed": false, "hours": { "18": 49, "19": 59, ... } },
     "mon": { "closed": false, "hours": { ... } },
@@ -197,6 +205,7 @@ crawler/outputs/google_crawler/
 - ✅ **매장 URL**: 찾은 매장의 Google Maps URL (전체 URL)
 - ✅ **리뷰 개수**: 추출된 리뷰 수
 - ✅ **혼잡도 데이터**: 혼잡도 데이터 추출 여부
+- ✅ **폐업 여부**: Google Maps 상단 배지의 `閉業` 감지 결과
 - ✅ **성공/실패 상태**: 각 매장의 크롤링 결과
 - ✅ **오류 메시지**: 실패한 경우 상세한 오류 내용
 - ✅ **출력 파일 경로**: 저장된 JSON 파일 경로

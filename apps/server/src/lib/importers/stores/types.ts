@@ -174,6 +174,14 @@ export type GoogleExtractPopularTimeDay = {
 }
 
 export type GoogleExtractOutput = {
+  closure_notice?: {
+    aria_label?: string | null
+    is_closed?: boolean | null
+    role?: string | null
+    tag?: string | null
+    text?: string | null
+  } | null
+  is_closed?: boolean | null
   popular_times?: {
     days?: GoogleExtractPopularTimeDay[] | null
   } | null
@@ -364,6 +372,7 @@ export type AiStoreContentOutput = {
   descript?: LocalizedTextSeed | null
   meta?: Record<string, unknown> | null
   name?: LocalizedTextSeed | null
+  notice?: LocalizedTextSeed | null
   store_ref?: StoreRefSeed
   summary?: LocalizedTextSeed | null
 }
@@ -538,6 +547,7 @@ export type MergedStoreSeedUnit = {
     googlePlaceUrl: string | null
     googleRating: number | null
     googleReviewTotalCount: number | null
+    isClosed: boolean | null
     lat: string
     lng: string
     name: LocalizedTextSeed
@@ -555,6 +565,7 @@ export type MergedStoreSeedUnit = {
     }
     subDescript: LocalizedTextSeed
     summary: LocalizedTextSeed
+    notice: LocalizedTextSeed
     tabelogStoreId: string | null
     tabelogReviewCount: number | null
     tabelogUrl: string | null

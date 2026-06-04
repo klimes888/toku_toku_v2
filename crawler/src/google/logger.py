@@ -101,12 +101,14 @@ class CrawlerLogger:
 
     def log_store_success(self, index: int, store_name: str, url: str,
                           review_count: int, has_popular_times: bool,
-                          output_file: str):
+                          output_file: str, is_closed: Optional[bool] = None):
         """Log successful store crawl"""
         self.info(f"  ✓ Success: {store_name}")
         self.info(f"    - URL: {url}")
         self.info(f"    - Reviews: {review_count}")
         self.info(f"    - Popular times: {'Yes' if has_popular_times else 'No'}")
+        if is_closed is not None:
+            self.info(f"    - Closed: {'Yes' if is_closed else 'No'}")
         self.info(f"    - Saved to: {output_file}")
 
         # Add to JSON log
@@ -117,6 +119,7 @@ class CrawlerLogger:
             "url": url,
             "review_count": review_count,
             "has_popular_times": has_popular_times,
+            "is_closed": is_closed,
             "output_file": output_file,
             "error": None
         })

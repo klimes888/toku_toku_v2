@@ -70,6 +70,9 @@ def clean_google_data(raw_data: Dict[str, Any]) -> Dict[str, Any]:
     Clean and parse raw Google Maps crawl data
     """
     popular_times = parse_popular_times(raw_data.get("popular_times"))
+    closure_notice = raw_data.get("closure_notice")
+    if not isinstance(closure_notice, dict):
+        closure_notice = None
 
     cleaned_reviews = []
     for html in raw_data.get("reviews", []):
@@ -86,6 +89,8 @@ def clean_google_data(raw_data: Dict[str, Any]) -> Dict[str, Any]:
         "place_review_total_count": raw_data.get("place_review_total_count"),
         "image_panel_url": raw_data.get("image_panel_url"),
         "image_urls": raw_data.get("image_urls", []),
+        "is_closed": bool(raw_data.get("is_closed")),
+        "closure_notice": closure_notice,
         "popular_times": popular_times,
         "reviews": cleaned_reviews,
         "review_count": len(cleaned_reviews),

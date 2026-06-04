@@ -486,11 +486,19 @@ export async function loadMergedStoreSeedUnit(
         typeof googleExtract?.place_review_total_count === 'number'
           ? googleExtract.place_review_total_count
           : null,
+      isClosed:
+        typeof googleExtract?.is_closed === 'boolean'
+          ? googleExtract.is_closed
+          : null,
       lat: normalizeText(storePayload.lat) ?? '',
       lng: normalizeText(storePayload.lng) ?? '',
       name: mergeLocalizedText(storePayload.name, aiStoreContent?.name),
       openedDate: normalizeText(storePayload.opened_date),
       priceAvg: normalizeText(storePayload.price_avg),
+      notice: mergeLocalizedText(
+        (storePayload as { notice?: LocalizedTextSeed | null }).notice,
+        aiStoreContent?.notice,
+      ),
       searchText: ensureLocalizedText(storePayload.search_text),
       searchToken: {
         en: normalizeStringArray(storePayload.search_token?.en),
