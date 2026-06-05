@@ -27,6 +27,18 @@ type MapStore = {
   lng: number
 }
 
+type PlacedMapStore = MapStore & {
+  displayLat: number
+  displayLng: number
+}
+
+type MarkerRecord = {
+  store: PlacedMapStore
+  marker: any
+  width: number
+  height: number
+}
+
 const MAP_TEXT = {
   ko: {
     rating: '평점',
@@ -74,34 +86,116 @@ function parseNumber(value: unknown): number | null {
   return Number.isFinite(num) ? num : null
 }
 
-function buildMapStores(
-  stores: StoreCard[],
-  locale: AppLocale,
-): MapStore[] {
-  const mapped: Array<MapStore | null> = stores
-    .map((store) => {
-      const lat = parseNumber(store.coordinates?.lat)
-      const lng = parseNumber(store.coordinates?.lng)
-      if (lat == null || lng == null) return null
+function distanceMeters(
+  left: { lat: number; lng: number },
+  right: { lat: number; lng: number },
+): number {
+  const earthRadius = 6371000
+  const lat1 = (left.lat * Math.PI) / 180
+  const lat2 = (right.lat * Math.PI) / 180
+  const deltaLat = ((right.lat - left.lat) * Math.PI) / 180
+  const deltaLng = ((right.lng - left.lng) * Math.PI) / 180
 
-      const openStatusLabel: string =
-        store.hasOpeningHours === false
-          ? getLocaleText(locale).unavailable
-          : store.openState === 'open'
-            ? getLocaleText(locale).open
-            : getLocaleText(locale).closed
+  const a =
+    Math.sin(deltaLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLng / 2) ** 2
+  return 2 * earthRadius * Math.asin(Math.sqrt(a))
+}
 
-      return {
-        id: store.id,
-        name: getStoreName(store, locale),
-        imageUrl: store.imageUrl || '',
-        rating: store.rating,
-        priceLabel: store.priceCategory || store.priceAvg || '-',
-        openStatusLabel,
-        lat,
-        lng,
-      }
+function distributeNearbyStores(stores: MapStore[]): PlacedMapStore[] {
+  const clusterRadiusMeters = 28
+  const sorted = [...stores].sort((left, right) => {
+    if (left.lat !== right.lat) return left.lat - right.lat
+    if (left.lng !== right.lng) return left.lng - right.lng
+    return left.id.localeCompare(right.id)
+  })
+
+  const clusters: MapStore[][] = []
+
+  for (const store of sorted) {
+    const targetCluster = clusters.find((cluster) => {
+      return cluster.some(
+        (member) =>
+          distanceMeters(
+            { lat: member.lat, lng: member.lng },
+            { lat: store.lat, lng: store.lng },
+          ) <= clusterRadiusMeters,
+      )
     })
+
+    if (targetCluster) {
+      targetCluster.push(store)
+    } else {
+      clusters.push([store])
+    }
+  }
+
+  const placed: PlacedMapStore[] = []
+
+  for (const cluster of clusters) {
+    if (cluster.length === 1) {
+      const store = cluster[0]
+      if (!store) continue
+      placed.push({
+        ...store,
+        displayLat: store.lat,
+        displayLng: store.lng,
+      })
+      continue
+    }
+
+    const baseLat =
+      cluster.reduce((sum, store) => sum + store.lat, 0) / cluster.length
+    const baseLng =
+      cluster.reduce((sum, store) => sum + store.lng, 0) / cluster.length
+    const baseLatRad = (baseLat * Math.PI) / 180
+    const lngScale = Math.max(0.35, Math.cos(baseLatRad))
+    const angleStep = 2.399963229728653
+
+    cluster.forEach((store, index) => {
+      if (!store) return
+      const ring = Math.floor(index / 6)
+      const slot = index % 6
+      const radialMeters = 18 + ring * 14
+      const angle = index * angleStep + slot * 0.35
+      const latOffset = (Math.sin(angle) * radialMeters) / 111320
+      const lngOffset = (Math.cos(angle) * radialMeters) / (111320 * lngScale)
+
+      placed.push({
+        ...store,
+        displayLat: baseLat + latOffset,
+        displayLng: baseLng + lngOffset,
+      })
+    })
+  }
+
+  return placed
+}
+
+function buildMapStores(stores: StoreCard[], locale: AppLocale): MapStore[] {
+  const mapped: Array<MapStore | null> = stores.map((store) => {
+    const lat = parseNumber(store.coordinates?.lat)
+    const lng = parseNumber(store.coordinates?.lng)
+    if (lat == null || lng == null) return null
+
+    const openStatusLabel: string =
+      store.hasOpeningHours === false
+        ? getLocaleText(locale).unavailable
+        : store.openState === 'open'
+          ? getLocaleText(locale).open
+          : getLocaleText(locale).closed
+
+    return {
+      id: store.id,
+      name: getStoreName(store, locale),
+      imageUrl: store.imageUrl || '',
+      rating: store.rating,
+      priceLabel: store.priceCategory || store.priceAvg || '-',
+      openStatusLabel,
+      lat,
+      lng,
+    }
+  })
   return mapped.filter((store): store is MapStore => store !== null)
 }
 
@@ -120,7 +214,11 @@ function shortenPriceLabel(price: string): string {
   return trimmed.replaceAll('엔', '円')
 }
 
-function createMarkerIcon(store: MapStore): Record<string, unknown> {
+function getMarkerIconMetrics(store: MapStore): {
+  width: number
+  height: number
+  icon: Record<string, unknown>
+} {
   const googleMaps = window.google!.maps!
   const price = shortenPriceLabel(store.priceLabel)
   const text = `${store.rating.toFixed(1)} · ${price}`
@@ -136,14 +234,19 @@ function createMarkerIcon(store: MapStore): Record<string, unknown> {
     </svg>
   `
 
-  return {
+  const icon = {
     url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
     scaledSize: new googleMaps.Size(width, height),
     anchor: new googleMaps.Point(width / 2, height),
   }
+
+  return { width, height, icon }
 }
 
-function buildInfoWindowContent(store: MapStore, locale: AppLocale): HTMLElement {
+function buildInfoWindowContent(
+  store: MapStore,
+  locale: AppLocale,
+): HTMLElement {
   const text = getLocaleText(locale)
   const root = document.createElement('div')
   root.style.width = '260px'
@@ -154,7 +257,9 @@ function buildInfoWindowContent(store: MapStore, locale: AppLocale): HTMLElement
   root.style.boxShadow = '0 18px 44px rgba(0, 0, 0, 0.35)'
 
   const image = document.createElement('img')
-  image.src = store.imageUrl || `https://placehold.co/520x320/png?text=${encodeURIComponent(store.name)}`
+  image.src =
+    store.imageUrl ||
+    `https://placehold.co/520x320/png?text=${encodeURIComponent(store.name)}`
   image.alt = store.name
   image.style.display = 'block'
   image.style.width = '100%'
@@ -215,7 +320,117 @@ function buildInfoWindowContent(store: MapStore, locale: AppLocale): HTMLElement
 }
 
 function getValidStores(stores: StoreCard[], locale: AppLocale) {
-  return buildMapStores(stores, locale)
+  return distributeNearbyStores(buildMapStores(stores, locale))
+}
+
+function projectToWorld(lat: number, lng: number) {
+  const siny = Math.sin((lat * Math.PI) / 180)
+  const clamped = Math.min(Math.max(siny, -0.9999), 0.9999)
+  return {
+    x: 256 * (0.5 + lng / 360),
+    y: 256 * (0.5 - Math.log((1 + clamped) / (1 - clamped)) / (4 * Math.PI)),
+  }
+}
+
+function projectToPixel(
+  lat: number,
+  lng: number,
+  zoom: number,
+  center: { lat: number; lng: number },
+  mapWidth: number,
+  mapHeight: number,
+) {
+  const scale = 2 ** zoom
+  const world = projectToWorld(lat, lng)
+  const centerWorld = projectToWorld(center.lat, center.lng)
+  return {
+    x: (world.x - centerWorld.x) * scale + mapWidth / 2,
+    y: (world.y - centerWorld.y) * scale + mapHeight / 2,
+  }
+}
+
+function getMarkerRect(
+  pixel: { x: number; y: number },
+  width: number,
+  height: number,
+) {
+  return {
+    left: pixel.x - width / 2,
+    top: pixel.y - height,
+    right: pixel.x + width / 2,
+    bottom: pixel.y,
+    width,
+    height,
+    area: width * height,
+  }
+}
+
+function getIntersectionArea(
+  a: ReturnType<typeof getMarkerRect>,
+  b: ReturnType<typeof getMarkerRect>,
+) {
+  const left = Math.max(a.left, b.left)
+  const right = Math.min(a.right, b.right)
+  const top = Math.max(a.top, b.top)
+  const bottom = Math.min(a.bottom, b.bottom)
+  const overlapWidth = right - left
+  const overlapHeight = bottom - top
+  if (overlapWidth <= 0 || overlapHeight <= 0) return 0
+  return overlapWidth * overlapHeight
+}
+
+function updateMarkerVisibility(
+  map: any,
+  mapElement: HTMLDivElement,
+  markers: MarkerRecord[],
+) {
+  const zoom = Number(map.getZoom?.() ?? GOOGLE_MAPS_DEFAULT_ZOOM)
+  const center = map.getCenter?.()
+  if (!center) return
+
+  const centerLat = Number(center.lat?.() ?? center.lat ?? FUKUOKA_CENTER.lat)
+  const centerLng = Number(center.lng?.() ?? center.lng ?? FUKUOKA_CENTER.lng)
+  const mapWidth = mapElement.clientWidth
+  const mapHeight = mapElement.clientHeight
+  if (!mapWidth || !mapHeight) return
+
+  const ranked = [...markers].sort((left, right) => {
+    if (right.store.rating !== left.store.rating) {
+      return right.store.rating - left.store.rating
+    }
+    if (right.store.priceLabel.length !== left.store.priceLabel.length) {
+      return left.store.priceLabel.length - right.store.priceLabel.length
+    }
+    return left.store.id.localeCompare(right.store.id)
+  })
+
+  const visibleRects: Array<ReturnType<typeof getMarkerRect>> = []
+  for (const record of ranked) {
+    const pixel = projectToPixel(
+      record.store.displayLat,
+      record.store.displayLng,
+      zoom,
+      { lat: centerLat, lng: centerLng },
+      mapWidth,
+      mapHeight,
+    )
+    const rect = getMarkerRect(pixel, record.width, record.height)
+
+    let shouldHide = false
+    for (const visibleRect of visibleRects) {
+      const overlap = getIntersectionArea(rect, visibleRect)
+      const overlapRatio = overlap / Math.min(rect.area, visibleRect.area)
+      if (overlapRatio >= 1 / 3) {
+        shouldHide = true
+        break
+      }
+    }
+
+    record.marker.setVisible?.(!shouldHide)
+    if (!shouldHide) {
+      visibleRects.push(rect)
+    }
+  }
 }
 
 export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
@@ -224,7 +439,7 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
   const [mapError, setMapError] = React.useState<string | null>(null)
   const mapRef = React.useRef<HTMLDivElement | null>(null)
   const mapInstanceRef = React.useRef<any>(null)
-  const markersRef = React.useRef<any[]>([])
+  const markersRef = React.useRef<MarkerRecord[]>([])
   const infoWindowRef = React.useRef<any>(null)
   const mapKey = React.useMemo(() => `map-${locale}`, [locale])
 
@@ -260,11 +475,22 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
           infoWindowRef.current = new googleMaps.InfoWindow()
         }
 
+        mapInstanceRef.current.addListener('idle', () => {
+          if (!mapRef.current) return
+          updateMarkerVisibility(
+            mapInstanceRef.current,
+            mapRef.current,
+            markersRef.current,
+          )
+        })
+
         setMapLoading(false)
       } catch (error) {
         if (!mounted) return
         setMapError(
-          error instanceof Error ? error.message : '지도를 불러오지 못했습니다.',
+          error instanceof Error
+            ? error.message
+            : '지도를 불러오지 못했습니다.',
         )
         setMapLoading(false)
       }
@@ -280,7 +506,7 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
     if (!mapInstanceRef.current || !window.google?.maps) return
     const googleMaps = window.google.maps
 
-    markersRef.current.forEach((marker) => marker.setMap(null))
+    markersRef.current.forEach((record) => record.marker.setMap(null))
     markersRef.current = []
     infoWindowRef.current?.close?.()
 
@@ -294,12 +520,13 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
     const bounds = new googleMaps.LatLngBounds()
 
     for (const store of mapStores) {
-      const position = { lat: store.lat, lng: store.lng }
+      const position = { lat: store.displayLat, lng: store.displayLng }
+      const { width, height, icon } = getMarkerIconMetrics(store)
       const marker = new googleMaps.Marker({
         map: mapInstanceRef.current,
         position,
         title: store.name,
-        icon: createMarkerIcon(store),
+        icon,
       })
 
       marker.addListener('click', () => {
@@ -314,18 +541,31 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
         })
       })
 
-      markersRef.current.push(marker)
+      markersRef.current.push({
+        store,
+        marker,
+        width,
+        height,
+      })
       bounds.extend(position)
     }
 
     if (mapStores.length === 1) {
       mapInstanceRef.current.setCenter({
-        lat: mapStores[0]!.lat,
-        lng: mapStores[0]!.lng,
+        lat: mapStores[0]!.displayLat,
+        lng: mapStores[0]!.displayLng,
       })
       mapInstanceRef.current.setZoom(15)
     } else {
       mapInstanceRef.current.fitBounds(bounds, 64)
+    }
+
+    if (mapRef.current) {
+      updateMarkerVisibility(
+        mapInstanceRef.current,
+        mapRef.current,
+        markersRef.current,
+      )
     }
   }, [stores, locale, mapLoading])
 
@@ -335,14 +575,14 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
         <div key={mapKey} ref={mapRef} className="absolute inset-0" />
         {mapLoading ? (
           <div className="pointer-events-none absolute right-4 bottom-4 rounded-xl border border-border bg-[rgba(18,18,20,0.82)] px-3 py-2 text-[11px] text-muted-foreground backdrop-blur-sm">
-            Google Maps 로딩 중...
+            Google Maps Loding...
           </div>
         ) : null}
 
         {mapError ? (
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="rounded-2xl border border-border bg-[rgba(18,18,20,0.9)] px-5 py-4 text-sm text-muted-foreground">
-              환경변수 `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` 설정 후 새로고침하면 지도가 표시됩니다.
+              Something Error
             </div>
           </div>
         ) : null}
