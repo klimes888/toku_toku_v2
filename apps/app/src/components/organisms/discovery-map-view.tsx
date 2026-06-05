@@ -214,30 +214,46 @@ function shortenPriceLabel(price: string): string {
   return trimmed.replaceAll('엔', '円')
 }
 
-function getMarkerIconMetrics(store: MapStore): {
+function shortenMarkerText(value: string, maxLength: number = 15): string {
+  const trimmed = value.trim()
+  if (trimmed.length <= maxLength) return trimmed
+  return `${trimmed.slice(0, maxLength)}...`
+}
+
+function getMarkerIconMetrics(
+  store: MapStore,
+  locale: AppLocale = 'ko',
+): {
   width: number
   height: number
   icon: Record<string, unknown>
 } {
   const googleMaps = window.google!.maps!
   const price = shortenPriceLabel(store.priceLabel)
-  const text = `${store.rating.toFixed(1)} · ${price}`
-  const width = Math.max(128, Math.min(220, 72 + text.length * 6))
-  const height = 44
+  const ratePrice = `${store.rating.toFixed(1)} · ${price}`
+  const width = Math.max(168, Math.min(260, 112 + ratePrice.length * 6))
+  const height = 56
+  const bubbleX = 24
+  const bubbleY = 4
+  const bubbleWidth = width - bubbleX - 8
+  const bubbleHeight = 44
+  const arrowTipX = 10
+  const arrowTipY = 28
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-      <rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="16" ry="16" fill="#121417" stroke="#f2c66d" stroke-width="2"/>
-      <circle cx="22" cy="22" r="11" fill="#f2c66d"/>
-      <text x="22" y="26" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="700" fill="#111111">${escapeXml(store.rating.toFixed(1))}</text>
-      <text x="42" y="18" font-family="Arial, sans-serif" font-size="11" font-weight="700" fill="#f7f1e6">${escapeXml(price)}</text>
-      <text x="42" y="31" font-family="Arial, sans-serif" font-size="9" fill="#a9a9a9">${escapeXml(text)}</text>
+      <polygon points="${arrowTipX},${arrowTipY} ${bubbleX},${arrowTipY - 9} ${bubbleX},${arrowTipY + 9}" fill="#121417" stroke="#f2c66d" stroke-width="1" stroke-linejoin="round"/>
+      <rect x="${bubbleX}" y="${bubbleY}" width="${bubbleWidth}" height="${bubbleHeight}" rx="16" ry="16" fill="#121417" stroke="#f2c66d" stroke-width="1"/>
+      <circle cx="${bubbleX + 20}" cy="${bubbleY + 22}" r="11" fill="#f2c66d"/>
+      <text x="${bubbleX + 20}" y="${bubbleY + 26}" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">${escapeXml(store.rating.toFixed(1))}</text>
+      <text x="${bubbleX + 40}" y="${bubbleY + 19}" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#f7f1e6">${escapeXml(shortenMarkerText(store.name || ''))}</text>
+      <text x="${bubbleX + 40}" y="${bubbleY + 33}" font-family="Arial, sans-serif" font-size="10" fill="#a9a9a9">${escapeXml(shortenMarkerText(price))}</text>
     </svg>
   `
 
   const icon = {
     url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
     scaledSize: new googleMaps.Size(width, height),
-    anchor: new googleMaps.Point(width / 2, height),
+    anchor: new googleMaps.Point(arrowTipX, arrowTipY),
   }
 
   return { width, height, icon }
@@ -521,7 +537,7 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
 
     for (const store of mapStores) {
       const position = { lat: store.displayLat, lng: store.displayLng }
-      const { width, height, icon } = getMarkerIconMetrics(store)
+      const { width, height, icon } = getMarkerIconMetrics(store, locale)
       const marker = new googleMaps.Marker({
         map: mapInstanceRef.current,
         position,
