@@ -919,7 +919,7 @@ export default function StoreDetailPage() {
           >
             <div className="sticky top-14 z-20 -mx-4 border-b border-border bg-[rgba(14,14,16,0.78)] px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
               <TabsList className="h-12 w-full justify-start overflow-x-auto">
-                <TabsTrigger value="details" className="px-3 text-lg">
+                <TabsTrigger value="details" className="px-3 text-base">
                   상세정보
                 </TabsTrigger>
                 <TabsTrigger value="menu" className="px-3 text-lg">
