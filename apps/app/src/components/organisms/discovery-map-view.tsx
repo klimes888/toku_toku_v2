@@ -23,6 +23,7 @@ type MapStore = {
   rating: number
   priceLabel: string
   openStatusLabel: string
+  matchVector?: StoreCard['matchVector']
   lat: number
   lng: number
 }
@@ -192,6 +193,7 @@ function buildMapStores(stores: StoreCard[], locale: AppLocale): MapStore[] {
       rating: store.rating,
       priceLabel: store.priceCategory || store.priceAvg || '-',
       openStatusLabel,
+      matchVector: store.matchVector,
       lat,
       lng,
     }
@@ -265,12 +267,19 @@ function buildInfoWindowContent(
 ): HTMLElement {
   const text = getLocaleText(locale)
   const root = document.createElement('div')
-  root.style.width = '260px'
+  root.style.width = '420px'
   root.style.overflow = 'hidden'
-  root.style.borderRadius = '16px'
+  root.style.borderRadius = '22px'
   root.style.background = '#101114'
   root.style.color = '#f7f7f7'
-  root.style.boxShadow = '0 18px 44px rgba(0, 0, 0, 0.35)'
+  root.style.boxShadow = '0 24px 72px rgba(0, 0, 0, 0.48)'
+
+  const headerLink = document.createElement('a')
+  headerLink.href = `/store/${store.id}`
+  headerLink.style.display = 'block'
+  headerLink.style.textDecoration = 'none'
+  headerLink.style.color = 'inherit'
+  root.appendChild(headerLink)
 
   const image = document.createElement('img')
   image.src =
@@ -279,21 +288,25 @@ function buildInfoWindowContent(
   image.alt = store.name
   image.style.display = 'block'
   image.style.width = '100%'
-  image.style.height = '140px'
+  image.style.height = '220px'
   image.style.objectFit = 'cover'
   image.loading = 'lazy'
-  root.appendChild(image)
+  headerLink.appendChild(image)
 
   const body = document.createElement('div')
-  body.style.padding = '12px 14px 14px'
+  body.style.padding = '18px 20px 20px'
   root.appendChild(body)
 
-  const title = document.createElement('div')
+  const title = document.createElement('a')
+  title.href = `/store/${store.id}`
   title.textContent = store.name
-  title.style.fontSize = '15px'
+  title.style.display = 'block'
+  title.style.textDecoration = 'none'
+  title.style.color = '#f7f7f7'
+  title.style.fontSize = '20px'
   title.style.fontWeight = '700'
   title.style.lineHeight = '1.35'
-  title.style.marginBottom = '10px'
+  title.style.marginBottom = '14px'
   body.appendChild(title)
 
   const rows: Array<[string, string]> = [
@@ -308,18 +321,19 @@ function buildInfoWindowContent(
     row.style.alignItems = 'center'
     row.style.justifyContent = 'space-between'
     row.style.gap = '12px'
-    row.style.padding = '6px 0'
+    row.style.padding = '10px 0'
     row.style.borderTop = '1px solid rgba(255, 255, 255, 0.08)'
 
     const left = document.createElement('span')
     left.textContent = label
-    left.style.fontSize = '11px'
-    left.style.color = '#a9a9a9'
+    left.style.fontSize = '12px'
+    left.style.color = '#a6a6a6'
+    left.style.fontWeight = '500'
     left.style.flex = '0 0 auto'
 
     const right = document.createElement('span')
     right.textContent = value
-    right.style.fontSize = '12px'
+    right.style.fontSize = '13px'
     right.style.fontWeight = '700'
     right.style.textAlign = 'right'
     right.style.flex = '1 1 auto'
@@ -330,6 +344,41 @@ function buildInfoWindowContent(
     row.appendChild(left)
     row.appendChild(right)
     body.appendChild(row)
+  }
+
+  if (store.matchVector?.length) {
+    const tagTitle = document.createElement('div')
+    tagTitle.textContent = 'Match tags'
+    tagTitle.style.marginTop = '14px'
+    tagTitle.style.marginBottom = '8px'
+    tagTitle.style.fontSize = '11px'
+    tagTitle.style.fontWeight = '700'
+    tagTitle.style.letterSpacing = '0.04em'
+    tagTitle.style.textTransform = 'uppercase'
+    tagTitle.style.color = '#a9a9a9'
+    body.appendChild(tagTitle)
+
+    const tagWrap = document.createElement('div')
+    tagWrap.style.display = 'flex'
+    tagWrap.style.flexWrap = 'wrap'
+    tagWrap.style.gap = '8px'
+    body.appendChild(tagWrap)
+
+    for (const item of store.matchVector.slice(0, 6)) {
+      if (!item) continue
+      const chip = document.createElement('span')
+      chip.textContent = `${item.label} ${(item.score * 100).toFixed(0)}%`
+      chip.style.display = 'inline-flex'
+      chip.style.alignItems = 'center'
+      chip.style.border = '1px solid rgba(242, 198, 109, 0.45)'
+      chip.style.borderRadius = '999px'
+      chip.style.padding = '6px 10px'
+      chip.style.fontSize = '11px'
+      chip.style.fontWeight = '700'
+      chip.style.color = '#f7f1e6'
+      chip.style.background = 'rgba(242, 198, 109, 0.08)'
+      tagWrap.appendChild(chip)
+    }
   }
 
   return root
@@ -490,6 +539,10 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
         if (!infoWindowRef.current) {
           infoWindowRef.current = new googleMaps.InfoWindow()
         }
+
+        mapInstanceRef.current.addListener('click', () => {
+          infoWindowRef.current?.close?.()
+        })
 
         mapInstanceRef.current.addListener('idle', () => {
           if (!mapRef.current) return
