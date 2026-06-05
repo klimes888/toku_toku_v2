@@ -1,0 +1,124 @@
+'use client'
+
+import * as React from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+
+import type { AppLocale } from '@/i18n/locales'
+import { useI18n } from '@/i18n/i18nProvider'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { StoreDetailTopHeader } from '@/components/organisms/store-detail-top-header'
+import {
+  StoreDetailHeader,
+} from '@/components/organisms/store-detail-header'
+import { StoreDetailInfoTab } from '@/components/organisms/store-detail-info-tab'
+import { StoreDetailMenuTab } from '@/components/organisms/store-detail-menu-tab'
+import { StoreDetailReviewsTab } from '@/components/organisms/store-detail-reviews-tab'
+import { StoreDetailPhotosTab } from '@/components/organisms/store-detail-photos-tab'
+import { StoreDetailMatchingTab } from '@/components/organisms/store-detail-matching-tab'
+import type { Store } from '@/types/api'
+import { buildStoreDetailPageData } from '@/lib/store-detail-mapper'
+
+const TAB_KEYS = ['details', 'menu', 'reviews', 'photos', 'matching'] as const
+type TabKey = (typeof TAB_KEYS)[number]
+
+function isTabKey(value: string | null): value is TabKey {
+  return value != null && (TAB_KEYS as readonly string[]).includes(value)
+}
+
+export function StoreDetailPageClient({
+  store,
+  locale,
+}: {
+  locale?: AppLocale
+  store: Store
+}) {
+  const { locale: ctxLocale } = useI18n()
+  const effectiveLocale = locale || ctxLocale
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const data = React.useMemo(
+    () => buildStoreDetailPageData(store, effectiveLocale),
+    [effectiveLocale, store],
+  )
+
+  const tabParam = searchParams.get('tab')
+  const activeTab: TabKey = isTabKey(tabParam) ? tabParam : 'details'
+
+  const setActiveTab = React.useCallback(
+    (next: TabKey) => {
+      const nextParams = new URLSearchParams(searchParams.toString())
+      nextParams.set('tab', next)
+      const qs = nextParams.toString()
+      router.replace(qs ? `?${qs}` : '?', { scroll: false })
+    },
+    [router, searchParams],
+  )
+
+  return (
+    <main className="dark min-h-screen bg-background text-foreground">
+      <div className="relative">
+        <StoreDetailTopHeader />
+        <StoreDetailHeader locale={effectiveLocale} store={data.store} />
+
+        <section className="mx-auto w-full max-w-[960px] px-4 pb-20 md:px-6">
+          <Tabs
+            value={activeTab}
+            onValueChange={(value) => setActiveTab(value as TabKey)}
+            className="w-full"
+          >
+            <div className="sticky top-14 z-20 -mx-4 border-b border-border bg-[rgba(14,14,16,0.78)] px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
+              <TabsList className="h-12 w-full justify-start overflow-x-auto">
+                <TabsTrigger value="details" className="px-3 text-base">
+                  상세정보
+                </TabsTrigger>
+                <TabsTrigger value="menu" className="px-3 text-lg">
+                  메뉴
+                </TabsTrigger>
+                <TabsTrigger value="reviews" className="px-3 text-lg">
+                  리뷰
+                </TabsTrigger>
+                <TabsTrigger value="photos" className="px-3 text-lg">
+                  사진
+                </TabsTrigger>
+                <TabsTrigger value="matching" className="px-3 text-lg">
+                  추천 / 매칭
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent value="details" className="mt-4">
+              <StoreDetailInfoTab locale={effectiveLocale} store={data.info} />
+            </TabsContent>
+
+            <TabsContent value="menu" className="mt-4">
+              <StoreDetailMenuTab
+                locale={effectiveLocale}
+                menuGroups={data.menuGroups}
+                menus={data.menus}
+              />
+            </TabsContent>
+
+            <TabsContent value="reviews" className="mt-4">
+              <StoreDetailReviewsTab initialReviews={data.reviews} pageSize={5} />
+            </TabsContent>
+
+            <TabsContent value="photos" className="mt-4">
+              <StoreDetailPhotosTab
+                locale={effectiveLocale}
+                photos={data.photos}
+                pageSize={12}
+              />
+            </TabsContent>
+
+            <TabsContent value="matching" className="mt-4">
+              <StoreDetailMatchingTab
+                locale={effectiveLocale}
+                model={data.matching}
+              />
+            </TabsContent>
+          </Tabs>
+        </section>
+      </div>
+    </main>
+  )
+}
