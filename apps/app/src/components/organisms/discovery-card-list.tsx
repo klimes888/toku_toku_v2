@@ -28,6 +28,7 @@ export type StoreCard = {
   imageSeed: string
   openState: 'open' | 'closed'
   openLabel: string
+  hasOpeningHours?: boolean
   todayHours: string
   lastOrder?: string | null
   categories: string[]
@@ -59,6 +60,7 @@ export const DUMMY_STORES: StoreCard[] = [
     imageSeed: 'TOKU',
     openState: 'open',
     openLabel: '영업중',
+    hasOpeningHours: true,
     todayHours: '17:00 ~ 01:00',
     lastOrder: '00:30',
     categories: ['이자카야', '야키토리', '사케바'],
@@ -196,9 +198,9 @@ export function DiscoveryCardList({
                       ) : null}
                       <Badge
                         variant="outline"
-                        className="bg-background/50 text-white font-bold"
+                        className="bg-background/50  text-white font-bold"
                       >
-                        <Star className="mr-1 h-3.5 w-3.5 text-secondary" />
+                        <Star className="mr-1 text-secondary" />
                         {store.rating.toFixed(1)}
                       </Badge>
                     </div>
@@ -305,10 +307,10 @@ export function DiscoveryCardList({
                       {isExpanded ? (
                         <div className="mt-4 grid gap-2 rounded-2xl border border-border bg-background/20 p-3">
                           <SummaryLine label="오늘" value={store.todayHours} />
-                          <SummaryLine
+                          {/* <SummaryLine
                             label="혼잡도"
                             value={`${store.crowd.label} (${store.crowd.level}/5)`}
-                          />
+                          /> */}
                           <SummaryLine
                             label="카테고리"
                             value={store.categories.join(' / ')}

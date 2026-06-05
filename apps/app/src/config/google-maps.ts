@@ -6,6 +6,23 @@ declare global {
           element: HTMLElement,
           options: Record<string, unknown>,
         ) => unknown
+        Marker: new (options: Record<string, unknown>) => {
+          setMap: (map: unknown | null) => void
+          addListener: (
+            eventName: string,
+            handler: () => void,
+          ) => unknown
+        }
+        InfoWindow: new (options?: Record<string, unknown>) => {
+          setContent: (content: string | Node) => void
+          open: (options: Record<string, unknown>) => void
+          close: () => void
+        }
+        LatLngBounds: new () => {
+          extend: (latLng: { lat: number; lng: number }) => void
+        }
+        Size: new (width: number, height: number) => unknown
+        Point: new (x: number, y: number) => unknown
       }
     }
   }

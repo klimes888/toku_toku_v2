@@ -689,6 +689,7 @@ export function mapStoreToCard(
       'Store',
     openState: simplifiedOpenState,
     openLabel,
+    hasOpeningHours,
     todayHours: getTodayHours(store.store_opening_hours),
     lastOrder: getLastOrder(store.store_opening_hours),
     genres: getGenres(store.genres, locale),
