@@ -33,7 +33,7 @@ export const FeatureStores: ExtendCollectType = {
     delete: () => false,
   },
   admin: {
-    useAsTitle: 'store',
+    useAsTitle: 'id',
     group: ADMIN_GROUPS.INTELLIGENCE,
     defaultColumns: [
       'store',

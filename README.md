@@ -55,5 +55,7 @@ app/ai　에서 start:store-content와 start:eval-stores로 데이터 생성했�
 
 3. pnpm dev 하여 seed 데이터 삽입
 
+4. merge:ai-data로 start:store-content를 seed로 밀어 넣기 (seed 후에는 원본 데이터가 교체되므로..)
+5. merge:ai-feature로 start:eval-stores 데이터 밀어 넣기
 확인해야 할 것
 local storage는 minio를 이용함 (타베로그와 구글 이미지가 잘 저장되는지 확인)

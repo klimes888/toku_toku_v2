@@ -85,9 +85,9 @@ export const seedStores = async ({
 
   let created = 0
   let updated = 0
-
   for (const unit of units) {
     const tabelogStoreId = normalizeText(unit.store.tabelogStoreId)
+
     const existing =
       (tabelogStoreId
         ? existingStoreMaps.byTabelogStoreId.get(tabelogStoreId)
@@ -134,8 +134,7 @@ export const seedStores = async ({
       categories: categoryIds,
       descript: toLocalizedText(unit.store.descript),
       google_place_id: normalizeText(unit.store.googlePlaceId),
-      is_closed:
-        unit.store.isClosed ?? existing?.is_closed ?? null,
+      is_closed: unit.store.isClosed ?? existing?.is_closed ?? null,
       lat: normalizeText(unit.store.lat) ?? '',
       lng: normalizeText(unit.store.lng) ?? '',
       name: toLocalizedText(unit.store.name),
@@ -207,11 +206,9 @@ export const seedStores = async ({
       req,
     })
     const paymentIds = await upsertPaymentsForStore({
-      currentIds: getRelationshipIDs(existing?.payments ?? persisted.payments),
       payload,
       payments: unit.payments,
       req,
-      storeId,
     })
     const openingHourIds = await upsertStoreOpeningHoursForStore({
       currentIds: getRelationshipIDs(
@@ -491,23 +488,16 @@ async function upsertGenresForStore(args: {
 }
 
 async function upsertPaymentsForStore(args: {
-  currentIds: number[]
   payload: Payload
   payments: MergedStoreSeedUnit['payments']
   req: PayloadRequest
-  storeId: number
 }): Promise<number[]> {
   const existing = await args.payload.find({
     collection: PAYMENTS_COLLECTION,
     depth: 0,
-    limit: Math.max(args.currentIds.length, args.payments.length, 1),
+    limit: 1000,
     overrideAccess: true,
     pagination: false,
-    where: {
-      store: {
-        equals: args.storeId,
-      },
-    },
   })
 
   const existingByKey = new Map(
@@ -528,7 +518,6 @@ async function upsertPaymentsForStore(args: {
 
     const data = {
       descript: normalizeText(payment.descript),
-      store: args.storeId,
       type,
       value,
     }

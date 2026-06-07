@@ -551,11 +551,12 @@ async function buildLatestGoogleExtractIndex(
   googleExtractRoot: string,
 ): Promise<Map<string, GoogleExtractOutput>> {
   const latestDir = await resolveLatestDatedDirectory(googleExtractRoot)
-  if (!latestDir) {
+  const rootDir = latestDir ?? googleExtractRoot
+  if (!(await pathExists(rootDir))) {
     return new Map()
   }
 
-  const entries = await readdir(latestDir, { withFileTypes: true })
+  const entries = await readdir(rootDir, { withFileTypes: true })
   const files = entries.filter(
     (entry: Dirent) => entry.isFile() && entry.name.endsWith('.json'),
   )
@@ -564,7 +565,7 @@ async function buildLatestGoogleExtractIndex(
 
   await Promise.all(
     files.map(async (entry: Dirent) => {
-      const filePath = path.join(latestDir, entry.name)
+      const filePath = path.join(rootDir, entry.name)
       const payload = await readJsonFile<GoogleExtractOutput | null>(
         filePath,
         null,
