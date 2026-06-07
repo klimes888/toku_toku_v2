@@ -145,6 +145,7 @@ export function StoreDetailInfoTab({
   locale: AppLocale
   store: StoreDetailInfoModel
 }) {
+  console.log('store ------->', store)
   const intro = t(locale, store.descript)
   const recTitle = t(locale, store.recommendation.title)
   const recPoints = store.recommendation.points.map((p) => t(locale, p))
@@ -225,9 +226,9 @@ export function StoreDetailInfoTab({
                 요일별 영업시간
               </p>
               <div className="mt-2 flex flex-col gap-1.5">
-                {store.business.weekly.map((row) => (
+                {store.business.weekly.map((row, idx) => (
                   <div
-                    key={row.day_label}
+                    key={`${row.day_label}-${idx}`}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card/35 px-3 py-2 text-[13px]"
                   >
                     <div className="inline-flex flex-wrap items-center gap-2">
@@ -325,7 +326,7 @@ export function StoreDetailInfoTab({
 
             <Separator className="opacity-50" />
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-12 sm:flex-row sm:items-start">
               <div>
                 <p className="text-xs font-semibold text-muted-foreground">
                   평균 예산
@@ -346,7 +347,7 @@ export function StoreDetailInfoTab({
 
             <Separator className="opacity-50" />
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-end gap-10">
               <div>
                 <p className="text-xs font-semibold text-muted-foreground">
                   전화번호
@@ -482,7 +483,9 @@ export function StoreDetailInfoTab({
             <Info className="mt-0.5 h-4 w-4" />
             <div className="grid gap-1">
               <p className="font-semibold text-foreground/80">데이터 출처</p>
-              <p className="text-muted-foreground">{store.sources.join(' · ')}</p>
+              <p className="text-muted-foreground">
+                {store.sources.join(' · ')}
+              </p>
             </div>
           </div>
         </CardContent>

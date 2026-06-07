@@ -97,11 +97,15 @@ function maybeLocalizedText(value: unknown, fallback = '') {
   return toLocalizedText(value, fallback)
 }
 
-type RelationLike<T> = Array<number | T> | { docs?: Array<number | T> } | null | undefined
+type RelationLike<T> =
+  | Array<number | T>
+  | { docs?: Array<number | T> }
+  | null
+  | undefined
 
 function relationDocs<T>(relation?: RelationLike<T>): T[] {
   if (!relation) return []
-  const items = Array.isArray(relation) ? relation : relation.docs ?? []
+  const items = Array.isArray(relation) ? relation : (relation.docs ?? [])
   return items.filter((doc): doc is T => isRecord(doc))
 }
 
@@ -139,11 +143,14 @@ function formatLocalizedPrice(amount?: number | null, fallback = '') {
   return `¥${amount.toLocaleString()}`
 }
 
-function formatPriceRange(range?: { min_price?: number | null; max_price?: number | null } | null) {
+function formatPriceRange(
+  range?: { min_price?: number | null; max_price?: number | null } | null,
+) {
   if (!range) return ''
   const min = typeof range.min_price === 'number' ? range.min_price : null
   const max = typeof range.max_price === 'number' ? range.max_price : null
-  if (min != null && max != null) return `¥${min.toLocaleString()} ~ ¥${max.toLocaleString()}`
+  if (min != null && max != null)
+    return `¥${min.toLocaleString()} ~ ¥${max.toLocaleString()}`
   if (min != null) return `¥${min.toLocaleString()}+`
   if (max != null) return `~ ¥${max.toLocaleString()}`
   return ''
@@ -151,7 +158,10 @@ function formatPriceRange(range?: { min_price?: number | null; max_price?: numbe
 
 function formatCategoryTitle(category: Category | number, locale: AppLocale) {
   if (typeof category === 'number') return ''
-  return pickText(locale, maybeLocalizedText(category.title, category.slug)) || category.slug
+  return (
+    pickText(locale, maybeLocalizedText(category.title, category.slug)) ||
+    category.slug
+  )
 }
 
 function formatPaymentLabel(payment: Payment | number) {
@@ -181,7 +191,9 @@ function normalizePercent(value?: number | null) {
   return Math.max(0, Math.min(100, value <= 1 ? value * 100 : value))
 }
 
-function deriveBusinessStatus(store: Store): StoreHeaderModel['business_status'] {
+function deriveBusinessStatus(
+  store: Store,
+): StoreHeaderModel['business_status'] {
   if (store.is_closed) return 'closed'
   return 'open'
 }
@@ -190,12 +202,14 @@ function pickFeatureStore(store: Store): FeatureStore | null {
   const docs = relationDocs<FeatureStore>(store.feature_stores)
   if (!docs.length) return null
 
-  return [...docs].sort((a, b) => {
-    const left = FEATURE_STORE_STATUS_ORDER[a.status] ?? 99
-    const right = FEATURE_STORE_STATUS_ORDER[b.status] ?? 99
-    if (left !== right) return left - right
-    return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-  })[0] ?? null
+  return (
+    [...docs].sort((a, b) => {
+      const left = FEATURE_STORE_STATUS_ORDER[a.status] ?? 99
+      const right = FEATURE_STORE_STATUS_ORDER[b.status] ?? 99
+      if (left !== right) return left - right
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    })[0] ?? null
+  )
 }
 
 function featureInsightsFromStore(
@@ -231,10 +245,7 @@ function featureInsightsFromStore(
   return fallback
 }
 
-function buildMatchSummary(
-  store: Store,
-  featureStore: FeatureStore | null,
-) {
+function buildMatchSummary(store: Store, featureStore: FeatureStore | null) {
   const baseScore =
     normalizePercent(featureStore?.overall_score ?? null) ||
     normalizeRatings(store.rating) * 20
@@ -242,7 +253,9 @@ function buildMatchSummary(
 
   if (!matchRate) return undefined
 
-  const confidenceScore = normalizePercent(featureStore?.confidence_score ?? 0.55)
+  const confidenceScore = normalizePercent(
+    featureStore?.confidence_score ?? 0.55,
+  )
   const preferenceCompleteness = Math.max(
     25,
     Math.min(100, (featureStore?.feature_scores?.length ?? 0) * 12),
@@ -263,7 +276,14 @@ function buildAudienceInsights(
   insights: FeatureInsight[],
   locale: AppLocale,
 ): FeatureInsight[] {
-  const preferredTypes = ['purpose', 'drink', 'mood', 'food', 'budget', 'companions']
+  const preferredTypes = [
+    'purpose',
+    'drink',
+    'mood',
+    'food',
+    'budget',
+    'companions',
+  ]
   const out: FeatureInsight[] = []
 
   for (const type of preferredTypes) {
@@ -281,15 +301,49 @@ function buildAudienceInsights(
 
   return out.slice(0, 4).map((insight) => ({
     ...insight,
-    title: insight.title || toLocalizedText(insight.key, pickText(locale, insight.title)),
+    title:
+      insight.title ||
+      toLocalizedText(insight.key, pickText(locale, insight.title)),
   }))
 }
 
 function dayLabel(dayOfWeek: string | number) {
   const index = Number(dayOfWeek)
-  if (Number.isInteger(index) && index >= 0 && index < 7)
-    return DAY_LABELS[index] ?? String(dayOfWeek)
+  if (Number.isInteger(index)) {
+    if (index >= 0 && index < 7) {
+      return DAY_LABELS[index] ?? String(dayOfWeek)
+    }
+
+    if (index === 7) return '공휴일'
+    if (index === 8) return '공휴일 이전'
+    if (index === 9) return '공휴일 이후'
+  }
   return String(dayOfWeek)
+}
+
+function formatTimeOnly(value: unknown): string {
+  if (!value) return ''
+
+  if (typeof value === 'string') {
+    if (/^\d{2}:\d{2}$/.test(value)) return value
+
+    const date = new Date(value)
+    if (!Number.isNaN(date.getTime())) {
+      return `${String(date.getUTCHours()).padStart(2, '0')}:${String(
+        date.getUTCMinutes(),
+      ).padStart(2, '0')}`
+    }
+
+    return ''
+  }
+
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return `${String(value.getUTCHours()).padStart(2, '0')}:${String(
+      value.getUTCMinutes(),
+    ).padStart(2, '0')}`
+  }
+
+  return ''
 }
 
 function currentDayIndex() {
@@ -342,9 +396,9 @@ function mapOpeningHours(store: Store) {
     note?: string
   }> = sorted.map((row) => {
     const closed = Boolean(row.closed)
-    const open = closed ? '-' : row.open_time || '-'
-    const close = closed ? '-' : row.close_time || '-'
-    const lastOrder = closed ? '-' : cleanText(row.last_order) || '-'
+    const open = closed ? '-' : formatTimeOnly(row.open_time) || '-'
+    const close = closed ? '-' : formatTimeOnly(row.close_time) || '-'
+    const lastOrder = closed ? '-' : formatTimeOnly(row.last_order) || '-'
     return {
       day_label: dayLabel(row.day_of_week),
       open,
@@ -362,9 +416,13 @@ function mapOpeningHours(store: Store) {
     statusLabel: todayRow?.closed ? '휴무' : '영업 정보',
     today: todayRow
       ? {
-          open: todayRow.closed ? '-' : todayRow.open_time || '-',
-          close: todayRow.closed ? '-' : todayRow.close_time || '-',
-          last_order: todayRow.closed ? '-' : cleanText(todayRow.last_order) || '-',
+          open: todayRow.closed ? '-' : formatTimeOnly(todayRow.open_time) || '-',
+          close: todayRow.closed
+            ? '-'
+            : formatTimeOnly(todayRow.close_time) || '-',
+          last_order: todayRow.closed
+            ? '-'
+            : formatTimeOnly(todayRow.last_order) || '-',
         }
       : { open: '정보 없음', close: '정보 없음', last_order: '정보 없음' },
     weekly,
@@ -450,17 +508,20 @@ function derivePopularity(store: Store) {
 }
 
 function deriveBusinessSummary(store: Store, locale: AppLocale) {
-  const description = maybeLocalizedText(
-    store.summary || store.descript,
-    store.present_title,
-  )
+  const summary = maybeLocalizedText(store.summary)
+  const descript = maybeLocalizedText(store.descript)
 
   return {
-    descript: description,
+    summary,
+    descript,
     address: {
       formatted: maybeLocalizedText(store.address, ''),
       short_area:
-        cleanText(store.address).split(/[,\s·]+/).filter(Boolean).slice(0, 2).join(' ') ||
+        cleanText(store.address)
+          .split(/[,\s·]+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .join(' ') ||
         store.present_title ||
         '-',
     },
@@ -482,7 +543,10 @@ function deriveBusinessSummary(store: Store, locale: AppLocale) {
       seats: relationDocs<Seat>(store.seats)
         .map((seat) => formatSeatLabel(seat))
         .filter(Boolean),
-      purposes: buildAudienceInsights(featureInsightsFromStore(store, locale), locale)
+      purposes: buildAudienceInsights(
+        featureInsightsFromStore(store, locale),
+        locale,
+      )
         .map((insight) => pickText(locale, insight.title))
         .filter(Boolean),
     },
@@ -496,7 +560,9 @@ function deriveBusinessSummary(store: Store, locale: AppLocale) {
       ...(store.rating_summaries?.some((item) => item.service_type === 'google')
         ? ['Google']
         : []),
-      ...(store.rating_summaries?.some((item) => item.service_type === 'tabelog')
+      ...(store.rating_summaries?.some(
+        (item) => item.service_type === 'tabelog',
+      )
         ? ['Tabelog']
         : []),
       ...(pickFeatureStore(store) ? ['AI feature store'] : []),
@@ -526,7 +592,9 @@ function mapMenuGroups(store: Store): StoreMenuGroupModel[] {
       id: String(group.id),
       order: group.order ?? 0,
       title: maybeLocalizedText(group.name, group.present_title),
-      description: group.description ? maybeLocalizedText(group.description) : undefined,
+      description: group.description
+        ? maybeLocalizedText(group.description)
+        : undefined,
     }))
 }
 
@@ -544,9 +612,9 @@ function mapMenus(store: Store, locale: AppLocale): StoreMenuItemModel[] {
       const thumbnail = relationDocs<Image>(menu.thumbnail)[0] ?? null
       const group: string =
         typeof menu.group === 'object' && menu.group
-          ? groupIdMap.get(menu.group.id) ?? String(menu.group.id)
+          ? (groupIdMap.get(menu.group.id) ?? String(menu.group.id))
           : menu.group != null
-            ? groupIdMap.get(menu.group as number) ?? String(menu.group)
+            ? (groupIdMap.get(menu.group as number) ?? String(menu.group))
             : fallbackGroupId
 
       const images = relationDocs<Image>(menu.thumbnail)
@@ -564,8 +632,7 @@ function mapMenus(store: Store, locale: AppLocale): StoreMenuItemModel[] {
         .map((category) =>
           typeof category === 'number'
             ? ''
-            : cleanText(category.slug) ||
-              formatCategoryTitle(category, locale),
+            : cleanText(category.slug) || formatCategoryTitle(category, locale),
         )
         .filter(Boolean)
 
@@ -590,9 +657,12 @@ function mapMenus(store: Store, locale: AppLocale): StoreMenuItemModel[] {
           : undefined,
         price_text: menu.price_text || null,
         price_amount: menu.price_amount ?? null,
-        currency: menu.currency === 'JPY' || menu.currency === 'KRW' || menu.currency === 'USD'
-          ? menu.currency
-          : null,
+        currency:
+          menu.currency === 'JPY' ||
+          menu.currency === 'KRW' ||
+          menu.currency === 'USD'
+            ? menu.currency
+            : null,
         price_note: menu.price_note || null,
       }
     })
@@ -653,28 +723,33 @@ function mapPhotos(store: Store): PhotoItem[] {
     }
   }
 
-  return photos
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    .slice(0, 24)
+  return photos.sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).slice(0, 24)
 }
 
-function mapMatching(store: Store, locale: AppLocale): StoreDetailMatchingModel {
+function mapMatching(
+  store: Store,
+  locale: AppLocale,
+): StoreDetailMatchingModel {
   const featureStore = pickFeatureStore(store)
   const insights = featureInsightsFromStore(store, locale)
   const summary = buildMatchSummary(store, featureStore)
 
-  const weakFeatures: FeatureInsight[] = (featureStore?.weak_features ?? [])
-    .map((feature, idx) => {
-      const title = toLocalizedText(feature.reason || feature.value, feature.value)
-      return {
-        id: feature.id || `weak:${feature.type}:${feature.value}:${idx}`,
-        key: `${feature.type}:${feature.value}`,
-        title,
-        description: title,
-        score: 35,
-        confidenceScore: 0.35,
-      }
-    })
+  const weakFeatures: FeatureInsight[] = (
+    featureStore?.weak_features ?? []
+  ).map((feature, idx) => {
+    const title = toLocalizedText(
+      feature.reason || feature.value,
+      feature.value,
+    )
+    return {
+      id: feature.id || `weak:${feature.type}:${feature.value}:${idx}`,
+      key: `${feature.type}:${feature.value}`,
+      title,
+      description: title,
+      score: 35,
+      confidenceScore: 0.35,
+    }
+  })
 
   return {
     isLoggedIn: false,
@@ -712,6 +787,7 @@ function mapMatching(store: Store, locale: AppLocale): StoreDetailMatchingModel 
 }
 
 function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {
+  console.log('store 111', store)
   const insights = featureInsightsFromStore(store, locale)
   const ratingSummaries = mapRatingSummaries(store)
   const priceRange = relationDocs<StorePriceRange>(store.store_price_range)[0]
@@ -723,7 +799,11 @@ function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {
     name: maybeLocalizedText(store.name, store.present_title),
     categories: mapStoreCategories(store, locale),
     location_summary:
-      cleanText(store.address).split(/[,\s·]+/).filter(Boolean).slice(0, 2).join(' ') ||
+      cleanText(store.address)
+        .split(/[,\s·]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .join(' ') ||
       store.present_title ||
       '-',
     price_per_person:
@@ -743,7 +823,7 @@ function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {
     rating_summaries: ratingSummaries,
     business_status: deriveBusinessStatus(store),
     popularity_now: derivePopularity(store),
-    ai_summary: maybeLocalizedText(store.summary || store.descript, store.present_title),
+    ai_summary: maybeLocalizedText(store.summary),
     telephone: store.telephone || undefined,
   }
 }

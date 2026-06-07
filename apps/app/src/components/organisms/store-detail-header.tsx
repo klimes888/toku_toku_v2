@@ -63,13 +63,25 @@ function t(locale: AppLocale, text: LocalizedText) {
 function statusKey(status: StoreHeaderModel['business_status']) {
   switch (status) {
     case 'open':
-      return { key: 'store.detail.header.status.open', variant: 'secondary' as const }
+      return {
+        key: 'store.detail.header.status.open',
+        variant: 'secondary' as const,
+      }
     case 'break':
-      return { key: 'store.detail.header.status.break', variant: 'outline' as const }
+      return {
+        key: 'store.detail.header.status.break',
+        variant: 'outline' as const,
+      }
     case 'closed':
-      return { key: 'store.detail.header.status.closed', variant: 'outline' as const }
+      return {
+        key: 'store.detail.header.status.closed',
+        variant: 'outline' as const,
+      }
     case 'holiday':
-      return { key: 'store.detail.header.status.holiday', variant: 'destructive' as const }
+      return {
+        key: 'store.detail.header.status.holiday',
+        variant: 'destructive' as const,
+      }
   }
 }
 
@@ -91,6 +103,7 @@ export function StoreDetailHeader({
   const status = statusKey(store.business_status)
   const tabelogSummary =
     store.rating_summaries.find((s) => s.service_type === 'tabelog') ?? null
+  console.log('store.rating_summaries', store.rating_summaries)
   const googleSummary =
     store.rating_summaries.find((s) => s.service_type === 'google') ?? null
 
@@ -303,7 +316,9 @@ export function StoreDetailHeader({
                             : '-'}
                         </span>
                         <span className="text-muted-foreground">
-                          {tabelogSummary ? `(${tabelogSummary.review_count})` : ''}
+                          {tabelogSummary
+                            ? `(${tabelogSummary.review_count})`
+                            : ''}
                         </span>
                       </div>
                     </div>
@@ -323,7 +338,9 @@ export function StoreDetailHeader({
                             : '-'}
                         </span>
                         <span className="text-muted-foreground">
-                          {googleSummary ? `(${googleSummary.review_count})` : ''}
+                          {googleSummary
+                            ? `(${googleSummary.review_count})`
+                            : ''}
                         </span>
                       </div>
                     </div>
@@ -341,7 +358,7 @@ export function StoreDetailHeader({
                       {msg('store.detail.header.aiSummary.title')}
                     </p>
                   </div>
-                  <p className="text-base text-muted-foreground leading-relaxed">
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     {aiSummary || msg('store.detail.header.aiSummary.fallback')}
                   </p>
                 </div>

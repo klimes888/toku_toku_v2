@@ -55,7 +55,7 @@ export function StoreDetailPageClient({
   )
 
   return (
-    <main className="dark min-h-screen bg-background text-foreground">
+    <main className="dark min-h-screen bg-background text-[16px] leading-relaxed text-foreground [&_.text-muted-foreground]:text-foreground/78 [&_.text-xs]:text-[13px] [&_.text-sm]:text-[15px] [&_.text-base]:text-[17px] [&_.text-lg]:text-[18px]">
       <div className="relative">
         <StoreDetailTopHeader />
         <StoreDetailHeader locale={effectiveLocale} store={data.store} />
@@ -68,19 +68,19 @@ export function StoreDetailPageClient({
           >
             <div className="sticky top-14 z-20 -mx-4 border-b border-border bg-[rgba(14,14,16,0.78)] px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
               <TabsList className="h-12 w-full justify-start overflow-x-auto">
-                <TabsTrigger value="details" className="px-3 text-base">
+                <TabsTrigger value="details" className="px-3 text-[15px] font-semibold">
                   상세정보
                 </TabsTrigger>
-                <TabsTrigger value="menu" className="px-3 text-lg">
+                <TabsTrigger value="menu" className="px-3 text-[15px] font-semibold">
                   메뉴
                 </TabsTrigger>
-                <TabsTrigger value="reviews" className="px-3 text-lg">
+                <TabsTrigger value="reviews" className="px-3 text-[15px] font-semibold">
                   리뷰
                 </TabsTrigger>
-                <TabsTrigger value="photos" className="px-3 text-lg">
+                <TabsTrigger value="photos" className="px-3 text-[15px] font-semibold">
                   사진
                 </TabsTrigger>
-                <TabsTrigger value="matching" className="px-3 text-lg">
+                <TabsTrigger value="matching" className="px-3 text-[15px] font-semibold">
                   추천 / 매칭
                 </TabsTrigger>
               </TabsList>

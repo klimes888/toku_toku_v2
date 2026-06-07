@@ -3,12 +3,14 @@ import { notFound } from 'next/navigation'
 import { getStoreById } from '@/actions/store.actions'
 import { StoreDetailPageClient } from '@/components/organisms/store-detail-page-client'
 
-export default async function StoreDetailPage({
-  params,
-}: {
-  params: { id: string }
-}) {
-  const { id } = params
+interface StoreProps {
+  params: Promise<{
+    id: string
+  }>
+}
+
+export default async function StoreDetailPage({ params }: StoreProps) {
+  const { id } = await params
   const store = await getStoreById(id)
 
   if (!store) {
