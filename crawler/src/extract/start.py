@@ -462,12 +462,9 @@ def _resolve_value(
 
     # Special case for menu type hint
     if "menu_pages.party_menu" in text and "menu_pages.menu" in text:
-        if list_root and list_root[1] and list_root[1][-1] == "party_menu":
-            return "party"
-        if list_root and list_root[1] and list_root[1][-1] == "drink_menu":
-            return "drink"
-        if list_root and list_root[1] and list_root[1][-1] == "menu":
-            return "food"
+        inferred = _infer_menu_type_from_context(list_root, list_item)
+        if inferred:
+            return inferred
         return None
 
     file_name, path = refs[0]
@@ -530,6 +527,32 @@ def _get_list_value(data: Any, segments: Tuple[str, ...]) -> Any:
 
 def _extract_json_refs(text: str) -> List[Tuple[str, str]]:
     return [(match.group(1), match.group(2)) for match in RE_JSON_REF.finditer(text)]
+
+
+def _infer_menu_type_from_context(
+    list_root: Optional[Tuple[str, Tuple[str, ...]]],
+    list_item: Optional[Any],
+) -> Optional[str]:
+    if not list_root or not list_root[1]:
+        return None
+
+    root_name = list_root[1][-1]
+    if root_name not in {"menu", "party_menu", "drink_menu"}:
+        return None
+
+    price = _as_text(_resolve_from_item(list_item, ["price"]))
+    image_url = _as_text(_resolve_from_item(list_item, ["image_url"]))
+    has_price = bool(price)
+    has_image = bool(image_url)
+
+    if not has_price and not has_image:
+        return "info"
+
+    if root_name == "party_menu":
+        return "party"
+    if root_name == "drink_menu":
+        return "drink"
+    return "food"
 
 
 def _split_path(path: str) -> List[str]:

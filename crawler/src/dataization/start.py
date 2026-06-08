@@ -738,9 +738,14 @@ def build_menu_payloads(
         title = _as_text(record.get("title")) or f"untitled-menu-{index + 1}"
         price_text = _as_text(record.get("price"))
         image_stem = _normalize_image_stem(record.get("image_url"))
+        menu_type = _normalize_menu_type(
+            record.get("type"),
+            price_text=price_text,
+            image_stem=image_stem,
+        )
         menu_key = _build_stable_id(
             store_id or "",
-            _normalize_menu_type(record.get("type")),
+            menu_type,
             group_name or "",
             title,
             price_text or "",
@@ -761,7 +766,7 @@ def build_menu_payloads(
                 "price_text": price_text,
                 "thumbnail_url": image_stem,
                 "title": _localized_text(title),
-                "type": _normalize_menu_type(record.get("type")),
+                "type": menu_type,
             }
         )
 
@@ -786,7 +791,7 @@ def build_menu_payloads(
                     "source": _build_menu_image_source(
                         store_id=store_id or "",
                         menu_order=index,
-                        menu_type=_normalize_menu_type(record.get("type")),
+                        menu_type=menu_type,
                         menu_title=title,
                         price_text=price_text,
                         relative_path=asset["relative_path"],
@@ -1073,12 +1078,25 @@ def _normalize_image_stem(value: Any) -> Optional[str]:
     return re.sub(r"\.[a-z0-9]+$", "", normalized, flags=re.IGNORECASE)
 
 
-def _normalize_menu_type(value: Any) -> str:
+def _normalize_menu_type(
+    value: Any,
+    *,
+    price_text: Optional[str] = None,
+    image_stem: Optional[str] = None,
+) -> str:
     normalized = _as_text(value)
+    has_price = bool(_as_text(price_text))
+    has_image = bool(_as_text(image_stem))
+
+    if not has_price and not has_image:
+        return "info"
+
     if normalized == "party":
         return "party"
     if normalized == "drink":
         return "drink"
+    if normalized == "info":
+        return "info"
     return "food"
 
 

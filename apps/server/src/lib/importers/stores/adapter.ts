@@ -405,7 +405,10 @@ async function pathExists(targetPath: string): Promise<boolean> {
 
 function normalizeMenuType(
   value: string | null | undefined,
-): 'food' | 'party' | 'drink' {
+): 'food' | 'party' | 'drink' | 'info' {
+  if (value === 'info') {
+    return 'info'
+  }
   if (value === 'party') {
     return 'party'
   }

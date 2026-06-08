@@ -96,7 +96,7 @@ export const seedStoreMenus = async ({
       data: {
         ['menu-groups']: groupResult.groupIds,
         menus: menuResult.menuIds,
-      },
+      } as any,
       depth: 0,
       overrideAccess: true,
       req,
@@ -667,7 +667,7 @@ function buildMenuMatchKey({
   order: number | null
   priceText: string | null
   title: string | null
-  type: 'food' | 'party' | 'drink'
+  type: 'food' | 'party' | 'drink' | 'info'
 }): string {
   return [
     type,
@@ -773,7 +773,10 @@ function areRelationshipIdArraysEqual(
   return left.every((value, index) => String(value) === String(right[index]))
 }
 
-function normalizeMenuType(value: unknown): 'food' | 'party' | 'drink' {
+function normalizeMenuType(value: unknown): 'food' | 'party' | 'drink' | 'info' {
+  if (value === 'info') {
+    return 'info'
+  }
   if (value === 'party') {
     return 'party'
   }
