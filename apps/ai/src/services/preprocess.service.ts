@@ -60,9 +60,10 @@ function classifyMenuPoolFromText(value: string): CompactMenuPool {
   return 'f'
 }
 
-function encodeMenuType(value: 'food' | 'party' | 'drink') {
+function encodeMenuType(value: 'food' | 'party' | 'drink' | 'info') {
   if (value === 'party') return 'p'
   if (value === 'drink') return 'd'
+  if (value === 'info') return 'i'
   return 'f'
 }
 
@@ -129,6 +130,29 @@ export function buildCompactMenuRewritePayload(input: MenuRewriteInput) {
       input.price_text,
       encodeMenuType(input.type),
     ],
+  }
+}
+
+export function buildCompactMenuTypeReviewPayload(args: {
+  menuGroups: CategorizationMenuGroupPayload[]
+  menus: CategorizationMenuPayload[]
+}) {
+  const groupNameByKey = new Map(args.menuGroups.map((group) => [group.key, localizedJa(group.name)]))
+
+  return {
+    items: args.menus.map((menu) => {
+      const groupName = menu.group_key ? groupNameByKey.get(menu.group_key) ?? '' : ''
+      const title = localizedJa(menu.title)
+      const description = localizedJa(menu.description)
+      return [
+        menu.key,
+        encodeMenuType(menu.type),
+        groupName,
+        title,
+        description,
+        asText(menu.price_text),
+      ]
+    }),
   }
 }
 

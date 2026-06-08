@@ -3,6 +3,7 @@ import type { LLMClient } from '@repo/ai'
 import {
   buildCompactCategoryIndex,
   buildCompactMenuCategorizationPayload,
+  buildCompactMenuTypeReviewPayload,
   buildCompactStoreLocationCategorizationPayload,
   buildCompactStoreCategorizationPayload,
   normalizeCategorySelection,
@@ -71,7 +72,7 @@ function buildStorePrompt(args: {
     'Compact input schema:',
     '  s=[store_name, genres, descript, sub_descript, summary, price_range, avg_price]',
     '  g=[menu_group_name, ...]',
-    '  m=[[title, description, price_text, type(f|d|p)], ...]',
+    '  m=[[title, description, price_text, type(f|d|p|i)], ...]',
     '',
     `Input JSON: ${JSON.stringify(compact)}`,
     `Candidates:\n${categoryIndex.lines}`,
@@ -140,7 +141,7 @@ function buildMenuPrompt(args: {
     'For menu_kind="food", choose only from the food candidate index.',
     'For menu_kind="drink", choose only from the drink candidate index.',
     'Use 0 to 4 category indexes per menu. Prefer specificity, but do not invent indexes.',
-    'Compact input schema: items=[[menu_key, guessed_pool(f|d|u), group_name, title, description, price_text, type(f|d|p)], ...]',
+    'Compact input schema: items=[[menu_key, guessed_pool(f|d|u), group_name, title, description, price_text, type(f|d|p|i)], ...]',
     '',
     `Store name: ${localizedJa(args.store.name)}`,
     `Store summary: ${localizedJa(args.store.summary)}`,
@@ -281,6 +282,93 @@ export class CategorizationService {
     }
 
     return results
+  }
+
+  async reviewMenuTypes(args: {
+    menuGroups: MenuGroupPayload[]
+    menus: MenuPayload[]
+  }): Promise<
+    Map<
+      string,
+      {
+        hasPriceInTitle: boolean
+        normalizedType: MenuPayload['type']
+        reasoningSummary: string | null
+      }
+    >
+  > {
+    if (args.menus.length === 0) {
+      return new Map()
+    }
+
+    const compact = buildCompactMenuTypeReviewPayload({
+      menuGroups: args.menuGroups,
+      menus: args.menus,
+    })
+    const response = await this.client.createChatCompletion({
+      messages: [
+        {
+          content: 'You are a precise menu type reviewer. Output JSON only.',
+          role: 'system',
+        },
+        {
+          content: [
+            'Review the menu type for each item.',
+            'Return strict JSON with shape: {"items":[{"id": string, "normalized_type":"food"|"party"|"drink"|"info", "has_price_in_title": boolean, "reasoning_summary": string}]}',
+            'If the title includes a price expression, set has_price_in_title to true.',
+            'Use the title, description, price_text, and group context to judge whether the current type is appropriate.',
+            'If the item is informational rather than a dish or drink, choose "info".',
+            'Do not invent values outside the allowed type list.',
+            '',
+            `Items JSON: ${JSON.stringify(compact.items)}`,
+          ].join('\n'),
+        },
+      ],
+      model: this.model,
+      ...(supportsCustomTemperature(this.model) ? { temperature: 0 } : {}),
+    })
+
+    const parsed = extractJsonObject<{
+      items?: Array<{
+        has_price_in_title?: unknown
+        id?: unknown
+        normalized_type?: unknown
+        reasoning_summary?: unknown
+      }>
+    }>(response)
+
+    const reviewByKey = new Map<
+      string,
+      {
+        hasPriceInTitle: boolean
+        normalizedType: MenuPayload['type']
+        reasoningSummary: string | null
+      }
+    >()
+
+    for (const item of parsed.items ?? []) {
+      const id = typeof item?.id === 'string' ? item.id.trim() : ''
+      if (!id) continue
+
+      const normalizedType =
+        item.normalized_type === 'food' ||
+        item.normalized_type === 'party' ||
+        item.normalized_type === 'drink' ||
+        item.normalized_type === 'info'
+          ? item.normalized_type
+          : 'food'
+
+      reviewByKey.set(id, {
+        hasPriceInTitle: item.has_price_in_title === true,
+        normalizedType,
+        reasoningSummary:
+          typeof item.reasoning_summary === 'string'
+            ? item.reasoning_summary.trim()
+            : null,
+      })
+    }
+
+    return reviewByKey
   }
 
   async categorizeStoreLocations(args: {

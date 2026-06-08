@@ -42,7 +42,7 @@ export type MenuPayload = {
   price_amount?: number | null
   price_text?: string | null
   title?: LocalizedText | null
-  type: 'food' | 'party' | 'drink'
+  type: 'food' | 'party' | 'drink' | 'info'
 }
 
 export type MenuGroupPayload = {
@@ -78,10 +78,12 @@ export type SeatsSeedPayload = {
 
 export type CategorizationRunOptions = {
   batchSize?: number
+  concurrency?: number
   dryRun?: boolean
   end?: number
   force?: boolean
   provider?: 'localai' | 'openai'
+  requestBatchSize?: number
   start?: number
   storeDirNames?: string[]
 }

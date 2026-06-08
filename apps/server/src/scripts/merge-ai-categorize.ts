@@ -26,6 +26,8 @@ type ExistingMenuDoc = {
   id: number | string
   order?: number | null
   price_text?: string | null
+  present_title?: string | null
+  slug?: string | null
   title?: unknown
   type?: unknown
 }
@@ -36,10 +38,59 @@ type ExistingSeatDoc = {
   type?: unknown
 }
 
+type RewrittenLocalizedText = {
+  en?: string | null
+  ja?: string | null
+  ko?: string | null
+  source_ja?: string | null
+}
+
+type CategorizationMenusAiOutput = {
+  menus?: Array<{
+    currency?: string | null
+    description?: RewrittenLocalizedText | null
+    group_key?: string | null
+    is_signature?: boolean | null
+    key: string
+    order: number
+    price_amount?: number | null
+    price_note?: string | null
+    price_text?: string | null
+    source_type?: 'food' | 'party' | 'drink' | 'info' | null
+    thumbnail_url?: string | null
+    title?: RewrittenLocalizedText | null
+    title_has_price?: boolean | null
+    type: 'food' | 'party' | 'drink' | 'info'
+    type_reasoning?: string | null
+  }>
+  meta?: Record<string, unknown> | null
+  store_ref?: { tabelog_store_id?: string | null; store_id?: string | null } | null
+}
+
+type CategorizationMenuGroupsAiOutput = {
+  menu_groups?: Array<{
+    description?: RewrittenLocalizedText | null
+    key: string
+    name?: RewrittenLocalizedText | null
+    order?: number | null
+    slug?: string | null
+  }>
+  meta?: Record<string, unknown> | null
+  store_ref?: { tabelog_store_id?: string | null; store_id?: string | null } | null
+}
+
 function normalizeText(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const text = value.trim()
   return text || null
+}
+
+function toLocalizedText(value: RewrittenLocalizedText | null | undefined) {
+  return {
+    en: normalizeText(value?.en) ?? '',
+    ja: normalizeText(value?.ja) ?? '',
+    ko: normalizeText(value?.ko) ?? '',
+  }
 }
 
 function normalizeMenuType(
@@ -165,9 +216,32 @@ function resolveCategoryIds(
   return Array.from(new Set(nextIds))
 }
 
-async function readJsonFile<T>(filePath: string): Promise<T> {
-  const content = await readFile(filePath, 'utf-8')
-  return JSON.parse(content) as T
+function extractMenuKeyFromSlug(slug?: string | null): string | null {
+  const normalized = normalizeText(slug)
+  if (!normalized) return null
+  const parts = normalized.split('-')
+  if (parts.length < 2) return null
+  return parts[parts.length - 1] ?? null
+}
+
+function findExistingMenuByKey(
+  docs: ExistingMenuDoc[],
+  menuKey: string,
+): ExistingMenuDoc | null {
+  const exact = docs.find((doc) => {
+    const slug = normalizeText(doc.slug)
+    return slug ? slug.endsWith(`-${menuKey}`) : false
+  })
+  return exact ?? null
+}
+
+async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
+  try {
+    const content = await readFile(filePath, 'utf-8')
+    return JSON.parse(content) as T
+  } catch {
+    return fallback
+  }
 }
 
 async function resolveLatestRunDir(rootDir: string) {
@@ -433,6 +507,7 @@ async function main() {
   const units = await loadMergedStoreSeedUnits({
     paths: {
       aiCategorizationRoot: runDir,
+      aiTranslationRoot: runDir,
     },
   })
 
@@ -461,6 +536,16 @@ async function main() {
   let skippedSeats = 0
 
   for (const unit of units) {
+    const storeRunDir = path.join(runDir, unit.storeDirName)
+    const menusAi = await readJsonFile<CategorizationMenusAiOutput | null>(
+      path.join(storeRunDir, 'menus.ai.json'),
+      null,
+    )
+    const menuGroupsAi = await readJsonFile<CategorizationMenuGroupsAiOutput | null>(
+      path.join(storeRunDir, 'menu_groups.ai.json'),
+      null,
+    )
+
     const tabelogStoreId = normalizeText(unit.store.tabelogStoreId)
     const storeDoc =
       (tabelogStoreId
@@ -522,6 +607,70 @@ async function main() {
       payload,
       Number(storeDoc.id),
     )
+
+    const menuGroupAiItems = menuGroupsAi?.menu_groups ?? []
+    for (const item of menuGroupAiItems) {
+      const existingMenuGroupId = item.slug ? groupIdBySlug.get(item.slug) ?? null : null
+      if (existingMenuGroupId == null) {
+        skippedMenus += 1
+        continue
+      }
+
+      const data = {
+        description: toLocalizedText(item.description),
+        name: toLocalizedText(item.name),
+        present_title:
+          normalizeText(item.name?.en) ??
+          normalizeText(item.name?.ja) ??
+          normalizeText(item.name?.ko) ??
+          normalizeText(item.slug) ??
+          normalizeText(String(existingMenuGroupId)),
+      }
+
+      await payload.update({
+        collection: 'menu-groups',
+        id: existingMenuGroupId,
+        data: data as any,
+        depth: 0,
+        overrideAccess: true,
+      })
+      menusUpdated += 1
+    }
+
+    const menuAiItems = menusAi?.menus ?? []
+    for (const item of menuAiItems) {
+      const existingMenu = findExistingMenuByKey(existingMenus, item.key)
+      if (!existingMenu) {
+        skippedMenus += 1
+        continue
+      }
+
+      const data = {
+        description: toLocalizedText(item.description),
+        present_title:
+          normalizeText(item.title?.en) ??
+          normalizeText(item.title?.ja) ??
+          normalizeText(item.title?.ko) ??
+          normalizeText(item.title?.source_ja) ??
+          normalizeText(existingMenu.present_title) ??
+          item.key,
+        price_amount: item.price_amount ?? null,
+        price_note: normalizeText(item.price_note),
+        price_text: normalizeText(item.price_text),
+        title: toLocalizedText(item.title),
+        type: item.type,
+      }
+
+      await payload.update({
+        collection: 'menus',
+        id: existingMenu.id,
+        data: data as any,
+        depth: 0,
+        overrideAccess: true,
+      })
+      menusUpdated += 1
+    }
+
     const menuBuckets = new Map<string, ExistingMenuDoc[]>()
     for (const doc of existingMenus) {
       const key = buildMenuMatchKey({

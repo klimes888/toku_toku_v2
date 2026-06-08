@@ -34,7 +34,7 @@
    root> docker exec -i toku-toku-postgres psql -U postgres -d toku_toku < db/categories_data.sql 하거나 merge:ai-categories
 2. pnpm start:categorize 매장과 카테고리 ai로 연결하기 어떤 매장인지..(지역명 카테고리도?)
    ==> 매장, 메뉴 ai로 카테고리 연결 필요 및 메뉴 명 리라이트 작업 필요
-   
+
 3. pnpm start:menu-content 로 메뉴 리라이트 및 번역 시작
 4. pnpm start:store-content 로 이름 번역, 설명 번역, 주소 번역, 설명 작성(리라이트), tag 작성
 5. pnpm start:input-data로 크롤링 데이터에서 ai 평가를 위해 데이터 추출 (apps/ai/inputs)
@@ -61,3 +61,5 @@ app/ai　에서 start:store-content와 start:eval-stores로 데이터 생성했�
 5. merge:ai-feature로 start:eval-stores 데이터 밀어 넣기
 확인해야 할 것
 local storage는 minio를 이용함 (타베로그와 구글 이미지가 잘 저장되는지 확인)
+
+6. merge:ai-categorize로 각 지역, 매장, 메뉴 카테고리 업데이트 하기
