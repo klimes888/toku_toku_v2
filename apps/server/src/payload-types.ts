@@ -565,6 +565,7 @@ export interface Store {
     | boolean
     | null;
   categories?: (number | Category)[] | null;
+  location_categories?: (number | LocationCategory)[] | null;
   payments?: (number | Payment)[] | null;
   store_opening_hours?: {
     docs?: (number | StoreOpeningHour)[];
@@ -915,6 +916,43 @@ export interface Seat {
     | 'Separation';
   thumbnail?: (number | Image)[] | null;
   categories?: (number | Category)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "location-categories".
+ */
+export interface LocationCategory {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  title:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  descript?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  slug: string;
+  full_path?: string | null;
+  parent?: (number | null) | LocationCategory;
+  order?: number | null;
+  is_active?: boolean | null;
+  icon?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1362,43 +1400,6 @@ export interface StaffProfile {
     | 'maternity_leave'
     | 'resigned';
   note?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "location-categories".
- */
-export interface LocationCategory {
-  id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
-  title:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  descript?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  slug: string;
-  full_path?: string | null;
-  parent?: (number | null) | LocationCategory;
-  order?: number | null;
-  is_active?: boolean | null;
-  icon?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2010,6 +2011,7 @@ export interface StoresSelect<T extends boolean = true> {
   rating?: T;
   sns?: T;
   categories?: T;
+  location_categories?: T;
   payments?: T;
   store_opening_hours?: T;
   store_special_hours?: T;

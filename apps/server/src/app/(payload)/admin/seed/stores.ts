@@ -47,6 +47,10 @@ type ExistingCategoryDoc = {
   id: number | string
   slug?: string | null
 }
+type ExistingLocationCategoryDoc = {
+  id: number | string
+  slug?: string | null
+}
 type ExistingGenreDoc = Pick<Genre, 'id' | 'slug'>
 type ExistingImageDoc = Pick<Image, 'id' | 'source' | 'url'>
 type ExistingPaymentDoc = Pick<Payment, 'id' | 'descript' | 'type' | 'value'>
@@ -81,6 +85,7 @@ export const seedStores = async ({
   const units = await loadMergedStoreSeedUnits()
   const existingStoreMaps = await loadExistingStoreMaps(payload, units)
   const categoryMap = await loadCategoryMap(payload, units)
+  const locationCategoryMap = await loadLocationCategoryMap(payload, units)
   const genreMap = await loadGenreMap(payload, units)
 
   let created = 0
@@ -97,6 +102,9 @@ export const seedStores = async ({
 
     const categoryIds = unit.store.categories
       .map((slug) => categoryMap.get(slug))
+      .filter((id): id is number => id != null)
+    const locationCategoryIds = unit.store.locationCategories
+      .map((slug) => locationCategoryMap.get(slug))
       .filter((id): id is number => id != null)
     const tenantId = resolveStoreTenantId({
       existingTenantId: existing?.tenant_id,
@@ -137,6 +145,7 @@ export const seedStores = async ({
       is_closed: unit.store.isClosed ?? existing?.is_closed ?? null,
       lat: normalizeText(unit.store.lat) ?? '',
       lng: normalizeText(unit.store.lng) ?? '',
+      location_categories: locationCategoryIds,
       name: toLocalizedText(unit.store.name),
       opened_date: normalizeText(unit.store.openedDate),
       notice: toLocalizedText(unit.store.notice),
@@ -397,6 +406,47 @@ async function loadCategoryMap(
       .map((doc) => ({
         id: toNumberId(doc.id),
         slug: normalizeText((doc as ExistingCategoryDoc).slug),
+      }))
+      .filter(
+        (doc): doc is { id: number; slug: string } =>
+          doc.id != null && Boolean(doc.slug),
+      )
+      .map((doc) => [doc.slug, doc.id]),
+  )
+}
+
+async function loadLocationCategoryMap(
+  payload: Payload,
+  units: MergedStoreSeedUnit[],
+): Promise<Map<string, number>> {
+  const slugs = Array.from(
+    new Set(
+      units.flatMap((unit) => unit.store.locationCategories),
+    ),
+  )
+
+  if (slugs.length === 0) {
+    return new Map()
+  }
+
+  const result = await payload.find({
+    collection: 'location-categories',
+    depth: 0,
+    limit: slugs.length,
+    overrideAccess: true,
+    pagination: false,
+    where: {
+      slug: {
+        in: slugs,
+      },
+    },
+  })
+
+  return new Map(
+    result.docs
+      .map((doc) => ({
+        id: toNumberId(doc.id),
+        slug: normalizeText((doc as ExistingLocationCategoryDoc).slug),
       }))
       .filter(
         (doc): doc is { id: number; slug: string } =>

@@ -9,6 +9,7 @@ import type {
   AiMenusOutput,
   AiSeatCategoriesOutput,
   AiStoreCategoriesOutput,
+  AiStoreLocationCategoriesOutput,
   AiStoreContentOutput,
   DataizationMenu,
   DataizationMenuGroup,
@@ -180,6 +181,7 @@ export async function loadMergedStoreSeedUnit(
     aiMenus,
     aiMenuGroups,
     aiStoreCategories,
+    aiStoreLocationCategories,
     aiMenuCategories,
     aiSeatCategories,
     cleanupAssets,
@@ -263,6 +265,10 @@ export async function loadMergedStoreSeedUnit(
       path.join(categorizationDir, 'store_categories.ai.json'),
       null,
     ),
+    readJsonFile<AiStoreLocationCategoriesOutput | null>(
+      path.join(categorizationDir, 'store_location_categories.ai.json'),
+      null,
+    ),
     readJsonFile<AiMenuCategoriesOutput | null>(
       path.join(categorizationDir, 'menu_categories.ai.json'),
       null,
@@ -285,6 +291,7 @@ export async function loadMergedStoreSeedUnit(
     aiMenus?.store_ref ??
     aiMenuGroups?.store_ref ??
     aiStoreCategories?.store_ref ??
+    aiStoreLocationCategories?.store_ref ??
     aiMenuCategories?.store_ref ??
     aiSeatCategories?.store_ref ??
     {}
@@ -469,6 +476,9 @@ export async function loadMergedStoreSeedUnit(
       },
       avgPrice: storePayload.avg_price ?? null,
       categories: normalizeSlugList(aiStoreCategories?.categories),
+      locationCategories: normalizeSlugList(
+        aiStoreLocationCategories?.categories,
+      ),
       descript: mergeLocalizedText(
         storePayload.descript,
         aiStoreContent?.descript,

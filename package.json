@@ -36,6 +36,7 @@
     "merge:ai-categories": "pnpm --filter @repo/server run merge:ai-categories",
     "merge:ai-data": "pnpm --filter @repo/server run merge:ai-data",
     "merge:ai-feature": "pnpm --filter @repo/server run merge:ai-feature",
+    "merge:ai-categorize": "pnpm --filter @repo/server run merge:ai-categorize",
     "lint": "turbo run lint",
     "postinstall": "turbo run build --filter=@repo/types --filter=@repo/ui --filter=@repo/database --filter=@repo/utils --filter=@repo/ai"
   },

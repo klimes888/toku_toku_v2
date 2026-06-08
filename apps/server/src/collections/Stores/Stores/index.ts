@@ -273,6 +273,16 @@ export const Stores: ExtendCollectType = {
       hasMany: true,
     },
     {
+      name: 'location_categories',
+      label: {
+        en: 'Location Categories',
+        ko: '지역 카테고리',
+      },
+      type: 'relationship',
+      relationTo: 'location-categories',
+      hasMany: true,
+    },
+    {
       name: 'payments',
       type: 'relationship',
       relationTo: 'payments',

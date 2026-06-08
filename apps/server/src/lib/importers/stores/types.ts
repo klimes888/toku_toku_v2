@@ -417,6 +417,11 @@ export type AiStoreCategoriesOutput = {
   store_ref?: StoreRefSeed
 }
 
+export type AiStoreLocationCategoriesOutput = {
+  categories?: string[] | null
+  store_ref?: StoreRefSeed
+}
+
 export type AiMenuCategoriesOutput = {
   menu_categories: Array<{
     categories?: string[] | null
@@ -552,6 +557,7 @@ export type MergedStoreSeedUnit = {
     lng: string
     name: LocalizedTextSeed
     openedDate: string | null
+    locationCategories: string[]
     priceAvg: string | null
     searchText: LocalizedTextSeed
     searchToken: {
