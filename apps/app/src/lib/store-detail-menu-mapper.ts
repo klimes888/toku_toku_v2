@@ -19,6 +19,8 @@ export type StoreDetailMenuData = {
   standaloneMenus: StoreMenuItemModel[]
 }
 
+export type StoreDetailMenuSource = Pick<Store, 'menus' | 'menu-groups'>
+
 type RelationLike<T> =
   | Array<number | T>
   | { docs?: Array<number | T> }
@@ -181,11 +183,11 @@ function mapMenuItem(
 }
 
 export function buildStoreDetailMenuData(
-  store: Store,
+  source: StoreDetailMenuSource,
   locale: AppLocale,
 ): StoreDetailMenuData {
   const groups: StoreDetailMenuGroupModel[] = relationDocs<MenuGroup>(
-    store['menu-groups'],
+    source['menu-groups'],
   )
     .slice()
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -200,7 +202,7 @@ export function buildStoreDetailMenuData(
     }))
 
   const groupIdMap = new Map<number, string>(
-    relationDocs<MenuGroup>(store['menu-groups']).map((group) => [
+    relationDocs<MenuGroup>(source['menu-groups']).map((group) => [
       group.id,
       String(group.id),
     ]),
@@ -210,7 +212,7 @@ export function buildStoreDetailMenuData(
   )
 
   const standaloneMenus: StoreMenuItemModel[] = []
-  const allMenus: StoreMenuItemModel[] = relationDocs<Menu>(store.menus)
+  const allMenus: StoreMenuItemModel[] = relationDocs<Menu>(source.menus)
     .slice()
     .sort((a, b) => {
       const typeA = a.type === 'info' ? -1 : 0

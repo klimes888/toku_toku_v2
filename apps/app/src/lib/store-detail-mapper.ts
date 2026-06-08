@@ -8,8 +8,6 @@ import type {
 import type { PhotoItem } from '@/components/organisms/store-detail-photos-tab'
 import type { StoreHeaderModel } from '@/components/organisms/store-detail-header'
 import type { StoreReviewModel } from '@/components/organisms/store-detail-reviews-tab'
-import type { StoreDetailMenuData } from '@/lib/store-detail-menu-mapper'
-import { buildStoreDetailMenuData } from '@/lib/store-detail-menu-mapper'
 import type {
   Category,
   FeatureStore,
@@ -25,7 +23,6 @@ import type {
 export type StoreDetailPageModel = {
   store: StoreHeaderModel
   info: StoreDetailInfoModel
-  menuData: StoreDetailMenuData
   reviews: StoreReviewModel[]
   photos: PhotoItem[]
   matching: StoreDetailMatchingModel
@@ -814,7 +811,6 @@ export function buildStoreDetailPageData(
   return {
     store: header,
     info: deriveStoreInfo(store, locale, header),
-    menuData: buildStoreDetailMenuData(store, locale),
     reviews: [],
     photos: mapPhotos(store),
     matching: mapMatching(store, locale),

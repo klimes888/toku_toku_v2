@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Sparkles, Tags } from 'lucide-react'
 
 import type { AppLocale } from '@/i18n/locales'
+import { getStoreMenuDataById } from '@/actions/store.actions'
 import { cn } from '@/lib/utils'
 import type { StoreDetailMenuData } from '@/lib/store-detail-menu-mapper'
 import { Badge } from '@/components/ui/badge'
@@ -25,6 +26,8 @@ type FilterKey =
   | 'drink'
   | 'party'
   | `cat:${string}`
+
+const menuDataCache = new Map<string, StoreDetailMenuData>()
 
 function Chip({
   active,
@@ -73,14 +76,98 @@ function matchesFilter(item: StoreMenuItemModel, filter: FilterKey): boolean {
   return true
 }
 
-export function StoreDetailMenuTab({
-  locale,
-  data,
+function EmptyState({
+  message,
+  actionLabel,
+  onAction,
 }: {
-  locale: AppLocale
-  data: StoreDetailMenuData
+  message: string
+  actionLabel?: string
+  onAction?: () => void
 }) {
-  console.log('data --?', data)
+  return (
+    <Card className="bg-card/55">
+      <CardContent className="p-5">
+        <p className="text-[15px] text-muted-foreground">{message}</p>
+        {onAction && actionLabel ? (
+          <div className="mt-3">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-8 rounded-xl px-2.5 text-xs bg-card/40"
+              onClick={onAction}
+            >
+              {actionLabel}
+            </Button>
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  )
+}
+
+export function StoreDetailMenuTab({
+  storeId,
+  locale,
+}: {
+  storeId: string
+  locale: AppLocale
+}) {
+  const [menuData, setMenuData] = React.useState<StoreDetailMenuData | null>(
+    null,
+  )
+  const [status, setStatus] = React.useState<
+    'idle' | 'loading' | 'ready' | 'error'
+  >('idle')
+  const [reloadKey, setReloadKey] = React.useState(0)
+  const [filter, setFilter] = React.useState<FilterKey>('all')
+  const [selectedMenu, setSelectedMenu] =
+    React.useState<StoreMenuItemModel | null>(null)
+
+  React.useEffect(() => {
+    let cancelled = false
+    const cacheKey = `${storeId}:${locale}`
+    const cached = menuDataCache.get(cacheKey)
+
+    if (cached) {
+      setMenuData(cached)
+      setStatus('ready')
+      return () => {
+        cancelled = true
+      }
+    }
+
+    setStatus('loading')
+    setMenuData(null)
+
+    void getStoreMenuDataById(storeId, locale)
+      .then((data) => {
+        if (cancelled) return
+        if (!data) {
+          setStatus('error')
+          return
+        }
+        menuDataCache.set(cacheKey, data)
+        setMenuData(data)
+        setStatus('ready')
+      })
+      .catch(() => {
+        if (cancelled) return
+        setStatus('error')
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [locale, reloadKey, storeId])
+
+  const data = menuData ?? {
+    allMenus: [],
+    groups: [],
+    standaloneMenus: [],
+  }
+
   const groupsSorted = React.useMemo(() => {
     return [...data.groups].sort((a, b) => a.order - b.order)
   }, [data.groups])
@@ -97,17 +184,14 @@ export function StoreDetailMenuTab({
     return Array.from(set).sort((a, b) => a.localeCompare(b))
   }, [allMenusSorted])
 
-  const [filter, setFilter] = React.useState<FilterKey>('all')
-  const [selectedMenu, setSelectedMenu] =
-    React.useState<StoreMenuItemModel | null>(null)
-
-  const signatureMenus = React.useMemo(() => {
-    return allMenusSorted.filter((m) => m.is_signature)
-  }, [allMenusSorted])
-
-  const popularMenus = React.useMemo(() => {
-    return allMenusSorted.filter((m) => m.is_popular)
-  }, [allMenusSorted])
+  const signatureMenus = React.useMemo(
+    () => allMenusSorted.filter((m) => m.is_signature),
+    [allMenusSorted],
+  )
+  const popularMenus = React.useMemo(
+    () => allMenusSorted.filter((m) => m.is_popular),
+    [allMenusSorted],
+  )
 
   const filteredGroups = React.useMemo(() => {
     return groupsSorted
@@ -118,17 +202,19 @@ export function StoreDetailMenuTab({
       .filter((group) => group.menus.length > 0)
   }, [groupsSorted, filter])
 
-  const filteredStandaloneMenus = React.useMemo(() => {
-    return data.standaloneMenus.filter((item) => matchesFilter(item, filter))
-  }, [data.standaloneMenus, filter])
+  const filteredStandaloneMenus = React.useMemo(
+    () => data.standaloneMenus.filter((item) => matchesFilter(item, filter)),
+    [data.standaloneMenus, filter],
+  )
 
   const filteredAnyMenus =
     filteredGroups.length > 0 || filteredStandaloneMenus.length > 0
 
   const groupRefs = React.useMemo(() => {
     const refs: Record<string, React.RefObject<HTMLDivElement | null>> = {}
-    for (const group of groupsSorted)
+    for (const group of groupsSorted) {
       refs[group.id] = React.createRef<HTMLDivElement>()
+    }
     if (data.standaloneMenus.length > 0) {
       refs.standalone = React.createRef<HTMLDivElement>()
     }
@@ -139,6 +225,22 @@ export function StoreDetailMenuTab({
     const el = groupRefs[id]?.current
     if (!el) return
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  if (status === 'loading' || status === 'idle') {
+    return <EmptyState message="메뉴를 불러오는 중입니다." />
+  }
+
+  if (status === 'error') {
+    return (
+      <EmptyState
+        message="메뉴를 불러오지 못했습니다."
+        actionLabel="다시 시도"
+        onAction={() => {
+          setReloadKey((value) => value + 1)
+        }}
+      />
+    )
   }
 
   return (
@@ -307,24 +409,11 @@ export function StoreDetailMenuTab({
       ) : null}
 
       {!filteredAnyMenus ? (
-        <Card className="bg-card/55">
-          <CardContent className="p-5">
-            <p className="text-[15px] text-muted-foreground">
-              현재 필터에 해당하는 메뉴가 없어요.
-            </p>
-            <div className="mt-3">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-8 rounded-xl px-2.5 text-xs bg-card/40"
-                onClick={() => setFilter('all')}
-              >
-                필터 초기화
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <EmptyState
+          message="현재 필터에 해당하는 메뉴가 없어요."
+          actionLabel="필터 초기화"
+          onAction={() => setFilter('all')}
+        />
       ) : (
         <div className="flex flex-col gap-5">
           {filteredGroups.map((group) => {

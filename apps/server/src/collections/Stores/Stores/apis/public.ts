@@ -172,9 +172,10 @@ export const publicStoreByIdEndpoint: Omit<Endpoint, 'root'> = {
     }
 
     try {
+      const storeId = Number(id)
       const doc = await req.payload.findByID({
         collection: 'stores',
-        id: Number(id),
+        id: storeId,
         depth: 2,
         overrideAccess: true,
         req,

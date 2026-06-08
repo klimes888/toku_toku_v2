@@ -103,7 +103,10 @@ export function StoreDetailPageClient({
             </TabsContent>
 
             <TabsContent value="menu" className="mt-4">
-              <StoreDetailMenuTab locale={effectiveLocale} data={data.menuData} />
+              <StoreDetailMenuTab
+                storeId={data.store.id}
+                locale={effectiveLocale}
+              />
             </TabsContent>
 
             <TabsContent value="reviews" className="mt-4">
