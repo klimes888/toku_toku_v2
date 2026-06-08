@@ -5,8 +5,8 @@ import * as React from 'react'
 import { useMainContext } from '@/context/MainContext'
 import {
   FUKUOKA_CENTER,
-  GOOGLE_MAPS_DARK_STYLES,
   GOOGLE_MAPS_DEFAULT_ZOOM,
+  GOOGLE_MAPS_LIGHT_DETAIL_STYLES,
   loadGoogleMapsApi,
 } from '@/config/google-maps'
 import type { AppLocale } from '@/i18n/locales'
@@ -533,7 +533,7 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
           streetViewControl: false,
           fullscreenControl: false,
           mapTypeControl: false,
-          styles: GOOGLE_MAPS_DARK_STYLES,
+          styles: GOOGLE_MAPS_LIGHT_DETAIL_STYLES,
         })
 
         if (!infoWindowRef.current) {

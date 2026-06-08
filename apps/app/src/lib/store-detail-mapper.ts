@@ -171,7 +171,7 @@ function formatPaymentLabel(payment: Payment | number) {
 
 function formatSeatLabel(seat: Seat | number) {
   if (typeof seat === 'number') return ''
-  return seat.present_title
+  return seat.type
 }
 
 function formatLinkFromRaw(value: unknown) {
@@ -179,6 +179,29 @@ function formatLinkFromRaw(value: unknown) {
   if (!text) return ''
   if (/^(https?:|mailto:|tel:)/.test(text)) return text
   return ''
+}
+
+function parseCoordinate(value: unknown): number | null {
+  const num = Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
+function formatOpenedDate(value: unknown, locale: AppLocale): string {
+  const text = cleanText(value)
+  if (!text) return '-'
+
+  const date = new Date(text)
+  if (Number.isNaN(date.getTime())) return text
+
+  const year = date.getUTCFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
+
+  if (locale === 'en') {
+    return `${day}.${month}.${year}`
+  }
+
+  return `${year}.${month}.${day}`
 }
 
 function normalizeRatings(rating?: number | null) {
@@ -416,7 +439,9 @@ function mapOpeningHours(store: Store) {
     statusLabel: todayRow?.closed ? '휴무' : '영업 정보',
     today: todayRow
       ? {
-          open: todayRow.closed ? '-' : formatTimeOnly(todayRow.open_time) || '-',
+          open: todayRow.closed
+            ? '-'
+            : formatTimeOnly(todayRow.open_time) || '-',
           close: todayRow.closed
             ? '-'
             : formatTimeOnly(todayRow.close_time) || '-',
@@ -525,7 +550,7 @@ function deriveBusinessSummary(store: Store, locale: AppLocale) {
         store.present_title ||
         '-',
     },
-    opened_date: store.opened_date || '-',
+    opened_date: formatOpenedDate(store.opened_date, locale),
     links: {
       website: '',
       instagram: '',
@@ -537,9 +562,7 @@ function deriveBusinessSummary(store: Store, locale: AppLocale) {
           ?.service_url || '',
     },
     visit: {
-      payments: relationDocs<Payment>(store.payments)
-        .map((payment) => formatPaymentLabel(payment))
-        .filter(Boolean),
+      payments: relationDocs<Payment>(store.payments).filter(Boolean),
       seats: relationDocs<Seat>(store.seats)
         .map((seat) => formatSeatLabel(seat))
         .filter(Boolean),
@@ -571,11 +594,7 @@ function deriveBusinessSummary(store: Store, locale: AppLocale) {
     recommendation: {
       title: maybeLocalizedText(
         pickFeatureStore(store)?.summary ||
-          pickFeatureStore(store)?.recommendation_copy ||
-          store.summary ||
-          store.descript ||
-          store.present_title,
-        store.present_title,
+          pickFeatureStore(store)?.recommendation_copy,
       ),
       points: featureInsightsFromStore(store, locale)
         .slice(0, 3)
@@ -849,6 +868,10 @@ function deriveStoreInfo(
     ...header,
     descript: business.descript,
     address: business.address,
+    coordinates: {
+      lat: parseCoordinate(store.lat),
+      lng: parseCoordinate(store.lng),
+    },
     opened_date: business.opened_date,
     links: {
       website,

@@ -9,7 +9,6 @@ import {
   Globe,
   Info,
   AtSign,
-  Landmark,
   MapPin,
   Phone,
   ShieldAlert,
@@ -20,6 +19,7 @@ import {
 import type { AppLocale } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
 import type { StoreHeaderModel } from '@/components/organisms/store-detail-header'
+import { StoreLocationMap } from '@/components/organisms/store-location-map'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -33,6 +33,10 @@ type StoreDetailInfoModel = StoreHeaderModel & {
     formatted: LocalizedText
     short_area: string
   }
+  coordinates?: {
+    lat: number | null
+    lng: number | null
+  } | null
   opened_date: string
   links: {
     website?: string
@@ -41,7 +45,7 @@ type StoreDetailInfoModel = StoreHeaderModel & {
     tabelog?: string
   }
   visit: {
-    payments: string[]
+    payments: { descript: string; value: string; type: string }[]
     seats: string[]
     purposes: string[]
   }
@@ -145,7 +149,6 @@ export function StoreDetailInfoTab({
   locale: AppLocale
   store: StoreDetailInfoModel
 }) {
-  console.log('store ------->', store)
   const intro = t(locale, store.descript)
   const recTitle = t(locale, store.recommendation.title)
   const recPoints = store.recommendation.points.map((p) => t(locale, p))
@@ -288,17 +291,11 @@ export function StoreDetailInfoTab({
               </Button>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-border bg-background/25">
-              <div className="relative aspect-[16/7] w-full">
-                <div className="absolute inset-0 bg-[radial-gradient(900px_280px_at_35%_0%,rgba(224,77,58,0.22),transparent_60%),linear-gradient(to_bottom,rgba(255,255,255,0.06),rgba(0,0,0,0.18))]" />
-                <div className="absolute inset-0 p-3">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm">
-                    <Landmark className="h-3.5 w-3.5 text-primary" />
-                    미니 지도 (준비중)
-                  </div>
-                </div>
-              </div>
-            </div>
+            <StoreLocationMap
+              locale={locale}
+              coordinates={store.coordinates}
+              name={address || store.present_title}
+            />
           </div>
         </CardContent>
       </Card>
@@ -376,8 +373,8 @@ export function StoreDetailInfoTab({
       </Card>
 
       <Card className="bg-card/55">
-        <CardContent className="p-5">
-          <div className="mb-3 flex items-center gap-2">
+        <CardContent className="p-5 w-[50%]">
+          <div className="mb-3 flex  items-center gap-2">
             <Globe className="h-4 w-4 text-primary" />
             <h3 className="text-base font-semibold">공식 링크</h3>
           </div>
@@ -419,9 +416,9 @@ export function StoreDetailInfoTab({
                 결제 수단
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {store.visit.payments.map((p) => (
-                  <Badge key={p} variant="outline">
-                    {p}
+                {store.visit.payments.map((p, i) => (
+                  <Badge key={i} variant="outline">
+                    {p.value}
                   </Badge>
                 ))}
               </div>
@@ -448,7 +445,7 @@ export function StoreDetailInfoTab({
               <p className="text-xs font-semibold text-muted-foreground">
                 이용 목적
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex flex-wrap gap-1.5 ">
                 {store.visit.purposes.map((p) => (
                   <Badge key={p} variant="secondary">
                     {p}

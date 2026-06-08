@@ -103,7 +103,7 @@ export function StoreDetailHeader({
   const status = statusKey(store.business_status)
   const tabelogSummary =
     store.rating_summaries.find((s) => s.service_type === 'tabelog') ?? null
-  console.log('store.rating_summaries', store.rating_summaries)
+
   const googleSummary =
     store.rating_summaries.find((s) => s.service_type === 'google') ?? null
 
@@ -352,14 +352,14 @@ export function StoreDetailHeader({
 
               <div className="grid gap-2 md:grid-cols-[1fr_240px] md:items-start">
                 <div className="rounded-2xl border border-border bg-background/25 p-3">
-                  <div className="mb-1 flex items-center gap-2">
+                  <div className="mb-2 flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-primary" />
                     <p className="text-sm font-semibold">
                       {msg('store.detail.header.aiSummary.title')}
                     </p>
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    {aiSummary || msg('store.detail.header.aiSummary.fallback')}
+                    {aiSummary || '-'}
                   </p>
                 </div>
 

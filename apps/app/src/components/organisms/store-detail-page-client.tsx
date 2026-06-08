@@ -7,9 +7,7 @@ import type { AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { StoreDetailTopHeader } from '@/components/organisms/store-detail-top-header'
-import {
-  StoreDetailHeader,
-} from '@/components/organisms/store-detail-header'
+import { StoreDetailHeader } from '@/components/organisms/store-detail-header'
 import { StoreDetailInfoTab } from '@/components/organisms/store-detail-info-tab'
 import { StoreDetailMenuTab } from '@/components/organisms/store-detail-menu-tab'
 import { StoreDetailReviewsTab } from '@/components/organisms/store-detail-reviews-tab'
@@ -40,7 +38,7 @@ export function StoreDetailPageClient({
     () => buildStoreDetailPageData(store, effectiveLocale),
     [effectiveLocale, store],
   )
-
+  console.log('data -0->', data)
   const tabParam = searchParams.get('tab')
   const activeTab: TabKey = isTabKey(tabParam) ? tabParam : 'details'
 
@@ -68,19 +66,34 @@ export function StoreDetailPageClient({
           >
             <div className="sticky top-14 z-20 -mx-4 border-b border-border bg-[rgba(14,14,16,0.78)] px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
               <TabsList className="h-12 w-full justify-start overflow-x-auto">
-                <TabsTrigger value="details" className="px-3 text-[15px] font-semibold">
+                <TabsTrigger
+                  value="details"
+                  className="px-3 text-[15px] font-semibold"
+                >
                   상세정보
                 </TabsTrigger>
-                <TabsTrigger value="menu" className="px-3 text-[15px] font-semibold">
+                <TabsTrigger
+                  value="menu"
+                  className="px-3 text-[15px] font-semibold"
+                >
                   메뉴
                 </TabsTrigger>
-                <TabsTrigger value="reviews" className="px-3 text-[15px] font-semibold">
+                <TabsTrigger
+                  value="reviews"
+                  className="px-3 text-[15px] font-semibold"
+                >
                   리뷰
                 </TabsTrigger>
-                <TabsTrigger value="photos" className="px-3 text-[15px] font-semibold">
+                <TabsTrigger
+                  value="photos"
+                  className="px-3 text-[15px] font-semibold"
+                >
                   사진
                 </TabsTrigger>
-                <TabsTrigger value="matching" className="px-3 text-[15px] font-semibold">
+                <TabsTrigger
+                  value="matching"
+                  className="px-3 text-[15px] font-semibold"
+                >
                   추천 / 매칭
                 </TabsTrigger>
               </TabsList>
@@ -99,7 +112,10 @@ export function StoreDetailPageClient({
             </TabsContent>
 
             <TabsContent value="reviews" className="mt-4">
-              <StoreDetailReviewsTab initialReviews={data.reviews} pageSize={5} />
+              <StoreDetailReviewsTab
+                initialReviews={data.reviews}
+                pageSize={5}
+              />
             </TabsContent>
 
             <TabsContent value="photos" className="mt-4">

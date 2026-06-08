@@ -72,6 +72,78 @@ export const GOOGLE_MAPS_DARK_STYLES: Array<Record<string, unknown>> = [
   { featureType: 'transit', stylers: [{ visibility: 'off' }] },
 ]
 
+export const GOOGLE_MAPS_LIGHT_DETAIL_STYLES: Array<Record<string, unknown>> = [
+  { elementType: 'geometry', stylers: [{ color: '#f4efe8' }] },
+  {
+    elementType: 'labels.text.fill',
+    stylers: [{ color: '#4a4036' }],
+  },
+  {
+    elementType: 'labels.text.stroke',
+    stylers: [{ color: '#f9f5ef' }],
+  },
+  {
+    featureType: 'road',
+    elementType: 'geometry',
+    stylers: [{ color: '#ffffff' }],
+  },
+  {
+    featureType: 'road.arterial',
+    elementType: 'geometry',
+    stylers: [{ color: '#f5ebe1' }],
+  },
+  {
+    featureType: 'road.local',
+    elementType: 'geometry',
+    stylers: [{ color: '#faf6f1' }],
+  },
+  {
+    featureType: 'road',
+    elementType: 'labels.text.fill',
+    stylers: [{ color: '#6d5f53' }],
+  },
+  {
+    featureType: 'poi',
+    elementType: 'labels.icon',
+    stylers: [{ visibility: 'on' }],
+  },
+  {
+    featureType: 'poi',
+    elementType: 'labels.text.fill',
+    stylers: [{ color: '#7c6d5c' }],
+  },
+  {
+    featureType: 'poi',
+    elementType: 'labels.text.stroke',
+    stylers: [{ color: '#f9f5ef' }],
+  },
+  {
+    featureType: 'transit',
+    elementType: 'labels.icon',
+    stylers: [{ visibility: 'on' }],
+  },
+  {
+    featureType: 'transit',
+    elementType: 'labels.text.fill',
+    stylers: [{ color: '#6d5f53' }],
+  },
+  {
+    featureType: 'transit',
+    elementType: 'labels.text.stroke',
+    stylers: [{ color: '#f9f5ef' }],
+  },
+  {
+    featureType: 'water',
+    elementType: 'geometry',
+    stylers: [{ color: '#d9e8f3' }],
+  },
+  {
+    featureType: 'landscape',
+    elementType: 'geometry',
+    stylers: [{ color: '#f4efe8' }],
+  },
+]
+
 let googleMapsPromise: Promise<void> | null = null
 let loadedLanguage: string | null = null
 
