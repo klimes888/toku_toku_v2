@@ -1,13 +1,11 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Sparkles,
-  Tags,
-} from 'lucide-react'
+import { Sparkles, Tags } from 'lucide-react'
 
 import type { AppLocale } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
+import type { StoreDetailMenuData } from '@/lib/store-detail-menu-mapper'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -17,13 +15,7 @@ import { MenuDetailDialog } from '@/components/organisms/store-detail-menu/menu-
 import { MenuItemRow } from '@/components/organisms/store-detail-menu/menu-item-row'
 import { SignatureCard } from '@/components/organisms/store-detail-menu/signature-card'
 import { t } from '@/components/organisms/store-detail-menu/menu-utils'
-import type {
-  StoreMenuGroupModel as StoreMenuGroupModelBase,
-  StoreMenuItemModel as StoreMenuItemModelBase,
-} from '@/components/organisms/store-detail-menu/types'
-
-export type StoreMenuGroupModel = StoreMenuGroupModelBase
-export type StoreMenuItemModel = StoreMenuItemModelBase
+import type { StoreMenuItemModel } from '@/components/organisms/store-detail-menu/types'
 
 type FilterKey =
   | 'all'
@@ -67,77 +59,80 @@ function Chip({
   )
 }
 
+function matchesFilter(item: StoreMenuItemModel, filter: FilterKey): boolean {
+  if (filter === 'all') return true
+  if (filter === 'signature') return Boolean(item.is_signature)
+  if (filter === 'popular') return Boolean(item.is_popular)
+  if (filter === 'food') return item.type === 'food'
+  if (filter === 'drink') return item.type === 'drink'
+  if (filter === 'party') return item.type === 'party'
+  if (filter.startsWith('cat:')) {
+    const cat = filter.slice('cat:'.length)
+    return item.categories.includes(cat)
+  }
+  return true
+}
+
 export function StoreDetailMenuTab({
   locale,
-  menuGroups,
-  menus,
+  data,
 }: {
   locale: AppLocale
-  menuGroups: StoreMenuGroupModel[]
-  menus: StoreMenuItemModel[]
+  data: StoreDetailMenuData
 }) {
   const groupsSorted = React.useMemo(() => {
-    return [...menuGroups].sort((a, b) => a.order - b.order)
-  }, [menuGroups])
+    return [...data.groups].sort((a, b) => a.order - b.order)
+  }, [data.groups])
 
-  const menusSorted = React.useMemo(() => {
-    return [...menus].sort((a, b) => a.order - b.order)
-  }, [menus])
+  const allMenusSorted = React.useMemo(() => {
+    return [...data.allMenus].sort((a, b) => a.order - b.order)
+  }, [data.allMenus])
 
   const dynamicCategories = React.useMemo(() => {
     const set = new Set<string>()
-    for (const item of menusSorted) {
+    for (const item of allMenusSorted) {
       for (const c of item.categories) set.add(c)
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b))
-  }, [menusSorted])
+  }, [allMenusSorted])
 
   const [filter, setFilter] = React.useState<FilterKey>('all')
-  const [selectedMenu, setSelectedMenu] = React.useState<StoreMenuItemModel | null>(null)
+  const [selectedMenu, setSelectedMenu] =
+    React.useState<StoreMenuItemModel | null>(null)
 
   const signatureMenus = React.useMemo(() => {
-    return menusSorted.filter((m) => m.is_signature)
-  }, [menusSorted])
+    return allMenusSorted.filter((m) => m.is_signature)
+  }, [allMenusSorted])
 
   const popularMenus = React.useMemo(() => {
-    return menusSorted.filter((m) => m.is_popular)
-  }, [menusSorted])
+    return allMenusSorted.filter((m) => m.is_popular)
+  }, [allMenusSorted])
 
-  const filteredMenus = React.useMemo(() => {
-    return menusSorted.filter((m) => {
-      if (filter === 'all') return true
-      if (filter === 'signature') return Boolean(m.is_signature)
-      if (filter === 'popular') return Boolean(m.is_popular)
-      if (filter === 'food') return m.type === 'food'
-      if (filter === 'drink') return m.type === 'drink'
-      if (filter === 'party') return m.type === 'party'
-      if (filter.startsWith('cat:')) {
-        const cat = filter.slice('cat:'.length)
-        return m.categories.includes(cat)
-      }
-      return true
-    })
-  }, [menusSorted, filter])
+  const filteredGroups = React.useMemo(() => {
+    return groupsSorted
+      .map((group) => ({
+        ...group,
+        menus: group.menus.filter((item) => matchesFilter(item, filter)),
+      }))
+      .filter((group) => group.menus.length > 0)
+  }, [groupsSorted, filter])
 
-  const groupToMenus = React.useMemo(() => {
-    const map = new Map<string, StoreMenuItemModel[]>()
-    for (const g of groupsSorted) map.set(g.id, [])
-    for (const item of filteredMenus) {
-      const list = map.get(item.group)
-      if (list) list.push(item)
-    }
-    for (const [k, list] of map.entries()) {
-      list.sort((a, b) => a.order - b.order)
-      map.set(k, list)
-    }
-    return map
-  }, [filteredMenus, groupsSorted])
+  const filteredStandaloneMenus = React.useMemo(() => {
+    return data.standaloneMenus.filter((item) => matchesFilter(item, filter))
+  }, [data.standaloneMenus, filter])
+
+  const filteredAnyMenus =
+    filteredGroups.length > 0 || filteredStandaloneMenus.length > 0
 
   const groupRefs = React.useMemo(() => {
     const refs: Record<string, React.RefObject<HTMLDivElement | null>> = {}
-    for (const g of groupsSorted) refs[g.id] = React.createRef<HTMLDivElement>()
+    for (const group of groupsSorted)
+      refs[group.id] = React.createRef<HTMLDivElement>()
+    if (data.standaloneMenus.length > 0) {
+      refs.standalone = React.createRef<HTMLDivElement>()
+    }
     return refs
-  }, [groupsSorted])
+  }, [data.standaloneMenus.length, groupsSorted])
 
   const scrollToGroup = (id: string) => {
     const el = groupRefs[id]?.current
@@ -278,69 +273,87 @@ export function StoreDetailMenuTab({
         </CardContent>
       </Card>
 
-      <div className="sticky top-[56px] z-10 -mx-4 border-y border-border bg-[rgba(14,14,16,0.78)] px-4 py-2 backdrop-blur-sm md:-mx-6 md:px-6">
-        <div className="flex items-center gap-2 overflow-x-auto">
-          {groupsSorted.map((g) => (
-            <Button
-              key={g.id}
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="h-8 shrink-0 rounded-full bg-card/35 px-3 text-xs hover:bg-card/55"
-              onClick={() => scrollToGroup(g.id)}
-            >
-              {t(locale, g.title) || '섹션'}
-            </Button>
-          ))}
+      {filteredAnyMenus ? (
+        <div className="sticky top-[56px] z-10 -mx-4 border-y border-border bg-[rgba(14,14,16,0.78)] px-4 py-2 backdrop-blur-sm md:-mx-6 md:px-6">
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {groupsSorted
+              .filter((group) =>
+                filteredGroups.some((visible) => visible.id === group.id),
+              )
+              .map((g) => (
+                <Button
+                  key={g.id}
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 shrink-0 rounded-full bg-card/35 px-3 text-xs hover:bg-card/55"
+                  onClick={() => scrollToGroup(g.id)}
+                >
+                  {t(locale, g.title) || '섹션'}
+                </Button>
+              ))}
+            {filteredStandaloneMenus.length > 0 ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-8 shrink-0 rounded-full bg-card/35 px-3 text-xs hover:bg-card/55"
+                onClick={() => scrollToGroup('standalone')}
+              >
+                독립 메뉴
+              </Button>
+            ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      <div className="flex flex-col gap-5">
-        {groupsSorted.map((g) => {
-          const list = groupToMenus.get(g.id) ?? []
-          const title = t(locale, g.title)
-          const desc = t(locale, g.description)
+      {!filteredAnyMenus ? (
+        <Card className="bg-card/55">
+          <CardContent className="p-5">
+            <p className="text-[15px] text-muted-foreground">
+              현재 필터에 해당하는 메뉴가 없어요.
+            </p>
+            <div className="mt-3">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 rounded-xl px-2.5 text-xs bg-card/40"
+                onClick={() => setFilter('all')}
+              >
+                필터 초기화
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="flex flex-col gap-5">
+          {filteredGroups.map((group) => {
+            const title = t(locale, group.title)
+            const desc = t(locale, group.description)
 
-          return (
-            <section
-              key={g.id}
-              ref={groupRefs[g.id] as React.RefObject<HTMLDivElement>}
-              className="scroll-mt-32"
-            >
-              <div className="mb-3 flex items-end justify-between gap-3">
-                <div className="min-w-0">
-                  <h4 className="text-base font-semibold">{title}</h4>
-                  {desc ? (
-                    <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
-                  ) : null}
+            return (
+              <section
+                key={group.id}
+                ref={groupRefs[group.id] as React.RefObject<HTMLDivElement>}
+                className="scroll-mt-32"
+              >
+                <div className="mb-3 flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <h4 className="text-base font-semibold">{title}</h4>
+                    {desc ? (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {desc}
+                      </p>
+                    ) : null}
+                  </div>
+                  <Badge variant="outline" className="shrink-0">
+                    {group.menus.length}개
+                  </Badge>
                 </div>
-                <Badge variant="outline" className="shrink-0">
-                  {list.length}개
-                </Badge>
-              </div>
 
-              {list.length === 0 ? (
-                <Card className="bg-card/55">
-                  <CardContent className="p-5">
-                    <p className="text-[15px] text-muted-foreground">
-                      현재 필터에 해당하는 메뉴가 없어요.
-                    </p>
-                    <div className="mt-3">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-8 rounded-xl px-2.5 text-xs bg-card/40"
-                        onClick={() => setFilter('all')}
-                      >
-                        필터 초기화
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ) : (
                 <div className="grid items-start gap-2.5 md:grid-cols-2">
-                  {list.map((item) => (
+                  {group.menus.map((item) => (
                     <MenuItemRow
                       key={item.id}
                       locale={locale}
@@ -349,11 +362,41 @@ export function StoreDetailMenuTab({
                     />
                   ))}
                 </div>
-              )}
+              </section>
+            )
+          })}
+
+          {filteredStandaloneMenus.length > 0 ? (
+            <section
+              ref={groupRefs.standalone as React.RefObject<HTMLDivElement>}
+              className="scroll-mt-32"
+            >
+              <div className="mb-3 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <h4 className="text-base font-semibold">독립 메뉴</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    그룹에 묶이지 않은 메뉴입니다.
+                  </p>
+                </div>
+                <Badge variant="outline" className="shrink-0">
+                  {filteredStandaloneMenus.length}개
+                </Badge>
+              </div>
+
+              <div className="grid items-start gap-2.5 md:grid-cols-2">
+                {filteredStandaloneMenus.map((item) => (
+                  <MenuItemRow
+                    key={item.id}
+                    locale={locale}
+                    item={item}
+                    onOpen={setSelectedMenu}
+                  />
+                ))}
+              </div>
             </section>
-          )
-        })}
-      </div>
+          ) : null}
+        </div>
+      )}
     </div>
   )
 }

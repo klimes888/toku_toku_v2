@@ -5,19 +5,16 @@ import type {
   StoreDetailMatchingModel,
   FeatureInsight,
 } from '@/components/organisms/store-detail-matching-tab'
-import type {
-  StoreMenuGroupModel,
-  StoreMenuItemModel,
-} from '@/components/organisms/store-detail-menu-tab'
 import type { PhotoItem } from '@/components/organisms/store-detail-photos-tab'
 import type { StoreHeaderModel } from '@/components/organisms/store-detail-header'
 import type { StoreReviewModel } from '@/components/organisms/store-detail-reviews-tab'
+import type { StoreDetailMenuData } from '@/lib/store-detail-menu-mapper'
+import { buildStoreDetailMenuData } from '@/lib/store-detail-menu-mapper'
 import type {
   Category,
   FeatureStore,
   Image,
   Menu,
-  MenuGroup,
   Payment,
   Seat,
   Store,
@@ -28,8 +25,7 @@ import type {
 export type StoreDetailPageModel = {
   store: StoreHeaderModel
   info: StoreDetailInfoModel
-  menuGroups: StoreMenuGroupModel[]
-  menus: StoreMenuItemModel[]
+  menuData: StoreDetailMenuData
   reviews: StoreReviewModel[]
   photos: PhotoItem[]
   matching: StoreDetailMatchingModel
@@ -605,90 +601,6 @@ function deriveBusinessSummary(store: Store, locale: AppLocale) {
   }
 }
 
-function mapMenuGroups(store: Store): StoreMenuGroupModel[] {
-  return relationDocs<MenuGroup>(store['menu-groups'])
-    .slice()
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    .map((group) => ({
-      id: String(group.id),
-      order: group.order ?? 0,
-      title: maybeLocalizedText(group.name, group.present_title),
-      description: group.description
-        ? maybeLocalizedText(group.description)
-        : undefined,
-    }))
-}
-
-function mapMenus(store: Store, locale: AppLocale): StoreMenuItemModel[] {
-  const groups = relationDocs<MenuGroup>(store['menu-groups'])
-  const groupIdMap = new Map<number, string>(
-    groups.map((group) => [group.id, String(group.id)]),
-  )
-  const fallbackGroupId = groups[0] ? String(groups[0].id) : 'default'
-
-  return relationDocs<Menu>(store.menus)
-    .slice()
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    .map((menu) => {
-      const thumbnail = relationDocs<Image>(menu.thumbnail)[0] ?? null
-      const group: string =
-        typeof menu.group === 'object' && menu.group
-          ? (groupIdMap.get(menu.group.id) ?? String(menu.group.id))
-          : menu.group != null
-            ? (groupIdMap.get(menu.group as number) ?? String(menu.group))
-            : fallbackGroupId
-
-      const images = relationDocs<Image>(menu.thumbnail)
-        .map((image) => {
-          const src = imageSrc(image)
-          if (!src) return null
-          return {
-            src,
-            alt: imageAlt(image, menu.present_title || 'menu'),
-          }
-        })
-        .filter(Boolean) as Array<{ src: string; alt?: string }>
-
-      const categories = (menu.categories ?? [])
-        .map((category) =>
-          typeof category === 'number'
-            ? ''
-            : cleanText(category.slug) || formatCategoryTitle(category, locale),
-        )
-        .filter(Boolean)
-
-      return {
-        id: String(menu.id),
-        order: menu.order ?? 0,
-        group,
-        type: menu.type,
-        is_signature: Boolean(menu.is_signature),
-        is_popular: Boolean(menu.is_popular),
-        categories,
-        thumbnail: thumbnail
-          ? {
-              src: imageSrc(thumbnail),
-              alt: imageAlt(thumbnail, menu.present_title || 'menu'),
-            }
-          : null,
-        images: images.length ? images : null,
-        title: maybeLocalizedText(menu.title, menu.present_title),
-        description: menu.description
-          ? maybeLocalizedText(menu.description)
-          : undefined,
-        price_text: menu.price_text || null,
-        price_amount: menu.price_amount ?? null,
-        currency:
-          menu.currency === 'JPY' ||
-          menu.currency === 'KRW' ||
-          menu.currency === 'USD'
-            ? menu.currency
-            : null,
-        price_note: menu.price_note || null,
-      }
-    })
-}
-
 function mapPhotos(store: Store): PhotoItem[] {
   const photos: PhotoItem[] = []
 
@@ -902,8 +814,7 @@ export function buildStoreDetailPageData(
   return {
     store: header,
     info: deriveStoreInfo(store, locale, header),
-    menuGroups: mapMenuGroups(store),
-    menus: mapMenus(store, locale),
+    menuData: buildStoreDetailMenuData(store, locale),
     reviews: [],
     photos: mapPhotos(store),
     matching: mapMatching(store, locale),

@@ -38,7 +38,6 @@ export function StoreDetailPageClient({
     () => buildStoreDetailPageData(store, effectiveLocale),
     [effectiveLocale, store],
   )
-  console.log('data -0->', data)
   const tabParam = searchParams.get('tab')
   const activeTab: TabKey = isTabKey(tabParam) ? tabParam : 'details'
 
@@ -104,11 +103,7 @@ export function StoreDetailPageClient({
             </TabsContent>
 
             <TabsContent value="menu" className="mt-4">
-              <StoreDetailMenuTab
-                locale={effectiveLocale}
-                menuGroups={data.menuGroups}
-                menus={data.menus}
-              />
+              <StoreDetailMenuTab locale={effectiveLocale} data={data.menuData} />
             </TabsContent>
 
             <TabsContent value="reviews" className="mt-4">
