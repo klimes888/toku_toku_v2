@@ -45,7 +45,7 @@ type StoreDetailInfoModel = StoreHeaderModel & {
     tabelog?: string
   }
   visit: {
-    payments: { descript: string; value: string; type: string }[]
+    payments: string[]
     seats: string[]
     purposes: string[]
   }
@@ -418,7 +418,7 @@ export function StoreDetailInfoTab({
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {store.visit.payments.map((p, i) => (
                   <Badge key={i} variant="outline">
-                    {p.value}
+                    {p}
                   </Badge>
                 ))}
               </div>

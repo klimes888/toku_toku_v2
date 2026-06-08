@@ -562,7 +562,9 @@ function deriveBusinessSummary(store: Store, locale: AppLocale) {
           ?.service_url || '',
     },
     visit: {
-      payments: relationDocs<Payment>(store.payments).filter(Boolean),
+      payments: relationDocs<Payment>(store.payments)
+        .map((payment) => formatPaymentLabel(payment))
+        .filter(Boolean),
       seats: relationDocs<Seat>(store.seats)
         .map((seat) => formatSeatLabel(seat))
         .filter(Boolean),

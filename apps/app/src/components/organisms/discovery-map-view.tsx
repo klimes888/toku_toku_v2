@@ -1,12 +1,13 @@
 'use client'
 
 import * as React from 'react'
+import { MoonStar, SunMedium } from 'lucide-react'
 
 import { useMainContext } from '@/context/MainContext'
 import {
   FUKUOKA_CENTER,
   GOOGLE_MAPS_DEFAULT_ZOOM,
-  GOOGLE_MAPS_LIGHT_DETAIL_STYLES,
+  GOOGLE_MAPS_DARK_STYLES,
   loadGoogleMapsApi,
 } from '@/config/google-maps'
 import type { AppLocale } from '@/i18n/locales'
@@ -39,6 +40,8 @@ type MarkerRecord = {
   width: number
   height: number
 }
+
+type MapTheme = 'light' | 'dark'
 
 const MAP_TEXT = {
   ko: {
@@ -224,6 +227,7 @@ function shortenMarkerText(value: string, maxLength: number = 15): string {
 
 function getMarkerIconMetrics(
   store: MapStore,
+  theme: MapTheme,
   locale: AppLocale = 'ko',
 ): {
   width: number
@@ -241,14 +245,21 @@ function getMarkerIconMetrics(
   const bubbleHeight = 44
   const arrowTipX = 10
   const arrowTipY = 28
+  const isDark = theme === 'dark'
+  const bubbleFill = isDark ? '#111114' : '#fff9f0'
+  const bubbleStroke = isDark ? '#f2c66d' : '#d0b89a'
+  const pinFill = isDark ? '#f2c66d' : '#c96a3a'
+  const pinText = isDark ? '#111111' : '#ffffff'
+  const titleFill = isDark ? '#f7f1e6' : '#3a3128'
+  const priceFill = isDark ? '#a9a9a9' : '#8a7a68'
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-      <polygon points="${arrowTipX},${arrowTipY} ${bubbleX},${arrowTipY - 9} ${bubbleX},${arrowTipY + 9}" fill="#121417" stroke="#f2c66d" stroke-width="1" stroke-linejoin="round"/>
-      <rect x="${bubbleX}" y="${bubbleY}" width="${bubbleWidth}" height="${bubbleHeight}" rx="16" ry="16" fill="#121417" stroke="#f2c66d" stroke-width="1"/>
-      <circle cx="${bubbleX + 20}" cy="${bubbleY + 22}" r="11" fill="#f2c66d"/>
-      <text x="${bubbleX + 20}" y="${bubbleY + 26}" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">${escapeXml(store.rating.toFixed(1))}</text>
-      <text x="${bubbleX + 40}" y="${bubbleY + 19}" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#f7f1e6">${escapeXml(shortenMarkerText(store.name || ''))}</text>
-      <text x="${bubbleX + 40}" y="${bubbleY + 33}" font-family="Arial, sans-serif" font-size="10" fill="#a9a9a9">${escapeXml(shortenMarkerText(price))}</text>
+      <polygon points="${arrowTipX},${arrowTipY} ${bubbleX},${arrowTipY - 9} ${bubbleX},${arrowTipY + 9}" fill="${bubbleFill}" stroke="${bubbleStroke}" stroke-width="1" stroke-linejoin="round"/>
+      <rect x="${bubbleX}" y="${bubbleY}" width="${bubbleWidth}" height="${bubbleHeight}" rx="16" ry="16" fill="${bubbleFill}" stroke="${bubbleStroke}" stroke-width="1"/>
+      <circle cx="${bubbleX + 20}" cy="${bubbleY + 22}" r="11" fill="${pinFill}"/>
+      <text x="${bubbleX + 20}" y="${bubbleY + 26}" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="${pinText}">${escapeXml(store.rating.toFixed(1))}</text>
+      <text x="${bubbleX + 40}" y="${bubbleY + 19}" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="${titleFill}">${escapeXml(shortenMarkerText(store.name || ''))}</text>
+      <text x="${bubbleX + 40}" y="${bubbleY + 33}" font-family="Arial, sans-serif" font-size="10" fill="${priceFill}">${escapeXml(shortenMarkerText(price))}</text>
     </svg>
   `
 
@@ -502,11 +513,13 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
   const { stores } = useMainContext()
   const [mapLoading, setMapLoading] = React.useState(true)
   const [mapError, setMapError] = React.useState<string | null>(null)
+  const [mapTheme, setMapTheme] = React.useState<MapTheme>('light')
   const mapRef = React.useRef<HTMLDivElement | null>(null)
   const mapInstanceRef = React.useRef<any>(null)
   const markersRef = React.useRef<MarkerRecord[]>([])
   const infoWindowRef = React.useRef<any>(null)
   const mapKey = React.useMemo(() => `map-${locale}`, [locale])
+  const mapStyles = mapTheme === 'dark' ? GOOGLE_MAPS_DARK_STYLES : undefined
 
   React.useEffect(() => {
     const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
@@ -533,7 +546,7 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
           streetViewControl: false,
           fullscreenControl: false,
           mapTypeControl: false,
-          styles: GOOGLE_MAPS_LIGHT_DETAIL_STYLES,
+          styles: mapStyles,
         })
 
         if (!infoWindowRef.current) {
@@ -572,6 +585,13 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
   }, [locale])
 
   React.useEffect(() => {
+    if (!mapInstanceRef.current) return
+    mapInstanceRef.current.setOptions({
+      styles: mapStyles,
+    })
+  }, [mapStyles])
+
+  React.useEffect(() => {
     if (!mapInstanceRef.current || !window.google?.maps) return
     const googleMaps = window.google.maps
 
@@ -590,7 +610,11 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
 
     for (const store of mapStores) {
       const position = { lat: store.displayLat, lng: store.displayLng }
-      const { width, height, icon } = getMarkerIconMetrics(store, locale)
+      const { width, height, icon } = getMarkerIconMetrics(
+        store,
+        mapTheme,
+        locale,
+      )
       const marker = new googleMaps.Marker({
         map: mapInstanceRef.current,
         position,
@@ -636,12 +660,34 @@ export function DiscoveryMapView({ locale }: DiscoveryMapViewProps) {
         markersRef.current,
       )
     }
-  }, [stores, locale, mapLoading])
+  }, [stores, locale, mapLoading, mapTheme])
 
   return (
     <section className="absolute inset-0 z-10 pt-16">
       <div className="relative h-full w-full overflow-hidden">
         <div key={mapKey} ref={mapRef} className="absolute inset-0" />
+        <div className="absolute right-3 top-3 z-20">
+          <button
+            type="button"
+            onClick={() =>
+              setMapTheme((current) => (current === 'light' ? 'dark' : 'light'))
+            }
+            className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-white/90 px-3 text-[12px] font-semibold text-stone-800 shadow-[0_10px_28px_rgba(0,0,0,0.12)] backdrop-blur-sm transition hover:bg-white"
+            aria-label={mapTheme === 'light' ? '다크 모드로 전환' : '밝은 모드로 전환'}
+          >
+            {mapTheme === 'light' ? (
+              <>
+                <MoonStar className="h-4 w-4 text-stone-700" />
+                다크
+              </>
+            ) : (
+              <>
+                <SunMedium className="h-4 w-4 text-amber-500" />
+                라이트
+              </>
+            )}
+          </button>
+        </div>
         {mapLoading ? (
           <div className="pointer-events-none absolute right-4 bottom-4 rounded-xl border border-border bg-[rgba(18,18,20,0.82)] px-3 py-2 text-[11px] text-muted-foreground backdrop-blur-sm">
             Google Maps Loding...

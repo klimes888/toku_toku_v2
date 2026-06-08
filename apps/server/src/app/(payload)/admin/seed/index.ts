@@ -17,7 +17,7 @@ export const seedData = async ({
   req: PayloadRequest
 }) => {
   try {
-    // const categories = await seedCategories({ payload, req })
+    const categories = await seedCategories({ payload, req })
     const locationCategories = await seedLocationCategories({ payload, req })
     const users = await seedUsers({ payload, req })
     const stores = await seedStores({ payload, req })
@@ -28,7 +28,7 @@ export const seedData = async ({
 
     return {
       success: true,
-      // categories,
+      categories,
       locationCategories,
       users,
       stores,

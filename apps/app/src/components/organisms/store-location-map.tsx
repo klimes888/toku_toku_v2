@@ -6,7 +6,6 @@ import { Landmark } from 'lucide-react'
 import type { AppLocale } from '@/i18n/locales'
 import {
   GOOGLE_MAPS_DEFAULT_ZOOM,
-  GOOGLE_MAPS_LIGHT_DETAIL_STYLES,
   loadGoogleMapsApi,
 } from '@/config/google-maps'
 
@@ -77,7 +76,6 @@ export function StoreLocationMap({
               latLngBounds: bounds,
               strictBounds: true,
             },
-            styles: GOOGLE_MAPS_LIGHT_DETAIL_STYLES,
             disableDefaultUI: true,
             zoomControl: true,
             draggable: true,
@@ -98,7 +96,6 @@ export function StoreLocationMap({
               latLngBounds: bounds,
               strictBounds: true,
             },
-            styles: GOOGLE_MAPS_LIGHT_DETAIL_STYLES,
             disableDefaultUI: true,
             zoomControl: true,
             draggable: true,
