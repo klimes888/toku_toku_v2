@@ -23,6 +23,50 @@ export function MenuItemRow({
   const title = t(locale, item.title)
   const desc = t(locale, item.description)
   const price = formatPrice(item)
+  const isInfo = item.type === 'info'
+
+  if (isInfo) {
+    return (
+      <Clickable
+        onClick={() => onOpen(item)}
+        ariaLabel={`${title} 상세 열기`}
+        className="transition hover:bg-card/35"
+      >
+        <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-card/45 to-card/30 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="line-clamp-2 text-[15px] font-semibold leading-tight">
+                  {title}
+                </p>
+                <Badge
+                  variant="outline"
+                  className="border-amber-500/30 bg-amber-500/10 text-xs text-amber-100"
+                >
+                  안내
+                </Badge>
+              </div>
+              {desc ? (
+                <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">
+                  {desc}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          {item.categories.slice(0, 4).length ? (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {item.categories.slice(0, 4).map((c) => (
+                <Badge key={c} variant="outline" className="text-xs">
+                  {c}
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </Clickable>
+    )
+  }
 
   return (
     <Clickable
@@ -104,4 +148,3 @@ export function MenuItemRow({
     </Clickable>
   )
 }
-

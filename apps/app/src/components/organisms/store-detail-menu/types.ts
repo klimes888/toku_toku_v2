@@ -13,7 +13,7 @@ export type StoreMenuItemModel = {
   id: string
   order: number
   group: string // group id
-  type: 'food' | 'drink' | 'party'
+  type: 'food' | 'drink' | 'party' | 'info'
   is_signature?: boolean
   is_popular?: boolean
   categories: string[]
@@ -26,4 +26,3 @@ export type StoreMenuItemModel = {
   currency?: 'JPY' | 'KRW' | 'USD' | null
   price_note?: string | null
 }
-

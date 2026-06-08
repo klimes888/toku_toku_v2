@@ -125,8 +125,10 @@ function mapMenuItem(
   locale: AppLocale,
   groupId: string | null,
 ): StoreMenuItemModel {
-  const thumbnail = relationDocs<Image>(menu.thumbnail)[0] ?? null
-  const images = relationDocs<Image>(menu.thumbnail)
+  const isInfo = menu.type === 'info'
+  const thumbnails = isInfo ? [] : relationDocs<Image>(menu.thumbnail)
+  const thumbnail = thumbnails[0] ?? null
+  const images = thumbnails
     .map((image) => {
       const src = imageSrc(image)
       if (!src) return null
@@ -165,15 +167,16 @@ function mapMenuItem(
     description: menu.description
       ? maybeLocalizedText(menu.description)
       : undefined,
-    price_text: menu.price_text || null,
-    price_amount: menu.price_amount ?? null,
-    currency:
-      menu.currency === 'JPY' ||
-      menu.currency === 'KRW' ||
-      menu.currency === 'USD'
+    price_text: isInfo ? null : menu.price_text || null,
+    price_amount: isInfo ? null : menu.price_amount ?? null,
+    currency: isInfo
+      ? null
+      : menu.currency === 'JPY' ||
+          menu.currency === 'KRW' ||
+          menu.currency === 'USD'
         ? menu.currency
         : null,
-    price_note: menu.price_note || null,
+    price_note: isInfo ? null : menu.price_note || null,
   }
 }
 
@@ -209,7 +212,12 @@ export function buildStoreDetailMenuData(
   const standaloneMenus: StoreMenuItemModel[] = []
   const allMenus: StoreMenuItemModel[] = relationDocs<Menu>(store.menus)
     .slice()
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .sort((a, b) => {
+      const typeA = a.type === 'info' ? -1 : 0
+      const typeB = b.type === 'info' ? -1 : 0
+      if (typeA !== typeB) return typeA - typeB
+      return (a.order ?? 0) - (b.order ?? 0)
+    })
     .map((menu) => {
       const groupId = resolveGroupId(menu.group, groupIdMap)
       const item = mapMenuItem(menu, locale, groupId)
@@ -224,10 +232,20 @@ export function buildStoreDetailMenuData(
     })
 
   for (const group of groups) {
-    group.menus.sort((a, b) => a.order - b.order)
+    group.menus.sort((a, b) => {
+      const typeA = a.type === 'info' ? -1 : 0
+      const typeB = b.type === 'info' ? -1 : 0
+      if (typeA !== typeB) return typeA - typeB
+      return a.order - b.order
+    })
   }
 
-  standaloneMenus.sort((a, b) => a.order - b.order)
+  standaloneMenus.sort((a, b) => {
+    const typeA = a.type === 'info' ? -1 : 0
+    const typeB = b.type === 'info' ? -1 : 0
+    if (typeA !== typeB) return typeA - typeB
+    return a.order - b.order
+  })
 
   return {
     allMenus,

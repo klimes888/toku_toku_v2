@@ -80,6 +80,7 @@ export function StoreDetailMenuTab({
   locale: AppLocale
   data: StoreDetailMenuData
 }) {
+  console.log('data --?', data)
   const groupsSorted = React.useMemo(() => {
     return [...data.groups].sort((a, b) => a.order - b.order)
   }, [data.groups])

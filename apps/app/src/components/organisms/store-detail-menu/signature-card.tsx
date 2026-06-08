@@ -24,6 +24,49 @@ export function SignatureCard({
   const title = t(locale, item.title)
   const desc = t(locale, item.description)
   const price = formatPrice(item)
+  const isInfo = item.type === 'info'
+
+  if (isInfo) {
+    return (
+      <Clickable
+        onClick={() => onOpen(item)}
+        ariaLabel={`${title} 상세 열기`}
+        className="transition hover:bg-card/35 rounded-2xl"
+      >
+        <Card className="bg-card/55 py-2">
+          <CardContent className="p-2">
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-card/55 to-card/35 p-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="line-clamp-2 text-base font-bold">{title}</p>
+                  <Badge
+                    variant="outline"
+                    className="border-amber-500/30 bg-amber-500/10 text-xs text-amber-100"
+                  >
+                    안내
+                  </Badge>
+                </div>
+                {desc ? (
+                  <p className="mt-2 line-clamp-4 text-sm text-muted-foreground">
+                    {desc}
+                  </p>
+                ) : null}
+                {item.categories.slice(0, 3).length ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    {item.categories.slice(0, 3).map((c) => (
+                      <Badge key={c} variant="outline" className="text-xs">
+                        {c}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </Clickable>
+    )
+  }
 
   return (
     <Clickable

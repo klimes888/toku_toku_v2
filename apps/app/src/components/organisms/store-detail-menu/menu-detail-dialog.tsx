@@ -41,6 +41,7 @@ export function MenuDetailDialog({
   const title = menu ? t(locale, menu.title) : ''
   const desc = menu ? t(locale, menu.description) : ''
   const price = menu ? formatPrice(menu) : null
+  const isInfo = menu?.type === 'info'
 
   const goPrev = React.useCallback(() => {
     if (!hasNav) return
@@ -72,115 +73,146 @@ export function MenuDetailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto p-0">
         <div className="overflow-hidden rounded-2xl">
-          <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border bg-background/20">
-            {count > 0 ? (
-              <img
-                src={images[idx]?.src}
-                alt={images[idx]?.alt || title || 'menu image'}
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-            ) : (
-              <div className="absolute inset-0 grid place-items-center text-muted-foreground">
-                <ImageIcon className="h-10 w-10" />
-              </div>
-            )}
-            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.06),rgba(0,0,0,0.55))]" />
-
-            {menu?.is_signature || menu?.is_popular ? (
-              <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-1">
-                {menu?.is_signature ? (
-                  <Badge className="w-fit bg-primary/18 text-primary border border-primary/30">
-                    <Sparkles className="mr-1 h-3.5 w-3.5" />
-                    시그니처
-                  </Badge>
-                ) : null}
-                {menu?.is_popular ? (
-                  <Badge variant="secondary" className="w-fit border border-border/70">
-                    인기
-                  </Badge>
-                ) : null}
-              </div>
-            ) : null}
-
-            {hasNav ? (
-              <>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="outline"
-                  className="absolute left-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-card/70 backdrop-blur-sm"
-                  onClick={goPrev}
-                  aria-label="이전 이미지"
-                >
-                  <ChevronLeft className="h-5 w-5" />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="outline"
-                  className="absolute right-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-card/70 backdrop-blur-sm"
-                  onClick={goNext}
-                  aria-label="다음 이미지"
-                >
-                  <ChevronRight className="h-5 w-5" />
-                </Button>
-                <div className="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-2">
-                  <div className="rounded-full border border-border bg-card/70 px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm">
-                    {idx + 1} / {count}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {images.map((_, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        className={cn(
-                          'h-2.5 w-2.5 rounded-full border border-border/70 bg-background/40',
-                          i === idx && 'bg-primary/70 border-primary/50',
-                        )}
-                        onClick={() => setIdx(i)}
-                        aria-label={`${i + 1}번째 이미지`}
-                      />
-                    ))}
-                  </div>
+          {!isInfo ? (
+            <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border bg-background/20">
+              {count > 0 ? (
+                <img
+                  src={images[idx]?.src}
+                  alt={images[idx]?.alt || title || 'menu image'}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : (
+                <div className="absolute inset-0 grid place-items-center text-muted-foreground">
+                  <ImageIcon className="h-10 w-10" />
                 </div>
-              </>
-            ) : null}
-          </div>
+              )}
+              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.06),rgba(0,0,0,0.55))]" />
+
+              {menu?.is_signature || menu?.is_popular ? (
+                <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-1">
+                  {menu?.is_signature ? (
+                    <Badge className="w-fit bg-primary/18 text-primary border border-primary/30">
+                      <Sparkles className="mr-1 h-3.5 w-3.5" />
+                      시그니처
+                    </Badge>
+                  ) : null}
+                  {menu?.is_popular ? (
+                    <Badge variant="secondary" className="w-fit border border-border/70">
+                      인기
+                    </Badge>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {hasNav ? (
+                <>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    className="absolute left-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-card/70 backdrop-blur-sm"
+                    onClick={goPrev}
+                    aria-label="이전 이미지"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    className="absolute right-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-card/70 backdrop-blur-sm"
+                    onClick={goNext}
+                    aria-label="다음 이미지"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </Button>
+                  <div className="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-2">
+                    <div className="rounded-full border border-border bg-card/70 px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm">
+                      {idx + 1} / {count}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {images.map((_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          className={cn(
+                            'h-2.5 w-2.5 rounded-full border border-border/70 bg-background/40',
+                            i === idx && 'bg-primary/70 border-primary/50',
+                          )}
+                          onClick={() => setIdx(i)}
+                          aria-label={`${i + 1}번째 이미지`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          ) : (
+            <div className="border-b border-border bg-gradient-to-br from-amber-500/10 via-card/70 to-card/55 px-6 py-8">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <DialogTitle className="text-xl leading-tight">
+                      {title}
+                    </DialogTitle>
+                    <Badge
+                      variant="outline"
+                      className="border-amber-500/30 bg-amber-500/10 text-xs text-amber-100"
+                    >
+                      안내
+                    </Badge>
+                  </div>
+                  {desc ? (
+                    <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+                      {desc}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="p-6">
             <DialogHeader className="gap-2">
-              <DialogTitle className="text-xl leading-tight">{title}</DialogTitle>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="text-xs">
-                  <span className="mr-1 inline-flex items-center text-muted-foreground">
-                    {menu ? typeIcon(menu.type) : null}
-                  </span>
-                  {menu ? typeLabel(menu.type) : ''}
-                </Badge>
-                {price ? (
-                  <Badge className="bg-primary/12 text-foreground border border-primary/25">
-                    {price}
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="text-xs">
-                    가격 문의
-                  </Badge>
-                )}
-              </div>
-              {menu?.price_note ? (
+              {!isInfo ? (
+                <>
+                  <DialogTitle className="text-xl leading-tight">{title}</DialogTitle>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline" className="text-xs">
+                      <span className="mr-1 inline-flex items-center text-muted-foreground">
+                        {menu ? typeIcon(menu.type) : null}
+                      </span>
+                      {menu ? typeLabel(menu.type) : ''}
+                    </Badge>
+                    {price ? (
+                      <Badge className="bg-primary/12 text-foreground border border-primary/25">
+                        {price}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-xs">
+                        가격 문의
+                      </Badge>
+                    )}
+                  </div>
+                </>
+              ) : null}
+              {!isInfo && menu?.price_note ? (
                 <p className="text-sm text-muted-foreground">{menu.price_note}</p>
               ) : null}
             </DialogHeader>
 
-            {desc ? (
-              <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-                {desc}
-              </p>
-            ) : (
-              <p className="mt-4 text-[15px] text-muted-foreground">
-                설명 정보가 아직 없어요.
-              </p>
-            )}
+            {!isInfo ? (
+              desc ? (
+                <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+                  {desc}
+                </p>
+              ) : (
+                <p className="mt-4 text-[15px] text-muted-foreground">
+                  설명 정보가 아직 없어요.
+                </p>
+              )
+            ) : null}
 
             {menu?.categories?.length ? (
               <>
@@ -200,4 +232,3 @@ export function MenuDetailDialog({
     </Dialog>
   )
 }
-
