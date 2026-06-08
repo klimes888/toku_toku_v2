@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Sparkles } from 'lucide-react'
 
 import type { AppLocale } from '@/i18n/locales'
+import { useI18n } from '@/i18n/i18nProvider'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 
@@ -21,6 +22,7 @@ export function SignatureCard({
   item: StoreMenuItemModel
   onOpen: (item: StoreMenuItemModel) => void
 }) {
+  const { t: msg } = useI18n()
   const title = t(locale, item.title)
   const desc = t(locale, item.description)
   const price = formatPrice(item)
@@ -30,7 +32,10 @@ export function SignatureCard({
     return (
       <Clickable
         onClick={() => onOpen(item)}
-        ariaLabel={`${title} 상세 열기`}
+        ariaLabel={msg('store.detail.menu.openDetail').replace(
+          '{title}',
+          title,
+        )}
         className="transition hover:bg-card/35 rounded-2xl"
       >
         <Card className="bg-card/55 py-2">
@@ -43,7 +48,7 @@ export function SignatureCard({
                     variant="outline"
                     className="border-amber-500/30 bg-amber-500/10 text-xs text-amber-100"
                   >
-                    안내
+                    {msg('store.detail.menu.infoLabel')}
                   </Badge>
                 </div>
                 {desc ? (
@@ -71,7 +76,7 @@ export function SignatureCard({
   return (
     <Clickable
       onClick={() => onOpen(item)}
-      ariaLabel={`${title} 상세 열기`}
+      ariaLabel={msg('store.detail.menu.openDetail').replace('{title}', title)}
       className="transition hover:bg-card/35 rounded-2xl"
     >
       <Card className="bg-card/55 py-2">
@@ -83,18 +88,18 @@ export function SignatureCard({
               {item.is_signature || item.is_popular ? (
                 <div className="pointer-events-none absolute left-2 top-2 flex flex-col gap-1">
                   {item.is_signature ? (
-                    <Badge className="w-fit bg-primary/18 text-xs border border-primary/30">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      시그니처
-                    </Badge>
+                  <Badge className="w-fit bg-primary/18 text-xs border border-primary/30">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {msg('store.detail.menu.signature')}
+                  </Badge>
                   ) : null}
                   {item.is_popular ? (
-                    <Badge
-                      variant="secondary"
-                      className="w-fit border border-border/70"
-                    >
-                      인기
-                    </Badge>
+                  <Badge
+                    variant="secondary"
+                    className="w-fit border border-border/70"
+                  >
+                    {msg('store.detail.menu.popular')}
+                  </Badge>
                   ) : null}
                 </div>
               ) : null}
@@ -115,7 +120,9 @@ export function SignatureCard({
                 {price ? (
                   <p className="text-lg font-semibold">{price}</p>
                 ) : (
-                  <p className="text-sm text-muted-foreground">가격 문의</p>
+                  <p className="text-sm text-muted-foreground">
+                    {msg('store.detail.menu.priceInquiry')}
+                  </p>
                 )}
                 {item.price_note ? (
                   <p className="mt-0.5 text-[12px] text-muted-foreground">

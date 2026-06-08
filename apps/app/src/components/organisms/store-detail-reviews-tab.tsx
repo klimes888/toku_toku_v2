@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 
+import { useI18n } from '@/i18n/i18nProvider'
 import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -137,6 +138,7 @@ function RatingPicker({
   value: number
   onChange: (next: number) => void
 }) {
+  const { t: msg } = useI18n()
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background/25 p-3">
       <div className="flex items-center justify-between">
@@ -154,11 +156,14 @@ function RatingPicker({
           step={0.1}
           onValueChange={(v) => onChange(v[0] ?? 0)}
           className="flex-1"
-          aria-label={`${label} 평점`}
+          aria-label={msg('store.detail.reviews.ratingAria').replace(
+            '{label}',
+            label,
+          )}
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        0.1 단위로 조절할 수 있어요.
+        {msg('store.detail.reviews.stepHint')}
       </p>
     </div>
   )
@@ -171,6 +176,7 @@ function ReviewCard({
   review: StoreReviewModel
   onToggleLike: (id: string) => void
 }) {
+  const { t: msg } = useI18n()
   const spend = formatYen(review.average_spend)
   const created = formatDate(review.createdAt)
   const updated = review.updatedAt ? formatDate(review.updatedAt) : null
@@ -201,11 +207,18 @@ function ReviewCard({
                     <Clock className="h-4 w-4" />
                     {created}
                   </span>
-                  {updatedDiffers ? <span>· 수정 {updated}</span> : null}
+                  {updatedDiffers ? (
+                    <span>
+                      {msg('store.detail.reviews.updatedPrefix')} {updated}
+                    </span>
+                  ) : null}
                   {spend ? (
                     <span className="inline-flex items-center gap-1">
                       <Wallet className="h-4 w-4" />
-                      평균 {spend}
+                      {msg('store.detail.reviews.averageSpendValue').replace(
+                        '{spend}',
+                        spend,
+                      )}
                     </span>
                   ) : null}
                 </div>
@@ -225,10 +238,10 @@ function ReviewCard({
             </div>
 
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <RatingBar label="술" value={review.ratings.drink} />
-              <RatingBar label="분위기" value={review.ratings.mood} />
-              <RatingBar label="음식" value={review.ratings.food} />
-              <RatingBar label="가성비" value={review.ratings.value} />
+              <RatingBar label={msg('store.detail.reviews.drink')} value={review.ratings.drink} />
+              <RatingBar label={msg('store.detail.reviews.mood')} value={review.ratings.mood} />
+              <RatingBar label={msg('store.detail.reviews.food')} value={review.ratings.food} />
+              <RatingBar label={msg('store.detail.reviews.value')} value={review.ratings.value} />
             </div>
 
             <Separator className="my-4 opacity-60" />
@@ -246,7 +259,7 @@ function ReviewCard({
                   >
                     <img
                       src={img.src}
-                      alt={img.alt || 'review image'}
+                      alt={img.alt || ''}
                       className="absolute inset-0 h-full w-full object-cover"
                       loading="lazy"
                     />
@@ -268,6 +281,7 @@ export function StoreDetailReviewsTab({
   initialReviews: StoreReviewModel[]
   pageSize?: number
 }) {
+  const { t: msg } = useI18n()
   const [sort, setSort] = React.useState<SortKey>('latest')
   const [photosOnly, setPhotosOnly] = React.useState(false)
   const [page, setPage] = React.useState(1)
@@ -310,12 +324,12 @@ export function StoreDetailReviewsTab({
   const summary = React.useMemo(() => {
     const list = filteredSorted
     if (list.length === 0) {
-      return {
-        count: 0,
-        spendAvg: null as number | null,
-        ratings: { overall: 0, drink: 0, mood: 0, food: 0, value: 0 },
-        verdict: '아직 리뷰가 없어요. 첫 리뷰를 남겨주세요.',
-      }
+        return {
+          count: 0,
+          spendAvg: null as number | null,
+          ratings: { overall: 0, drink: 0, mood: 0, food: 0, value: 0 },
+          verdict: msg('store.detail.reviews.emptySummary'),
+        }
     }
     const sum = {
       overall: 0,
@@ -341,12 +355,12 @@ export function StoreDetailReviewsTab({
     const overallAvg = avg(sum.overall)
     const verdict =
       overallAvg >= 4.6
-        ? '만족도가 아주 높은 편이에요. 재방문/추천 리뷰가 많은 타입.'
+        ? msg('store.detail.reviews.verdictExcellent')
         : overallAvg >= 4.2
-          ? '전반적으로 안정적이에요. 분위기와 술 라인업이 강점으로 보여요.'
+          ? msg('store.detail.reviews.verdictStable')
           : overallAvg >= 3.8
-            ? '호불호가 조금 있을 수 있어요. 피크타임/좌석 스타일을 확인해보세요.'
-            : '취향에 따라 만족도가 갈릴 수 있어요. 최신 리뷰를 참고해보세요.'
+            ? msg('store.detail.reviews.verdictMixed')
+            : msg('store.detail.reviews.verdictLow')
     return {
       count: list.length,
       spendAvg: sum.spendCount ? sum.spend / sum.spendCount : null,
@@ -408,14 +422,19 @@ export function StoreDetailReviewsTab({
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
             <Star className="h-4 w-4 text-primary" />
-            <h3 className="text-base font-semibold">리뷰 요약</h3>
+            <h3 className="text-base font-semibold">
+              {msg('store.detail.reviews.summaryTitle')}
+            </h3>
             <Badge variant="outline" className="ml-auto">
-              {summary.count}개
+              {summary.count}
+              {msg('store.detail.reviews.resultsSuffix')}
             </Badge>
           </div>
 
           <div className="mt-3 rounded-2xl border border-border bg-background/25 p-4">
-            <p className="text-sm font-semibold">총평</p>
+            <p className="text-sm font-semibold">
+              {msg('store.detail.reviews.verdictTitle')}
+            </p>
             <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
               {summary.verdict}
             </p>
@@ -423,14 +442,18 @@ export function StoreDetailReviewsTab({
 
           <div className="mt-4 flex flex-wrap items-end gap-8">
             <div className="h-full">
-              <p className="text-sm text-muted-foreground">총점 평균</p>
+              <p className="text-sm text-muted-foreground">
+                {msg('store.detail.reviews.averageTitle')}
+              </p>
               <p className="mt-1 text-2xl font-semibold tracking-tight">
                 {clampRating(summary.ratings.overall).toFixed(1)}
                 <span className="ml-1 text-sm text-muted-foreground">/ 5</span>
               </p>
             </div>
             <div className="min-h-full flex flex-col justify-between ">
-              <p className="text-sm text-muted-foreground">평균 지출</p>
+              <p className="text-sm text-muted-foreground">
+                {msg('store.detail.reviews.averageSpend')}
+              </p>
               <p className="mt-1 text-base font-semibold">
                 {summary.spendAvg
                   ? `¥${Math.round(summary.spendAvg).toLocaleString()}`
@@ -443,10 +466,10 @@ export function StoreDetailReviewsTab({
 
           <div className="grid gap-3 md:grid-cols-[300px_1fr] md:items-start">
             <div className="grid gap-2">
-              <RatingBar label="술" value={summary.ratings.drink} />
-              <RatingBar label="분위기" value={summary.ratings.mood} />
-              <RatingBar label="음식" value={summary.ratings.food} />
-              <RatingBar label="가성비" value={summary.ratings.value} />
+              <RatingBar label={msg('store.detail.reviews.drink')} value={summary.ratings.drink} />
+              <RatingBar label={msg('store.detail.reviews.mood')} value={summary.ratings.mood} />
+              <RatingBar label={msg('store.detail.reviews.food')} value={summary.ratings.food} />
+              <RatingBar label={msg('store.detail.reviews.value')} value={summary.ratings.value} />
             </div>
           </div>
         </CardContent>
@@ -456,7 +479,9 @@ export function StoreDetailReviewsTab({
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
             <MessageSquareText className="h-4 w-4 text-primary" />
-            <h3 className="text-base font-semibold">리뷰 작성</h3>
+            <h3 className="text-base font-semibold">
+              {msg('store.detail.reviews.writeTitle')}
+            </h3>
             <Button
               type="button"
               size="sm"
@@ -464,62 +489,66 @@ export function StoreDetailReviewsTab({
               className="ml-auto h-8 rounded-full px-3 text-xs bg-card/35"
               onClick={() => setFormOpen((v) => !v)}
             >
-              {formOpen ? '접기' : '열기'}
+              {formOpen
+                ? msg('store.detail.reviews.collapse')
+                : msg('store.detail.reviews.expand')}
             </Button>
           </div>
 
           <p className="mt-2 text-[15px] text-muted-foreground">
-            이 가게를 방문하셨나요? 한 줄의 팁도 다음 방문자에게 큰 도움이 돼요.
+            {msg('store.detail.reviews.prompt')}
           </p>
 
           {formOpen ? (
             <div className="mt-4 flex flex-col gap-3">
               <div className="grid gap-3 sm:grid-cols-2">
                 <RatingPicker
-                  label="술"
+                  label={msg('store.detail.reviews.drink')}
                   value={ratingDrink}
                   onChange={setRatingDrink}
                 />
                 <RatingPicker
-                  label="분위기"
+                  label={msg('store.detail.reviews.mood')}
                   value={ratingMood}
                   onChange={setRatingMood}
                 />
                 <RatingPicker
-                  label="음식"
+                  label={msg('store.detail.reviews.food')}
                   value={ratingFood}
                   onChange={setRatingFood}
                 />
                 <RatingPicker
-                  label="가성비"
+                  label={msg('store.detail.reviews.value')}
                   value={ratingValue}
                   onChange={setRatingValue}
                 />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <RatingPicker
-                  label="총점"
+                  label={msg('store.detail.reviews.overall')}
                   value={ratingOverall}
                   onChange={setRatingOverall}
                 />
                 <div className="rounded-2xl border border-border bg-background/25 p-3">
                   <div className="mb-2 flex items-center gap-2">
                     <Wallet className="h-4 w-4 text-primary" />
-                    <p className="text-sm font-semibold">평균 지출</p>
+                    <p className="text-sm font-semibold">
+                      {msg('store.detail.reviews.averageSpend')}
+                    </p>
                     <span className="ml-auto text-xs text-muted-foreground">
-                      선택
+                      {msg('store.detail.reviews.spendSelect')}
                     </span>
                   </div>
                   <Input
                     type="number"
                     inputMode="numeric"
-                    placeholder="예: 3500"
+                    placeholder={msg('store.detail.reviews.spendPlaceholder')}
                     value={avgSpend}
                     onChange={(e) => setAvgSpend(e.target.value)}
                     className="h-10"
                   />
                   <p className="mt-1 text-xs text-muted-foreground">
-                    1인 기준 예상 지출(엔)로 입력해 주세요.
+                    {msg('store.detail.reviews.spendHint')}
                   </p>
                 </div>
               </div>
@@ -527,7 +556,9 @@ export function StoreDetailReviewsTab({
               <div className="rounded-2xl border border-border bg-background/25 p-3">
                 <div className="mb-2 flex items-center gap-2">
                   <MessageSquareText className="h-4 w-4 text-primary" />
-                  <p className="text-sm font-semibold">리뷰 내용</p>
+                  <p className="text-sm font-semibold">
+                    {msg('store.detail.reviews.contentLabel')}
+                  </p>
                   <span className="ml-auto text-xs text-muted-foreground">
                     {body.trim().length}/400
                   </span>
@@ -535,7 +566,7 @@ export function StoreDetailReviewsTab({
                 <Textarea
                   value={body}
                   onChange={(e) => setBody(e.target.value.slice(0, 400))}
-                  placeholder="예) 혼자 가기 편했고 사케 추천이 좋았어요. 피크타임은 조금 붐볐습니다."
+                  placeholder={msg('store.detail.reviews.contentPlaceholder')}
                   className="min-h-28 rounded-2xl bg-background/30"
                 />
 
@@ -543,9 +574,11 @@ export function StoreDetailReviewsTab({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-sm font-semibold">
                       <Camera className="h-4 w-4 text-primary" />
-                      사진
+                      {msg('store.detail.reviews.photoLabel')}
                       <span className="text-xs font-normal text-muted-foreground">
-                        {images.length ? `${images.length}장` : '선택'}
+                        {images.length
+                          ? `${images.length}${msg('store.detail.photos.count')}`
+                          : msg('store.detail.reviews.spendSelect')}
                       </span>
                     </div>
                     <Button
@@ -555,7 +588,7 @@ export function StoreDetailReviewsTab({
                       className="h-8 rounded-full bg-card/35 px-3 text-xs"
                       onClick={() => fileInputRef.current?.click()}
                     >
-                      사진 추가
+                      {msg('store.detail.reviews.addPhoto')}
                     </Button>
                     <input
                       ref={fileInputRef}
@@ -603,7 +636,7 @@ export function StoreDetailReviewsTab({
                                 return prev.filter((p) => p.id !== img.id)
                               })
                             }}
-                            aria-label="사진 삭제"
+                            aria-label={msg('store.detail.reviews.removePhoto')}
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -612,8 +645,7 @@ export function StoreDetailReviewsTab({
                     </div>
                   ) : (
                     <p className="mt-2 text-xs text-muted-foreground">
-                      여러 장을 추가할 수 있어요. 실제 업로드/저장은 아직
-                      연결되지 않습니다.
+                      {msg('store.detail.reviews.uploadHint')}
                     </p>
                   )}
                 </div>
@@ -639,7 +671,7 @@ export function StoreDetailReviewsTab({
                     })
                   }}
                 >
-                  초기화
+                  {msg('store.detail.reviews.reset')}
                 </Button>
                 <Button
                   type="button"
@@ -656,7 +688,7 @@ export function StoreDetailReviewsTab({
                   }}
                 >
                   <Check className="h-4 w-4" />
-                  작성하기
+                  {msg('store.detail.reviews.submit')}
                 </Button>
               </div>
             </div>
@@ -667,20 +699,25 @@ export function StoreDetailReviewsTab({
       <Card className="bg-card/55">
         <CardContent className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 text-primary" />
-              <p className="text-base font-semibold">정렬 / 필터</p>
-            </div>
-            <Badge variant="outline">{filteredSorted.length}개 결과</Badge>
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="h-4 w-4 text-primary" />
+                <p className="text-base font-semibold">
+                  {msg('store.detail.reviews.sortFilter')}
+                </p>
+              </div>
+            <Badge variant="outline">
+              {filteredSorted.length}
+              {msg('store.detail.reviews.resultsSuffix')}
+            </Badge>
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
             {(
               [
-                { key: 'latest', label: '최신순' },
-                { key: 'likes', label: '좋아요순' },
-                { key: 'rating_desc', label: '평점 높은순' },
-                { key: 'rating_asc', label: '평점 낮은순' },
+                { key: 'latest', label: msg('store.detail.reviews.latest') },
+                { key: 'likes', label: msg('store.detail.reviews.likes') },
+                { key: 'rating_desc', label: msg('store.detail.reviews.ratingHigh') },
+                { key: 'rating_asc', label: msg('store.detail.reviews.ratingLow') },
               ] as const
             ).map((o) => (
               <Button
@@ -711,7 +748,7 @@ export function StoreDetailReviewsTab({
               )}
             >
               <ImageIcon className="h-4 w-4" />
-              사진 리뷰
+              {msg('store.detail.reviews.photoReview')}
             </Button>
           </div>
         </CardContent>
@@ -722,7 +759,7 @@ export function StoreDetailReviewsTab({
           <Card className="bg-card/55">
             <CardContent className="p-6">
               <p className="text-[15px] text-muted-foreground">
-                조건에 맞는 리뷰가 아직 없어요.
+                {msg('store.detail.reviews.empty')}
               </p>
               <div className="mt-3">
                 <Button
@@ -735,7 +772,7 @@ export function StoreDetailReviewsTab({
                     setSort('latest')
                   }}
                 >
-                  필터 초기화
+                  {msg('store.detail.reviews.resetFilter')}
                 </Button>
               </div>
             </CardContent>
@@ -756,7 +793,7 @@ export function StoreDetailReviewsTab({
           disabled={pageSafe <= 1}
           onClick={() => setPage((p) => Math.max(1, p - 1))}
         >
-          이전
+          {msg('store.detail.reviews.previous')}
         </Button>
 
         <div className="flex items-center gap-1.5">
@@ -791,7 +828,7 @@ export function StoreDetailReviewsTab({
           disabled={pageSafe >= totalPages}
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
         >
-          다음
+          {msg('store.detail.reviews.next')}
         </Button>
       </div>
     </div>

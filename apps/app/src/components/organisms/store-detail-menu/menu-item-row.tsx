@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Sparkles } from 'lucide-react'
 
 import type { AppLocale } from '@/i18n/locales'
+import { useI18n } from '@/i18n/i18nProvider'
 import { Badge } from '@/components/ui/badge'
 
 import type { StoreMenuItemModel } from './types'
@@ -20,6 +21,7 @@ export function MenuItemRow({
   item: StoreMenuItemModel
   onOpen: (item: StoreMenuItemModel) => void
 }) {
+  const { t: msg } = useI18n()
   const title = t(locale, item.title)
   const desc = t(locale, item.description)
   const price = formatPrice(item)
@@ -29,7 +31,10 @@ export function MenuItemRow({
     return (
       <Clickable
         onClick={() => onOpen(item)}
-        ariaLabel={`${title} 상세 열기`}
+        ariaLabel={msg('store.detail.menu.openDetail').replace(
+          '{title}',
+          title,
+        )}
         className="transition hover:bg-card/35"
       >
         <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-card/45 to-card/30 p-4">
@@ -43,7 +48,7 @@ export function MenuItemRow({
                   variant="outline"
                   className="border-amber-500/30 bg-amber-500/10 text-xs text-amber-100"
                 >
-                  안내
+                  {msg('store.detail.menu.infoLabel')}
                 </Badge>
               </div>
               {desc ? (
@@ -71,7 +76,7 @@ export function MenuItemRow({
   return (
     <Clickable
       onClick={() => onOpen(item)}
-      ariaLabel={`${title} 상세 열기`}
+      ariaLabel={msg('store.detail.menu.openDetail').replace('{title}', title)}
       className="transition hover:bg-card/35"
     >
       <div className="flex items-start overflow-hidden rounded-2xl border border-border bg-background/25">
@@ -83,7 +88,7 @@ export function MenuItemRow({
               {item.is_signature ? (
                 <Badge className="w-fit bg-primary/18 text-primary border border-primary/30">
                   <Sparkles className="mr-1 h-3.5 w-3.5" />
-                  시그니처
+                  {msg('store.detail.menu.signature')}
                 </Badge>
               ) : null}
               {item.is_popular ? (
@@ -91,7 +96,7 @@ export function MenuItemRow({
                   variant="secondary"
                   className="w-fit border border-border/70"
                 >
-                  인기
+                  {msg('store.detail.menu.popular')}
                 </Badge>
               ) : null}
             </div>
@@ -118,7 +123,7 @@ export function MenuItemRow({
                   <p className="text-sm md:text-lg font-semibold">{price}</p>
                 ) : (
                   <p className="text-sm md:text-lg text-muted-foreground">
-                    가격 문의
+                    {msg('store.detail.menu.priceInquiry')}
                   </p>
                 )}
                 {item.price_note ? (

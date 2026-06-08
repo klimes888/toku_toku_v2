@@ -15,7 +15,7 @@ const localeLabel: Record<AppLocale, string> = {
 }
 
 export function StoreDetailTopHeader() {
-  const { locale, setLocale } = useI18n()
+  const { locale, setLocale, t } = useI18n()
 
   return (
     <AppHeader
@@ -25,10 +25,12 @@ export function StoreDetailTopHeader() {
           <Link
             href="/"
             className="inline-flex h-9 items-center gap-1 rounded-xl border border-border bg-card/35 px-2 text-xs font-semibold text-foreground transition hover:bg-card/55 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
-            aria-label="메인으로"
+            aria-label={t('store.detail.topHeader.backToMap')}
           >
             <ChevronLeft className="h-4 w-4 text-secondary" />
-            <span className="hidden sm:inline">지도</span>
+            <span className="hidden sm:inline">
+              {t('store.detail.topHeader.backToMap')}
+            </span>
           </Link>
 
           <Link
@@ -45,7 +47,7 @@ export function StoreDetailTopHeader() {
           <div className="flex items-center gap-1 rounded-2xl border border-border bg-card/35 p-1">
             <span className="hidden items-center gap-1 px-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:inline-flex">
               <Globe className="h-3.5 w-3.5" />
-              Lang
+              {t('store.detail.topHeader.language')}
             </span>
             {locales.map((nextLocale) => (
               <button

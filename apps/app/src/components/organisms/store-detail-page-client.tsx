@@ -30,7 +30,7 @@ export function StoreDetailPageClient({
   locale?: AppLocale
   store: Store
 }) {
-  const { locale: ctxLocale } = useI18n()
+  const { locale: ctxLocale, t: msg } = useI18n()
   const effectiveLocale = locale || ctxLocale
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -69,31 +69,31 @@ export function StoreDetailPageClient({
                   value="details"
                   className="px-3 text-[15px] font-semibold"
                 >
-                  상세정보
+                  {msg('store.detail.tabs.details')}
                 </TabsTrigger>
                 <TabsTrigger
                   value="menu"
                   className="px-3 text-[15px] font-semibold"
                 >
-                  메뉴
+                  {msg('store.detail.tabs.menu')}
                 </TabsTrigger>
                 <TabsTrigger
                   value="reviews"
                   className="px-3 text-[15px] font-semibold"
                 >
-                  리뷰
+                  {msg('store.detail.tabs.reviews')}
                 </TabsTrigger>
                 <TabsTrigger
                   value="photos"
                   className="px-3 text-[15px] font-semibold"
                 >
-                  사진
+                  {msg('store.detail.tabs.photos')}
                 </TabsTrigger>
                 <TabsTrigger
                   value="matching"
                   className="px-3 text-[15px] font-semibold"
                 >
-                  추천 / 매칭
+                  {msg('store.detail.tabs.matching')}
                 </TabsTrigger>
               </TabsList>
             </div>

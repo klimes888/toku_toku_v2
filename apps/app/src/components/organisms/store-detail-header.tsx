@@ -306,7 +306,7 @@ export function StoreDetailHeader({
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-semibold text-muted-foreground">
-                        Tabelog
+                        {msg('store.detail.header.platform.tabelog')}
                       </p>
                       <div className="flex items-center gap-1 text-sm">
                         <Star className="h-4 w-4 text-secondary" />
@@ -328,7 +328,7 @@ export function StoreDetailHeader({
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-semibold text-muted-foreground">
-                        Google
+                        {msg('store.detail.header.platform.google')}
                       </p>
                       <div className="flex items-center gap-1 text-sm">
                         <Star className="h-4 w-4 text-secondary" />

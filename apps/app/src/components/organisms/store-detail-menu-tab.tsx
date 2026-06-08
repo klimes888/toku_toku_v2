@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Sparkles, Tags } from 'lucide-react'
 
 import type { AppLocale } from '@/i18n/locales'
+import { useI18n } from '@/i18n/i18nProvider'
 import { getStoreMenuDataById } from '@/actions/store.actions'
 import { cn } from '@/lib/utils'
 import type { StoreDetailMenuData } from '@/lib/store-detail-menu-mapper'
@@ -114,6 +115,7 @@ export function StoreDetailMenuTab({
   storeId: string
   locale: AppLocale
 }) {
+  const { t: msg } = useI18n()
   const [menuData, setMenuData] = React.useState<StoreDetailMenuData | null>(
     null,
   )
@@ -228,14 +230,14 @@ export function StoreDetailMenuTab({
   }
 
   if (status === 'loading' || status === 'idle') {
-    return <EmptyState message="메뉴를 불러오는 중입니다." />
+    return <EmptyState message={msg('store.detail.menu.loading')} />
   }
 
   if (status === 'error') {
     return (
       <EmptyState
-        message="메뉴를 불러오지 못했습니다."
-        actionLabel="다시 시도"
+        message={msg('store.detail.menu.error')}
+        actionLabel={msg('store.detail.menu.retry')}
         onAction={() => {
           setReloadKey((value) => value + 1)
         }}
@@ -258,13 +260,18 @@ export function StoreDetailMenuTab({
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
-            <h3 className="text-base font-semibold">시그니처 메뉴</h3>
-            <Badge variant="outline">{signatureMenus.length}개</Badge>
+            <h3 className="text-base font-semibold">
+              {msg('store.detail.menu.signatureTitle')}
+            </h3>
+            <Badge variant="outline">
+              {signatureMenus.length}
+              {msg('store.detail.menu.countSuffix')}
+            </Badge>
           </div>
 
           {signatureMenus.length === 0 ? (
             <p className="mt-3 text-[15px] text-muted-foreground">
-              시그니처 메뉴 정보를 준비 중입니다.
+              {msg('store.detail.menu.signaturePending')}
             </p>
           ) : (
             <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
@@ -285,15 +292,18 @@ export function StoreDetailMenuTab({
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
             <Tags className="h-4 w-4 text-primary" />
-            <h3 className="text-base font-semibold">인기 메뉴</h3>
+            <h3 className="text-base font-semibold">
+              {msg('store.detail.menu.popularTitle')}
+            </h3>
             <Badge variant="outline" className="ml-auto">
-              {popularMenus.length}개
+              {popularMenus.length}
+              {msg('store.detail.menu.countSuffix')}
             </Badge>
           </div>
 
           {popularMenus.length === 0 ? (
             <p className="mt-3 text-[15px] text-muted-foreground">
-              인기 메뉴 정보를 준비 중입니다.
+              {msg('store.detail.menu.popularPending')}
             </p>
           ) : (
             <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
@@ -314,39 +324,41 @@ export function StoreDetailMenuTab({
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
             <Tags className="h-4 w-4 text-primary" />
-            <h3 className="text-base font-semibold">필터</h3>
+            <h3 className="text-base font-semibold">
+              {msg('store.detail.menu.filterTitle')}
+            </h3>
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
             <Chip active={filter === 'all'} onClick={() => setFilter('all')}>
-              전체
+              {msg('store.detail.menu.all')}
             </Chip>
             <Chip
               active={filter === 'signature'}
               onClick={() => setFilter('signature')}
             >
-              시그니처
+              {msg('store.detail.menu.signature')}
             </Chip>
             <Chip
               active={filter === 'popular'}
               onClick={() => setFilter('popular')}
             >
-              인기
+              {msg('store.detail.menu.popular')}
             </Chip>
             <Chip active={filter === 'food'} onClick={() => setFilter('food')}>
-              음식
+              {msg('store.detail.menu.food')}
             </Chip>
             <Chip
               active={filter === 'drink'}
               onClick={() => setFilter('drink')}
             >
-              술
+              {msg('store.detail.menu.drink')}
             </Chip>
             <Chip
               active={filter === 'party'}
               onClick={() => setFilter('party')}
             >
-              코스
+              {msg('store.detail.menu.party')}
             </Chip>
           </div>
 
@@ -363,7 +375,10 @@ export function StoreDetailMenuTab({
                         prev === `cat:${c}` ? 'all' : `cat:${c}`,
                       )
                     }
-                    ariaLabel={`${c} 필터`}
+                    ariaLabel={msg('store.detail.menu.filterAria').replace(
+                      '{label}',
+                      c,
+                    )}
                   >
                     {c}
                   </Chip>
@@ -390,7 +405,7 @@ export function StoreDetailMenuTab({
                   className="h-8 shrink-0 rounded-full bg-card/35 px-3 text-xs hover:bg-card/55"
                   onClick={() => scrollToGroup(g.id)}
                 >
-                  {t(locale, g.title) || '섹션'}
+                  {t(locale, g.title) || msg('store.detail.menu.section')}
                 </Button>
               ))}
             {filteredStandaloneMenus.length > 0 ? (
@@ -401,7 +416,7 @@ export function StoreDetailMenuTab({
                 className="h-8 shrink-0 rounded-full bg-card/35 px-3 text-xs hover:bg-card/55"
                 onClick={() => scrollToGroup('standalone')}
               >
-                독립 메뉴
+                {msg('store.detail.menu.standaloneTitle')}
               </Button>
             ) : null}
           </div>
@@ -410,8 +425,8 @@ export function StoreDetailMenuTab({
 
       {!filteredAnyMenus ? (
         <EmptyState
-          message="현재 필터에 해당하는 메뉴가 없어요."
-          actionLabel="필터 초기화"
+          message={msg('store.detail.menu.emptyFiltered')}
+          actionLabel={msg('store.detail.menu.resetFilter')}
           onAction={() => setFilter('all')}
         />
       ) : (
@@ -436,7 +451,8 @@ export function StoreDetailMenuTab({
                     ) : null}
                   </div>
                   <Badge variant="outline" className="shrink-0">
-                    {group.menus.length}개
+                    {group.menus.length}
+                    {msg('store.detail.menu.countSuffix')}
                   </Badge>
                 </div>
 
@@ -461,13 +477,16 @@ export function StoreDetailMenuTab({
             >
               <div className="mb-3 flex items-end justify-between gap-3">
                 <div className="min-w-0">
-                  <h4 className="text-base font-semibold">독립 메뉴</h4>
+                  <h4 className="text-base font-semibold">
+                    {msg('store.detail.menu.standaloneTitle')}
+                  </h4>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    그룹에 묶이지 않은 메뉴입니다.
+                    {msg('store.detail.menu.standaloneDesc')}
                   </p>
                 </div>
                 <Badge variant="outline" className="shrink-0">
-                  {filteredStandaloneMenus.length}개
+                  {filteredStandaloneMenus.length}
+                  {msg('store.detail.menu.countSuffix')}
                 </Badge>
               </div>
 

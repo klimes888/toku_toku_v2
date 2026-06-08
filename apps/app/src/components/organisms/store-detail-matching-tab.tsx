@@ -39,6 +39,7 @@ import {
 } from 'recharts'
 
 import type { AppLocale } from '@/i18n/locales'
+import { useI18n } from '@/i18n/i18nProvider'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -126,17 +127,18 @@ function clampPct(n: number) {
 const CHART_PRIMARY = 'var(--primary)'
 
 function gradeTone(
+  msg: (key: string, params?: Record<string, string | number>) => string,
   grade: NonNullable<StoreDetailMatchingModel['matchSummary']>['grade'],
 ) {
   switch (grade) {
     case 'S':
-      return { label: 'S', hint: '완벽에 가까워요' }
+      return { label: 'S', hint: msg('store.detail.matching.matchHint.S') }
     case 'A':
-      return { label: 'A', hint: '매우 잘 맞아요' }
+      return { label: 'A', hint: msg('store.detail.matching.matchHint.A') }
     case 'B':
-      return { label: 'B', hint: '무난하게 잘 맞아요' }
+      return { label: 'B', hint: msg('store.detail.matching.matchHint.B') }
     case 'C':
-      return { label: 'C', hint: '취향에 따라 갈릴 수 있어요' }
+      return { label: 'C', hint: msg('store.detail.matching.matchHint.C') }
   }
 }
 
@@ -176,6 +178,7 @@ function Meter({
   value: number
   className?: string
 }) {
+  const { t: msg } = useI18n()
   const v = clampPct(value)
   return (
     <div
@@ -194,7 +197,7 @@ function Meter({
         <div className="h-full bg-primary/75" style={{ width: `${v}%` }} />
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
-        데이터가 쌓일수록 더 정확해져요.
+        {msg('store.detail.matching.dataGrowing')}
       </p>
     </div>
   )
@@ -285,6 +288,7 @@ function FeatureCard({
   insight: FeatureInsight
   variant?: 'default' | 'match' | 'warn'
 }) {
+  const { t: msg } = useI18n()
   const Icon = featureIcon(insight.key)
   const title = t(locale, insight.title)
   const desc = t(locale, insight.description)
@@ -323,7 +327,7 @@ function FeatureCard({
 
         {score != null ? (
           <div className="shrink-0 text-right">
-            <p className="text-sm text-muted-foreground">점수</p>
+            <p className="text-sm text-muted-foreground">{msg('store.detail.matching.score')}</p>
             <p className="mt-0.5 text-xl font-semibold">{Math.round(score)}</p>
           </div>
         ) : null}
@@ -332,17 +336,28 @@ function FeatureCard({
       {userScore != null || storeScore != null ? (
         <div className="mt-3 grid gap-2">
           {userScore != null ? (
-            <InsightMiniMeter label="나" value={userScore} tone="neutral" />
+            <InsightMiniMeter
+              label={msg('store.detail.matching.compareLegendMe')}
+              value={userScore}
+              tone="neutral"
+            />
           ) : null}
           {storeScore != null ? (
-            <InsightMiniMeter label="매장" value={storeScore} tone="positive" />
+            <InsightMiniMeter
+              label={msg('store.detail.matching.compareLegendStore')}
+              value={storeScore}
+              tone="positive"
+            />
           ) : null}
         </div>
       ) : null}
 
       {confidence != null ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          신뢰도 {Math.round(confidence * 100)}%
+          {msg('store.detail.matching.confidence').replace(
+            '{count}',
+            String(Math.round(confidence * 100)),
+          )}
         </p>
       ) : null}
     </div>
@@ -354,6 +369,7 @@ function AudienceGenderCard({
 }: {
   ratio: StoreDetailMatchingModel['audienceGenderRatio']
 }) {
+  const { t: msg } = useI18n()
   const r = ratio ?? null
   const sample = r?.sampleSize ?? 0
   const ok = Boolean(r) && sample >= 10
@@ -363,13 +379,18 @@ function AudienceGenderCard({
         <CardContent className="p-6">
           <div className="flex items-center gap-2">
             <Info className="h-4 w-4 text-primary" />
-            <h3 className="text-lg font-semibold">방문자 성향</h3>
+            <h3 className="text-lg font-semibold">
+              {msg('store.detail.matching.audienceTitle')}
+            </h3>
           </div>
           <p className="mt-3 text-base text-muted-foreground">
-            아직 방문자 데이터가 충분하지 않아요.
+            {msg('store.detail.matching.audienceEmpty')}
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
-            표본 {sample}건 (권장 10건 이상)
+            {msg('store.detail.matching.audienceSample').replace(
+              '{sample}',
+              String(sample),
+            )}
           </p>
         </CardContent>
       </Card>
@@ -389,20 +410,27 @@ function AudienceGenderCard({
       <CardContent className="p-6">
         <div className="flex items-center gap-2">
           <UsersRound className="h-4 w-4 text-primary" />
-          <h3 className="text-lg font-semibold">방문자 성향</h3>
+          <h3 className="text-lg font-semibold">
+            {msg('store.detail.matching.audienceTitle')}
+          </h3>
           <Badge variant="outline" className="ml-auto">
-            표본 {sample}건
+            {msg('store.detail.matching.audienceSampleShort').replace(
+              '{sample}',
+              String(sample),
+            )}
           </Badge>
         </div>
         <p className="mt-3 text-base text-muted-foreground">
-          최근 방문자 비율(참고용)입니다.
+          {msg('store.detail.matching.audienceHint')}
         </p>
 
         <Separator className="my-4 opacity-60" />
 
         <div className="rounded-2xl border border-border bg-background/25 p-4">
           <div className="mb-2 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">남성</span>
+            <span className="text-muted-foreground">
+              {msg('store.detail.matching.male')}
+            </span>
             <span className="font-semibold text-foreground/85">
               {Math.round(m)}%
             </span>
@@ -412,7 +440,9 @@ function AudienceGenderCard({
           </div>
 
           <div className="mt-3 mb-2 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">여성</span>
+            <span className="text-muted-foreground">
+              {msg('store.detail.matching.female')}
+            </span>
             <span className="font-semibold text-foreground/85">
               {Math.round(f)}%
             </span>
@@ -424,7 +454,9 @@ function AudienceGenderCard({
           {u > 0 ? (
             <>
               <div className="mt-3 mb-2 flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">기타/미상</span>
+                <span className="text-muted-foreground">
+                  {msg('store.detail.matching.unknown')}
+                </span>
                 <span className="font-semibold text-foreground/85">
                   {Math.round(u)}%
                 </span>
@@ -439,7 +471,10 @@ function AudienceGenderCard({
           ) : null}
 
           <p className="mt-3 text-xs text-muted-foreground">
-            신뢰도 {Math.round(clampPct((r?.confidence ?? 0) * 100))}%
+          {msg('store.detail.matching.confidence').replace(
+            '{count}',
+            String(Math.round(clampPct((r?.confidence ?? 0) * 100))),
+          )}
           </p>
         </div>
       </CardContent>
@@ -454,13 +489,14 @@ export function StoreDetailMatchingTab({
   locale: AppLocale
   model: StoreDetailMatchingModel
 }) {
+  const { t: msg } = useI18n()
   const ctaTitle = t(locale, model.loginCta.title)
   const ctaDesc = t(locale, model.loginCta.description)
   const ctaBtn = t(locale, model.loginCta.buttonLabel)
 
   const matchRate = clampPct(model.matchSummary?.matchRate ?? 0)
   const grade = model.matchSummary?.grade ?? 'B'
-  const tone = gradeTone(grade)
+  const tone = gradeTone(msg, grade)
 
   const radialData = React.useMemo(() => {
     return [{ name: 'match', value: matchRate, fill: CHART_PRIMARY }]
@@ -489,13 +525,15 @@ export function StoreDetailMatchingTab({
         <CardContent className="p-6">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
-            <h3 className="text-lg font-semibold">추천 포인트</h3>
+            <h3 className="text-lg font-semibold">
+              {msg('store.detail.matching.recommendationPoints')}
+            </h3>
             <Badge variant="outline" className="ml-auto">
-              매장 기준
+              {msg('store.detail.matching.storeBase')}
             </Badge>
           </div>
           <p className="mt-3 text-base text-muted-foreground">
-            이 매장의 분위기와 강점을 빠르게 확인해보세요.
+            {msg('store.detail.matching.quickLook')}
           </p>
 
           <Separator className="my-5 opacity-60" />
@@ -504,7 +542,9 @@ export function StoreDetailMatchingTab({
             <div className="rounded-2xl border border-border bg-background/25 p-4">
               <div className="mb-2 flex items-center gap-2">
                 <Target className="h-4 w-4 text-primary" />
-                <p className="text-base font-semibold">매장 강점</p>
+                <p className="text-base font-semibold">
+                  {msg('store.detail.matching.storeStrength')}
+                </p>
               </div>
               {model.storeStrongFeatures.length ? (
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -519,7 +559,8 @@ export function StoreDetailMatchingTab({
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  아직 강점 데이터를 준비 중입니다.
+                  {msg('store.detail.matching.storeStrengthPending') ??
+                    msg('store.detail.matching.storeStrength')}
                 </p>
               )}
             </div>
@@ -527,7 +568,9 @@ export function StoreDetailMatchingTab({
             <div className="rounded-2xl border border-border bg-background/25 p-4 mt-3">
               <div className="mb-2 flex items-center gap-2">
                 <BadgeCheck className="h-4 w-4 text-primary" />
-                <p className="text-base font-semibold">이런 분께 추천</p>
+                <p className="text-base font-semibold">
+                  {msg('store.detail.matching.forWho')}
+                </p>
               </div>
               {model.forWho.length ? (
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -542,14 +585,17 @@ export function StoreDetailMatchingTab({
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  아직 추천 대상 데이터를 준비 중입니다.
+                  {msg('store.detail.matching.forWhoPending') ??
+                    msg('store.detail.matching.forWho')}
                 </p>
               )}
             </div>
           </div>
 
           <div className="mt-5 rounded-2xl border border-border bg-background/25 p-5">
-            <p className="text-base font-semibold">추천 이유</p>
+            <p className="text-base font-semibold">
+              {msg('store.detail.matching.recommendationReason')}
+            </p>
             <ul className="mt-3 grid gap-3 text-base text-muted-foreground">
               {model.recommendationReasons.map((r, idx) => (
                 <li
@@ -592,7 +638,7 @@ export function StoreDetailMatchingTab({
                   variant="outline"
                   className="h-9 rounded-xl bg-card/35 px-3 text-xs"
                 >
-                  내 취향 등록
+                  {msg('store.detail.matching.loginSecondary')}
                 </Button>
               </div>
             </CardContent>
@@ -606,16 +652,20 @@ export function StoreDetailMatchingTab({
               <CardContent className="p-6">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-primary" />
-                  <h3 className="text-lg font-semibold">나와의 매칭</h3>
+                  <h3 className="text-lg font-semibold">
+                    {msg('store.detail.matching.personalMatch')}
+                  </h3>
                   <Badge variant="outline" className="ml-auto">
-                    개인화
+                    {msg('store.detail.matching.personalized')}
                   </Badge>
                 </div>
 
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <div className="rounded-2xl border border-border bg-background/25 p-4">
                     <div className="flex items-center justify-between">
-                      <p className="text-base font-semibold">매칭률</p>
+                      <p className="text-base font-semibold">
+                        {msg('store.detail.matching.matchRate')}
+                      </p>
                       <Badge className="bg-primary/12 text-foreground border border-primary/25">
                         {tone.label}
                       </Badge>
@@ -648,11 +698,11 @@ export function StoreDetailMatchingTab({
 
                   <div className="grid gap-4">
                     <Meter
-                      label="추천 신뢰도"
+                      label={msg('store.detail.matching.confidenceScore')}
                       value={model.matchSummary?.confidenceScore ?? 0}
                     />
                     <Meter
-                      label="취향 완성도"
+                      label={msg('store.detail.matching.completeness')}
                       value={model.matchSummary?.preferenceCompleteness ?? 0}
                     />
                   </div>
@@ -664,10 +714,12 @@ export function StoreDetailMatchingTab({
               <CardContent className="p-6">
                 <div className="flex items-center gap-2">
                   <Target className="h-4 w-4 text-primary" />
-                  <h3 className="text-lg font-semibold">개인 추천 이유</h3>
+                  <h3 className="text-lg font-semibold">
+                    {msg('store.detail.matching.personalReasons')}
+                  </h3>
                 </div>
                 <p className="mt-3 text-base text-muted-foreground">
-                  내 취향과 매장 특징이 맞닿는 지점을 요약했어요.
+                  {msg('store.detail.matching.personalReasonsFallbackDesc')}
                 </p>
 
                 <Separator className="my-5 opacity-60" />
@@ -691,11 +743,11 @@ export function StoreDetailMatchingTab({
                     <div className="flex items-center gap-2">
                       <Info className="h-4 w-4 text-primary" />
                       <p className="text-base font-semibold">
-                        아직 개인 데이터가 부족해요
+                        {msg('store.detail.matching.personalReasonsFallbackTitle')}
                       </p>
                     </div>
                     <p className="mt-3 text-base text-muted-foreground">
-                      내 취향을 더 등록하면 개인 추천 이유를 보여드릴게요.
+                      {msg('store.detail.matching.personalReasonsFallbackDesc')}
                     </p>
                   </div>
                 )}
@@ -705,13 +757,15 @@ export function StoreDetailMatchingTab({
 
           <Card className="bg-card/55">
             <CardContent className="p-6">
-              <div className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-primary" />
-                <h3 className="text-lg font-semibold">카테고리별 매칭</h3>
-              </div>
-              <p className="mt-3 text-base text-muted-foreground">
-                술, 음식, 분위기, 목적, 예산 등 항목별로 얼마나 맞는지 확인해요.
-              </p>
+                <div className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 text-primary" />
+                  <h3 className="text-lg font-semibold">
+                    {msg('store.detail.matching.categoryTitle')}
+                  </h3>
+                </div>
+                <p className="mt-3 text-base text-muted-foreground">
+                  {msg('store.detail.matching.categoryDesc')}
+                </p>
 
               {categoryData.length ? (
                 <div className="mt-5 h-[260px] w-full rounded-2xl border border-border bg-background/25 p-3">
@@ -742,7 +796,7 @@ export function StoreDetailMatchingTab({
                       <Tooltip content={<WarmTooltip />} />
                       <Bar
                         dataKey="score"
-                        name="점수"
+                        name={msg('store.detail.matching.score')}
                         radius={[10, 10, 4, 4]}
                         fill={CHART_PRIMARY}
                       />
@@ -754,11 +808,11 @@ export function StoreDetailMatchingTab({
                   <div className="flex items-center gap-2">
                     <Info className="h-4 w-4 text-primary" />
                     <p className="text-base font-semibold">
-                      데이터가 아직 부족해요
+                      {msg('store.detail.matching.categoryEmptyTitle')}
                     </p>
                   </div>
                   <p className="mt-3 text-base text-muted-foreground">
-                    카테고리별 점수는 취향 데이터가 더 쌓이면 보여드릴게요.
+                    {msg('store.detail.matching.categoryEmptyDesc')}
                   </p>
                 </div>
               )}
@@ -769,10 +823,12 @@ export function StoreDetailMatchingTab({
             <CardContent className="p-6">
               <div className="flex items-center gap-2">
                 <Target className="h-4 w-4 text-primary" />
-                <h3 className="text-lg font-semibold">취향 비교</h3>
+                <h3 className="text-lg font-semibold">
+                  {msg('store.detail.matching.compareTitle')}
+                </h3>
               </div>
               <p className="mt-3 text-base text-muted-foreground">
-                내 취향과 매장 성향을 비교해보세요.
+                {msg('store.detail.matching.compareDesc')}
               </p>
 
               <div className="mt-5 flex flex-col">
@@ -797,7 +853,7 @@ export function StoreDetailMatchingTab({
                           />
                           <Tooltip content={<WarmTooltip />} />
                           <Radar
-                            name="나"
+                            name={msg('store.detail.matching.compareLegendMe')}
                             dataKey="user"
                             stroke={CHART_PRIMARY}
                             fill={CHART_PRIMARY}
@@ -805,7 +861,7 @@ export function StoreDetailMatchingTab({
                             strokeWidth={2}
                           />
                           <Radar
-                            name="매장"
+                            name={msg('store.detail.matching.compareLegendStore')}
                             dataKey="store"
                             stroke="rgba(245,238,222,0.65)"
                             fill="rgba(245,238,222,0.22)"
@@ -817,21 +873,25 @@ export function StoreDetailMatchingTab({
                     </div>
 
                     <div className="rounded-2xl border border-border bg-background/25 p-4">
-                      <p className="text-base font-semibold">카테고리별 수치</p>
+                      <p className="text-base font-semibold">
+                        {msg('store.detail.matching.compareStats')}
+                      </p>
                       <div className="mt-3 grid gap-3 text-sm text-muted-foreground">
                         <div className="flex items-center gap-2">
                           <span className="h-3 w-3 rounded-full bg-primary/80" />
                           <span className="font-semibold text-foreground/85">
-                            나
+                            {msg('store.detail.matching.compareLegendMe')}
                           </span>
-                          <span>개인 취향</span>
+                          <span>{msg('store.detail.matching.compareLegendMeDesc')}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="h-3 w-3 rounded-full bg-[rgba(245,238,222,0.55)]" />
                           <span className="font-semibold text-foreground/85">
-                            매장
+                            {msg('store.detail.matching.compareLegendStore')}
                           </span>
-                          <span>매장 성향</span>
+                          <span>
+                            {msg('store.detail.matching.compareLegendStoreDesc')}
+                          </span>
                         </div>
                       </div>
 
@@ -871,18 +931,20 @@ export function StoreDetailMatchingTab({
                     <div className="flex items-center gap-2">
                       <Info className="h-4 w-4 text-primary" />
                       <p className="text-base font-semibold">
-                        비교 데이터가 아직 없어요
+                        {msg('store.detail.matching.compareStats')}
                       </p>
                     </div>
                     <p className="mt-3 text-base text-muted-foreground">
-                      취향이 더 등록되면 레이더 차트를 보여드릴게요.
+                      {msg('store.detail.matching.compareTip')}
                     </p>
                   </div>
                 )}
 
                 <div className="grid gap-4 mt-5">
                   <div className="rounded-2xl border border-border bg-background/25 p-4">
-                    <p className="text-base font-semibold">잘 맞는 취향</p>
+                    <p className="text-base font-semibold">
+                      {msg('store.detail.matching.matchedTitle')}
+                    </p>
                     {model.matchedFeatures?.length ? (
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
                         {model.matchedFeatures.map((f, idx) => (
@@ -896,13 +958,13 @@ export function StoreDetailMatchingTab({
                       </div>
                     ) : (
                       <p className="mt-3 text-base text-muted-foreground">
-                        아직 잘 맞는 취향 데이터를 준비 중입니다.
+                        {msg('store.detail.matching.matchedEmpty')}
                       </p>
                     )}
                   </div>
                   <div className="rounded-2xl border border-border bg-background/25 p-4">
                     <p className="text-base font-semibold">
-                      확인하면 좋은 부분
+                      {msg('store.detail.matching.mismatchTitle')}
                     </p>
                     {model.mismatchFeatures?.length ? (
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -917,12 +979,11 @@ export function StoreDetailMatchingTab({
                       </div>
                     ) : (
                       <p className="mt-3 text-base text-muted-foreground">
-                        아직 차이 포인트 데이터를 준비 중입니다.
+                        {msg('store.detail.matching.mismatchEmpty')}
                       </p>
                     )}
                     <p className="mt-3 text-sm text-muted-foreground">
-                      취향은 바뀔 수 있어요. 내 프로필에서 조정하면 추천이 더
-                      정확해져요.
+                      {msg('store.detail.matching.compareTip')}
                     </p>
                   </div>
                 </div>

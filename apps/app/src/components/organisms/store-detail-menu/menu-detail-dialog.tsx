@@ -4,6 +4,7 @@ import * as React from 'react'
 import { ChevronLeft, ChevronRight, Image as ImageIcon, Sparkles } from 'lucide-react'
 
 import type { AppLocale } from '@/i18n/locales'
+import { useI18n } from '@/i18n/i18nProvider'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,6 +30,7 @@ export function MenuDetailDialog({
   open: boolean
   onOpenChange: (next: boolean) => void
 }) {
+  const { t: msg } = useI18n()
   const images = React.useMemo(() => (menu ? getMenuImages(menu) : []), [menu])
   const [idx, setIdx] = React.useState(0)
 
@@ -78,7 +80,7 @@ export function MenuDetailDialog({
               {count > 0 ? (
                 <img
                   src={images[idx]?.src}
-                  alt={images[idx]?.alt || title || 'menu image'}
+                  alt={images[idx]?.alt || title || ''}
                   className="absolute inset-0 h-full w-full object-cover"
                 />
               ) : (
@@ -91,14 +93,14 @@ export function MenuDetailDialog({
               {menu?.is_signature || menu?.is_popular ? (
                 <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-1">
                   {menu?.is_signature ? (
-                    <Badge className="w-fit bg-primary/18 text-primary border border-primary/30">
+                      <Badge className="w-fit bg-primary/18 text-primary border border-primary/30">
                       <Sparkles className="mr-1 h-3.5 w-3.5" />
-                      시그니처
+                      {msg('store.detail.menu.signature')}
                     </Badge>
                   ) : null}
                   {menu?.is_popular ? (
                     <Badge variant="secondary" className="w-fit border border-border/70">
-                      인기
+                      {msg('store.detail.menu.popular')}
                     </Badge>
                   ) : null}
                 </div>
@@ -112,7 +114,7 @@ export function MenuDetailDialog({
                     variant="outline"
                     className="absolute left-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-card/70 backdrop-blur-sm"
                     onClick={goPrev}
-                    aria-label="이전 이미지"
+                    aria-label={msg('store.detail.menu.previousImage')}
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </Button>
@@ -122,7 +124,7 @@ export function MenuDetailDialog({
                     variant="outline"
                     className="absolute right-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-card/70 backdrop-blur-sm"
                     onClick={goNext}
-                    aria-label="다음 이미지"
+                    aria-label={msg('store.detail.menu.nextImage')}
                   >
                     <ChevronRight className="h-5 w-5" />
                   </Button>
@@ -140,7 +142,7 @@ export function MenuDetailDialog({
                             i === idx && 'bg-primary/70 border-primary/50',
                           )}
                           onClick={() => setIdx(i)}
-                          aria-label={`${i + 1}번째 이미지`}
+                          aria-label={`${i + 1}${msg('store.detail.menu.imageOrdinal')}`}
                         />
                       ))}
                     </div>
@@ -160,7 +162,7 @@ export function MenuDetailDialog({
                       variant="outline"
                       className="border-amber-500/30 bg-amber-500/10 text-xs text-amber-100"
                     >
-                      안내
+                      {msg('store.detail.menu.infoLabel')}
                     </Badge>
                   </div>
                   {desc ? (
@@ -191,7 +193,7 @@ export function MenuDetailDialog({
                       </Badge>
                     ) : (
                       <Badge variant="outline" className="text-xs">
-                        가격 문의
+                        {msg('store.detail.menu.priceInquiry')}
                       </Badge>
                     )}
                   </div>
@@ -208,8 +210,8 @@ export function MenuDetailDialog({
                   {desc}
                 </p>
               ) : (
-                <p className="mt-4 text-[15px] text-muted-foreground">
-                  설명 정보가 아직 없어요.
+                  <p className="mt-4 text-[15px] text-muted-foreground">
+                  {msg('store.detail.menu.descriptionFallback')}
                 </p>
               )
             ) : null}

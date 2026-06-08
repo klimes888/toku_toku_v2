@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 
 import type { AppLocale } from '@/i18n/locales'
+import { useI18n } from '@/i18n/i18nProvider'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -44,18 +45,21 @@ function t(locale: AppLocale, value: LocalizedText | undefined) {
   return value[locale] || value.ko || value.ja || value.en
 }
 
-function categoryLabel(c: PhotoFilter) {
+function categoryLabel(
+  c: PhotoFilter,
+  msg: (key: string) => string,
+) {
   switch (c) {
     case 'all':
-      return '전체'
+      return msg('store.detail.photos.all')
     case 'store':
-      return '매장'
+      return msg('store.detail.photos.store')
     case 'review':
-      return '리뷰'
+      return msg('store.detail.photos.review')
     case 'menu':
-      return '메뉴'
+      return msg('store.detail.photos.menu')
     case 'seat':
-      return '좌석'
+      return msg('store.detail.photos.seat')
   }
 }
 
@@ -107,6 +111,7 @@ function ClickableTile({
 
 function Lightbox({
   locale,
+  msg,
   items,
   index,
   open,
@@ -114,6 +119,7 @@ function Lightbox({
   onIndexChange,
 }: {
   locale: AppLocale
+  msg: (key: string) => string
   items: PhotoItem[]
   index: number
   open: boolean
@@ -160,7 +166,7 @@ function Lightbox({
             {item?.src ? (
               <img
                 src={item.src}
-                alt={item.alt || caption || 'photo'}
+                alt={item.alt || caption || ''}
                 className="absolute inset-0 h-full w-full object-cover"
               />
             ) : (
@@ -178,7 +184,7 @@ function Lightbox({
                   variant="outline"
                   className="absolute left-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-card/70 backdrop-blur-sm"
                   onClick={goPrev}
-                  aria-label="이전 사진"
+                    aria-label={msg('store.detail.photos.prevPhoto')}
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </Button>
@@ -188,7 +194,7 @@ function Lightbox({
                   variant="outline"
                   className="absolute right-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-card/70 backdrop-blur-sm"
                   onClick={goNext}
-                  aria-label="다음 사진"
+                    aria-label={msg('store.detail.photos.nextPhoto')}
                 >
                   <ChevronRight className="h-5 w-5" />
                 </Button>
@@ -210,7 +216,7 @@ function Lightbox({
                         i === safeIndex && 'bg-primary/70 border-primary/50',
                       )}
                       onClick={() => onIndexChange(i)}
-                      aria-label={`${i + 1}번째 사진`}
+                          aria-label={`${i + 1}${msg('store.detail.menu.imageOrdinal')}`}
                     />
                   ))}
                 </div>
@@ -220,11 +226,13 @@ function Lightbox({
 
           <div className="p-6">
             <DialogHeader className="gap-2">
-              <DialogTitle className="text-xl leading-tight">사진</DialogTitle>
+              <DialogTitle className="text-xl leading-tight">
+                {msg('store.detail.photos.title')}
+              </DialogTitle>
               <div className="flex flex-wrap items-center gap-2">
                 {item?.category ? (
                   <Badge variant={categoryBadgeVariant(item.category)}>
-                    {categoryLabel(item.category)}
+                    {categoryLabel(item.category, msg)}
                   </Badge>
                 ) : null}
                 {item?.sourceType ? (
@@ -244,7 +252,7 @@ function Lightbox({
                 <div className="grid gap-2 text-sm text-muted-foreground">
                   {item?.source ? (
                     <div className="flex items-center justify-between gap-3">
-                      <span>출처</span>
+                      <span>{msg('store.detail.photos.source')}</span>
                       <span className="truncate text-foreground/85">
                         {item.source}
                       </span>
@@ -252,7 +260,7 @@ function Lightbox({
                   ) : null}
                   {item?.createdAt ? (
                     <div className="flex items-center justify-between gap-3">
-                      <span>날짜</span>
+                      <span>{msg('store.detail.photos.date')}</span>
                       <span className="text-foreground/85">
                         {new Date(item.createdAt).toLocaleDateString()}
                       </span>
@@ -277,6 +285,7 @@ export function StoreDetailPhotosTab({
   photos: PhotoItem[]
   pageSize?: number
 }) {
+  const { t: msg } = useI18n()
   const [filter, setFilter] = React.useState<PhotoFilter>('all')
   const [page, setPage] = React.useState(1)
   const [lightboxOpen, setLightboxOpen] = React.useState(false)
@@ -320,17 +329,18 @@ export function StoreDetailPhotosTab({
 
   const emptyLabel =
     filter === 'seat'
-      ? '좌석 사진이 아직 없어요.'
+      ? msg('store.detail.photos.emptySeat')
       : filter === 'menu'
-        ? '메뉴 사진이 아직 없어요.'
+        ? msg('store.detail.photos.emptyMenu')
         : filter === 'review'
-          ? '리뷰 사진이 아직 없어요.'
-          : '사진이 아직 없어요.'
+          ? msg('store.detail.photos.emptyReview')
+          : msg('store.detail.photos.emptyAll')
 
   return (
     <div className="flex flex-col gap-4">
       <Lightbox
         locale={locale}
+        msg={msg}
         items={filtered}
         index={lightboxIndex}
         open={lightboxOpen}
@@ -342,13 +352,16 @@ export function StoreDetailPhotosTab({
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
             <Camera className="h-4 w-4 text-primary" />
-            <h3 className="text-base font-semibold">사진</h3>
+            <h3 className="text-base font-semibold">
+              {msg('store.detail.photos.title')}
+            </h3>
             <Badge variant="outline" className="ml-auto">
-              {counts.all}장
+              {counts.all}
+              {msg('store.detail.photos.count')}
             </Badge>
           </div>
           <p className="mt-2 text-[15px] text-muted-foreground">
-            매장 분위기, 메뉴, 좌석, 리뷰 사진을 한 번에 확인해보세요.
+            {msg('store.detail.photos.summary')}
           </p>
 
           <Separator className="my-4 opacity-60" />
@@ -366,9 +379,9 @@ export function StoreDetailPhotosTab({
                   'h-8 rounded-full px-3 text-xs bg-card/35',
                   filter === k && 'border-primary/40 bg-primary/15',
                 )}
-              >
-                <Layers className="h-4 w-4" />
-                {categoryLabel(k)}
+                >
+                  <Layers className="h-4 w-4" />
+                {categoryLabel(k, msg)}
                 <span className="ml-1 text-muted-foreground">
                   {k === 'all' ? counts.all : counts[k]}
                 </span>
@@ -391,7 +404,7 @@ export function StoreDetailPhotosTab({
                 onClick={() => setFilter('all')}
                 disabled={filter === 'all'}
               >
-                전체 사진 보기
+                {msg('store.detail.photos.allPhotos')}
               </Button>
             </div>
           </CardContent>
@@ -404,7 +417,7 @@ export function StoreDetailPhotosTab({
             return (
               <ClickableTile
                 key={p.id}
-                ariaLabel="사진 확대 보기"
+                ariaLabel={msg('store.detail.photos.openPhoto')}
                 onClick={() => openLightbox(globalIndex >= 0 ? globalIndex : 0)}
                 className="rounded-2xl"
               >
@@ -413,7 +426,7 @@ export function StoreDetailPhotosTab({
                     {p.src ? (
                       <img
                         src={p.src}
-                        alt={p.alt || caption || 'photo'}
+                        alt={p.alt || caption || ''}
                         className="absolute inset-0 h-full w-full object-cover"
                         loading="lazy"
                       />
@@ -426,7 +439,7 @@ export function StoreDetailPhotosTab({
                     <div className="absolute bottom-2 left-2 right-2">
                       <div className="flex items-center justify-between gap-2">
                         <Badge variant={categoryBadgeVariant(p.category)} className="text-[11px]">
-                          {categoryLabel(p.category)}
+                          {categoryLabel(p.category, msg)}
                         </Badge>
                         {p.sourceType ? (
                           <Badge variant="outline" className="text-[11px]">
@@ -457,7 +470,7 @@ export function StoreDetailPhotosTab({
           disabled={pageSafe <= 1}
           onClick={() => setPage((p) => Math.max(1, p - 1))}
         >
-          이전
+          {msg('store.detail.photos.prev')}
         </Button>
 
         <div className="flex items-center gap-1.5">
@@ -492,10 +505,9 @@ export function StoreDetailPhotosTab({
           disabled={pageSafe >= totalPages}
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
         >
-          다음
+          {msg('store.detail.photos.next')}
         </Button>
       </div>
     </div>
   )
 }
-
