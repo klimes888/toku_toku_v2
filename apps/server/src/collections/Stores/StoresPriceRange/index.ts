@@ -12,7 +12,7 @@ export const StorePriceRange: ExtendCollectType = {
     delete: () => false,
   },
   admin: {
-    useAsTitle: 'min_price',
+    useAsTitle: 'id',
     group: ADMIN_GROUPS.STORES,
   },
   fields: [

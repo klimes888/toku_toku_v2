@@ -680,6 +680,12 @@ async function upsertStorePriceRangesForStore(args: {
 
   for (const priceRange of args.priceRanges) {
     if (priceRange.priceLevel == null) continue
+    const vote =
+      typeof priceRange.vote === 'number' && Number.isFinite(priceRange.vote)
+        ? priceRange.vote
+        : 0
+    if (vote <= 0) continue
+
     const matchKey = buildPriceRangeSeedMatchKey(priceRange)
     const data = {
       max_price: priceRange.maxPrice,
@@ -687,7 +693,7 @@ async function upsertStorePriceRangesForStore(args: {
       order: priceRange.order,
       price_level: priceRange.priceLevel,
       store: args.storeId,
-      vote: priceRange.vote ?? 0,
+      vote,
     }
     const existingDoc = existingByKey.get(matchKey)
     const persisted = (
