@@ -827,7 +827,7 @@ export interface Menu {
   id: number;
   store: number | Store;
   group?: (number | null) | MenuGroup;
-  type: 'food' | 'party' | 'drink';
+  type: 'food' | 'party' | 'drink' | 'info';
   slug: string;
   present_title: string;
   title:

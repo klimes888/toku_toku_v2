@@ -31,8 +31,8 @@ export function SignatureCard({
       ariaLabel={`${title} 상세 열기`}
       className="transition hover:bg-card/35 rounded-2xl"
     >
-      <Card className="bg-card/55">
-        <CardContent className="p-4">
+      <Card className="bg-card/55 py-2">
+        <CardContent className="p-2">
           <div className="flex items-start gap-3">
             <div className="relative aspect-square w-[44%] min-w-[168px] shrink-0 self-start overflow-hidden rounded-2xl border border-border bg-background/20">
               <MenuThumb thumbnail={item.thumbnail} title={title} />
@@ -40,8 +40,8 @@ export function SignatureCard({
               {item.is_signature || item.is_popular ? (
                 <div className="pointer-events-none absolute left-2 top-2 flex flex-col gap-1">
                   {item.is_signature ? (
-                    <Badge className="w-fit bg-primary/18 text-primary border border-primary/30">
-                      <Sparkles className="mr-1 h-3.5 w-3.5" />
+                    <Badge className="w-fit bg-primary/18 text-xs border border-primary/30">
+                      <Sparkles className="h-3.5 w-3.5" />
                       시그니처
                     </Badge>
                   ) : null}
@@ -60,7 +60,7 @@ export function SignatureCard({
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="line-clamp-2 text-lg font-semibold">{title}</p>
+                  <p className="line-clamp-2 text-base font-bold">{title}</p>
                   {desc ? (
                     <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                       {desc}
@@ -75,7 +75,7 @@ export function SignatureCard({
                   <p className="text-sm text-muted-foreground">가격 문의</p>
                 )}
                 {item.price_note ? (
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-[12px] text-muted-foreground">
                     {item.price_note}
                   </p>
                 ) : null}
@@ -100,4 +100,3 @@ export function SignatureCard({
     </Clickable>
   )
 }
-

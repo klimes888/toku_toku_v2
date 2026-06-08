@@ -156,9 +156,7 @@ export function StoreDetailMenuTab({
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
             <h3 className="text-base font-semibold">시그니처 메뉴</h3>
-            <Badge variant="outline" className="ml-auto">
-              {signatureMenus.length}개
-            </Badge>
+            <Badge variant="outline">{signatureMenus.length}개</Badge>
           </div>
 
           {signatureMenus.length === 0 ? (
@@ -167,7 +165,7 @@ export function StoreDetailMenuTab({
             </p>
           ) : (
             <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
-              {signatureMenus.slice(0, 4).map((item) => (
+              {signatureMenus.map((item) => (
                 <SignatureCard
                   key={item.id}
                   locale={locale}
@@ -196,7 +194,7 @@ export function StoreDetailMenuTab({
             </p>
           ) : (
             <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
-              {popularMenus.slice(0, 4).map((item) => (
+              {popularMenus.map((item) => (
                 <SignatureCard
                   key={item.id}
                   locale={locale}

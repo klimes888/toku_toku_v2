@@ -47,6 +47,7 @@ export const Menus: ExtendCollectType = {
         { label: 'Food', value: 'food' },
         { label: 'Party', value: 'party' },
         { label: 'Drink', value: 'drink' },
+        { label: 'Info', value: 'info' },
       ],
       defaultValue: 'food',
     },
