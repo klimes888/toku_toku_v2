@@ -60,6 +60,14 @@ function classifyMenuPoolFromText(value: string): CompactMenuPool {
   return 'f'
 }
 
+export function isPriceOnlyText(value: string) {
+  const text = asText(value)
+  if (!text) return false
+  return /^(?:¥\s*)?\d[\d,]*(?:\.\d+)?\s*(?:円|엔|won|ウォン|JPY|yen)?$/i.test(
+    text.replace(/\s+/g, ''),
+  )
+}
+
 function encodeMenuType(value: 'food' | 'party' | 'drink' | 'info') {
   if (value === 'party') return 'p'
   if (value === 'drink') return 'd'
@@ -128,6 +136,7 @@ export function buildCompactMenuRewritePayload(input: MenuRewriteInput) {
       input.description_ja,
       input.group_name_ja,
       input.price_text,
+      input.title_is_price_only ? 1 : 0,
       encodeMenuType(input.type),
     ],
   }

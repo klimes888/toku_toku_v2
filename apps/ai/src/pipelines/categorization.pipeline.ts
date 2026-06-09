@@ -40,6 +40,7 @@ import { food_category } from '../../../server/src/app/(payload)/admin/seed/data
 import { seat_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/seat_categories'
 import { store_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/store_categories'
 import { chunkArray } from '../utils/batch'
+import { isPriceOnlyText } from '../services/preprocess.service'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -542,6 +543,7 @@ async function buildMenuOutput(args: {
       description_ja: asText(menu.description?.ja),
       group_name_ja: menu.group_key ? groupNameByKey.get(menu.group_key) ?? '' : '',
       price_text: asText(menu.price_text),
+      title_is_price_only: isPriceOnlyText(asText(menu.title?.ja)),
       title_ja: asText(menu.title?.ja),
       type: normalizedType,
     }

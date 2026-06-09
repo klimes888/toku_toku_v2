@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -630,11 +630,31 @@ async function main() {
 
   const { default: config } = await import('../payload.config')
   const payload = await getPayload({ config })
+  const storeDirs = (await readdir(runDir, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+
+  if (storeDirs.length === 0) {
+    throw new Error(`No store directories found under ${runDir}`)
+  }
+
+  // eslint-disable-next-line no-console
+  console.log('[merge-ai-categorize] start', {
+    aiCategorizationRoot: runDir,
+    aiTranslationRoot: runDir,
+    runDir,
+    storeDirs: storeDirs.length,
+    useBundledInputs: false,
+  })
+
   const units = await loadMergedStoreSeedUnits({
     paths: {
       aiCategorizationRoot: runDir,
       aiTranslationRoot: runDir,
     },
+    storeDirNames: storeDirs,
+    useBundledInputs: false,
   })
 
   if (units.length === 0) {
@@ -1011,6 +1031,8 @@ async function main() {
     storesUpdated,
     stores: units.length,
   })
+
+  process.exit(0)
 }
 
 main().catch((error) => {

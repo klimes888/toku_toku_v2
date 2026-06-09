@@ -132,9 +132,11 @@ export async function listMergedStoreSeedSources(
 export async function loadMergedStoreSeedUnit(
   storeDirName: string,
   paths: Partial<MergedStoreAdapterPaths> = {},
+  options: { useBundledInputs?: boolean } = {},
 ): Promise<MergedStoreSeedUnit> {
   const resolvedPaths = await resolveBundledMergedStoreAdapterPaths(
     resolveMergedStoreAdapterPaths(paths),
+    options,
   )
   const [
     dataizationRoot,
@@ -689,7 +691,12 @@ async function resolveLatestRunRoot(rootDir: string): Promise<string> {
 
 async function resolveBundledMergedStoreAdapterPaths(
   paths: MergedStoreAdapterPaths,
+  options: { useBundledInputs?: boolean } = {},
 ): Promise<MergedStoreAdapterPaths> {
+  if (options.useBundledInputs === false) {
+    return paths
+  }
+
   const latestBundleDir = await resolveLatestDatedDirectory(paths.inputsRoot)
   if (!latestBundleDir) {
     return paths
@@ -788,6 +795,7 @@ export async function loadMergedStoreSeedUnits(
     limit?: number
     paths?: Partial<MergedStoreAdapterPaths>
     storeDirNames?: string[]
+    useBundledInputs?: boolean
   } = {},
 ): Promise<MergedStoreSeedUnit[]> {
   const storeDirNames =
@@ -799,7 +807,9 @@ export async function loadMergedStoreSeedUnits(
 
   return Promise.all(
     limitedStoreDirNames.map((storeDirName) =>
-      loadMergedStoreSeedUnit(storeDirName, input.paths),
+      loadMergedStoreSeedUnit(storeDirName, input.paths, {
+        useBundledInputs: input.useBundledInputs,
+      }),
     ),
   )
 }

@@ -8,6 +8,7 @@ import { createLLMClient } from '../clients/create-llm-client'
 import { resolveMenuContentRange } from '../config/ai.config'
 import ENV from '../config/env'
 import { MenuContentService } from '../services/menu-content.service'
+import { isPriceOnlyText } from '../services/preprocess.service'
 import type {
   MenuContentMeta,
   MenuContentRunOptions,
@@ -57,6 +58,7 @@ type MenuContentChunkFailure = {
   groups: number
   menus: number
   reason: string
+  parseError?: string | null
   rawResponsePath?: string | null
   size: number
   targets: string[]
@@ -404,6 +406,7 @@ async function buildUnifiedMenuContentOutput(args: {
           groups: groupChunk.length,
           menus: menuChunk.length,
           reason: 'invalid_json',
+          parseError: result.parse_error ?? 'unknown_invalid_json',
           rawResponsePath,
           size: chunk.length,
           targets: getFailureTargets(groupChunk, menuChunk),
@@ -440,15 +443,16 @@ async function buildUnifiedMenuContentOutput(args: {
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
-      const failure: MenuContentChunkFailure = {
-        depth,
-        groups: groupChunk.length,
-        menus: menuChunk.length,
-        reason: isRateLimitError(error) ? `rate_limit: ${reason}` : reason,
-        rawResponsePath: null,
-        size: chunk.length,
-        targets: getFailureTargets(groupChunk, menuChunk),
-      }
+        const failure: MenuContentChunkFailure = {
+          depth,
+          groups: groupChunk.length,
+          menus: menuChunk.length,
+          reason: isRateLimitError(error) ? `rate_limit: ${reason}` : reason,
+          parseError: null,
+          rawResponsePath: null,
+          size: chunk.length,
+          targets: getFailureTargets(groupChunk, menuChunk),
+        }
       console.error('[menu-content] chunk failed', {
         ...failure,
         store: args.storeDirName,
@@ -607,6 +611,7 @@ export async function runMenuContentPipeline(
                 price_note: menu.price_note ?? null,
                 price_text: asText(menu.price_text),
                 thumbnail_url: menu.thumbnail_url ?? null,
+                title_is_price_only: isPriceOnlyText(asText(menu.title?.ja)),
                 title_ja: asText(menu.title?.ja),
                 type: menu.type,
               }

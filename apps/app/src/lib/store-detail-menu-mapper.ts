@@ -149,7 +149,7 @@ function mapMenuItem(
           formatCategoryTitle(category, locale),
     )
     .filter(Boolean)
-
+  console.log('menu.title', menu.title)
   return {
     id: String(menu.id),
     order: menu.order ?? 0,
@@ -170,7 +170,7 @@ function mapMenuItem(
       ? maybeLocalizedText(menu.description)
       : undefined,
     price_text: isInfo ? null : menu.price_text || null,
-    price_amount: isInfo ? null : menu.price_amount ?? null,
+    price_amount: isInfo ? null : (menu.price_amount ?? null),
     currency: isInfo
       ? null
       : menu.currency === 'JPY' ||

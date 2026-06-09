@@ -130,15 +130,18 @@ function supportsCustomTemperature(model: string) {
 
 function safeParseJsonObject<T>(value: string): {
   parsed: T | null
+  parseError: string | null
   validJson: boolean
 } {
   try {
     return {
+      parseError: null,
       parsed: parseJsonObject<T>(value),
       validJson: true,
     }
-  } catch {
+  } catch (error) {
     return {
+      parseError: error instanceof Error ? error.message : String(error),
       parsed: null,
       validJson: false,
     }
@@ -165,12 +168,22 @@ function buildMenuFieldRewritePrompt(args: {
     args.field === 'title'
       ? [
           '- For titles, a light menu-board charm is allowed if it stays compact and natural.',
+          '- The rewritten title must not be the same as the source wording; it should read as a deliberate rewrite.',
           '- Prefer appetizing, native-feeling wording over dry literal normalization.',
+          '- If title_is_price_only is 1, never keep the price string as the title; infer the actual menu name from the description and group context, and move the price to price_amount when possible.',
+          '- When the title is price-only and the description is a list of menu items, use the listed items as the basis for the title rewrite instead of the price text.',
           '- Texture or sensory wording such as crispy, sizzling, fluffy, or tender may be used only when already implied by the source.',
+          '- Decorative symbols may be used sparingly when they improve the look, but do not preserve the source symbols mechanically.',
+          '- Line breaks may be used when they improve readability or visual rhythm.',
         ]
       : [
           '- For descriptions, keep the tone factual and compact rather than playful.',
+          '- The rewritten description must not copy the source wording verbatim; rephrase it into cleaner Japanese.',
+          '- If the source is a bullet list or fragment list, preserve every distinct item and reflow it into clean Japanese with line breaks or tidy bullets when that improves readability.',
+          '- When the source contains multiple menu items, do not collapse them into a vague summary; keep the listed items recognizable.',
           '- If the source description is too sparse to rewrite faithfully, return an empty rewritten_ja instead of inventing a description.',
+          '- Decorative symbols may be used sparingly when they improve readability, but do not keep the source punctuation unchanged by default.',
+          '- Line breaks may be used when they improve readability or menu-board rhythm.',
         ]
 
   return [
@@ -183,7 +196,12 @@ function buildMenuFieldRewritePrompt(args: {
     '- If type(i) is provided, treat the text as informational menu content rather than a dish label.',
     '- If the source is a title, keep it short like structured menu data.',
     '- If the source is a description, normalize broken phrasing into compact natural Japanese.',
-    '- Compact payload schema: m=[title_ja, description_ja, group_name_ja, price_text, type(f|d|p|i)]',
+    '- The rewritten text must be a rewrite, not a copy cleanup; do not keep the source wording as-is.',
+    '- If title_is_price_only is 1, the title must be inferred from the description and group context rather than echoing the price string.',
+    '- If the source description is a list, use line breaks or tidy bullets to keep each item readable and distinct.',
+    '- Decorative symbols may be used sparingly when helpful, but do not preserve source punctuation mechanically.',
+    '- Line breaks are allowed when they improve readability or menu-board rhythm.',
+    '- Compact payload schema: m=[title_ja, description_ja, group_name_ja, price_text, title_is_price_only(0|1), type(f|d|p|i)]',
     ...titleSpecificRules,
     '',
     `Input JSON: ${JSON.stringify(compact)}`,
@@ -200,12 +218,22 @@ function buildBatchMenuFieldRewritePrompt(args: {
     args.field === 'title'
       ? [
           '- For titles, a light menu-board charm is allowed if it stays compact and natural.',
+          '- The rewritten title must not be the same as the source wording; it should read as a deliberate rewrite.',
           '- Prefer appetizing, native-feeling wording over dry literal normalization.',
+          '- If title_is_price_only is 1, never keep the price string as the title; infer the actual menu name from the description and group context, and move the price to price_amount when possible.',
+          '- When the title is price-only and the description is a list of menu items, use the listed items as the basis for the title rewrite instead of the price text.',
           '- Texture or sensory wording such as crispy, sizzling, fluffy, or tender may be used only when already implied by the source.',
+          '- Decorative symbols may be used sparingly when they improve the look, but do not preserve the source symbols mechanically.',
+          '- Line breaks may be used when they improve readability or visual rhythm.',
         ]
       : [
           '- For descriptions, keep the tone factual and compact rather than playful.',
+          '- The rewritten description must not copy the source wording verbatim; rephrase it into cleaner Japanese.',
+          '- If the source is a bullet list or fragment list, preserve every distinct item and reflow it into clean Japanese with line breaks or tidy bullets when that improves readability.',
+          '- When the source contains multiple menu items, do not collapse them into a vague summary; keep the listed items recognizable.',
           '- If the source description is too sparse to rewrite faithfully, return an empty rewritten_ja instead of inventing a description.',
+          '- Decorative symbols may be used sparingly when they improve readability, but do not keep the source punctuation unchanged by default.',
+          '- Line breaks may be used when they improve readability or menu-board rhythm.',
         ]
 
   return [
@@ -218,6 +246,11 @@ function buildBatchMenuFieldRewritePrompt(args: {
     '- If type(i) is provided, treat the text as informational menu content rather than a dish label.',
     '- If source is a title, keep it short like structured menu data.',
     '- If source is a description, normalize broken phrasing into compact natural Japanese.',
+    '- The rewritten text must be a rewrite, not a copy cleanup; do not keep the source wording as-is.',
+    '- If title_is_price_only is 1, the title must be inferred from the description and group context rather than echoing the price string.',
+    '- If the source description is a list, use line breaks or tidy bullets to keep each item readable and distinct.',
+    '- Decorative symbols may be used sparingly when helpful, but do not preserve source punctuation mechanically.',
+    '- Line breaks are allowed when they improve readability or menu-board rhythm.',
     ...titleSpecificRules,
     '',
     `Field: ${args.field}`,
@@ -236,10 +269,16 @@ function buildMenuGroupFieldRewritePrompt(args: {
       ? [
           '- For group names, a light menu-board charm is allowed if it remains short and category-like.',
           '- Clean awkward wording, but keep the category recognizable at a glance.',
+          '- The rewritten name must not be the same as the source wording; it should read as a deliberate rewrite.',
+          '- Decorative symbols may be used sparingly when they improve the look, but do not preserve the source symbols mechanically.',
+          '- Line breaks may be used if they improve visual balance, but keep the name compact.',
         ]
       : [
           '- For descriptions, keep the tone factual and compact rather than playful.',
+          '- The rewritten description must not copy the source wording verbatim; rephrase it into cleaner Japanese.',
           '- If the source description is too sparse to rewrite faithfully, return an empty rewritten_ja instead of inventing a description.',
+          '- Decorative symbols may be used sparingly when they improve readability, but do not keep the source punctuation unchanged by default.',
+          '- Line breaks may be used when they improve readability or menu-board rhythm.',
         ]
 
   return [
@@ -249,7 +288,9 @@ function buildMenuGroupFieldRewritePrompt(args: {
     '- Keep the meaning faithful and menu-appropriate.',
     '- Do not add hype, emotional phrasing, or unsupported details.',
     '- If the source is a group name, keep it short and structurally clean.',
-    '- If decorative symbols exist, remove them unless required for meaning.',
+    '- The rewritten text must be a rewrite, not a copy cleanup; do not keep the source wording as-is.',
+    '- Decorative symbols may be used sparingly when helpful, but do not preserve source punctuation mechanically.',
+    '- Line breaks are allowed when they improve readability or menu-board rhythm.',
     '- Compact payload schema: g=[name_ja, description_ja]',
     ...nameSpecificRules,
     '',
@@ -299,8 +340,10 @@ function buildMenuContentBatchPrompt(args: {
     'Do not add extra keys.',
     'If a field is too sparse to rewrite faithfully, return an empty string for that localized field instead of inventing content.',
     'Keep all output factual, compact, and menu-board appropriate.',
-    'For titles and group names, a short natural menu-board style is allowed.',
-    'For descriptions, keep wording factual and compact.',
+    'For titles and group names, a short natural menu-board style is allowed, but the output must still be a rewrite rather than a direct copy.',
+    'For descriptions, keep wording factual and compact, and rewrite the source into a cleaner Japanese line.',
+    'Decorative symbols may be used sparingly when they improve readability or style, but do not preserve source punctuation mechanically.',
+    'Line breaks are allowed and encouraged when they improve readability or menu-board rhythm.',
     'For menu_groups items, output: key, order, slug, name{ja,en,ko,source_ja}, description{ja,en,ko,source_ja}.',
     'For menus items, output: key, order, group_key, type, is_signature, currency, price_text, price_note, price_amount, price_amount_from_text, price_amount_reasoning, price_in_title, price_in_description, title_has_price, description_has_price, title{ja,en,ko,source_ja}, description{ja,en,ko,source_ja}, thumbnail_url.',
     'If a field is unknown, keep it null, empty, or omitted only when the same top-level keys remain; never add new keys.',
@@ -337,6 +380,7 @@ type UnifiedCompactMenuItem = [
   string,
   'f' | 'p' | 'd' | 'i',
   0 | 1,
+  0 | 1,
   string | null,
 ]
 
@@ -358,8 +402,10 @@ function buildUnifiedMenuContentBatchPrompt(args: {
     'Do not add extra keys.',
     'For sparse source fields, return an empty string instead of inventing content.',
     'Keep output factual, compact, and menu-board appropriate.',
+    'If a menu title is price-only, never keep the price string as the title; infer the actual menu name from the description and group context, and move the numeric amount into price_amount when possible.',
+    'If a menu description is a bullet list or fragment list, preserve every distinct item and reflow it into readable Japanese with line breaks or tidy bullets when that improves clarity.',
     'For menu groups, output key, order, slug, name{ja,en,ko,source_ja}, description{ja,en,ko,source_ja}.',
-    'For menus, output key, order, group_key, type, is_signature, currency, price_text, price_note, title{ja,en,ko,source_ja}, description{ja,en,ko,source_ja}, thumbnail_url.',
+    'For menus, output key, order, group_key, type, is_signature, currency, price_text, price_note, title_is_price_only, title{ja,en,ko,source_ja}, description{ja,en,ko,source_ja}, thumbnail_url.',
     'For menu categories, output menu_key, menu_kind, categories, confidence, reasoning_summary.',
     'Menu categories must use category indexes from the candidate lists, not slug strings.',
     'If a menu item cannot be categorized confidently, return an empty categories array.',
@@ -986,6 +1032,7 @@ export class MenuContentService {
                   ? 'i'
                   : 'f',
             menu.is_signature ? 1 : 0,
+            menu.title_is_price_only ? 1 : 0,
             menu.currency ?? null,
           ],
         ),
@@ -1234,6 +1281,7 @@ export class MenuContentService {
       menu_groups: normalizedGroups,
       menus: normalizedMenus,
       raw_response: validJson ? null : response,
+      parse_error: parsed.parseError,
       valid_json: validJson,
     }
   }

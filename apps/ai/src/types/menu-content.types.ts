@@ -44,6 +44,7 @@ export type MenuRewriteInput = {
   price_text: string;
   price_amount?: number | null;
   title_ja: string;
+  title_is_price_only?: boolean;
   type: "food" | "party" | "drink" | "info";
 };
 
@@ -160,6 +161,7 @@ export type MenuContentUnifiedBatchMenuInput = {
   price_note?: string | null;
   price_text: string;
   thumbnail_url?: string | null;
+  title_is_price_only?: boolean;
   title_ja: string;
   type: "food" | "party" | "drink" | "info";
 }
@@ -180,6 +182,7 @@ export type MenuContentUnifiedBatchOutput = {
   menu_categories: MenuContentMenuCategoryItem[];
   menu_groups: MenuGroupOutputItem[];
   menus: MenuOutputItem[];
+  parse_error?: string | null;
   raw_response: string | null;
   valid_json: boolean;
 }
