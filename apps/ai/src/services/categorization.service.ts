@@ -3,12 +3,12 @@ import type { LLMClient } from '@repo/ai'
 import {
   buildCompactCategoryIndex,
   buildCompactMenuCategorizationPayload,
-  buildCompactMenuTypeReviewPayload,
   buildCompactStoreLocationCategorizationPayload,
   buildCompactStoreCategorizationPayload,
   normalizeCategorySelection,
 } from './preprocess.service'
 import type {
+  CategorizationBatchOutput,
   CategoryCandidate,
   LocalizedText,
   MenuCategorizationItem,
@@ -39,6 +39,23 @@ function extractJsonObject<T>(value: string): T {
   }
 
   return JSON.parse(value.slice(start, end + 1)) as T
+}
+
+function safeExtractJsonObject<T>(value: string): {
+  parsed: T | null
+  validJson: boolean
+} {
+  try {
+    return {
+      parsed: extractJsonObject<T>(value),
+      validJson: true,
+    }
+  } catch {
+    return {
+      parsed: null,
+      validJson: false,
+    }
+  }
 }
 
 function supportsCustomTemperature(model: string) {
@@ -150,6 +167,66 @@ function buildMenuPrompt(args: {
   ].join('\n')
 }
 
+function buildCategorizationBundlePrompt(args: {
+  categories: CategoryCandidate[]
+  menuGroups: MenuGroupPayload[]
+  menus: MenuPayload[]
+  store: StorePayload
+}) {
+  const storeCompact = buildCompactStoreCategorizationPayload({
+    menuGroups: takeTop(args.menuGroups, 8),
+    menus: takeTop(args.menus, 12),
+    store: args.store,
+  })
+  const locationCompact = buildCompactStoreLocationCategorizationPayload({
+    store: args.store,
+  })
+  const menuCompact = buildCompactMenuCategorizationPayload({
+    menuGroups: args.menuGroups,
+    menus: args.menus,
+  })
+  const storeCategoryIndex = buildCompactCategoryIndex(args.categories)
+  const foodCategories = args.categories.filter(
+    (category) => category.slug === 'food' || category.slug.startsWith('food_'),
+  )
+  const drinkCategories = args.categories.filter(
+    (category) =>
+      category.slug === 'drink' || category.slug.startsWith('drink_'),
+  )
+  const foodIndex = menuCompact.needsFoodPool
+    ? buildCompactCategoryIndex(foodCategories)
+    : null
+  const drinkIndex = menuCompact.needsDrinkPool
+    ? buildCompactCategoryIndex(drinkCategories)
+    : null
+  const poolSections = [
+    foodIndex ? `Food candidates:\n${foodIndex.lines}` : null,
+    drinkIndex ? `Drink candidates:\n${drinkIndex.lines}` : null,
+  ]
+    .filter((value): value is string => Boolean(value))
+    .join('\n')
+
+  return [
+    'You classify a Japanese venue once and return all taxonomy outputs in one strict JSON object.',
+    'Return strict JSON only with shape: {"store_categories":{"category_indexes": number[], "confidence": number, "reasoning_summary": string}, "store_location_categories":{"category_indexes": number[], "confidence": number, "reasoning_summary": string}, "menu_categories":{"items":[{"menu_key": string, "menu_kind":"food"|"drink"|"unknown", "category_indexes": number[], "confidence": number, "reasoning_summary": string}]}}.',
+    'Do not add extra keys.',
+    'Do not perform menu type review here.',
+    'Use the store genres as the primary signal for store categories.',
+    'Use the address as the primary signal for location categories.',
+    'Use the menu text and the provided menu type only as weak classification signals for menu categories.',
+    'Select only from the candidate lists and do not invent indexes outside them.',
+    'Store candidate list format: index|slug|label|path_without_root.',
+    'Menu category candidates are split by food and drink pools when needed.',
+    'For each block, always return category_indexes as an array, confidence as a number or null, and reasoning_summary as a string or null.',
+    '',
+    `Store input JSON: ${JSON.stringify(storeCompact)}`,
+    `Location input JSON: ${JSON.stringify(locationCompact)}`,
+    `Menu items JSON: ${JSON.stringify(menuCompact.items)}`,
+    `Store candidates:\n${storeCategoryIndex.lines}`,
+    poolSections,
+  ].join('\n')
+}
+
 export class CategorizationService {
   constructor(
     private readonly client: LLMClient,
@@ -163,6 +240,11 @@ export class CategorizationService {
     store: StorePayload
   }) {
     const categoryIndex = buildCompactCategoryIndex(args.categories)
+    console.log('[categorization] store taxonomy request started', {
+      categories: args.categories.length,
+      menuGroups: args.menuGroups.length,
+      menus: args.menus.length,
+    })
     const content = await this.client.createChatCompletion({
       messages: [
         {
@@ -176,6 +258,11 @@ export class CategorizationService {
       ],
       model: this.model,
       ...(supportsCustomTemperature(this.model) ? { temperature: 0 } : {}),
+    })
+    console.log('[categorization] store taxonomy request completed', {
+      categories: args.categories.length,
+      menuGroups: args.menuGroups.length,
+      menus: args.menus.length,
     })
 
     const allowedSlugs = new Set(
@@ -201,6 +288,161 @@ export class CategorizationService {
         typeof parsed.reasoning_summary === 'string'
           ? parsed.reasoning_summary.trim()
           : null,
+    }
+  }
+
+  async categorizeStoreBundle(args: {
+    categories: CategoryCandidate[]
+    menuGroups: MenuGroupPayload[]
+    menus: MenuPayload[]
+    store: StorePayload
+  }): Promise<CategorizationBatchOutput> {
+    const storeCategoryIndex = buildCompactCategoryIndex(args.categories)
+    const menuCompact = buildCompactMenuCategorizationPayload({
+      menuGroups: args.menuGroups,
+      menus: args.menus,
+    })
+    const foodCategories = args.categories.filter(
+      (category) =>
+        category.slug === 'food' || category.slug.startsWith('food_'),
+    )
+    const drinkCategories = args.categories.filter(
+      (category) =>
+        category.slug === 'drink' || category.slug.startsWith('drink_'),
+    )
+    const foodIndex = menuCompact.needsFoodPool
+      ? buildCompactCategoryIndex(foodCategories)
+      : null
+    const drinkIndex = menuCompact.needsDrinkPool
+      ? buildCompactCategoryIndex(drinkCategories)
+      : null
+
+    console.log('[categorization] taxonomy bundle request started', {
+      categories: args.categories.length,
+      menuGroups: args.menuGroups.length,
+      menus: args.menus.length,
+    })
+
+    const response = await this.client.createChatCompletion({
+      messages: [
+        {
+          content:
+            'You are a precise taxonomy classifier. Output strict JSON only.',
+          role: 'system',
+        },
+        {
+          content: buildCategorizationBundlePrompt(args),
+          role: 'user',
+        },
+      ],
+      model: this.model,
+      ...(supportsCustomTemperature(this.model) ? { temperature: 0 } : {}),
+    })
+
+    console.log('[categorization] taxonomy bundle request completed', {
+      categories: args.categories.length,
+      menuGroups: args.menuGroups.length,
+      menus: args.menus.length,
+    })
+
+    const allowedSlugs = new Set(
+      args.categories.map((category) => category.slug),
+    )
+    const parsed = safeExtractJsonObject<{
+      menu_categories?: { items?: unknown }
+      store_categories?: {
+        category_indexes?: unknown
+        categories?: unknown
+        confidence?: unknown
+        reasoning_summary?: unknown
+      }
+      store_location_categories?: {
+        category_indexes?: unknown
+        categories?: unknown
+        confidence?: unknown
+        reasoning_summary?: unknown
+      }
+    }>(response)
+
+    const storeParsed = parsed.parsed?.store_categories
+    const locationParsed = parsed.parsed?.store_location_categories
+    const menuItems = Array.isArray(parsed.parsed?.menu_categories?.items)
+      ? parsed.parsed?.menu_categories?.items ?? []
+      : []
+
+    const menuCategories: MenuCategorizationItem[] = []
+    for (const item of menuItems) {
+      if (!item || typeof item !== 'object') continue
+      const row = item as Record<string, unknown>
+      const menuKey =
+        typeof row.menu_key === 'string' ? row.menu_key.trim() : ''
+      const menuKind =
+        row.menu_kind === 'food' ||
+        row.menu_kind === 'drink' ||
+        row.menu_kind === 'unknown'
+          ? row.menu_kind
+          : 'unknown'
+
+      if (!menuKey) continue
+
+      menuCategories.push({
+        categories: normalizeCategorySelection({
+          allowedSlugs,
+          maxCount: 4,
+          slugByIndex:
+            menuKind === 'drink'
+              ? (drinkIndex?.slugByIndex ?? new Map<number, string>())
+              : (foodIndex?.slugByIndex ?? new Map<number, string>()),
+          value: row.category_indexes ?? row.categories,
+        }),
+        confidence: typeof row.confidence === 'number' ? row.confidence : null,
+        menu_key: menuKey,
+        menu_kind: menuKind,
+        reasoning_summary:
+          typeof row.reasoning_summary === 'string'
+            ? row.reasoning_summary.trim()
+            : null,
+      })
+    }
+
+    return {
+      menu_categories: menuCategories,
+      raw_response: parsed.validJson ? null : response,
+      store_categories: {
+        categories: normalizeCategorySelection({
+          allowedSlugs,
+          maxCount: 3,
+          slugByIndex: storeCategoryIndex.slugByIndex,
+          value:
+            storeParsed?.category_indexes ?? storeParsed?.categories ?? [],
+        }),
+        confidence:
+          typeof storeParsed?.confidence === 'number'
+            ? storeParsed.confidence
+            : null,
+        reasoning_summary:
+          typeof storeParsed?.reasoning_summary === 'string'
+            ? storeParsed.reasoning_summary.trim()
+            : null,
+      },
+      store_location_categories: {
+        categories: normalizeCategorySelection({
+          allowedSlugs,
+          maxCount: 6,
+          slugByIndex: storeCategoryIndex.slugByIndex,
+          value:
+            locationParsed?.category_indexes ?? locationParsed?.categories ?? [],
+        }),
+        confidence:
+          typeof locationParsed?.confidence === 'number'
+            ? locationParsed.confidence
+            : null,
+        reasoning_summary:
+          typeof locationParsed?.reasoning_summary === 'string'
+            ? locationParsed.reasoning_summary.trim()
+            : null,
+      },
+      valid_json: parsed.validJson,
     }
   }
 
@@ -282,93 +524,6 @@ export class CategorizationService {
     }
 
     return results
-  }
-
-  async reviewMenuTypes(args: {
-    menuGroups: MenuGroupPayload[]
-    menus: MenuPayload[]
-  }): Promise<
-    Map<
-      string,
-      {
-        hasPriceInTitle: boolean
-        normalizedType: MenuPayload['type']
-        reasoningSummary: string | null
-      }
-    >
-  > {
-    if (args.menus.length === 0) {
-      return new Map()
-    }
-
-    const compact = buildCompactMenuTypeReviewPayload({
-      menuGroups: args.menuGroups,
-      menus: args.menus,
-    })
-    const response = await this.client.createChatCompletion({
-      messages: [
-        {
-          content: 'You are a precise menu type reviewer. Output JSON only.',
-          role: 'system',
-        },
-        {
-          content: [
-            'Review the menu type for each item.',
-            'Return strict JSON with shape: {"items":[{"id": string, "normalized_type":"food"|"party"|"drink"|"info", "has_price_in_title": boolean, "reasoning_summary": string}]}',
-            'If the title includes a price expression, set has_price_in_title to true.',
-            'Use the title, description, price_text, and group context to judge whether the current type is appropriate.',
-            'If the item is informational rather than a dish or drink, choose "info".',
-            'Do not invent values outside the allowed type list.',
-            '',
-            `Items JSON: ${JSON.stringify(compact.items)}`,
-          ].join('\n'),
-        },
-      ],
-      model: this.model,
-      ...(supportsCustomTemperature(this.model) ? { temperature: 0 } : {}),
-    })
-
-    const parsed = extractJsonObject<{
-      items?: Array<{
-        has_price_in_title?: unknown
-        id?: unknown
-        normalized_type?: unknown
-        reasoning_summary?: unknown
-      }>
-    }>(response)
-
-    const reviewByKey = new Map<
-      string,
-      {
-        hasPriceInTitle: boolean
-        normalizedType: MenuPayload['type']
-        reasoningSummary: string | null
-      }
-    >()
-
-    for (const item of parsed.items ?? []) {
-      const id = typeof item?.id === 'string' ? item.id.trim() : ''
-      if (!id) continue
-
-      const normalizedType =
-        item.normalized_type === 'food' ||
-        item.normalized_type === 'party' ||
-        item.normalized_type === 'drink' ||
-        item.normalized_type === 'info'
-          ? item.normalized_type
-          : 'food'
-
-      reviewByKey.set(id, {
-        hasPriceInTitle: item.has_price_in_title === true,
-        normalizedType,
-        reasoningSummary:
-          typeof item.reasoning_summary === 'string'
-            ? item.reasoning_summary.trim()
-            : null,
-      })
-    }
-
-    return reviewByKey
   }
 
   async categorizeStoreLocations(args: {

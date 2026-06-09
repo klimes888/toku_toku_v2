@@ -6,7 +6,14 @@ import {
   buildCompactMenuGroupRewritePayload,
   buildCompactMenuRewritePayload,
 } from './preprocess.service'
-import type { MenuGroupRewriteInput, MenuRewriteInput, RewrittenLocalizedField } from '../types/menu-content.types'
+import type {
+  MenuContentBatchGroupInput,
+  MenuContentBatchMenuInput,
+  MenuContentMeta,
+  MenuGroupRewriteInput,
+  MenuRewriteInput,
+  RewrittenLocalizedField,
+} from '../types/menu-content.types'
 
 type RewriteResponse = {
   rewritten_ja?: string
@@ -33,6 +40,60 @@ type BatchTranslationResponse = {
   }>
 }
 
+type BatchMenuGroupOutput = {
+  description?: {
+    en?: string
+    ja?: string
+    ko?: string
+    source_ja?: string
+  }
+  key?: string
+  name?: {
+    en?: string
+    ja?: string
+    ko?: string
+    source_ja?: string
+  }
+  order?: number | null
+  slug?: string | null
+}
+
+type BatchMenuOutput = {
+  currency?: string | null
+  description?: {
+    en?: string
+    ja?: string
+    ko?: string
+    source_ja?: string
+  }
+  description_has_price?: boolean | null
+  group_key?: string | null
+  is_signature?: boolean | null
+  key?: string
+  order?: number | null
+  price_amount?: number | null
+  price_amount_from_text?: number | null
+  price_amount_reasoning?: string | null
+  price_in_description?: boolean | null
+  price_in_title?: boolean | null
+  price_note?: string | null
+  price_text?: string | null
+  thumbnail_url?: string | null
+  title?: {
+    en?: string
+    ja?: string
+    ko?: string
+    source_ja?: string
+  }
+  title_has_price?: boolean | null
+  type?: 'food' | 'party' | 'drink' | 'info'
+}
+
+type BatchMenuContentResponse = {
+  menu_groups?: BatchMenuGroupOutput[]
+  menus?: BatchMenuOutput[]
+}
+
 function cleanText(value: unknown) {
   if (typeof value !== 'string') return ''
   return value.trim()
@@ -41,6 +102,23 @@ function cleanText(value: unknown) {
 function supportsCustomTemperature(model: string) {
   // gpt-5* models currently only accept the default temperature value.
   return !/^gpt-5/i.test(model)
+}
+
+function safeParseJsonObject<T>(value: string): {
+  parsed: T | null
+  validJson: boolean
+} {
+  try {
+    return {
+      parsed: parseJsonObject<T>(value),
+      validJson: true,
+    }
+  } catch {
+    return {
+      parsed: null,
+      validJson: false,
+    }
+  }
 }
 
 function blankField(sourceText: string): RewrittenLocalizedField {
@@ -68,6 +146,7 @@ function buildMenuFieldRewritePrompt(args: {
         ]
       : [
           '- For descriptions, keep the tone factual and compact rather than playful.',
+          '- If the source description is too sparse to rewrite faithfully, return an empty rewritten_ja instead of inventing a description.',
         ]
 
   return [
@@ -102,6 +181,7 @@ function buildBatchMenuFieldRewritePrompt(args: {
         ]
       : [
           '- For descriptions, keep the tone factual and compact rather than playful.',
+          '- If the source description is too sparse to rewrite faithfully, return an empty rewritten_ja instead of inventing a description.',
         ]
 
   return [
@@ -135,6 +215,7 @@ function buildMenuGroupFieldRewritePrompt(args: {
         ]
       : [
           '- For descriptions, keep the tone factual and compact rather than playful.',
+          '- If the source description is too sparse to rewrite faithfully, return an empty rewritten_ja instead of inventing a description.',
         ]
 
   return [
@@ -166,6 +247,7 @@ function buildBatchMenuGroupFieldRewritePrompt(args: {
         ]
       : [
           '- For descriptions, keep the tone factual and compact rather than playful.',
+          '- If the source description is too sparse to rewrite faithfully, return an empty rewritten_ja instead of inventing a description.',
         ]
 
   return [
@@ -183,6 +265,34 @@ function buildBatchMenuGroupFieldRewritePrompt(args: {
   ].join('\n')
 }
 
+function buildMenuContentBatchPrompt(args: {
+  groups: MenuContentBatchGroupInput[]
+  menus: MenuContentBatchMenuInput[]
+}) {
+  return [
+    'You rewrite and translate Japanese menu groups and menu items for a restaurant menu system.',
+    'Return strict JSON only with shape: {"menu_groups":[...], "menus":[...]}.',
+    'Do not add extra keys.',
+    'If a field is too sparse to rewrite faithfully, return an empty string for that localized field instead of inventing content.',
+    'Keep all output factual, compact, and menu-board appropriate.',
+    'For titles and group names, a short natural menu-board style is allowed.',
+    'For descriptions, keep wording factual and compact.',
+    'For menu_groups items, output: key, order, slug, name{ja,en,ko,source_ja}, description{ja,en,ko,source_ja}.',
+    'For menus items, output: key, order, group_key, type, is_signature, currency, price_text, price_note, price_amount, price_amount_from_text, price_amount_reasoning, price_in_title, price_in_description, title_has_price, description_has_price, title{ja,en,ko,source_ja}, description{ja,en,ko,source_ja}, thumbnail_url.',
+    'If a field is unknown, keep it null, empty, or omitted only when the same top-level keys remain; never add new keys.',
+    'If title or description contains a price expression, detect it and move the numeric amount into price_amount when possible.',
+    'Remove the price expression from title/description in the rewritten text.',
+    'If price is present but cannot be confidently normalized, preserve price_amount from the input if present.',
+    'If source type is info, keep it informational and do not turn it into a dish label.',
+    'Output localized fields with keys: {"ja": string, "en": string, "ko": string, "source_ja": string}.',
+    'Use source_ja for the original Japanese source text after cleanup.',
+    'For menu items, do not change the semantic type unless the source is clearly informational; keep the provided type otherwise.',
+    '',
+    `menu_groups JSON: ${JSON.stringify(args.groups)}`,
+    `menus JSON: ${JSON.stringify(args.menus)}`,
+  ].join('\n')
+}
+
 export class MenuContentService {
   private readonly translator: TranslationService
 
@@ -197,7 +307,11 @@ export class MenuContentService {
     })
   }
 
-  private async rewrite(prompt: string, sourceText: string) {
+  private async rewrite(
+    prompt: string,
+    sourceText: string,
+    allowBlankOutput = false,
+  ) {
     const response = await this.client.createChatCompletion({
       messages: [
         {
@@ -214,12 +328,15 @@ export class MenuContentService {
     })
 
     const payload = parseJsonObject<RewriteResponse>(response)
-    return cleanText(payload.rewritten_ja) || cleanText(sourceText)
+    const rewritten = cleanText(payload.rewritten_ja)
+    if (rewritten) return rewritten
+    return allowBlankOutput ? '' : cleanText(sourceText)
   }
 
   private async rewriteBatch(args: {
     fallbackSourceById: Map<string, string>
     prompt: string
+    allowBlankOutput?: boolean
   }): Promise<Map<string, string>> {
     const response = await this.client.createChatCompletion({
       messages: [
@@ -243,13 +360,15 @@ export class MenuContentService {
       const id = cleanText(item.id)
       if (!id) continue
       const source = cleanText(args.fallbackSourceById.get(id))
-      const rewritten = cleanText(item.rewritten_ja) || source
-      rewrittenById.set(id, rewritten)
+      const rewritten = cleanText(item.rewritten_ja)
+      const finalValue =
+        rewritten || (args.allowBlankOutput ? '' : source)
+      rewrittenById.set(id, finalValue)
     }
 
     for (const [id, source] of args.fallbackSourceById.entries()) {
       if (!rewrittenById.has(id)) {
-        rewrittenById.set(id, cleanText(source))
+        rewrittenById.set(id, args.allowBlankOutput ? '' : cleanText(source))
       }
     }
 
@@ -356,7 +475,12 @@ export class MenuContentService {
       return blankField(source)
     }
 
-    const rewrittenJa = await this.rewrite(buildMenuFieldRewritePrompt(args), source)
+    const allowBlankOutput = args.field === 'description'
+    const rewrittenJa = await this.rewrite(
+      buildMenuFieldRewritePrompt(args),
+      source,
+      allowBlankOutput,
+    )
     const translated = await this.translateRewrittenText({
       kind: args.field === 'title' ? 'label' : 'description',
       sourceText: rewrittenJa,
@@ -378,7 +502,12 @@ export class MenuContentService {
       return blankField(source)
     }
 
-    const rewrittenJa = await this.rewrite(buildMenuGroupFieldRewritePrompt(args), source)
+    const allowBlankOutput = args.field === 'description'
+    const rewrittenJa = await this.rewrite(
+      buildMenuGroupFieldRewritePrompt(args),
+      source,
+      allowBlankOutput,
+    )
     const translated = await this.translateRewrittenText({
       kind: args.field === 'name' ? 'label' : 'description',
       sourceText: rewrittenJa,
@@ -413,6 +542,7 @@ export class MenuContentService {
     const fallbackSourceById = new Map(normalized.map((item) => [item.id, item.sourceText]))
     const rewrittenById = await this.rewriteBatch({
       fallbackSourceById,
+      allowBlankOutput: args.field === 'description',
       prompt: buildBatchMenuFieldRewritePrompt({
         field: args.field,
         items: normalized.map((item) => ({
@@ -465,6 +595,7 @@ export class MenuContentService {
     const fallbackSourceById = new Map(normalized.map((item) => [item.id, item.sourceText]))
     const rewrittenById = await this.rewriteBatch({
       fallbackSourceById,
+      allowBlankOutput: args.field === 'description',
       prompt: buildBatchMenuGroupFieldRewritePrompt({
         field: args.field,
         items: normalized.map((item) => ({
@@ -492,5 +623,191 @@ export class MenuContentService {
       })
     }
     return output
+  }
+
+  async rewriteAndTranslateMenuContentBatch(args: {
+    groups: MenuContentBatchGroupInput[]
+    menus: MenuContentBatchMenuInput[]
+  }): Promise<{
+    menu_groups: BatchMenuGroupOutput[]
+    menus: BatchMenuOutput[]
+    raw_response: string | null
+    valid_json: boolean
+  }> {
+    const groupInputs = args.groups.filter(
+      (item) => item.name_ja || item.description_ja,
+    )
+    const menuInputs = args.menus.filter(
+      (item) => item.title_ja || item.description_ja || item.price_text,
+    )
+
+    if (groupInputs.length === 0 && menuInputs.length === 0) {
+      return {
+        menu_groups: [],
+        menus: [],
+        raw_response: null,
+        valid_json: true,
+      }
+    }
+
+    const response = await this.client.createChatCompletion({
+      messages: [
+        {
+          content:
+            'You are a precise Japanese menu editor and translator. Output strict JSON only.',
+          role: 'system',
+        },
+        {
+          content: buildMenuContentBatchPrompt({
+            groups: groupInputs,
+            menus: menuInputs,
+          }),
+          role: 'user',
+        },
+      ],
+      model: this.rewriteModel,
+      ...(supportsCustomTemperature(this.rewriteModel) ? { temperature: 0.1 } : {}),
+    })
+
+    const parsed = safeParseJsonObject<BatchMenuContentResponse>(response)
+    const groupByKey = new Map<string, BatchMenuGroupOutput>()
+    const menuByKey = new Map<string, BatchMenuOutput>()
+
+    if (parsed.parsed) {
+      for (const item of parsed.parsed.menu_groups ?? []) {
+        const key = cleanText(item.key)
+        if (!key) continue
+        groupByKey.set(key, {
+          description: {
+            en: cleanText(item.description?.en),
+            ja: cleanText(item.description?.ja),
+            ko: cleanText(item.description?.ko),
+            source_ja: cleanText(item.description?.source_ja),
+          },
+          key,
+          name: {
+            en: cleanText(item.name?.en),
+            ja: cleanText(item.name?.ja),
+            ko: cleanText(item.name?.ko),
+            source_ja: cleanText(item.name?.source_ja),
+          },
+          order: typeof item.order === 'number' ? item.order : null,
+          slug: cleanText(item.slug),
+        })
+      }
+
+      for (const item of parsed.parsed.menus ?? []) {
+        const key = cleanText(item.key)
+        if (!key) continue
+        menuByKey.set(key, {
+          currency: cleanText(item.currency),
+          description: {
+            en: cleanText(item.description?.en),
+            ja: cleanText(item.description?.ja),
+            ko: cleanText(item.description?.ko),
+            source_ja: cleanText(item.description?.source_ja),
+          },
+          description_has_price: item.description_has_price === true,
+          group_key: cleanText(item.group_key),
+          is_signature: item.is_signature === true,
+          key,
+          order: typeof item.order === 'number' ? item.order : 0,
+          price_amount:
+            typeof item.price_amount === 'number' ? item.price_amount : null,
+          price_amount_from_text:
+            typeof item.price_amount_from_text === 'number'
+              ? item.price_amount_from_text
+              : null,
+          price_amount_reasoning: cleanText(item.price_amount_reasoning),
+          price_in_description: item.price_in_description === true,
+          price_in_title: item.price_in_title === true,
+          price_note: cleanText(item.price_note),
+          price_text: cleanText(item.price_text),
+          thumbnail_url: cleanText(item.thumbnail_url),
+          title: {
+            en: cleanText(item.title?.en),
+            ja: cleanText(item.title?.ja),
+            ko: cleanText(item.title?.ko),
+            source_ja: cleanText(item.title?.source_ja),
+          },
+          title_has_price: item.title_has_price === true,
+          type:
+            item.type === 'food' ||
+            item.type === 'party' ||
+            item.type === 'drink' ||
+            item.type === 'info'
+              ? item.type
+              : 'food',
+        })
+      }
+    }
+
+    const normalizedGroups = groupInputs.map((group) => {
+      const existing = groupByKey.get(group.key)
+      return (
+        existing ?? {
+          description: {
+            en: '',
+            ja: '',
+            ko: '',
+            source_ja: group.description_ja,
+          },
+          key: group.key,
+          name: {
+            en: '',
+            ja: '',
+            ko: '',
+            source_ja: group.name_ja,
+          },
+          order: group.order ?? null,
+          slug: group.slug ?? null,
+        }
+      )
+    })
+
+    const normalizedMenus = menuInputs.map((menu) => {
+      const existing = menuByKey.get(menu.key)
+      return (
+        existing ?? {
+          currency: menu.currency ?? 'JPY',
+          description: {
+            en: '',
+            ja: '',
+            ko: '',
+            source_ja: menu.description_ja,
+          },
+          description_has_price: false,
+          group_key: menu.group_key ?? null,
+          is_signature: Boolean(menu.is_signature),
+          key: menu.key,
+          order: menu.order ?? 0,
+          price_amount:
+            typeof menu.price_amount === 'number' ? menu.price_amount : null,
+          price_amount_from_text:
+            typeof menu.price_amount === 'number' ? menu.price_amount : null,
+          price_amount_reasoning: null,
+          price_in_description: false,
+          price_in_title: false,
+          price_note: menu.price_note ?? null,
+          price_text: menu.price_text ?? null,
+          thumbnail_url: menu.thumbnail_url ?? null,
+          title: {
+            en: '',
+            ja: '',
+            ko: '',
+            source_ja: menu.title_ja,
+          },
+          title_has_price: false,
+          type: menu.type,
+        }
+      )
+    })
+
+    return {
+      menu_groups: normalizedGroups,
+      menus: normalizedMenus,
+      raw_response: parsed.validJson ? null : response,
+      valid_json: parsed.validJson,
+    }
   }
 }

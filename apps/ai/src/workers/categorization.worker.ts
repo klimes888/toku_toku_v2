@@ -12,8 +12,7 @@ export async function runCategorizationWorker(options: CategorizationRunOptions 
     start: options.start,
   })
   const concurrency = options.concurrency ?? 6
-  const requestBatchSize =
-    options.requestBatchSize ?? ENV.MENU_CONTENT_REQUEST_BATCH_SIZE
+  const requestBatchSize = options.requestBatchSize ?? 100
 
   console.log('[categorization] worker started', {
     dryRun: options.dryRun === true,
@@ -35,6 +34,7 @@ export async function runCategorizationWorker(options: CategorizationRunOptions 
 
   const summary = await runCategorizationPipeline({
     ...options,
+    requestBatchSize,
     provider: provider as LLMProvider,
   })
 

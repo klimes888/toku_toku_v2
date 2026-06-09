@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { getPayload } from 'payload'
+import { loadMergedStoreSeedUnit } from '@/lib/importers/stores'
 
 type StoreContentAi = {
   ai_rating?: { value?: number | null } | null
@@ -249,11 +250,54 @@ async function main() {
       },
     })
 
-    const store = found?.docs?.[0]
-    if (!store?.id) {
-      throw new Error(
-        `Store not found for tabelog_store_id=${tabelogStoreId} (from ${filePath}). Seed/import stores first.`,
-      )
+    let store = found?.docs?.[0]
+    let storeId = store?.id ?? null
+    if (!storeId) {
+      const mergedUnit = await loadMergedStoreSeedUnit(storeDirName, {
+        aiTranslationRoot: runDir,
+      })
+
+      const created = await payload.create({
+        collection: 'stores',
+        data: {
+          address: mergedUnit.store.address,
+          avg_price: mergedUnit.store.avgPrice,
+          descript: mergedUnit.store.descript,
+          google_place_id: mergedUnit.store.googlePlaceId,
+          lat: mergedUnit.store.lat,
+          lng: mergedUnit.store.lng,
+          name: mergedUnit.store.name,
+          notice: mergedUnit.store.notice,
+          price_avg: mergedUnit.store.priceAvg,
+          present_title:
+            mergedUnit.store.name.ja ||
+            mergedUnit.store.name.en ||
+            mergedUnit.store.name.ko ||
+            mergedUnit.store.slug,
+          search_text: mergedUnit.store.searchText,
+          search_token: mergedUnit.store.searchToken,
+          slug: mergedUnit.store.slug,
+          sns: mergedUnit.store.sns,
+          sub_descript: mergedUnit.store.subDescript,
+          summary: mergedUnit.store.summary,
+          tabelog_store_id: mergedUnit.store.tabelogStoreId,
+          telephone: mergedUnit.store.telephone,
+          tenant_id: 'system',
+          rating: mergedUnit.store.totalRating ?? 0,
+          is_closed: mergedUnit.store.isClosed ?? false,
+          opened_date: mergedUnit.store.openedDate,
+        },
+        depth: 0,
+        overrideAccess: true,
+      })
+
+      store = created as typeof store
+      storeId = created?.id ?? null
+      if (!storeId) {
+        throw new Error(
+          `Failed to create store for tabelog_store_id=${tabelogStoreId} (from ${filePath}).`,
+        )
+      }
     }
     const tagIds: Array<number | string> = []
     for (const rawTag of ai.tags ?? []) {
@@ -269,12 +313,12 @@ async function main() {
 
     const nextData: Record<string, unknown> = {}
 
-    if (ai.name) nextData.name = mergeLocalizedValue(store.name, ai.name)
-    if (ai.descript) nextData.descript = mergeLocalizedValue(store.descript, ai.descript)
-    if (ai.sub_descript) nextData.sub_descript = mergeLocalizedValue(store.sub_descript, ai.sub_descript)
-    if (ai.summary) nextData.summary = mergeLocalizedValue(store.summary, ai.summary)
-    if (ai.notice) nextData.notice = mergeLocalizedValue((store as any).notice, ai.notice)
-    if (ai.address) nextData.address = mergeAddressValue((store as any).address, ai.address)
+    if (ai.name && store?.name) nextData.name = mergeLocalizedValue(store.name, ai.name)
+    if (ai.descript && store?.descript) nextData.descript = mergeLocalizedValue(store.descript, ai.descript)
+    if (ai.sub_descript && store?.sub_descript) nextData.sub_descript = mergeLocalizedValue(store.sub_descript, ai.sub_descript)
+    if (ai.summary && store?.summary) nextData.summary = mergeLocalizedValue(store.summary, ai.summary)
+    if (ai.notice) nextData.notice = mergeLocalizedValue((store as any)?.notice, ai.notice)
+    if (ai.address) nextData.address = mergeAddressValue((store as any)?.address, ai.address)
 
     const ratingValue = ai.ai_rating?.value
     if (typeof ratingValue === 'number' && Number.isFinite(ratingValue)) {
@@ -287,7 +331,7 @@ async function main() {
 
     await payload.update({
       collection: 'stores',
-      id: store.id,
+      id: storeId,
       data: nextData,
       depth: 0,
       overrideAccess: true,

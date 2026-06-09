@@ -36,11 +36,16 @@ export type StorePayload = {
 }
 
 export type MenuPayload = {
+  currency?: string | null
   description?: LocalizedText | null
   group_key?: string | null
+  is_signature?: boolean | null
   key: string
+  order?: number | null
   price_amount?: number | null
   price_text?: string | null
+  price_note?: string | null
+  thumbnail_url?: string | null
   title?: LocalizedText | null
   type: 'food' | 'party' | 'drink' | 'info'
 }
@@ -49,6 +54,8 @@ export type MenuGroupPayload = {
   description?: LocalizedText | null
   key: string
   name?: LocalizedText | null
+  order?: number | null
+  slug?: string | null
 }
 
 export type SeatPayload = {
@@ -99,6 +106,8 @@ export type StoreCategorizationOutput = {
   confidence?: number | null
   model?: string | null
   reasoning_summary?: string | null
+  raw_response?: string | null
+  valid_json?: boolean
   store_ref: StoreRef
 }
 
@@ -107,6 +116,8 @@ export type StoreLocationCategorizationOutput = {
   confidence?: number | null
   model?: string | null
   reasoning_summary?: string | null
+  raw_response?: string | null
+  valid_json?: boolean
   store_ref: StoreRef
 }
 
@@ -121,7 +132,25 @@ export type MenuCategorizationItem = {
 export type MenuCategorizationOutput = {
   menu_categories: MenuCategorizationItem[]
   model?: string | null
+  raw_response?: string | null
+  valid_json?: boolean
   store_ref: StoreRef
+}
+
+export type CategorizationBatchOutput = {
+  menu_categories: MenuCategorizationItem[]
+  raw_response?: string | null
+  store_categories: {
+    categories: string[]
+    confidence?: number | null
+    reasoning_summary?: string | null
+  }
+  store_location_categories: {
+    categories: string[]
+    confidence?: number | null
+    reasoning_summary?: string | null
+  }
+  valid_json?: boolean
 }
 
 export type SeatCategorizationItem = {
@@ -142,4 +171,10 @@ export type CategorizationSummary = {
   processed: number
   skipped: number
   stores: number
+}
+
+export type BuildStats = {
+  rewrittenFields: number
+  skippedBlankFields: number
+  translatedFields: number
 }

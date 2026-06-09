@@ -42,6 +42,7 @@ export type MenuRewriteInput = {
   description_ja: string;
   group_name_ja: string;
   price_text: string;
+  price_amount?: number | null;
   title_ja: string;
   type: "food" | "party" | "drink" | "info";
 };
@@ -73,13 +74,18 @@ export type RewrittenLocalizedField = {
 export type MenuOutputItem = {
   currency?: string | null;
   description: RewrittenLocalizedField;
+  description_has_price?: boolean | null;
   group_key?: string | null;
   is_signature: boolean;
   key: string;
   order: number;
   price_amount?: number | null;
+  price_amount_from_text?: number | null;
+  price_amount_reasoning?: string | null;
   price_note?: string | null;
   price_text?: string | null;
+  price_in_description?: boolean | null;
+  price_in_title?: boolean | null;
   thumbnail_url?: string | null;
   title: RewrittenLocalizedField;
   source_type?: "food" | "party" | "drink" | "info" | null;
@@ -98,12 +104,45 @@ export type MenuGroupOutputItem = {
 
 export type MenuContentMeta = {
   generated_at: string;
+  raw_response?: string | null;
+  raw_responses?: string[] | null;
   rewritten_fields: number;
   rewrite_model: string;
   skipped_blank_fields: number;
   sources: string[];
+  valid_json?: boolean;
   translated_fields: number;
   translation_model: string;
+};
+
+export type MenuContentBatchGroupInput = {
+  description_ja: string;
+  key: string;
+  name_ja: string;
+  order?: number | null;
+  slug?: string | null;
+}
+
+export type MenuContentBatchMenuInput = {
+  currency?: string | null;
+  description_ja: string;
+  group_key?: string | null;
+  is_signature?: boolean | null;
+  key: string;
+  order: number;
+  price_amount?: number | null;
+  price_note?: string | null;
+  price_text: string;
+  thumbnail_url?: string | null;
+  title_ja: string;
+  type: "food" | "party" | "drink" | "info";
+}
+
+export type MenuContentBatchOutput = {
+  menu_groups: MenuGroupOutputItem[];
+  menus: MenuOutputItem[];
+  meta: MenuContentMeta;
+  store_ref: StoreRef;
 };
 
 export type MenusOutput = {

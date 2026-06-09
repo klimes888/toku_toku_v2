@@ -12,6 +12,7 @@ import type {
   CategoryCandidate,
   CategorizationRunOptions,
   CategorizationSummary,
+  BuildStats,
   MenuCategorizationOutput,
   MenuGroupsSeedPayload,
   MenusSeedPayload,
@@ -23,6 +24,8 @@ import type {
 } from '../types/categorization.types'
 import type {
   MenuContentMeta,
+  MenuContentBatchGroupInput,
+  MenuContentBatchMenuInput,
   MenuGroupOutputItem,
   MenuGroupsOutput,
   MenuOutputItem,
@@ -137,12 +140,17 @@ function asText(value: unknown) {
 }
 
 function buildMenuMeta(args: {
+  rawResponses?: string[]
   rewriteModel: string
   stats: BuildStats
   translationModel: string
+  validJson?: boolean
 }): MenuContentMeta {
   return {
     generated_at: new Date().toISOString(),
+    raw_response: args.rawResponses?.find((value) => Boolean(value)) ?? null,
+    raw_responses: args.rawResponses?.length ? args.rawResponses : null,
+    valid_json: args.validJson ?? true,
     rewritten_fields: args.stats.rewrittenFields,
     rewrite_model: args.rewriteModel,
     skipped_blank_fields: args.stats.skippedBlankFields,
@@ -157,6 +165,198 @@ function addStats(left: BuildStats, right: BuildStats): BuildStats {
     rewrittenFields: left.rewrittenFields + right.rewrittenFields,
     skippedBlankFields: left.skippedBlankFields + right.skippedBlankFields,
     translatedFields: left.translatedFields + right.translatedFields,
+  }
+}
+
+async function buildMenuContentOutputs(args: {
+  concurrency: number
+  menuGroups: CategorizationUnit['menuGroups']['menu_groups']
+  menus: CategorizationUnit['menus']['menus']
+  requestBatchSize: number
+  service: MenuContentService
+}): Promise<{
+  groups: MenuGroupOutputItem[]
+  menus: MenuOutputItem[]
+  rawResponses: string[]
+  stats: BuildStats
+  validJson: boolean
+}> {
+  const limit = pLimit(Math.max(1, args.concurrency))
+  const stats: BuildStats = {
+    rewrittenFields: 0,
+    skippedBlankFields: 0,
+    translatedFields: 0,
+  }
+
+  const groupInputs = args.menuGroups.map((group) => {
+    const input: MenuContentBatchGroupInput = {
+      description_ja: asText(group.description?.ja),
+      key: group.key,
+      name_ja: asText(group.name?.ja),
+      order: group.order ?? null,
+      slug: group.slug ?? null,
+    }
+
+    return input
+  })
+
+  const menuInputs = args.menus.map((menu) => {
+    const input: MenuContentBatchMenuInput = {
+      currency: menu.currency ?? null,
+      description_ja: asText(menu.description?.ja),
+      group_key: menu.group_key ?? null,
+      is_signature: menu.is_signature ?? null,
+      key: menu.key,
+      order: menu.order ?? 0,
+      price_amount: menu.price_amount ?? null,
+      price_note: menu.price_note ?? null,
+      price_text: asText(menu.price_text),
+      thumbnail_url: menu.thumbnail_url ?? null,
+      title_ja: asText(menu.title?.ja),
+      type: menu.type,
+    }
+
+    return input
+  })
+
+  const groupNameJobs = groupInputs.filter((item) => item.name_ja).length
+  const groupDescriptionJobs = groupInputs.filter((item) => item.description_ja).length
+  const menuTitleJobs = menuInputs.filter((item) => item.title_ja).length
+  const menuDescriptionJobs = menuInputs.filter((item) => item.description_ja).length
+
+  stats.rewrittenFields +=
+    groupNameJobs + groupDescriptionJobs + menuTitleJobs + menuDescriptionJobs
+  stats.translatedFields +=
+    groupNameJobs + groupDescriptionJobs + menuTitleJobs + menuDescriptionJobs
+  stats.skippedBlankFields +=
+    (groupInputs.length * 2 - groupNameJobs - groupDescriptionJobs) +
+    (menuInputs.length * 2 - menuTitleJobs - menuDescriptionJobs)
+
+  const queue = [
+    ...groupInputs.map((item) => ({ kind: 'group' as const, item })),
+    ...menuInputs.map((item) => ({ kind: 'menu' as const, item })),
+  ]
+  const chunks = chunkArray(queue, Math.max(1, args.requestBatchSize))
+
+  const groupByKey = new Map<string, MenuGroupOutputItem>()
+  const menuByKey = new Map<string, MenuOutputItem>()
+  const rawResponses: string[] = []
+  let validJson = true
+
+  await Promise.all(
+    chunks.map((chunk, index) =>
+      limit(async () => {
+        const chunkGroups = chunk
+          .filter((entry) => entry.kind === 'group')
+          .map((entry) => entry.item)
+        const chunkMenus = chunk
+          .filter((entry) => entry.kind === 'menu')
+          .map((entry) => entry.item)
+
+        console.log('[categorization] menu content chunk started', {
+          chunk: index + 1,
+          chunks: chunks.length,
+          groups: chunkGroups.length,
+          menus: chunkMenus.length,
+        })
+
+        const result = await args.service.rewriteAndTranslateMenuContentBatch({
+          groups: chunkGroups,
+          menus: chunkMenus,
+        })
+
+        if (!result.valid_json) {
+          validJson = false
+          if (result.raw_response) {
+            rawResponses.push(result.raw_response)
+          }
+        }
+
+        for (const item of result.menu_groups) {
+          groupByKey.set(item.key, item)
+        }
+
+        for (const item of result.menus) {
+          menuByKey.set(item.key, item)
+        }
+
+        console.log('[categorization] menu content chunk completed', {
+          chunk: index + 1,
+          chunks: chunks.length,
+          groups: chunkGroups.length,
+          menus: chunkMenus.length,
+          validJson: result.valid_json,
+        })
+      }),
+    ),
+  )
+
+  const groupItems = args.menuGroups.map((group) => {
+    const item = groupByKey.get(group.key)
+    return (
+      item ?? {
+        description: {
+          en: '',
+          ja: '',
+          ko: '',
+          source_ja: asText(group.description?.ja),
+        },
+        key: group.key,
+        name: {
+          en: '',
+          ja: '',
+          ko: '',
+          source_ja: asText(group.name?.ja),
+        },
+        order: group.order ?? 0,
+        slug: group.slug ?? null,
+      }
+    )
+  })
+
+  const menuItems = args.menus.map((menu) => {
+    const item = menuByKey.get(menu.key)
+    return (
+      item ?? {
+        currency: menu.currency ?? null,
+        description: {
+          en: '',
+          ja: '',
+          ko: '',
+          source_ja: asText(menu.description?.ja),
+        },
+        description_has_price: false,
+        group_key: menu.group_key ?? null,
+        is_signature: Boolean(menu.is_signature),
+        key: menu.key,
+        order: menu.order ?? 0,
+        price_amount: menu.price_amount ?? null,
+        price_amount_from_text: menu.price_amount ?? null,
+        price_amount_reasoning: null,
+        price_in_description: false,
+        price_in_title: false,
+        price_note: menu.price_note ?? null,
+        price_text: menu.price_text ?? null,
+        source_type: menu.type,
+        thumbnail_url: menu.thumbnail_url ?? null,
+        title: {
+          en: '',
+          ja: '',
+          ko: '',
+          source_ja: asText(menu.title?.ja),
+        },
+        title_has_price: false,
+        type: menu.type,
+      }
+    )
+  })
+
+  return {
+    groups: groupItems,
+    menus: menuItems,
+    rawResponses,
+    stats,
+    validJson,
   }
 }
 
@@ -223,23 +423,57 @@ async function buildMenuGroupOutput(args: {
 
   const [nameMaps, descriptionMaps] = await Promise.all([
     Promise.all(
-      nameChunks.map((chunk) =>
-        limit(() =>
-          args.service.rewriteAndTranslateMenuGroupFieldsBatch({
+      nameChunks.map((chunk, index) =>
+        limit(async () => {
+          console.log('[categorization] menu group rewrite chunk started', {
+            chunk: index + 1,
+            chunks: nameChunks.length,
             field: 'name',
-            items: chunk,
-          }),
-        ),
+            items: chunk.length,
+          })
+
+          const result =
+            await args.service.rewriteAndTranslateMenuGroupFieldsBatch({
+              field: 'name',
+              items: chunk,
+            })
+
+          console.log('[categorization] menu group rewrite chunk completed', {
+            chunk: index + 1,
+            chunks: nameChunks.length,
+            field: 'name',
+            items: chunk.length,
+          })
+
+          return result
+        }),
       ),
     ),
     Promise.all(
-      descriptionChunks.map((chunk) =>
-        limit(() =>
-          args.service.rewriteAndTranslateMenuGroupFieldsBatch({
+      descriptionChunks.map((chunk, index) =>
+        limit(async () => {
+          console.log('[categorization] menu group rewrite chunk started', {
+            chunk: index + 1,
+            chunks: descriptionChunks.length,
             field: 'description',
-            items: chunk,
-          }),
-        ),
+            items: chunk.length,
+          })
+
+          const result =
+            await args.service.rewriteAndTranslateMenuGroupFieldsBatch({
+              field: 'description',
+              items: chunk,
+            })
+
+          console.log('[categorization] menu group rewrite chunk completed', {
+            chunk: index + 1,
+            chunks: descriptionChunks.length,
+            field: 'description',
+            items: chunk.length,
+          })
+
+          return result
+        }),
       ),
     ),
   ])
@@ -271,7 +505,7 @@ async function buildMenuGroupOutput(args: {
         ko: '',
         source_ja: '',
       } as RewrittenLocalizedField),
-    order: item.order,
+    order: item.order ?? 0,
     slug: item.slug,
   }))
 
@@ -366,23 +600,56 @@ async function buildMenuOutput(args: {
 
   const [titleMaps, descriptionMaps] = await Promise.all([
     Promise.all(
-      titleChunks.map((chunk) =>
-        limit(() =>
-          args.service.rewriteAndTranslateMenuFieldsBatch({
+      titleChunks.map((chunk, index) =>
+        limit(async () => {
+          console.log('[categorization] menu rewrite chunk started', {
+            chunk: index + 1,
+            chunks: titleChunks.length,
+            field: 'title',
+            items: chunk.length,
+          })
+
+          const result = await args.service.rewriteAndTranslateMenuFieldsBatch({
             field: 'title',
             items: chunk,
-          }),
-        ),
+          })
+
+          console.log('[categorization] menu rewrite chunk completed', {
+            chunk: index + 1,
+            chunks: titleChunks.length,
+            field: 'title',
+            items: chunk.length,
+          })
+
+          return result
+        }),
       ),
     ),
     Promise.all(
-      descriptionChunks.map((chunk) =>
-        limit(() =>
-          args.service.rewriteAndTranslateMenuFieldsBatch({
+      descriptionChunks.map((chunk, index) =>
+        limit(async () => {
+          console.log('[categorization] menu rewrite chunk started', {
+            chunk: index + 1,
+            chunks: descriptionChunks.length,
             field: 'description',
-            items: chunk,
-          }),
-        ),
+            items: chunk.length,
+          })
+
+          const result =
+            await args.service.rewriteAndTranslateMenuFieldsBatch({
+              field: 'description',
+              items: chunk,
+            })
+
+          console.log('[categorization] menu rewrite chunk completed', {
+            chunk: index + 1,
+            chunks: descriptionChunks.length,
+            field: 'description',
+            items: chunk.length,
+          })
+
+          return result
+        }),
       ),
     ),
   ])
@@ -409,7 +676,7 @@ async function buildMenuOutput(args: {
     group_key: item.group_key,
     is_signature: item.is_signature,
     key: item.key,
-    order: item.order,
+    order: item.order ?? 0,
     price_amount: item.price_amount,
     price_note: item.price_note,
     price_text: item.price_text,
@@ -525,12 +792,22 @@ export async function runCategorizationPipeline(
           const unit = await loadUnit(storeDirName, dataizationRoot)
           const storeRef = getStoreRef(unit)
           const outDir = path.join(outputRoot, storeDirName)
+          console.log('[categorization] store unit loaded', {
+            menuGroups: unit.menuGroups.menu_groups?.length ?? 0,
+            menus: unit.menus.menus?.length ?? 0,
+            seats: unit.seats.seats?.length ?? 0,
+            store: storeDirName,
+          })
 
           const seatOutput: SeatCategorizationOutput = {
             seat_categories: service.categorizeSeats(unit.seats.seats ?? []),
             store_ref: storeRef,
           }
           await writeJson(path.join(outDir, 'seat_categories.json'), seatOutput)
+          console.log('[categorization] seat categories written', {
+            store: storeDirName,
+            seatCategories: seatOutput.seat_categories.length,
+          })
 
           if (options.dryRun) {
             skipped += 1
@@ -540,92 +817,89 @@ export async function runCategorizationPipeline(
             return
           }
 
-          const menuTypeReview = await service.reviewMenuTypes({
+          console.log('[categorization] store taxonomy categorization started', {
+            store: storeDirName,
+          })
+          const taxonomyResult = await service.categorizeStoreBundle({
+            categories: storeCandidates,
             menuGroups: unit.menuGroups.menu_groups ?? [],
             menus: unit.menus.menus ?? [],
+            store: unit.store,
+          })
+          console.log('[categorization] store taxonomy categorization completed', {
+            store: storeDirName,
+            locationCategories:
+              taxonomyResult.store_location_categories.categories.length,
+            menuCategories: taxonomyResult.menu_categories.length,
+            storeCategories: taxonomyResult.store_categories.categories.length,
           })
 
-          const [storeResult, storeLocationResult, menuResults] = await Promise.all([
-            service.categorizeStore({
-              categories: storeCandidates,
-              menuGroups: unit.menuGroups.menu_groups ?? [],
-              menus: unit.menus.menus ?? [],
-              store: unit.store,
-            }),
-            service.categorizeStoreLocations({
-              categories: locationCandidates,
-              store: unit.store,
-            }),
-            service.categorizeMenus({
-              categories: menuCandidates,
-              menuGroups: unit.menuGroups.menu_groups ?? [],
-              menus: unit.menus.menus ?? [],
-              store: unit.store,
-            }),
-          ])
-
-          const normalizedMenus = (unit.menus.menus ?? []).map((menu) => {
-            const review = menuTypeReview.get(menu.key)
-            return {
-              ...menu,
-              type: review?.normalizedType ?? menu.type,
-            }
+          console.log('[categorization] menu content enrichment started', {
+            store: storeDirName,
           })
-
-          const menuGroupsResult = await buildMenuGroupOutput({
+          const menuContentResult = await buildMenuContentOutputs({
             concurrency,
             menuGroups: unit.menuGroups.menu_groups ?? [],
+            menus: unit.menus.menus ?? [],
             requestBatchSize,
             service: menuService,
           })
-          const menusResult = await buildMenuOutput({
-            concurrency,
-            menuGroups: menuGroupsResult.items,
-            menus: normalizedMenus,
-            requestBatchSize,
-            service: menuService,
-            typeReviewByKey: menuTypeReview,
+          console.log('[categorization] menu content enrichment completed', {
+            store: storeDirName,
+            rewrittenFields: menuContentResult.stats.rewrittenFields,
+            menuGroupsValidJson: menuContentResult.validJson,
           })
 
           const storeOutput: StoreCategorizationOutput = {
-            categories: storeResult.categories,
-            confidence: storeResult.confidence,
+            categories: taxonomyResult.store_categories.categories,
+            confidence: taxonomyResult.store_categories.confidence,
             model,
-            reasoning_summary: storeResult.reasoning_summary,
+            raw_response: taxonomyResult.raw_response,
+            reasoning_summary: taxonomyResult.store_categories.reasoning_summary,
+            valid_json: taxonomyResult.valid_json,
             store_ref: storeRef,
           }
 
           const storeLocationOutput: StoreLocationCategorizationOutput = {
-            categories: storeLocationResult.categories,
-            confidence: storeLocationResult.confidence,
+            categories: taxonomyResult.store_location_categories.categories,
+            confidence: taxonomyResult.store_location_categories.confidence,
             model,
-            reasoning_summary: storeLocationResult.reasoning_summary,
+            raw_response: taxonomyResult.raw_response,
+            reasoning_summary:
+              taxonomyResult.store_location_categories.reasoning_summary,
+            valid_json: taxonomyResult.valid_json,
             store_ref: storeRef,
           }
 
           const menuOutput: MenuCategorizationOutput = {
-            menu_categories: menuResults,
+            menu_categories: taxonomyResult.menu_categories,
             model,
+            raw_response: taxonomyResult.raw_response,
+            valid_json: taxonomyResult.valid_json,
             store_ref: storeRef,
           }
 
           const menusOutput: MenusOutput = {
             meta: buildMenuMeta({
+              rawResponses: menuContentResult.rawResponses,
               rewriteModel,
-              stats: menusResult.stats,
+              stats: menuContentResult.stats,
+              validJson: menuContentResult.validJson,
               translationModel,
             }),
-            menus: menusResult.items,
+            menus: menuContentResult.menus,
             store_ref: storeRef,
           }
 
           const menuGroupsOutput: MenuGroupsOutput = {
             meta: buildMenuMeta({
+              rawResponses: menuContentResult.rawResponses,
               rewriteModel,
-              stats: menuGroupsResult.stats,
+              stats: menuContentResult.stats,
+              validJson: menuContentResult.validJson,
               translationModel,
             }),
-            menu_groups: menuGroupsResult.items,
+            menu_groups: menuContentResult.groups,
             store_ref: storeRef,
           }
 
@@ -645,6 +919,9 @@ export async function runCategorizationPipeline(
                 generated_at: new Date().toISOString(),
                 location_candidate_count: locationCandidates.length,
                 menu_candidate_count: menuCandidates.length,
+                menu_content_valid_json: menuContentResult.validJson,
+                raw_response: taxonomyResult.raw_response,
+                valid_json: taxonomyResult.valid_json && menuContentResult.validJson,
                 provider,
                 seat_candidate_count: seatCandidates.length,
                 store_candidate_count: storeCandidates.length,
@@ -655,9 +932,8 @@ export async function runCategorizationPipeline(
           processed += 1
           console.log('[categorization] store completed', {
             locationCategories: storeLocationOutput.categories.length,
-            menuCategories: menuResults.length,
-            menuGroupsRewritten: menuGroupsResult.stats.rewrittenFields,
-            menusRewritten: menusResult.stats.rewrittenFields,
+            menuCategories: menuOutput.menu_categories.length,
+            rewrittenFields: menuContentResult.stats.rewrittenFields,
             seatCategories: seatOutput.seat_categories.length,
             store: storeDirName,
             storeCategories: storeOutput.categories.length,

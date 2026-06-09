@@ -45,6 +45,12 @@ type RewrittenLocalizedText = {
   source_ja?: string | null
 }
 
+type LocalizedTextLike = {
+  en?: string | null
+  ja?: string | null
+  ko?: string | null
+}
+
 type CategorizationMenusAiOutput = {
   menus?: Array<{
     currency?: string | null
@@ -85,11 +91,121 @@ function normalizeText(value: unknown): string | null {
   return text || null
 }
 
+function toNumberId(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value
+  }
+
+  if (typeof value === 'string' && /^\d+$/.test(value)) {
+    return Number(value)
+  }
+
+  return null
+}
+
 function toLocalizedText(value: RewrittenLocalizedText | null | undefined) {
   return {
     en: normalizeText(value?.en) ?? '',
     ja: normalizeText(value?.ja) ?? '',
     ko: normalizeText(value?.ko) ?? '',
+  }
+}
+
+function mergeLocalizedText(
+  base?: LocalizedTextLike | null,
+  next?: LocalizedTextLike | null,
+) {
+  const result = {
+    en: normalizeText(base?.en) ?? '',
+    ja: normalizeText(base?.ja) ?? '',
+    ko: normalizeText(base?.ko) ?? '',
+  }
+
+  for (const locale of ['en', 'ja', 'ko'] as const) {
+    const value = normalizeText(next?.[locale])
+    if (value) {
+      result[locale] = value
+    }
+  }
+
+  return result
+}
+
+function buildPresentTitle(
+  value: LocalizedTextLike | null | undefined,
+  fallback: string,
+): string {
+  return (
+    normalizeText(value?.en) ??
+    normalizeText(value?.ja) ??
+    normalizeText(value?.ko) ??
+    fallback
+  )
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/-+/g, '-')
+}
+
+function buildMenuSlug(
+  title: LocalizedTextLike | null | undefined,
+  key: string,
+): string {
+  const preferredTitle =
+    normalizeText(title?.ja) ??
+    normalizeText(title?.en) ??
+    normalizeText(title?.ko) ??
+    key
+  const slugBase = slugify(preferredTitle)
+  return slugBase ? `${slugBase}-${key}` : `menu-${key}`
+}
+
+function normalizeSeatType(value: unknown): string {
+  switch (value) {
+    case 'counter':
+    case 'room':
+    case 'booking':
+    case 'private_room':
+    case 'digging_kotatsu':
+    case 'stand_bar':
+    case 'semi_private_room':
+    case 'terrace':
+    case 'Separation':
+      return value
+    default:
+      return 'table'
+  }
+}
+
+function getSeatPresentTitle(type: string): string {
+  switch (type) {
+    case 'counter':
+      return 'Counter'
+    case 'room':
+      return 'Room'
+    case 'booking':
+      return 'Book'
+    case 'private_room':
+      return 'Private room'
+    case 'digging_kotatsu':
+      return 'Digging kotatsu'
+    case 'stand_bar':
+      return 'Stand bar'
+    case 'semi_private_room':
+      return 'Semi private room'
+    case 'terrace':
+      return 'Terrace'
+    case 'Separation':
+      return 'Separation'
+    case 'table':
+    default:
+      return 'Table'
   }
 }
 
@@ -167,6 +283,16 @@ function buildMenuMatchKey({
     String(order ?? ''),
     String(groupId ?? ''),
   ].join('::')
+}
+
+function getMenuMatchKey(doc: ExistingMenuDoc): string {
+  return buildMenuMatchKey({
+    groupId: getRelationshipID(doc.group),
+    order: doc.order ?? null,
+    priceText: normalizeText(doc.price_text),
+    title: getLocalizedJaText(doc.title),
+    type: normalizeMenuType(doc.type),
+  })
 }
 
 function shiftExistingMenu(
@@ -547,7 +673,7 @@ async function main() {
     )
 
     const tabelogStoreId = normalizeText(unit.store.tabelogStoreId)
-    const storeDoc =
+    let storeDoc =
       (tabelogStoreId
         ? existingStores.byTabelogStoreId.get(tabelogStoreId)
         : null) ??
@@ -555,13 +681,74 @@ async function main() {
       null
 
     if (!storeDoc) {
-      skippedStores += 1
-      payload.logger.warn({
-        message: 'Skipping categorize merge because store was not found',
-        storeDirName: unit.storeDirName,
-        tabelog_store_id: tabelogStoreId,
+      const createdStore = await payload.create({
+        collection: 'stores',
+        data: {
+          address: unit.store.address,
+          avg_price: unit.store.avgPrice,
+          categories: resolveCategoryIds(unit.store.categories, storeCategoryMap),
+          descript: unit.store.descript,
+          google_place_id: unit.store.googlePlaceId,
+          is_closed: unit.store.isClosed,
+          lat: unit.store.lat,
+          lng: unit.store.lng,
+          location_categories: resolveCategoryIds(
+            unit.store.locationCategories,
+            locationCategoryMap,
+          ),
+          name: unit.store.name,
+          notice: unit.store.notice,
+          opened_date: unit.store.openedDate,
+          price_avg: unit.store.priceAvg,
+          present_title: buildPresentTitle(unit.store.name, unit.store.slug),
+          search_text: unit.store.searchText,
+          search_token: unit.store.searchToken,
+          slug: unit.store.slug,
+          sns: unit.store.sns,
+          sub_descript: unit.store.subDescript,
+          summary: unit.store.summary,
+          tabelog_store_id: tabelogStoreId ?? unit.store.tabelogStoreId,
+          telephone: unit.store.telephone,
+          tenant_id: 'system',
+          rating: unit.store.totalRating ?? 0,
+        } as any,
+        draft: false,
+        depth: 0,
+        overrideAccess: true,
       })
-      continue
+
+      const createdStoreId = toNumberId(createdStore?.id)
+      if (createdStoreId == null) {
+        throw new Error(
+          `Failed to create store for storeDirName=${unit.storeDirName}`,
+        )
+      }
+
+      storeDoc = {
+        categories: resolveCategoryIds(unit.store.categories, storeCategoryMap),
+        id: createdStoreId,
+        location_categories: resolveCategoryIds(
+          unit.store.locationCategories,
+          locationCategoryMap,
+        ),
+        slug: unit.store.slug,
+        tabelog_store_id: tabelogStoreId ?? unit.store.tabelogStoreId,
+        tenant_id: 'system',
+      }
+
+      existingStores.bySlug.set(unit.store.slug, storeDoc)
+      if (storeDoc.tabelog_store_id) {
+        existingStores.byTabelogStoreId.set(
+          storeDoc.tabelog_store_id,
+          storeDoc,
+        )
+      }
+
+      payload.logger.info({
+        message: 'Created missing store during categorize merge',
+        storeDirName: unit.storeDirName,
+        store_id: createdStoreId,
+      })
     }
 
     const nextStoreCategoryIds = resolveCategoryIds(
@@ -603,125 +790,169 @@ async function main() {
       payload,
       Number(storeDoc.id),
     )
+    const groupIdByKey = new Map<string, number>()
+    for (const group of unit.menuGroups) {
+      const persistedId = group.slug ? groupIdBySlug.get(group.slug) ?? null : null
+      if (persistedId != null) {
+        groupIdByKey.set(group.key, persistedId)
+      }
+    }
+
+    const menuGroupAiByKey = new Map(
+      (menuGroupsAi?.menu_groups ?? []).map((group) => [group.key, group] as const),
+    )
+
+    for (const group of unit.menuGroups) {
+      const aiGroup = menuGroupAiByKey.get(group.key) ?? null
+      const localizedName = mergeLocalizedText(group.name, aiGroup?.name)
+      const localizedDescription = mergeLocalizedText(
+        group.description,
+        aiGroup?.description,
+      )
+      const data = {
+        description: localizedDescription,
+        name: localizedName,
+        order: aiGroup?.order ?? group.order ?? 0,
+        present_title: buildPresentTitle(
+          localizedName,
+          aiGroup?.slug ?? group.slug ?? group.key,
+        ),
+        slug: normalizeText(aiGroup?.slug) ?? group.slug ?? group.key,
+        store: Number(storeDoc.id),
+      }
+
+      const existingMenuGroupId = group.slug
+        ? groupIdBySlug.get(group.slug) ?? null
+        : null
+      const persisted = (
+        existingMenuGroupId
+          ? await payload.update({
+              collection: 'menu-groups',
+              id: existingMenuGroupId,
+              data: data as any,
+              depth: 0,
+              overrideAccess: true,
+            })
+          : await payload.create({
+              collection: 'menu-groups',
+              data: data as any,
+              draft: false,
+              depth: 0,
+              overrideAccess: true,
+            })
+      ) as { id?: number | string }
+
+      const persistedGroupId = toNumberId(persisted.id)
+      if (persistedGroupId == null) {
+        throw new Error(`Invalid menu-group id for ${group.key}`)
+      }
+
+      groupIdBySlug.set(data.slug, persistedGroupId)
+      groupIdByKey.set(group.key, persistedGroupId)
+      menusUpdated += 1
+    }
+
     const existingMenus = await loadExistingMenusForStore(
       payload,
       Number(storeDoc.id),
     )
-
-    const menuGroupAiItems = menuGroupsAi?.menu_groups ?? []
-    for (const item of menuGroupAiItems) {
-      const existingMenuGroupId = item.slug ? groupIdBySlug.get(item.slug) ?? null : null
-      if (existingMenuGroupId == null) {
-        skippedMenus += 1
-        continue
-      }
-
-      const data = {
-        description: toLocalizedText(item.description),
-        name: toLocalizedText(item.name),
-        present_title:
-          normalizeText(item.name?.en) ??
-          normalizeText(item.name?.ja) ??
-          normalizeText(item.name?.ko) ??
-          normalizeText(item.slug) ??
-          normalizeText(String(existingMenuGroupId)),
-      }
-
-      await payload.update({
-        collection: 'menu-groups',
-        id: existingMenuGroupId,
-        data: data as any,
-        depth: 0,
-        overrideAccess: true,
-      })
-      menusUpdated += 1
+    const existingMenusByKey = new Map<string, ExistingMenuDoc>()
+    for (const existingMenu of existingMenus) {
+      const key = getMenuMatchKey(existingMenu)
+      existingMenusByKey.set(key, existingMenu)
     }
-
-    const menuAiItems = menusAi?.menus ?? []
-    for (const item of menuAiItems) {
-      const existingMenu = findExistingMenuByKey(existingMenus, item.key)
-      if (!existingMenu) {
-        skippedMenus += 1
-        continue
-      }
-
-      const data = {
-        description: toLocalizedText(item.description),
-        present_title:
-          normalizeText(item.title?.en) ??
-          normalizeText(item.title?.ja) ??
-          normalizeText(item.title?.ko) ??
-          normalizeText(item.title?.source_ja) ??
-          normalizeText(existingMenu.present_title) ??
-          item.key,
-        price_amount: item.price_amount ?? null,
-        price_note: normalizeText(item.price_note),
-        price_text: normalizeText(item.price_text),
-        title: toLocalizedText(item.title),
-        type: item.type,
-      }
-
-      await payload.update({
-        collection: 'menus',
-        id: existingMenu.id,
-        data: data as any,
-        depth: 0,
-        overrideAccess: true,
-      })
-      menusUpdated += 1
-    }
-
-    const menuBuckets = new Map<string, ExistingMenuDoc[]>()
-    for (const doc of existingMenus) {
-      const key = buildMenuMatchKey({
-        groupId: getRelationshipID(doc.group),
-        order: doc.order ?? null,
-        priceText: normalizeText(doc.price_text),
-        title: getLocalizedJaText(doc.title),
-        type: normalizeMenuType(doc.type),
-      })
-      menuBuckets.set(key, [...(menuBuckets.get(key) ?? []), doc])
-    }
-
-    const groupSlugByKey = new Map(
-      unit.menuGroups.map((group) => [group.key, group.slug] as const),
+    const menuAiByKey = new Map(
+      (menusAi?.menus ?? []).map((menu) => [menu.key, menu] as const),
     )
 
     for (const menu of unit.menus) {
-      const groupSlug = menu.groupKey ? groupSlugByKey.get(menu.groupKey) : null
-      const groupId = groupSlug ? groupIdBySlug.get(groupSlug) ?? null : null
-      const existingMenu = shiftExistingMenu(
-        menuBuckets,
-        buildMenuMatchKey({
-          groupId,
-          order: menu.order,
-          priceText: menu.priceText,
-          title: getLocalizedJaText(menu.title),
-          type: menu.type,
-        }),
+      const aiMenu = menuAiByKey.get(menu.key) ?? null
+      const groupId = menu.groupKey
+        ? groupIdByKey.get(menu.groupKey) ?? null
+        : null
+      const localizedTitle = mergeLocalizedText(menu.title, aiMenu?.title)
+      const localizedDescription = mergeLocalizedText(
+        menu.description,
+        aiMenu?.description,
       )
-
-      if (!existingMenu) {
-        skippedMenus += 1
-        continue
+      const nextCategoryIds = resolveCategoryIds(
+        menu.categorySlugs,
+        storeCategoryMap,
+      )
+      const data = {
+        categories: nextCategoryIds,
+        currency:
+          normalizeText(aiMenu?.currency) ??
+          normalizeText(menu.currency) ??
+          'JPY',
+        description: localizedDescription,
+        group: groupId,
+        is_signature: Boolean(aiMenu?.is_signature ?? menu.isSignature),
+        order: aiMenu?.order ?? menu.order,
+        present_title: buildPresentTitle(localizedTitle, menu.key),
+        price_amount:
+          typeof aiMenu?.price_amount === 'number'
+            ? aiMenu.price_amount
+            : menu.priceAmount,
+        price_note:
+          normalizeText(aiMenu?.price_note) ?? normalizeText(menu.priceNote),
+        price_text:
+          normalizeText(aiMenu?.price_text) ?? normalizeText(menu.priceText),
+        slug: buildMenuSlug(localizedTitle, menu.key),
+        store: Number(storeDoc.id),
+        title: localizedTitle,
+        type: normalizeMenuType(aiMenu?.type ?? menu.type),
       }
 
-      const nextCategoryIds = resolveCategoryIds(menu.categorySlugs, storeCategoryMap)
-      const currentCategoryIds = getRelationshipIDs(existingMenu.categories)
-      if (areRelationshipIdArraysEqual(nextCategoryIds, currentCategoryIds)) {
-        continue
-      }
-
-      await payload.update({
-        collection: 'menus',
-        id: existingMenu.id,
-        data: {
-          categories: nextCategoryIds,
-        } as any,
-        depth: 0,
-        overrideAccess: true,
+      const matchKey = buildMenuMatchKey({
+        groupId,
+        order: data.order ?? null,
+        priceText: data.price_text ?? null,
+        title: localizedTitle.ja || localizedTitle.en || localizedTitle.ko || null,
+        type: data.type,
       })
-      menusUpdated += 1
+      const existingMenu = existingMenusByKey.get(matchKey) ?? null
+      const persisted = (
+        existingMenu
+          ? await payload.update({
+              collection: 'menus',
+              id: existingMenu.id,
+              data: data as any,
+              depth: 0,
+              overrideAccess: true,
+            })
+          : await payload.create({
+              collection: 'menus',
+              data: data as any,
+              draft: false,
+              depth: 0,
+              overrideAccess: true,
+            })
+      ) as { id?: number | string }
+
+      const persistedMenuId = toNumberId(persisted.id)
+      if (persistedMenuId == null) {
+        throw new Error(`Invalid menu id for ${menu.key}`)
+      }
+
+      if (existingMenu) {
+        menusUpdated += 1
+      } else {
+        menusUpdated += 1
+      }
+
+      existingMenusByKey.set(matchKey, {
+        ...(existingMenu ?? {}),
+        categories: data.categories,
+        group: data.group,
+        id: persistedMenuId,
+        order: data.order,
+        price_text: data.price_text,
+        present_title: data.present_title,
+        slug: data.slug,
+        title: data.title,
+        type: data.type,
+      } as ExistingMenuDoc)
     }
 
     const existingSeats = await loadExistingSeatsForStore(payload, Number(storeDoc.id))
@@ -732,34 +963,39 @@ async function main() {
     }
 
     for (const seat of unit.seats) {
-      const existingSeat = shiftExistingSeat(
-        seatBuckets,
-        normalizeText(seat.type) ?? '',
-      )
-
-      if (!existingSeat) {
-        skippedSeats += 1
-        continue
-      }
-
+      const normalizedSeatType = normalizeSeatType(seat.type)
+      const existingSeat = shiftExistingSeat(seatBuckets, normalizedSeatType)
       const nextCategoryIds = resolveCategoryIds(
         seat.categorySlugs,
         storeCategoryMap,
       )
-      const currentCategoryIds = getRelationshipIDs(existingSeat.categories)
-      if (areRelationshipIdArraysEqual(nextCategoryIds, currentCategoryIds)) {
-        continue
+      const data = {
+        categories: nextCategoryIds,
+        present_title: getSeatPresentTitle(normalizedSeatType),
+        store: Number(storeDoc.id),
+        type: normalizedSeatType,
       }
 
-      await payload.update({
-        collection: 'seats',
-        id: existingSeat.id,
-        data: {
-          categories: nextCategoryIds,
-        } as any,
-        depth: 0,
-        overrideAccess: true,
-      })
+      const persisted = existingSeat
+        ? await payload.update({
+            collection: 'seats',
+            id: existingSeat.id,
+            data: data as any,
+            depth: 0,
+            overrideAccess: true,
+          })
+        : await payload.create({
+            collection: 'seats',
+            data: data as any,
+            draft: false,
+            depth: 0,
+            overrideAccess: true,
+          })
+
+      if (!(persisted as { id?: number | string })?.id) {
+        throw new Error(`Invalid seat id for ${seat.key}`)
+      }
+
       seatsUpdated += 1
     }
   }
