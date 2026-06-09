@@ -42,6 +42,7 @@ type BuildStats = {
   rewrittenFields: number
   skippedBlankFields: number
   translatedFields: number
+  llmRequests: number
 }
 
 function asText(value: unknown) {
@@ -152,6 +153,7 @@ async function buildMenuOutput(args: {
   const limit = pLimit(Math.max(1, args.concurrency))
   const stats: BuildStats = {
     rewrittenFields: 0,
+    llmRequests: 0,
     skippedBlankFields: 0,
     translatedFields: 0,
   }
@@ -213,6 +215,9 @@ async function buildMenuOutput(args: {
 
   const titleChunks = chunkArray(titleJobs, Math.max(1, args.requestBatchSize))
   const descriptionChunks = chunkArray(descriptionJobs, Math.max(1, args.requestBatchSize))
+  const llmRequests = (titleChunks.length + descriptionChunks.length) * 2
+
+  stats.llmRequests += llmRequests
 
   const [titleMaps, descriptionMaps] = await Promise.all([
     Promise.all(
@@ -287,6 +292,7 @@ async function buildMenuGroupOutput(args: {
   const limit = pLimit(Math.max(1, args.concurrency))
   const stats: BuildStats = {
     rewrittenFields: 0,
+    llmRequests: 0,
     skippedBlankFields: 0,
     translatedFields: 0,
   }
@@ -338,6 +344,9 @@ async function buildMenuGroupOutput(args: {
 
   const nameChunks = chunkArray(nameJobs, Math.max(1, args.requestBatchSize))
   const descriptionChunks = chunkArray(descriptionJobs, Math.max(1, args.requestBatchSize))
+  const llmRequests = (nameChunks.length + descriptionChunks.length) * 2
+
+  stats.llmRequests += llmRequests
 
   const [nameMaps, descriptionMaps] = await Promise.all([
     Promise.all(
@@ -399,6 +408,7 @@ async function buildMenuGroupOutput(args: {
 function addStats(left: BuildStats, right: BuildStats): BuildStats {
   return {
     rewrittenFields: left.rewrittenFields + right.rewrittenFields,
+    llmRequests: left.llmRequests + right.llmRequests,
     skippedBlankFields: left.skippedBlankFields + right.skippedBlankFields,
     translatedFields: left.translatedFields + right.translatedFields,
   }
@@ -432,12 +442,12 @@ export async function runMenuContentPipeline(
   )
 
   const client = createLLMClient(provider)
-  const service = new MenuContentService(client, rewriteModel, translationModel)
   const concurrency = Math.max(1, options.concurrency ?? 6)
   const batchSize = Math.max(1, options.batchSize ?? ENV.BATCH_SIZE)
   const requestBatchSize = Math.max(1, options.requestBatchSize ?? ENV.MENU_CONTENT_REQUEST_BATCH_SIZE)
   const batches = chunkArray(selectedStoreDirNames, batchSize)
   let failed = 0
+  let llmRequests = 0
   let processed = 0
   let skipped = 0
 
@@ -449,11 +459,12 @@ export async function runMenuContentPipeline(
       totalBatches: batches.length,
     })
 
-    const before = { failed, processed, skipped }
+    const before = { failed, llmRequests, processed, skipped }
 
     await Promise.all(
       batch.map(async (storeDirName, batchOffset) => {
         const current = batchIndex * batchSize + batchOffset + 1
+        let storeService: MenuContentService | null = null
 
         console.log('[menu-content] store started', {
           current,
@@ -481,21 +492,23 @@ export async function runMenuContentPipeline(
             return
           }
 
+          storeService = new MenuContentService(client, rewriteModel, translationModel)
           const menuGroupsResult = await buildMenuGroupOutput({
             concurrency,
             menuGroups: unit.menuGroups.menu_groups,
             requestBatchSize,
-            service,
+            service: storeService,
           })
           const menusResult = await buildMenuOutput({
             concurrency,
             menuGroups: menuGroupsResult.items,
             menus: unit.menus.menus,
             requestBatchSize,
-            service,
+            service: storeService,
           })
 
           const combinedStats = addStats(menusResult.stats, menuGroupsResult.stats)
+          llmRequests += combinedStats.llmRequests
           const storeRef = getStoreRef(unit)
           const meta = buildMeta({
             rewriteModel,
@@ -524,14 +537,19 @@ export async function runMenuContentPipeline(
           processed += 1
           console.log('[menu-content] store completed', {
             rewrittenFields: combinedStats.rewrittenFields,
+            llmRequests: combinedStats.llmRequests,
             skippedBlankFields: combinedStats.skippedBlankFields,
             store: storeDirName,
             translatedFields: combinedStats.translatedFields,
           })
         } catch (error) {
+          if (storeService) {
+            llmRequests += storeService.getLlmRequestCount()
+          }
           failed += 1
           console.error('[menu-content] store failed', {
             error: error instanceof Error ? error.message : String(error),
+            llmRequests: storeService?.getLlmRequestCount() ?? 0,
             store: storeDirName,
           })
         }
@@ -541,6 +559,7 @@ export async function runMenuContentPipeline(
     console.log('[menu-content] batch completed', {
       batch: batchIndex + 1,
       failed: failed - before.failed,
+      llmRequests: llmRequests - before.llmRequests,
       processed: processed - before.processed,
       skipped: skipped - before.skipped,
       totalBatches: batches.length,
@@ -550,6 +569,7 @@ export async function runMenuContentPipeline(
   return {
     dryRun: options.dryRun === true,
     failed,
+    llmRequests,
     outputRoot,
     processed,
     skipped,

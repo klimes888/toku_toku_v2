@@ -822,6 +822,7 @@ export async function runCategorizationPipeline(
           })
           const taxonomyResult = await service.categorizeStoreBundle({
             categories: storeCandidates,
+            locationCategories: locationCandidates,
             menuGroups: unit.menuGroups.menu_groups ?? [],
             menus: unit.menus.menus ?? [],
             store: unit.store,

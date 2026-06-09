@@ -295,6 +295,7 @@ function buildMenuContentBatchPrompt(args: {
 
 export class MenuContentService {
   private readonly translator: TranslationService
+  private llmRequests = 0
 
   constructor(
     private readonly client: LLMClient,
@@ -307,12 +308,21 @@ export class MenuContentService {
     })
   }
 
+  getLlmRequestCount() {
+    return this.llmRequests
+  }
+
+  private async createChatCompletion(args: Parameters<LLMClient['createChatCompletion']>[0]) {
+    this.llmRequests += 1
+    return this.client.createChatCompletion(args)
+  }
+
   private async rewrite(
     prompt: string,
     sourceText: string,
     allowBlankOutput = false,
   ) {
-    const response = await this.client.createChatCompletion({
+    const response = await this.createChatCompletion({
       messages: [
         {
           content: 'You are a precise Japanese menu editor. Output JSON only.',
@@ -338,7 +348,7 @@ export class MenuContentService {
     prompt: string
     allowBlankOutput?: boolean
   }): Promise<Map<string, string>> {
-    const response = await this.client.createChatCompletion({
+    const response = await this.createChatCompletion({
       messages: [
         {
           content: 'You are a precise Japanese menu editor. Output JSON only.',
@@ -429,7 +439,7 @@ export class MenuContentService {
       `Items JSON: ${JSON.stringify(normalizedItems)}`,
     ].join('\n')
 
-    const response = await this.client.createChatCompletion({
+    const response = await this.createChatCompletion({
       messages: [
         {
           content: 'You are a precise culinary translator. Output JSON only.',
@@ -650,7 +660,7 @@ export class MenuContentService {
       }
     }
 
-    const response = await this.client.createChatCompletion({
+    const response = await this.createChatCompletion({
       messages: [
         {
           content:

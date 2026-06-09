@@ -160,6 +160,7 @@ export type MenuGroupsOutput = {
 export type MenuContentSummary = {
   dryRun: boolean;
   failed: number;
+  llmRequests: number;
   outputRoot: string;
   processed: number;
   skipped: number;

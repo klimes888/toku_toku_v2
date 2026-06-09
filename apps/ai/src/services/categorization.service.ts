@@ -169,6 +169,7 @@ function buildMenuPrompt(args: {
 
 function buildCategorizationBundlePrompt(args: {
   categories: CategoryCandidate[]
+  locationCategories: CategoryCandidate[]
   menuGroups: MenuGroupPayload[]
   menus: MenuPayload[]
   store: StorePayload
@@ -186,6 +187,7 @@ function buildCategorizationBundlePrompt(args: {
     menus: args.menus,
   })
   const storeCategoryIndex = buildCompactCategoryIndex(args.categories)
+  const locationCategoryIndex = buildCompactCategoryIndex(args.locationCategories)
   const foodCategories = args.categories.filter(
     (category) => category.slug === 'food' || category.slug.startsWith('food_'),
   )
@@ -216,6 +218,7 @@ function buildCategorizationBundlePrompt(args: {
     'Use the menu text and the provided menu type only as weak classification signals for menu categories.',
     'Select only from the candidate lists and do not invent indexes outside them.',
     'Store candidate list format: index|slug|label|path_without_root.',
+    'Location candidate list format: index|slug|label|path_without_root.',
     'Menu category candidates are split by food and drink pools when needed.',
     'For each block, always return category_indexes as an array, confidence as a number or null, and reasoning_summary as a string or null.',
     '',
@@ -223,6 +226,7 @@ function buildCategorizationBundlePrompt(args: {
     `Location input JSON: ${JSON.stringify(locationCompact)}`,
     `Menu items JSON: ${JSON.stringify(menuCompact.items)}`,
     `Store candidates:\n${storeCategoryIndex.lines}`,
+    `Location candidates:\n${locationCategoryIndex.lines}`,
     poolSections,
   ].join('\n')
 }
@@ -293,11 +297,13 @@ export class CategorizationService {
 
   async categorizeStoreBundle(args: {
     categories: CategoryCandidate[]
+    locationCategories: CategoryCandidate[]
     menuGroups: MenuGroupPayload[]
     menus: MenuPayload[]
     store: StorePayload
   }): Promise<CategorizationBatchOutput> {
     const storeCategoryIndex = buildCompactCategoryIndex(args.categories)
+    const locationCategoryIndex = buildCompactCategoryIndex(args.locationCategories)
     const menuCompact = buildCompactMenuCategorizationPayload({
       menuGroups: args.menuGroups,
       menus: args.menus,
@@ -347,6 +353,9 @@ export class CategorizationService {
 
     const allowedSlugs = new Set(
       args.categories.map((category) => category.slug),
+    )
+    const allowedLocationSlugs = new Set(
+      args.locationCategories.map((category) => category.slug),
     )
     const parsed = safeExtractJsonObject<{
       menu_categories?: { items?: unknown }
@@ -427,9 +436,9 @@ export class CategorizationService {
       },
       store_location_categories: {
         categories: normalizeCategorySelection({
-          allowedSlugs,
+          allowedSlugs: allowedLocationSlugs,
           maxCount: 6,
-          slugByIndex: storeCategoryIndex.slugByIndex,
+          slugByIndex: locationCategoryIndex.slugByIndex,
           value:
             locationParsed?.category_indexes ?? locationParsed?.categories ?? [],
         }),
