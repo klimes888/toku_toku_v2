@@ -183,6 +183,7 @@ export async function loadMergedStoreSeedUnit(
     aiStoreCategories,
     aiStoreLocationCategories,
     aiMenuCategories,
+    aiMenuCategoriesFromTranslation,
     aiSeatCategories,
     cleanupAssets,
     googleExtractIndex,
@@ -273,6 +274,10 @@ export async function loadMergedStoreSeedUnit(
       path.join(categorizationDir, 'menu_categories.ai.json'),
       null,
     ),
+    readJsonFile<AiMenuCategoriesOutput | null>(
+      path.join(translationDir, 'menu_categories.ai.json'),
+      null,
+    ),
     readJsonFile<AiSeatCategoriesOutput | null>(
       path.join(categorizationDir, 'seat_categories.json'),
       null,
@@ -293,6 +298,7 @@ export async function loadMergedStoreSeedUnit(
     aiStoreCategories?.store_ref ??
     aiStoreLocationCategories?.store_ref ??
     aiMenuCategories?.store_ref ??
+    aiMenuCategoriesFromTranslation?.store_ref ??
     aiSeatCategories?.store_ref ??
     {}
 
@@ -304,6 +310,12 @@ export async function loadMergedStoreSeedUnit(
   )
   const menuCategorySlugsByKey = new Map(
     (aiMenuCategories?.menu_categories ?? []).map((item) => [
+      item.menu_key,
+      normalizeSlugList(item.categories),
+    ]),
+  )
+  const menuCategorySlugsByKeyFromTranslation = new Map(
+    (aiMenuCategoriesFromTranslation?.menu_categories ?? []).map((item) => [
       item.menu_key,
       normalizeSlugList(item.categories),
     ]),
@@ -346,7 +358,10 @@ export async function loadMergedStoreSeedUnit(
     (menu) => {
       const aiMenu = aiMenuByKey.get(menu.key)
       return {
-        categorySlugs: menuCategorySlugsByKey.get(menu.key) ?? [],
+        categorySlugs:
+          menuCategorySlugsByKey.get(menu.key) ??
+          menuCategorySlugsByKeyFromTranslation.get(menu.key) ??
+          [],
         currency:
           normalizeText(aiMenu?.currency) ??
           normalizeText(menu.currency) ??

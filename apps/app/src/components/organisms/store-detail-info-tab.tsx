@@ -28,6 +28,12 @@ import { Separator } from '@/components/ui/separator'
 
 type LocalizedText = { ko: string; ja: string; en: string }
 
+type StorePaymentGroup = {
+  type: string
+  descript?: string
+  values: string[]
+}
+
 type StoreDetailInfoModel = StoreHeaderModel & {
   descript: LocalizedText
   address: {
@@ -46,7 +52,7 @@ type StoreDetailInfoModel = StoreHeaderModel & {
     tabelog?: string
   }
   visit: {
-    payments: string[]
+    payments: StorePaymentGroup[]
     seats: string[]
     purposes: string[]
   }
@@ -341,7 +347,7 @@ export function StoreDetailInfoTab({
 
             <div className="flex flex-col gap-12 sm:flex-row sm:items-start">
               <div>
-              <p className="text-xs font-semibold text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {msg('store.detail.info.averageBudget')}
                 </p>
                 <p className="mt-1 text-[15px] font-semibold">
@@ -349,7 +355,7 @@ export function StoreDetailInfoTab({
                 </p>
               </div>
               <div>
-              <p className="text-xs font-semibold text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {msg('store.detail.info.openedDate')}
                 </p>
                 <p className="mt-1 text-[15px] font-semibold">
@@ -362,7 +368,7 @@ export function StoreDetailInfoTab({
 
             <div className="flex flex-wrap items-end gap-10">
               <div>
-              <p className="text-xs font-semibold text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {msg('store.detail.info.phone')}
                 </p>
                 <p className="mt-1 text-[15px] font-semibold">
@@ -435,11 +441,27 @@ export function StoreDetailInfoTab({
               <p className="text-xs font-semibold text-muted-foreground">
                 {msg('store.detail.info.payments')}
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {store.visit.payments.map((p, i) => (
-                  <Badge key={i} variant="outline">
-                    {p}
-                  </Badge>
+              <div className="mt-2 flex flex-col gap-2">
+                {store.visit.payments.map((group, i) => (
+                  <div
+                    key={`${group.type}-${i}`}
+                    className="rounded-xl border border-border/60 bg-background/25 px-3 py-2"
+                  >
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      {group.descript ? (
+                        <span className="text-sm font-semibold text-muted-foreground">
+                          {group.type}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {group.values.map((value) => (
+                        <Badge key={value} variant="outline">
+                          {value}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
@@ -451,11 +473,13 @@ export function StoreDetailInfoTab({
                 {msg('store.detail.info.seats')}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {store.visit.seats.map((s) => (
-                  <Badge key={s} variant="outline">
-                    {s}
-                  </Badge>
-                ))}
+                {store.visit.seats.length > 0
+                  ? store.visit.seats.map((s) => (
+                      <Badge key={s} variant="outline">
+                        {s}
+                      </Badge>
+                    ))
+                  : '-'}
               </div>
             </div>
 
@@ -516,3 +540,4 @@ export function StoreDetailInfoTab({
 }
 
 export type { StoreDetailInfoModel }
+export type { StorePaymentGroup }

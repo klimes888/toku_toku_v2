@@ -51,7 +51,7 @@ type StoreHeaderModel = {
   // stores.rating_summaries
   rating_summaries: RatingSummary[]
   business_status: 'open' | 'break' | 'closed' | 'holiday'
-  popularity_now: { label: string; level: 1 | 2 | 3 | 4 | 5 }
+  popularity_now: { label: string; level: 0 | 1 | 2 | 3 | 4 | 5 }
   ai_summary: LocalizedText
   telephone?: string
 }

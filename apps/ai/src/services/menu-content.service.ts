@@ -5,13 +5,23 @@ import { parseJsonObject } from '../../../../packages/ai/src/json'
 import {
   buildCompactMenuGroupRewritePayload,
   buildCompactMenuRewritePayload,
+  buildCompactMenuCategorizationPayload,
+  buildCompactCategoryIndex,
+  normalizeCategorySelection,
 } from './preprocess.service'
+import type { CategoryCandidate } from '../types/categorization.types'
 import type {
   MenuContentBatchGroupInput,
   MenuContentBatchMenuInput,
   MenuContentMeta,
+  MenuContentMenuCategoryItem,
+  MenuContentUnifiedBatchGroupInput,
+  MenuContentUnifiedBatchMenuInput,
+  MenuContentUnifiedBatchOutput,
   MenuGroupRewriteInput,
+  MenuGroupOutputItem,
   MenuRewriteInput,
+  MenuOutputItem,
   RewrittenLocalizedField,
 } from '../types/menu-content.types'
 
@@ -90,6 +100,20 @@ type BatchMenuOutput = {
 }
 
 type BatchMenuContentResponse = {
+  menu_groups?: BatchMenuGroupOutput[]
+  menus?: BatchMenuOutput[]
+}
+
+type UnifiedBatchMenuCategoryOutput = {
+  categories?: Array<number | string>
+  confidence?: number | null
+  menu_key?: string
+  menu_kind?: 'food' | 'drink' | 'unknown'
+  reasoning_summary?: string | null
+}
+
+type UnifiedBatchResponse = {
+  menu_categories?: UnifiedBatchMenuCategoryOutput[]
   menu_groups?: BatchMenuGroupOutput[]
   menus?: BatchMenuOutput[]
 }
@@ -290,6 +314,61 @@ function buildMenuContentBatchPrompt(args: {
     '',
     `menu_groups JSON: ${JSON.stringify(args.groups)}`,
     `menus JSON: ${JSON.stringify(args.menus)}`,
+  ].join('\n')
+}
+
+type UnifiedCompactGroupItem = [
+  'g',
+  string,
+  number | null,
+  string | null,
+  string,
+  string,
+]
+
+type UnifiedCompactMenuItem = [
+  'm',
+  string,
+  number,
+  string | null,
+  string,
+  string,
+  string,
+  string,
+  'f' | 'p' | 'd' | 'i',
+  0 | 1,
+  string | null,
+]
+
+function buildUnifiedMenuContentBatchPrompt(args: {
+  drinkCategoryIndex: string | null
+  foodCategoryIndex: string | null
+  items: Array<UnifiedCompactGroupItem | UnifiedCompactMenuItem>
+}) {
+  const candidateSections = [
+    args.foodCategoryIndex ? `Food candidates:\n${args.foodCategoryIndex}` : null,
+    args.drinkCategoryIndex ? `Drink candidates:\n${args.drinkCategoryIndex}` : null,
+  ]
+    .filter((value): value is string => Boolean(value))
+    .join('\n')
+
+  return [
+    'You rewrite Japanese menu groups and menu items, translate them to English and Korean, and classify menu items into categories in one pass.',
+    'Return strict JSON only with shape: {"menu_groups":[...], "menus":[...], "menu_categories":[...]}.',
+    'Do not add extra keys.',
+    'For sparse source fields, return an empty string instead of inventing content.',
+    'Keep output factual, compact, and menu-board appropriate.',
+    'For menu groups, output key, order, slug, name{ja,en,ko,source_ja}, description{ja,en,ko,source_ja}.',
+    'For menus, output key, order, group_key, type, is_signature, currency, price_text, price_note, title{ja,en,ko,source_ja}, description{ja,en,ko,source_ja}, thumbnail_url.',
+    'For menu categories, output menu_key, menu_kind, categories, confidence, reasoning_summary.',
+    'Menu categories must use category indexes from the candidate lists, not slug strings.',
+    'If a menu item cannot be categorized confidently, return an empty categories array.',
+    'Use the source item data directly. Do not infer missing fields that are not supported.',
+    'If type is info, keep the menu informational.',
+    'Compact input schema: items=[[kind(g|m), ...], ...]',
+    '',
+    `Items JSON: ${JSON.stringify(args.items)}`,
+    candidateSections,
   ].join('\n')
 }
 
@@ -818,6 +897,344 @@ export class MenuContentService {
       menus: normalizedMenus,
       raw_response: parsed.validJson ? null : response,
       valid_json: parsed.validJson,
+    }
+  }
+
+  async rewriteTranslateCategorizeMenuContentBatch(args: {
+    drinkCategories: CategoryCandidate[]
+    groups: MenuContentUnifiedBatchGroupInput[]
+    menus: MenuContentUnifiedBatchMenuInput[]
+    foodCategories: CategoryCandidate[]
+  }): Promise<MenuContentUnifiedBatchOutput> {
+    const groupInputs = args.groups.filter(
+      (item) => item.name_ja || item.description_ja,
+    )
+    const menuInputs = args.menus.filter(
+      (item) => item.title_ja || item.description_ja || item.price_text,
+    )
+
+    if (groupInputs.length === 0 && menuInputs.length === 0) {
+      return {
+        menu_categories: [],
+        menu_groups: [],
+        menus: [],
+        raw_response: null,
+        valid_json: true,
+      }
+    }
+
+    const groupByKey = new Map(
+      groupInputs.map((group) => [group.key, group]),
+    )
+    const menuGroupsForPool = groupInputs.map((group) => ({
+      description: { ja: group.description_ja },
+      key: group.key,
+      name: { ja: group.name_ja },
+      order: group.order ?? null,
+      slug: group.slug ?? null,
+    }))
+    const menusForPool = menuInputs.map((menu) => ({
+      currency: menu.currency ?? null,
+      description: { ja: menu.description_ja },
+      group_key: menu.group_key ?? null,
+      is_signature: menu.is_signature ?? null,
+      key: menu.key,
+      order: menu.order,
+      price_text: menu.price_text,
+      title: { ja: menu.title_ja },
+      type: menu.type,
+    }))
+
+    const menuPool = buildCompactMenuCategorizationPayload({
+      menuGroups: menuGroupsForPool,
+      menus: menusForPool,
+    })
+    const foodCategoryIndex = menuPool.needsFoodPool
+      ? buildCompactCategoryIndex(args.foodCategories)
+      : null
+    const drinkCategoryIndex = menuPool.needsDrinkPool
+      ? buildCompactCategoryIndex(args.drinkCategories)
+      : null
+
+    const compactItems: Array<UnifiedCompactGroupItem | UnifiedCompactMenuItem> =
+      [
+        ...groupInputs.map(
+          (group): UnifiedCompactGroupItem => [
+            'g',
+            group.key,
+            group.order ?? null,
+            group.slug ?? null,
+            group.name_ja,
+            group.description_ja,
+          ],
+        ),
+        ...menuInputs.map(
+          (menu): UnifiedCompactMenuItem => [
+            'm',
+            menu.key,
+            menu.order,
+            menu.group_key ?? null,
+            groupByKey.get(menu.group_key ?? '')?.name_ja ?? '',
+            menu.title_ja,
+            menu.description_ja,
+            menu.price_text,
+            menu.type === 'party'
+              ? 'p'
+              : menu.type === 'drink'
+                ? 'd'
+                : menu.type === 'info'
+                  ? 'i'
+                  : 'f',
+            menu.is_signature ? 1 : 0,
+            menu.currency ?? null,
+          ],
+        ),
+      ]
+
+    const response = await this.createChatCompletion({
+      messages: [
+        {
+          content:
+            'You are a precise Japanese menu editor and taxonomy linker. Output strict JSON only.',
+          role: 'system',
+        },
+        {
+          content: buildUnifiedMenuContentBatchPrompt({
+            drinkCategoryIndex: drinkCategoryIndex?.lines ?? null,
+            foodCategoryIndex: foodCategoryIndex?.lines ?? null,
+            items: compactItems,
+          }),
+          role: 'user',
+        },
+      ],
+      model: this.rewriteModel,
+      ...(supportsCustomTemperature(this.rewriteModel) ? { temperature: 0.1 } : {}),
+    })
+
+    const parsed = safeParseJsonObject<UnifiedBatchResponse>(response)
+    const groupByOutputKey = new Map<string, BatchMenuGroupOutput>()
+    const menuByOutputKey = new Map<string, BatchMenuOutput>()
+    const menuCategoryByKey = new Map<string, MenuContentMenuCategoryItem>()
+    const allowedSlugs = new Set([
+      ...args.foodCategories.map((category) => category.slug),
+      ...args.drinkCategories.map((category) => category.slug),
+    ])
+
+    if (parsed.parsed) {
+      for (const item of parsed.parsed.menu_groups ?? []) {
+        const key = cleanText(item.key)
+        if (!key) continue
+        groupByOutputKey.set(key, {
+          description: {
+            en: cleanText(item.description?.en),
+            ja: cleanText(item.description?.ja),
+            ko: cleanText(item.description?.ko),
+            source_ja: cleanText(item.description?.source_ja),
+          },
+          key,
+          name: {
+            en: cleanText(item.name?.en),
+            ja: cleanText(item.name?.ja),
+            ko: cleanText(item.name?.ko),
+            source_ja: cleanText(item.name?.source_ja),
+          },
+          order: typeof item.order === 'number' ? item.order : null,
+          slug: cleanText(item.slug),
+        })
+      }
+
+      for (const item of parsed.parsed.menus ?? []) {
+        const key = cleanText(item.key)
+        if (!key) continue
+        menuByOutputKey.set(key, {
+          currency: cleanText(item.currency),
+          description: {
+            en: cleanText(item.description?.en),
+            ja: cleanText(item.description?.ja),
+            ko: cleanText(item.description?.ko),
+            source_ja: cleanText(item.description?.source_ja),
+          },
+          description_has_price: item.description_has_price === true,
+          group_key: cleanText(item.group_key),
+          is_signature: item.is_signature === true,
+          key,
+          order: typeof item.order === 'number' ? item.order : 0,
+          price_amount:
+            typeof item.price_amount === 'number' ? item.price_amount : null,
+          price_amount_from_text:
+            typeof item.price_amount_from_text === 'number'
+              ? item.price_amount_from_text
+              : null,
+          price_amount_reasoning: cleanText(item.price_amount_reasoning),
+          price_in_description: item.price_in_description === true,
+          price_in_title: item.price_in_title === true,
+          price_note: cleanText(item.price_note),
+          price_text: cleanText(item.price_text),
+          thumbnail_url: cleanText(item.thumbnail_url),
+          title: {
+            en: cleanText(item.title?.en),
+            ja: cleanText(item.title?.ja),
+            ko: cleanText(item.title?.ko),
+            source_ja: cleanText(item.title?.source_ja),
+          },
+          title_has_price: item.title_has_price === true,
+          type:
+            item.type === 'food' ||
+            item.type === 'party' ||
+            item.type === 'drink' ||
+            item.type === 'info'
+              ? item.type
+              : 'food',
+        })
+      }
+
+      const foodIndex = foodCategoryIndex?.slugByIndex ?? new Map<number, string>()
+      const drinkIndex = drinkCategoryIndex?.slugByIndex ?? new Map<number, string>()
+
+      for (const item of parsed.parsed.menu_categories ?? []) {
+        const key = cleanText(item.menu_key)
+        if (!key) continue
+        const menuKind =
+          item.menu_kind === 'food' ||
+          item.menu_kind === 'drink' ||
+          item.menu_kind === 'unknown'
+            ? item.menu_kind
+            : 'unknown'
+        const slugByIndex = menuKind === 'drink' ? drinkIndex : foodIndex
+        menuCategoryByKey.set(key, {
+          categories: normalizeCategorySelection({
+            allowedSlugs,
+            maxCount: 4,
+            slugByIndex,
+            value: item.categories ?? [],
+          }),
+          confidence:
+            typeof item.confidence === 'number' ? item.confidence : null,
+          menu_key: key,
+          menu_kind: menuKind,
+          reasoning_summary: cleanText(item.reasoning_summary) || null,
+        })
+      }
+    }
+
+    const normalizedGroups: MenuGroupOutputItem[] = args.groups.map((group) => {
+      const existing = groupByOutputKey.get(group.key)
+      const descriptionJa = cleanText(existing?.description?.ja) || group.description_ja
+      const nameJa = cleanText(existing?.name?.ja) || group.name_ja
+      const slug = cleanText(existing?.slug) || group.slug || null
+      return {
+        description: {
+          en: cleanText(existing?.description?.en),
+          ja: descriptionJa,
+          ko: cleanText(existing?.description?.ko),
+          source_ja: cleanText(existing?.description?.source_ja) || descriptionJa,
+        },
+        key: group.key,
+        name: {
+          en: cleanText(existing?.name?.en),
+          ja: nameJa,
+          ko: cleanText(existing?.name?.ko),
+          source_ja: cleanText(existing?.name?.source_ja) || nameJa,
+        },
+        order: typeof existing?.order === 'number' ? existing.order : group.order ?? null,
+        slug,
+      }
+    })
+
+    const normalizedMenus: MenuOutputItem[] = args.menus.map((menu) => {
+      const existing = menuByOutputKey.get(menu.key)
+      const currency = cleanText(existing?.currency) || menu.currency || 'JPY'
+      const descriptionJa = cleanText(existing?.description?.ja) || menu.description_ja
+      const groupKey = cleanText(existing?.group_key) || menu.group_key || null
+      const priceNote = cleanText(existing?.price_note) || menu.price_note || null
+      const priceText = cleanText(existing?.price_text) || menu.price_text || null
+      const titleJa = cleanText(existing?.title?.ja) || menu.title_ja
+      const thumbnailUrl = cleanText(existing?.thumbnail_url) || menu.thumbnail_url || null
+      const outputType =
+        existing?.type === 'food' ||
+        existing?.type === 'party' ||
+        existing?.type === 'drink' ||
+        existing?.type === 'info'
+          ? existing.type
+          : menu.type
+
+      return {
+        currency,
+        description: {
+          en: cleanText(existing?.description?.en),
+          ja: descriptionJa,
+          ko: cleanText(existing?.description?.ko),
+          source_ja: cleanText(existing?.description?.source_ja) || descriptionJa,
+        },
+        description_has_price: existing?.description_has_price === true,
+        group_key: groupKey,
+        is_signature: existing?.is_signature === true || Boolean(menu.is_signature),
+        key: menu.key,
+        order: typeof existing?.order === 'number' ? existing.order : menu.order ?? 0,
+        price_amount:
+          typeof existing?.price_amount === 'number' ? existing.price_amount : null,
+        price_amount_from_text:
+          typeof existing?.price_amount_from_text === 'number'
+            ? existing.price_amount_from_text
+            : null,
+        price_amount_reasoning: cleanText(existing?.price_amount_reasoning),
+        price_in_description: existing?.price_in_description === true,
+        price_in_title: existing?.price_in_title === true,
+        price_note: priceNote,
+        price_text: priceText,
+        source_type: menu.type,
+        thumbnail_url: thumbnailUrl,
+        title: {
+          en: cleanText(existing?.title?.en),
+          ja: titleJa,
+          ko: cleanText(existing?.title?.ko),
+          source_ja: cleanText(existing?.title?.source_ja) || titleJa,
+        },
+        title_has_price: existing?.title_has_price === true,
+        type: outputType,
+        type_reasoning: null,
+      }
+    })
+
+    const normalizedMenuCategories: MenuContentMenuCategoryItem[] = args.menus.map((menu) => {
+      const existing = menuCategoryByKey.get(menu.key)
+      return {
+        categories: existing?.categories ?? [],
+        confidence: typeof existing?.confidence === 'number' ? existing.confidence : null,
+        menu_key: menu.key,
+        menu_kind:
+          existing?.menu_kind === 'food' ||
+          existing?.menu_kind === 'drink' ||
+          existing?.menu_kind === 'unknown'
+            ? existing.menu_kind
+            : 'unknown',
+        reasoning_summary: existing?.reasoning_summary ?? null,
+      }
+    })
+
+    const requestedGroupKeys = new Set(groupInputs.map((item) => item.key))
+    const requestedMenuKeys = new Set(menuInputs.map((item) => item.key))
+    const parsedGroupKeys = new Set(
+      Array.from(groupByOutputKey.keys()).filter((key) => requestedGroupKeys.has(key)),
+    )
+    const parsedMenuKeys = new Set(
+      Array.from(menuByOutputKey.keys()).filter((key) => requestedMenuKeys.has(key)),
+    )
+    const parsedCategoryKeys = new Set(
+      Array.from(menuCategoryByKey.keys()).filter((key) => requestedMenuKeys.has(key)),
+    )
+    const validJson =
+      parsed.validJson &&
+      parsedGroupKeys.size === requestedGroupKeys.size &&
+      parsedMenuKeys.size === requestedMenuKeys.size &&
+      parsedCategoryKeys.size === requestedMenuKeys.size
+
+    return {
+      menu_categories: normalizedMenuCategories,
+      menu_groups: normalizedGroups,
+      menus: normalizedMenus,
+      raw_response: validJson ? null : response,
+      valid_json: validJson,
     }
   }
 }

@@ -118,7 +118,7 @@ function getCrowdLevelByPercent(percent: number): CrowdInfo['level'] {
   return 1
 }
 
-function getCrowdInfo(
+export function getCrowdInfo(
   popularTimes: RelationalList<any>,
   locale: AppLocale,
 ): CrowdInfo {

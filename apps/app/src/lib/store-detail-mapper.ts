@@ -1,6 +1,9 @@
 import type { AppLocale } from '@/i18n/locales'
 import { generateFeatureInsights } from '@/lib/features/feature-copy-rules'
-import type { StoreDetailInfoModel } from '@/components/organisms/store-detail-info-tab'
+import type {
+  StoreDetailInfoModel,
+  StorePaymentGroup,
+} from '@/components/organisms/store-detail-info-tab'
 import type {
   StoreDetailMatchingModel,
   FeatureInsight,
@@ -8,6 +11,7 @@ import type {
 import type { PhotoItem } from '@/components/organisms/store-detail-photos-tab'
 import type { StoreHeaderModel } from '@/components/organisms/store-detail-header'
 import type { StoreReviewModel } from '@/components/organisms/store-detail-reviews-tab'
+import { getCrowdInfo } from '@/lib/store-mapper'
 import type {
   Category,
   FeatureStore,
@@ -157,9 +161,33 @@ function formatCategoryTitle(category: Category | number, locale: AppLocale) {
   )
 }
 
-function formatPaymentLabel(payment: Payment | number) {
-  if (typeof payment === 'number') return ''
-  return payment.descript || payment.value || payment.type
+function groupPayments(payments: Payment[]): StorePaymentGroup[] {
+  const groups = new Map<string, StorePaymentGroup>()
+
+  for (const payment of payments) {
+    const type = cleanText(payment.type)
+    const value = cleanText(payment.value)
+    if (!type || !value) continue
+
+    const existing = groups.get(type)
+    if (existing) {
+      if (!existing.descript) {
+        existing.descript = cleanText(payment.descript) || undefined
+      }
+      if (!existing.values.includes(value)) {
+        existing.values.push(value)
+      }
+      continue
+    }
+
+    groups.set(type, {
+      type,
+      descript: cleanText(payment.descript) || undefined,
+      values: [value],
+    })
+  }
+
+  return [...groups.values()]
 }
 
 function formatSeatLabel(seat: Seat | number) {
@@ -512,23 +540,13 @@ function mapRatingSummaries(store: Store) {
     .filter((summary) => Boolean(summary.service_url))
 }
 
-function derivePopularity(store: Store) {
-  const reviews = mapRatingSummaries(store).reduce(
-    (sum, summary) => sum + (summary.review_count ?? 0),
-    0,
-  )
-
-  if (reviews >= 500) return { label: '매우 인기', level: 5 as const }
-  if (reviews >= 200) return { label: '인기', level: 4 as const }
-  if (reviews >= 50) return { label: '보통', level: 3 as const }
-  if (reviews >= 10) return { label: '한산', level: 2 as const }
-  return { label: '조용함', level: 1 as const }
+function derivePopularity(store: Store, locale: AppLocale) {
+  return getCrowdInfo(store['popular-times'], locale)
 }
 
 function deriveBusinessSummary(store: Store, locale: AppLocale) {
   const summary = maybeLocalizedText(store.summary)
   const descript = maybeLocalizedText(store.descript)
-
   return {
     summary,
     descript,
@@ -555,9 +573,7 @@ function deriveBusinessSummary(store: Store, locale: AppLocale) {
           ?.service_url || '',
     },
     visit: {
-      payments: relationDocs<Payment>(store.payments)
-        .map((payment) => formatPaymentLabel(payment))
-        .filter(Boolean),
+      payments: groupPayments(relationDocs<Payment>(store.payments)),
       seats: relationDocs<Seat>(store.seats)
         .map((seat) => formatSeatLabel(seat))
         .filter(Boolean),
@@ -752,7 +768,7 @@ function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {
     rating: normalizeRatings(store.rating),
     rating_summaries: ratingSummaries,
     business_status: deriveBusinessStatus(store),
-    popularity_now: derivePopularity(store),
+    popularity_now: derivePopularity(store, locale),
     ai_summary: maybeLocalizedText(store.summary),
     telephone: store.telephone || undefined,
   }

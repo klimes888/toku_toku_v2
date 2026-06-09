@@ -106,6 +106,7 @@ export type MenuContentMeta = {
   generated_at: string;
   raw_response?: string | null;
   raw_responses?: string[] | null;
+  llm_requests?: number;
   rewritten_fields: number;
   rewrite_model: string;
   skipped_blank_fields: number;
@@ -138,6 +139,51 @@ export type MenuContentBatchMenuInput = {
   type: "food" | "party" | "drink" | "info";
 }
 
+export type MenuContentUnifiedBatchGroupInput = {
+  description_ja: string;
+  key: string;
+  kind: "group";
+  name_ja: string;
+  order?: number | null;
+  slug?: string | null;
+}
+
+export type MenuContentUnifiedBatchMenuInput = {
+  currency?: string | null;
+  description_ja: string;
+  group_key?: string | null;
+  group_name_ja: string;
+  is_signature?: boolean | null;
+  key: string;
+  kind: "menu";
+  order: number;
+  price_note?: string | null;
+  price_text: string;
+  thumbnail_url?: string | null;
+  title_ja: string;
+  type: "food" | "party" | "drink" | "info";
+}
+
+export type MenuContentUnifiedBatchInput =
+  | MenuContentUnifiedBatchGroupInput
+  | MenuContentUnifiedBatchMenuInput
+
+export type MenuContentMenuCategoryItem = {
+  categories: string[];
+  confidence?: number | null;
+  menu_key: string;
+  menu_kind: "food" | "drink" | "unknown";
+  reasoning_summary?: string | null;
+}
+
+export type MenuContentUnifiedBatchOutput = {
+  menu_categories: MenuContentMenuCategoryItem[];
+  menu_groups: MenuGroupOutputItem[];
+  menus: MenuOutputItem[];
+  raw_response: string | null;
+  valid_json: boolean;
+}
+
 export type MenuContentBatchOutput = {
   menu_groups: MenuGroupOutputItem[];
   menus: MenuOutputItem[];
@@ -160,6 +206,7 @@ export type MenuGroupsOutput = {
 export type MenuContentSummary = {
   dryRun: boolean;
   failed: number;
+  failureRoot: string;
   llmRequests: number;
   outputRoot: string;
   processed: number;

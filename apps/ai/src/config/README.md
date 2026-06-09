@@ -64,6 +64,9 @@
   - `start:categories`에서 한 번의 LLM 호출에 넣는 category 입력 개수입니다.
 - `MENU_CONTENT_REQUEST_BATCH_SIZE`
   - `menu-content` 내부 요청 배치 크기입니다.
+- `MENU_CONTENT_REQUEST_SPACING_MS`
+  - `menu-content`의 OpenAI 요청 사이에 넣는 대기 시간입니다.
+  - `429 rate_limit_exceeded`를 줄이기 위한 완충 시간으로 사용합니다.
 
 range 관련:
 
