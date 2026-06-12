@@ -154,6 +154,27 @@ function getMessageContent(
   return null
 }
 
+function serializeError(error: unknown): {
+  cause?: unknown
+  message: string
+  name: string
+  stack?: string | null
+} {
+  if (error instanceof Error) {
+    return {
+      cause: (error as Error & { cause?: unknown }).cause,
+      message: error.message,
+      name: error.name,
+      stack: error.stack ?? null,
+    }
+  }
+
+  return {
+    message: String(error),
+    name: 'UnknownError',
+  }
+}
+
 export class OpenAIClient implements LLMClient {
   private static rateLimiterByKey = new Map<string, OpenAIRateLimiter>()
 
@@ -183,7 +204,24 @@ export class OpenAIClient implements LLMClient {
     for (let attempt = 0; ; attempt += 1) {
       await this.rateLimiter.acquire()
 
-      const response = await fetch(url, init)
+      let response: Response
+      try {
+        response = await fetch(url, init)
+      } catch (error) {
+        const details = serializeError(error)
+        const cause =
+          details.cause instanceof Error
+            ? `${details.cause.name}: ${details.cause.message}`
+            : details.cause != null
+              ? String(details.cause)
+              : null
+        throw new Error(
+          `OpenAI ${operationName} request failed before receiving a response: ${details.message}` +
+            (cause ? ` | cause: ${cause}` : ''),
+          { cause: error },
+        )
+      }
+
       if (response.ok) {
         return response
       }

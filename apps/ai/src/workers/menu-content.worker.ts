@@ -5,11 +5,14 @@ import ENV from '../config/env'
 import { runMenuContentPipeline } from '../pipelines/menu-content.pipeline'
 import type { MenuContentRunOptions } from '../types/menu-content.types'
 
-export async function runMenuContentWorker(options: MenuContentRunOptions = {}) {
+export async function runMenuContentWorker(
+  options: MenuContentRunOptions = {},
+) {
   const provider = options.provider ?? ENV.AI_PROVIDER
   const batchSize = options.batchSize ?? ENV.BATCH_SIZE
   const concurrency = options.concurrency ?? 6
-  const requestBatchSize = options.requestBatchSize ?? ENV.MENU_CONTENT_REQUEST_BATCH_SIZE
+  const requestBatchSize =
+    options.requestBatchSize ?? ENV.MENU_CONTENT_REQUEST_BATCH_SIZE
   const range = resolveMenuContentRange({
     end: options.end,
     start: options.start,

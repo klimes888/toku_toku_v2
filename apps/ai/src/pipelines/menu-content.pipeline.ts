@@ -16,7 +16,6 @@ import type {
   StoreRef,
   MenuContentMenuCategoryItem,
   MenuContentUnifiedBatchGroupInput,
-  MenuContentUnifiedBatchInput,
   MenuContentUnifiedBatchMenuInput,
   MenuGroupOutputItem,
   MenuGroupsOutput,
@@ -56,9 +55,11 @@ type BuildStats = {
 type MenuContentChunkFailure = {
   depth: number
   groups: number
+  phase: 'groups' | 'menus'
   menus: number
   reason: string
   parseError?: string | null
+  errorPath?: string | null
   rawResponsePath?: string | null
   size: number
   targets: string[]
@@ -150,6 +151,30 @@ function delay(ms: number) {
 function isRateLimitError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
   return /rate_limit_exceeded|rate limit|429/i.test(message)
+}
+
+function serializeError(error: unknown) {
+  if (error instanceof Error) {
+    const cause = (error as Error & { cause?: unknown }).cause
+    return {
+      cause:
+        cause instanceof Error
+          ? `${cause.name}: ${cause.message}`
+          : cause != null
+            ? String(cause)
+            : null,
+      message: error.message,
+      name: error.name,
+      stack: error.stack ?? null,
+    }
+  }
+
+  return {
+    cause: null,
+    message: String(error),
+    name: 'UnknownError',
+    stack: null,
+  }
 }
 
 function createRequestGate(args: {
@@ -305,12 +330,21 @@ async function buildUnifiedMenuContentOutput(args: {
   drinkCategories: Array<{ full_path?: string; label: string; slug: string }>
 }): Promise<UnifiedMenuContentResult> {
   const limit = pLimit(Math.max(1, args.concurrency))
-  const queue: MenuContentUnifiedBatchInput[] = [...args.groups, ...args.menus]
-  const chunks = chunkArray(queue, Math.max(1, args.requestBatchSize))
+  const groupQueue = args.groups.filter(
+    (item) => item.name_ja || item.description_ja,
+  )
+  const menuQueue = args.menus.filter(
+    (item) => item.title_ja || item.description_ja || item.price_text,
+  )
+  const groupChunks = chunkArray(groupQueue, Math.max(1, args.requestBatchSize))
+  const menuChunks = chunkArray(menuQueue, Math.max(1, args.requestBatchSize))
 
   async function saveInvalidResponse(args2: {
-    chunk: MenuContentUnifiedBatchInput[]
+    chunk:
+      | MenuContentUnifiedBatchGroupInput[]
+      | MenuContentUnifiedBatchMenuInput[]
     depth: number
+    phase: 'groups' | 'menus'
     response: string
   }): Promise<string> {
     const failureDir = path.join(
@@ -319,99 +353,160 @@ async function buildUnifiedMenuContentOutput(args: {
       'menu-content',
       'raw',
     )
-    const fileName = `chunk-depth-${args2.depth}-size-${args2.chunk.length}-${Date.now()}.txt`
+    const fileName = `${args2.phase}-depth-${args2.depth}-size-${args2.chunk.length}-${Date.now()}.txt`
     const filePath = path.join(failureDir, fileName)
     await writeText(filePath, args2.response)
     return filePath
   }
 
-  function getFailureTargets(
-    groupChunk: MenuContentUnifiedBatchGroupInput[],
-    menuChunk: MenuContentUnifiedBatchMenuInput[],
-  ) {
-    const targets: string[] = []
-    if (groupChunk.length > 0) targets.push('menu_groups')
-    if (menuChunk.length > 0) {
-      targets.push('menus')
-      targets.push('menu_categories')
-    }
-    return targets
+  async function saveChunkError(args2: {
+    chunk:
+      | MenuContentUnifiedBatchGroupInput[]
+      | MenuContentUnifiedBatchMenuInput[]
+    depth: number
+    error: unknown
+    phase: 'groups' | 'menus'
+  }): Promise<string> {
+    const failureDir = path.join(
+      args.failureRoot,
+      args.storeDirName,
+      'menu-content',
+      'raw',
+    )
+    const fileName = `${args2.phase}-depth-${args2.depth}-size-${args2.chunk.length}-${Date.now()}.error.json`
+    const filePath = path.join(failureDir, fileName)
+    const serialized = serializeError(args2.error)
+    await writeJson(filePath, {
+      chunk_size: args2.chunk.length,
+      depth: args2.depth,
+      error: serialized.message,
+      error_cause: serialized.cause,
+      error_name: serialized.name,
+      error_stack: serialized.stack,
+      phase: args2.phase,
+      store: args.storeDirName,
+      targets:
+        args2.phase === 'groups'
+          ? ['menu_groups']
+          : ['menus', 'menu_categories'],
+    })
+    return filePath
   }
 
   const processChunk = async (
-    chunk: MenuContentUnifiedBatchInput[],
+    phase: 'groups' | 'menus',
+    chunk: MenuContentUnifiedBatchGroupInput[] | MenuContentUnifiedBatchMenuInput[],
     depth: number,
   ): Promise<UnifiedMenuContentResult> => {
-    const groupChunk = chunk.filter(
-      (item): item is MenuContentUnifiedBatchGroupInput =>
-        item.kind === 'group',
-    )
-    const menuChunk = chunk.filter(
-      (item): item is MenuContentUnifiedBatchMenuInput => item.kind === 'menu',
-    )
-
-    if (groupChunk.length === 0 && menuChunk.length === 0) {
+    if (chunk.length === 0) {
       return emptyUnifiedResult()
     }
 
+    const chunkStartedAt = Date.now()
     console.log('[menu-content] chunk started', {
       depth,
-      groups: groupChunk.length,
-      menus: menuChunk.length,
+      groups: phase === 'groups' ? chunk.length : 0,
+      menus: phase === 'menus' ? chunk.length : 0,
+      phase,
       size: chunk.length,
-      totalChunks: chunks.length,
+      totalChunks: phase === 'groups' ? groupChunks.length : menuChunks.length,
     })
 
     try {
-      const result = await args.requestGate.run(() =>
-        args.service.rewriteTranslateCategorizeMenuContentBatch({
-          drinkCategories: args.drinkCategories,
-          groups: groupChunk,
-          menus: menuChunk,
-          foodCategories: args.foodCategories,
-        }),
-      )
+      const result =
+        phase === 'groups'
+          ? await args.requestGate.run(() =>
+              args.service.rewriteTranslateMenuGroupsBatch({
+                groups: chunk as MenuContentUnifiedBatchGroupInput[],
+              }),
+            )
+          : await args.requestGate.run(() =>
+              args.service.rewriteTranslateCategorizeMenuItemsBatch({
+                drinkCategories: args.drinkCategories,
+                foodCategories: args.foodCategories,
+                menus: chunk as MenuContentUnifiedBatchMenuInput[],
+              }),
+            )
 
-      const chunkStats: BuildStats = {
-        rewrittenFields:
-          groupChunk.filter((group) => group.name_ja).length +
-          groupChunk.filter((group) => group.description_ja).length +
-          menuChunk.filter((menu) => menu.title_ja).length +
-          menuChunk.filter((menu) => menu.description_ja).length,
-        skippedBlankFields:
-          groupChunk.length * 2 -
-          groupChunk.filter((group) => group.name_ja).length -
-          groupChunk.filter((group) => group.description_ja).length +
-          menuChunk.length * 2 -
-          menuChunk.filter((menu) => menu.title_ja).length -
-          menuChunk.filter((menu) => menu.description_ja).length,
-        translatedFields:
-          groupChunk.filter((group) => group.name_ja).length +
-          groupChunk.filter((group) => group.description_ja).length +
-          menuChunk.filter((menu) => menu.title_ja).length +
-          menuChunk.filter((menu) => menu.description_ja).length,
-        llmRequests: 0,
-      }
+      const chunkStats: BuildStats =
+        phase === 'groups'
+          ? {
+              rewrittenFields: (() => {
+                const groupChunk = chunk as MenuContentUnifiedBatchGroupInput[]
+                return (
+                  groupChunk.filter((group) => group.name_ja).length +
+                  groupChunk.filter((group) => group.description_ja).length
+                )
+              })(),
+              skippedBlankFields: (() => {
+                const groupChunk = chunk as MenuContentUnifiedBatchGroupInput[]
+                return (
+                  groupChunk.length * 2 -
+                  groupChunk.filter((group) => group.name_ja).length -
+                  groupChunk.filter((group) => group.description_ja).length
+                )
+              })(),
+              translatedFields: (() => {
+                const groupChunk = chunk as MenuContentUnifiedBatchGroupInput[]
+                return (
+                  groupChunk.filter((group) => group.name_ja).length +
+                  groupChunk.filter((group) => group.description_ja).length
+                )
+              })(),
+              llmRequests: 0,
+            }
+          : {
+              rewrittenFields: (() => {
+                const menuChunk = chunk as MenuContentUnifiedBatchMenuInput[]
+                return (
+                  menuChunk.filter((menu) => menu.title_ja).length +
+                  menuChunk.filter((menu) => menu.description_ja).length
+                )
+              })(),
+              skippedBlankFields: (() => {
+                const menuChunk = chunk as MenuContentUnifiedBatchMenuInput[]
+                return (
+                  menuChunk.length * 2 -
+                  menuChunk.filter((menu) => menu.title_ja).length -
+                  menuChunk.filter((menu) => menu.description_ja).length
+                )
+              })(),
+              translatedFields: (() => {
+                const menuChunk = chunk as MenuContentUnifiedBatchMenuInput[]
+                return (
+                  menuChunk.filter((menu) => menu.title_ja).length +
+                  menuChunk.filter((menu) => menu.description_ja).length
+                )
+              })(),
+              llmRequests: 0,
+            }
 
       if (!result.valid_json) {
         const rawResponsePath = result.raw_response
           ? await saveInvalidResponse({
               chunk,
               depth,
+              phase,
               response: result.raw_response,
             })
           : null
         const failure: MenuContentChunkFailure = {
           depth,
-          groups: groupChunk.length,
-          menus: menuChunk.length,
+          errorPath: null,
+          groups: phase === 'groups' ? chunk.length : 0,
+          menus: phase === 'menus' ? chunk.length : 0,
+          phase,
           reason: 'invalid_json',
           parseError: result.parse_error ?? 'unknown_invalid_json',
           rawResponsePath,
           size: chunk.length,
-          targets: getFailureTargets(groupChunk, menuChunk),
+          targets:
+            phase === 'groups'
+              ? ['menu_groups']
+              : ['menus', 'menu_categories'],
         }
         console.error('[menu-content] chunk invalid json', {
+          durationMs: Date.now() - chunkStartedAt,
           ...failure,
           store: args.storeDirName,
         })
@@ -426,10 +521,12 @@ async function buildUnifiedMenuContentOutput(args: {
       }
 
       console.log('[menu-content] chunk completed', {
+        durationMs: Date.now() - chunkStartedAt,
         depth,
-        groups: groupChunk.length,
-        menus: menuChunk.length,
+        groups: phase === 'groups' ? chunk.length : 0,
+        menus: phase === 'menus' ? chunk.length : 0,
         menuCategories: result.menu_categories.length,
+        phase,
         size: chunk.length,
         validJson: true,
       })
@@ -443,17 +540,29 @@ async function buildUnifiedMenuContentOutput(args: {
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
-        const failure: MenuContentChunkFailure = {
-          depth,
-          groups: groupChunk.length,
-          menus: menuChunk.length,
-          reason: isRateLimitError(error) ? `rate_limit: ${reason}` : reason,
-          parseError: null,
-          rawResponsePath: null,
-          size: chunk.length,
-          targets: getFailureTargets(groupChunk, menuChunk),
-        }
+      const errorPath = await saveChunkError({
+        chunk,
+        depth,
+        error,
+        phase,
+      })
+      const failure: MenuContentChunkFailure = {
+        depth,
+        errorPath,
+        groups: phase === 'groups' ? chunk.length : 0,
+        menus: phase === 'menus' ? chunk.length : 0,
+        phase,
+        reason: isRateLimitError(error) ? `rate_limit: ${reason}` : reason,
+        parseError: null,
+        rawResponsePath: null,
+        size: chunk.length,
+        targets:
+          phase === 'groups'
+            ? ['menu_groups']
+            : ['menus', 'menu_categories'],
+      }
       console.error('[menu-content] chunk failed', {
+        durationMs: Date.now() - chunkStartedAt,
         ...failure,
         store: args.storeDirName,
       })
@@ -471,11 +580,14 @@ async function buildUnifiedMenuContentOutput(args: {
     }
   }
 
-  const outputs = await Promise.all(
-    chunks.map((chunk) => limit(() => processChunk(chunk, 0))),
+  const groupOutputs = await Promise.all(
+    groupChunks.map((chunk) => limit(() => processChunk('groups', chunk, 0))),
+  )
+  const menuOutputs = await Promise.all(
+    menuChunks.map((chunk) => limit(() => processChunk('menus', chunk, 0))),
   )
 
-  return mergeUnifiedResults(outputs)
+  return mergeUnifiedResults([...groupOutputs, ...menuOutputs])
 }
 
 export async function runMenuContentPipeline(
@@ -537,12 +649,14 @@ export async function runMenuContentPipeline(
     })
 
     const before = { failed, llmRequests, processed, skipped }
+    const batchStartedAt = Date.now()
 
     await Promise.all(
       batch.map(async (storeDirName, batchOffset) => {
         const current = batchIndex * batchSize + batchOffset + 1
         let storeService: MenuContentService | null = null
         const storeFailureBase = path.join(failureRoot, storeDirName, 'menu-content')
+        const storeStartedAt = Date.now()
 
         console.log('[menu-content] store started', {
           current,
@@ -555,13 +669,6 @@ export async function runMenuContentPipeline(
             dataizationRoot,
             storeDirName,
           })
-          const groupNameByKey = new Map(
-            unit.menuGroups.menu_groups.map((group) => [
-              group.key,
-              asText(group.name?.ja),
-            ]),
-          )
-
           if (options.dryRun) {
             skipped += 1
             const inputSnapshot = {
@@ -573,16 +680,19 @@ export async function runMenuContentPipeline(
               path.join(outputRoot, storeDirName, 'menus.input.json'),
               inputSnapshot,
             )
-            console.log('[menu-content] store dry-run snapshot written', {
-              store: storeDirName,
-            })
-            return
+          console.log('[menu-content] store dry-run snapshot written', {
+            store: storeDirName,
+          })
+          return
           }
 
           storeService = new MenuContentService(
             client,
             rewriteModel,
             translationModel,
+          )
+          const menuSourceByKey = new Map(
+            unit.menus.menus.map((menu) => [menu.key, menu]),
           )
           const unifiedResult = await buildUnifiedMenuContentOutput({
             concurrency,
@@ -598,19 +708,13 @@ export async function runMenuContentPipeline(
             })),
             menus: unit.menus.menus.map((menu) => {
               return {
-                currency: menu.currency ?? null,
                 description_ja: asText(menu.description?.ja),
                 group_key: menu.group_key ?? null,
-                group_name_ja: menu.group_key
-                  ? (groupNameByKey.get(menu.group_key) ?? '')
-                  : '',
                 is_signature: Boolean(menu.is_signature),
                 kind: 'menu' as const,
                 key: menu.key,
                 order: menu.order ?? 0,
-                price_note: menu.price_note ?? null,
                 price_text: asText(menu.price_text),
-                thumbnail_url: menu.thumbnail_url ?? null,
                 title_is_price_only: isPriceOnlyText(asText(menu.title?.ja)),
                 title_ja: asText(menu.title?.ja),
                 type: menu.type,
@@ -635,8 +739,19 @@ export async function runMenuContentPipeline(
             validJson: unifiedResult.validJson,
           })
 
+          const enrichedMenus = unifiedResult.menus.map((menu) => {
+            const sourceMenu = menuSourceByKey.get(menu.key)
+            return {
+              ...menu,
+              currency: menu.currency ?? sourceMenu?.currency ?? 'JPY',
+              price_note: menu.price_note ?? sourceMenu?.price_note ?? null,
+              thumbnail_url:
+                menu.thumbnail_url ?? sourceMenu?.thumbnail_url ?? null,
+            }
+          })
+
           const menusOutput: MenusOutput = {
-            menus: unifiedResult.menus,
+            menus: enrichedMenus,
             meta,
             store_ref: storeRef,
           }
@@ -689,6 +804,7 @@ export async function runMenuContentPipeline(
 
             failed += 1
             console.error('[menu-content] store failed', {
+              durationMs: Date.now() - storeStartedAt,
               failures: unifiedResult.failures.length,
               llmRequests: storeLlmRequests,
               menuCategories: unifiedResult.menu_categories.length,
@@ -704,6 +820,7 @@ export async function runMenuContentPipeline(
 
           processed += 1
           console.log('[menu-content] store completed', {
+            durationMs: Date.now() - storeStartedAt,
             llmRequests: storeLlmRequests,
             menuCategories: unifiedResult.menu_categories.length,
             rewrittenFields: unifiedResult.stats.rewrittenFields,
@@ -717,6 +834,7 @@ export async function runMenuContentPipeline(
           }
           failed += 1
           console.error('[menu-content] store failed', {
+            durationMs: Date.now() - storeStartedAt,
             errorType: isRateLimitError(error) ? 'rate_limit' : 'openai_or_pipeline',
             error: error instanceof Error ? error.message : String(error),
             llmRequests: storeService?.getLlmRequestCount() ?? 0,
@@ -736,6 +854,7 @@ export async function runMenuContentPipeline(
     )
 
     console.log('[menu-content] batch completed', {
+      durationMs: Date.now() - batchStartedAt,
       batch: batchIndex + 1,
       failed: failed - before.failed,
       llmRequests: llmRequests - before.llmRequests,

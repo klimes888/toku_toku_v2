@@ -82,7 +82,6 @@ export type MenuOutputItem = {
   order: number;
   price_amount?: number | null;
   price_amount_from_text?: number | null;
-  price_amount_reasoning?: string | null;
   price_note?: string | null;
   price_text?: string | null;
   price_in_description?: boolean | null;
@@ -91,7 +90,6 @@ export type MenuOutputItem = {
   title: RewrittenLocalizedField;
   source_type?: "food" | "party" | "drink" | "info" | null;
   type: "food" | "party" | "drink" | "info";
-  type_reasoning?: string | null;
   title_has_price?: boolean | null;
 };
 
@@ -150,17 +148,13 @@ export type MenuContentUnifiedBatchGroupInput = {
 }
 
 export type MenuContentUnifiedBatchMenuInput = {
-  currency?: string | null;
   description_ja: string;
   group_key?: string | null;
-  group_name_ja: string;
   is_signature?: boolean | null;
   key: string;
   kind: "menu";
   order: number;
-  price_note?: string | null;
   price_text: string;
-  thumbnail_url?: string | null;
   title_is_price_only?: boolean;
   title_ja: string;
   type: "food" | "party" | "drink" | "info";
@@ -172,10 +166,8 @@ export type MenuContentUnifiedBatchInput =
 
 export type MenuContentMenuCategoryItem = {
   categories: string[];
-  confidence?: number | null;
   menu_key: string;
   menu_kind: "food" | "drink" | "unknown";
-  reasoning_summary?: string | null;
 }
 
 export type MenuContentUnifiedBatchOutput = {

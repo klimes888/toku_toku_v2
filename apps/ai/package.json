@@ -8,6 +8,8 @@
     "start:eval-stores": "tsx src/index.ts eval-stores",
     "start:post-processing:eval-stores": "tsx src/index.ts post-process-eval-stores",
     "start:menu-content": "tsx src/index.ts menu-content",
+    "inspect:menu-content": "node --import tsx src/scripts/inspect-menu-content.ts",
+    "repair:menu-content": "node --import tsx src/scripts/repair-menu-content.ts",
     "start:store-content": "tsx src/index.ts store-content",
     "start:trans": "tsx src/index.ts",
     "start:embed": "tsx src/index.ts embed"

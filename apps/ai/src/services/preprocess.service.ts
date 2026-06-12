@@ -134,7 +134,6 @@ export function buildCompactMenuRewritePayload(input: MenuRewriteInput) {
     m: [
       input.title_ja,
       input.description_ja,
-      input.group_name_ja,
       input.price_text,
       input.title_is_price_only ? 1 : 0,
       encodeMenuType(input.type),

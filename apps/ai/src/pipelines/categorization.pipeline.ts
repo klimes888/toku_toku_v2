@@ -333,7 +333,6 @@ async function buildMenuContentOutputs(args: {
         order: menu.order ?? 0,
         price_amount: menu.price_amount ?? null,
         price_amount_from_text: menu.price_amount ?? null,
-        price_amount_reasoning: null,
         price_in_description: false,
         price_in_title: false,
         price_note: menu.price_note ?? null,
@@ -572,7 +571,6 @@ async function buildMenuOutput(args: {
         source_ja: '',
       },
       type: normalizedType,
-      type_reasoning: review?.reasoningSummary ?? null,
       title_has_price: review?.hasPriceInTitle ?? null,
       _input: input,
     }
@@ -693,7 +691,6 @@ async function buildMenuOutput(args: {
         source_ja: '',
       } as RewrittenLocalizedField),
     type: item.type,
-    type_reasoning: item.type_reasoning,
     title_has_price: item.title_has_price,
   }))
 
