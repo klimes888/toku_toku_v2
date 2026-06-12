@@ -98,7 +98,6 @@ export type MenuGroupOutputItem = {
   key: string;
   name: RewrittenLocalizedField;
   order?: number | null;
-  slug?: string | null;
 };
 
 export type MenuContentMeta = {
@@ -120,7 +119,6 @@ export type MenuContentBatchGroupInput = {
   key: string;
   name_ja: string;
   order?: number | null;
-  slug?: string | null;
 }
 
 export type MenuContentBatchMenuInput = {
@@ -144,7 +142,6 @@ export type MenuContentUnifiedBatchGroupInput = {
   kind: "group";
   name_ja: string;
   order?: number | null;
-  slug?: string | null;
 }
 
 export type MenuContentUnifiedBatchMenuInput = {

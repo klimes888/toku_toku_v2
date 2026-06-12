@@ -704,7 +704,6 @@ export async function runMenuContentPipeline(
               key: group.key,
               name_ja: asText(group.name?.ja),
               order: group.order ?? null,
-              slug: group.slug ?? null,
             })),
             menus: unit.menus.menus.map((menu) => {
               return {
@@ -767,6 +766,25 @@ export async function runMenuContentPipeline(
             meta,
             store_ref: storeRef,
           }
+
+          const menuKeys = new Set(unifiedResult.menus.map((menu) => menu.key))
+          const menuCategoryKeys = new Set(
+            unifiedResult.menu_categories.map((item) => item.menu_key),
+          )
+          const missingMenuCategoryKeys = unifiedResult.menu_categories
+            .map((item) => item.menu_key)
+            .filter((key) => !menuKeys.has(key))
+          const missingMenuKeysInCategories = unifiedResult.menus
+            .map((menu) => menu.key)
+            .filter((key) => !menuCategoryKeys.has(key))
+
+          console.log('[menu-content] menu category key check', {
+            menuCategoriesCount: unifiedResult.menu_categories.length,
+            menuKeysCount: menuKeys.size,
+            missingMenuCategoryKeys: missingMenuCategoryKeys.slice(0, 20),
+            missingMenuKeysInCategories: missingMenuKeysInCategories.slice(0, 20),
+            store: storeDirName,
+          })
 
           await Promise.all([
             writeJson(

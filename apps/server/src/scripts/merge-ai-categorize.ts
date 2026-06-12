@@ -17,6 +17,7 @@ type ExistingStoreDoc = {
 
 type ExistingMenuGroupDoc = {
   id: number | string
+  present_title?: string | null
   slug?: string | null
 }
 
@@ -73,13 +74,22 @@ type CategorizationMenusAiOutput = {
   store_ref?: { tabelog_store_id?: string | null; store_id?: string | null } | null
 }
 
+type CategorizationMenuCategoriesAiOutput = {
+  menu_categories?: Array<{
+    categories?: string[] | null
+    menu_key: string
+    menu_kind?: 'food' | 'party' | 'drink' | 'unknown' | null
+  }>
+  meta?: Record<string, unknown> | null
+  store_ref?: { tabelog_store_id?: string | null; store_id?: string | null } | null
+}
+
 type CategorizationMenuGroupsAiOutput = {
   menu_groups?: Array<{
     description?: RewrittenLocalizedText | null
     key: string
     name?: RewrittenLocalizedText | null
     order?: number | null
-    slug?: string | null
   }>
   meta?: Record<string, unknown> | null
   store_ref?: { tabelog_store_id?: string | null; store_id?: string | null } | null
@@ -141,29 +151,6 @@ function buildPresentTitle(
     normalizeText(value?.ko) ??
     fallback
   )
-}
-
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .replace(/-+/g, '-')
-}
-
-function buildMenuSlug(
-  title: LocalizedTextLike | null | undefined,
-  key: string,
-): string {
-  const preferredTitle =
-    normalizeText(title?.ja) ??
-    normalizeText(title?.en) ??
-    normalizeText(title?.ko) ??
-    key
-  const slugBase = slugify(preferredTitle)
-  return slugBase ? `${slugBase}-${key}` : `menu-${key}`
 }
 
 function normalizeSeatType(value: unknown): string {
@@ -263,38 +250,6 @@ function areRelationshipIdArraysEqual(left: number[], right: number[]): boolean 
   return left.every((value, index) => String(value) === String(right[index]))
 }
 
-function buildMenuMatchKey({
-  groupId,
-  order,
-  priceText,
-  title,
-  type,
-}: {
-  groupId: number | null
-  order: number | null
-  priceText: string | null
-  title: string | null
-  type: 'food' | 'party' | 'drink' | 'info'
-}): string {
-  return [
-    type,
-    title ?? '',
-    priceText ?? '',
-    String(order ?? ''),
-    String(groupId ?? ''),
-  ].join('::')
-}
-
-function getMenuMatchKey(doc: ExistingMenuDoc): string {
-  return buildMenuMatchKey({
-    groupId: getRelationshipID(doc.group),
-    order: doc.order ?? null,
-    priceText: normalizeText(doc.price_text),
-    title: getLocalizedJaText(doc.title),
-    type: normalizeMenuType(doc.type),
-  })
-}
-
 function shiftExistingMenu(
   buckets: Map<string, ExistingMenuDoc[]>,
   key: string,
@@ -345,20 +300,13 @@ function resolveCategoryIds(
 function extractMenuKeyFromSlug(slug?: string | null): string | null {
   const normalized = normalizeText(slug)
   if (!normalized) return null
+  if (normalized.startsWith('menu-')) {
+    const sourceKey = normalized.slice('menu-'.length).trim()
+    if (sourceKey) return sourceKey
+  }
   const parts = normalized.split('-')
   if (parts.length < 2) return null
   return parts[parts.length - 1] ?? null
-}
-
-function findExistingMenuByKey(
-  docs: ExistingMenuDoc[],
-  menuKey: string,
-): ExistingMenuDoc | null {
-  const exact = docs.find((doc) => {
-    const slug = normalizeText(doc.slug)
-    return slug ? slug.endsWith(`-${menuKey}`) : false
-  })
-  return exact ?? null
 }
 
 async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
@@ -560,14 +508,15 @@ async function loadExistingMenuGroupsForStore(
           : /^\d+$/.test(String(doc.id))
             ? Number(doc.id)
             : null,
+      present_title: normalizeText(doc.present_title),
       slug: normalizeText(doc.slug),
     }))
     .filter(
-      (doc): doc is { id: number; slug: string } =>
+      (doc): doc is { id: number; slug: string; present_title?: string | null } =>
         doc.id != null && Boolean(doc.slug),
     )
 
-  return new Map(docs.map((doc) => [doc.slug, doc.id]))
+  return new Map(docs.map((doc) => [doc.slug, doc]))
 }
 
 async function loadExistingMenusForStore(
@@ -666,6 +615,11 @@ async function main() {
     'categories',
     units.flatMap((unit) => unit.store.categories),
   )
+  const menuCategoryMap = await loadCategoryMap(
+    payload,
+    'categories',
+    units.flatMap((unit) => unit.menus.flatMap((menu) => menu.categorySlugs)),
+  )
   const locationCategoryMap = await loadCategoryMap(
     payload,
     'location-categories',
@@ -676,10 +630,26 @@ async function main() {
 
   let storesUpdated = 0
   let menusUpdated = 0
+  let menusCreated = 0
   let seatsUpdated = 0
   let skippedStores = 0
   let skippedMenus = 0
   let skippedSeats = 0
+  const skippedMenuMatches: Array<{
+    menuKey: string
+    reason: string
+    storeId: string | number
+  }> = []
+  const unresolvedCategoryMappings: Array<{
+    menuKey: string
+    missingSlugs: string[]
+    storeId: string | number
+  }> = []
+  const mappingChecks: Array<{
+    missingCategoryKeys: string[]
+    missingMenuKeys: string[]
+    storeId: string | number
+  }> = []
 
   for (const unit of units) {
     const storeRunDir = path.join(runDir, unit.storeDirName)
@@ -687,6 +657,11 @@ async function main() {
       path.join(storeRunDir, 'menus.ai.json'),
       null,
     )
+    const menuCategoriesAi =
+      await readJsonFile<CategorizationMenuCategoriesAiOutput | null>(
+        path.join(storeRunDir, 'menu_categories.ai.json'),
+        null,
+      )
     const menuGroupsAi = await readJsonFile<CategorizationMenuGroupsAiOutput | null>(
       path.join(storeRunDir, 'menu_groups.ai.json'),
       null,
@@ -806,13 +781,13 @@ async function main() {
       storesUpdated += 1
     }
 
-    const groupIdBySlug = await loadExistingMenuGroupsForStore(
+    const groupBySlug = await loadExistingMenuGroupsForStore(
       payload,
       Number(storeDoc.id),
     )
     const groupIdByKey = new Map<string, number>()
     for (const group of unit.menuGroups) {
-      const persistedId = group.slug ? groupIdBySlug.get(group.slug) ?? null : null
+      const persistedId = group.slug ? groupBySlug.get(group.slug)?.id ?? null : null
       if (persistedId != null) {
         groupIdByKey.set(group.key, persistedId)
       }
@@ -829,20 +804,20 @@ async function main() {
         group.description,
         aiGroup?.description,
       )
+      const existingMenuGroup = group.slug ? groupBySlug.get(group.slug) ?? null : null
       const data = {
         description: localizedDescription,
         name: localizedName,
         order: aiGroup?.order ?? group.order ?? 0,
-        present_title: buildPresentTitle(
-          localizedName,
-          aiGroup?.slug ?? group.slug ?? group.key,
-        ),
-        slug: normalizeText(aiGroup?.slug) ?? group.slug ?? group.key,
+        present_title:
+          normalizeText(existingMenuGroup?.present_title) ??
+          buildPresentTitle(localizedName, group.slug ?? group.key),
+        slug: group.slug ?? group.key,
         store: Number(storeDoc.id),
       }
 
       const existingMenuGroupId = group.slug
-        ? groupIdBySlug.get(group.slug) ?? null
+        ? groupBySlug.get(group.slug)?.id ?? null
         : null
       const persisted = (
         existingMenuGroupId
@@ -867,7 +842,11 @@ async function main() {
         throw new Error(`Invalid menu-group id for ${group.key}`)
       }
 
-      groupIdBySlug.set(data.slug, persistedGroupId)
+      groupBySlug.set(data.slug, {
+        id: persistedGroupId,
+        present_title: data.present_title,
+        slug: data.slug,
+      })
       groupIdByKey.set(group.key, persistedGroupId)
       menusUpdated += 1
     }
@@ -876,14 +855,43 @@ async function main() {
       payload,
       Number(storeDoc.id),
     )
-    const existingMenusByKey = new Map<string, ExistingMenuDoc>()
+    const existingMenusBySourceKey = new Map<string, ExistingMenuDoc[]>()
     for (const existingMenu of existingMenus) {
-      const key = getMenuMatchKey(existingMenu)
-      existingMenusByKey.set(key, existingMenu)
+      const sourceKey = extractMenuKeyFromSlug(existingMenu.slug)
+      if (!sourceKey) continue
+      existingMenusBySourceKey.set(sourceKey, [
+        ...(existingMenusBySourceKey.get(sourceKey) ?? []),
+        existingMenu,
+      ])
     }
     const menuAiByKey = new Map(
       (menusAi?.menus ?? []).map((menu) => [menu.key, menu] as const),
     )
+    const menuCategoryAiByKey = new Map(
+      (menuCategoriesAi?.menu_categories ?? []).map((item) => [
+        item.menu_key,
+        item,
+      ] as const),
+    )
+    const unitMenuKeys = unit.menus.map((menu) => menu.key)
+    const missingCategoryKeys = unitMenuKeys.filter(
+      (key) => !menuCategoryAiByKey.has(key),
+    )
+    const missingMenuKeys = (menuCategoriesAi?.menu_categories ?? [])
+      .map((item) => item.menu_key)
+      .filter((key) => !menuAiByKey.has(key))
+    mappingChecks.push({
+      missingCategoryKeys: missingCategoryKeys.slice(0, 20),
+      missingMenuKeys: missingMenuKeys.slice(0, 20),
+      storeId: storeDoc.id,
+    })
+    console.log('[merge-ai-categorize] menu category mapping check', {
+      missingCategoryKeys: missingCategoryKeys.slice(0, 20),
+      missingMenuKeys: missingMenuKeys.slice(0, 20),
+      store: storeDoc.id,
+      totalMenuCategories: (menuCategoriesAi?.menu_categories ?? []).length,
+      totalMenuKeys: unitMenuKeys.length,
+    })
 
     for (const menu of unit.menus) {
       const aiMenu = menuAiByKey.get(menu.key) ?? null
@@ -897,7 +905,21 @@ async function main() {
       )
       const nextCategoryIds = resolveCategoryIds(
         menu.categorySlugs,
-        storeCategoryMap,
+        menuCategoryMap,
+      )
+      const missingCategorySlugs = menu.categorySlugs.filter(
+        (slug) => !menuCategoryMap.has(slug),
+      )
+      if (missingCategorySlugs.length > 0) {
+        unresolvedCategoryMappings.push({
+          menuKey: menu.key,
+          missingSlugs: missingCategorySlugs,
+          storeId: storeDoc.id,
+        })
+      }
+      const existingMenu = shiftExistingMenu(
+        existingMenusBySourceKey,
+        menu.key,
       )
       const data = {
         categories: nextCategoryIds,
@@ -909,7 +931,9 @@ async function main() {
         group: groupId,
         is_signature: Boolean(aiMenu?.is_signature ?? menu.isSignature),
         order: aiMenu?.order ?? menu.order,
-        present_title: buildPresentTitle(localizedTitle, menu.key),
+        present_title:
+          normalizeText(existingMenu?.present_title) ??
+          buildPresentTitle(localizedTitle, menu.key),
         price_amount:
           typeof aiMenu?.price_amount === 'number'
             ? aiMenu.price_amount
@@ -918,37 +942,26 @@ async function main() {
           normalizeText(aiMenu?.price_note) ?? normalizeText(menu.priceNote),
         price_text:
           normalizeText(aiMenu?.price_text) ?? normalizeText(menu.priceText),
-        slug: buildMenuSlug(localizedTitle, menu.key),
+        slug: normalizeText(existingMenu?.slug) ?? `menu-${menu.key}`,
         store: Number(storeDoc.id),
         title: localizedTitle,
         type: normalizeMenuType(aiMenu?.type ?? menu.type),
       }
-
-      const matchKey = buildMenuMatchKey({
-        groupId,
-        order: data.order ?? null,
-        priceText: data.price_text ?? null,
-        title: localizedTitle.ja || localizedTitle.en || localizedTitle.ko || null,
-        type: data.type,
-      })
-      const existingMenu = existingMenusByKey.get(matchKey) ?? null
-      const persisted = (
-        existingMenu
-          ? await payload.update({
-              collection: 'menus',
-              id: existingMenu.id,
-              data: data as any,
-              depth: 0,
-              overrideAccess: true,
-            })
-          : await payload.create({
-              collection: 'menus',
-              data: data as any,
-              draft: false,
-              depth: 0,
-              overrideAccess: true,
-            })
-      ) as { id?: number | string }
+      const persisted = existingMenu
+        ? ((await payload.update({
+            collection: 'menus',
+            id: existingMenu.id,
+            data: data as any,
+            depth: 0,
+            overrideAccess: true,
+          })) as { id?: number | string })
+        : ((await payload.create({
+            collection: 'menus',
+            data: data as any,
+            draft: false,
+            depth: 0,
+            overrideAccess: true,
+          })) as { id?: number | string })
 
       const persistedMenuId = toNumberId(persisted.id)
       if (persistedMenuId == null) {
@@ -957,22 +970,36 @@ async function main() {
 
       if (existingMenu) {
         menusUpdated += 1
+        existingMenusBySourceKey.set(menu.key, [
+          {
+            ...(existingMenu ?? {}),
+            categories: data.categories,
+            group: data.group,
+            id: persistedMenuId,
+            order: data.order,
+            price_text: data.price_text,
+            present_title: data.present_title,
+            slug: data.slug,
+            title: data.title,
+            type: data.type,
+          } as ExistingMenuDoc,
+        ])
       } else {
-        menusUpdated += 1
+        menusCreated += 1
+        existingMenusBySourceKey.set(menu.key, [
+          {
+            categories: data.categories,
+            group: data.group,
+            id: persistedMenuId,
+            order: data.order,
+            price_text: data.price_text,
+            present_title: data.present_title,
+            slug: data.slug,
+            title: data.title,
+            type: data.type,
+          } as ExistingMenuDoc,
+        ])
       }
-
-      existingMenusByKey.set(matchKey, {
-        ...(existingMenu ?? {}),
-        categories: data.categories,
-        group: data.group,
-        id: persistedMenuId,
-        order: data.order,
-        price_text: data.price_text,
-        present_title: data.present_title,
-        slug: data.slug,
-        title: data.title,
-        type: data.type,
-      } as ExistingMenuDoc)
     }
 
     const existingSeats = await loadExistingSeatsForStore(payload, Number(storeDoc.id))
@@ -1023,7 +1050,19 @@ async function main() {
   // eslint-disable-next-line no-console
   console.log('[merge-ai-categorize] done', {
     menusUpdated,
+    menusCreated,
     runDir,
+    mappingChecks: mappingChecks.filter(
+      (check) =>
+        check.missingCategoryKeys.length > 0 ||
+        check.missingMenuKeys.length > 0,
+    ),
+    unresolvedCategoryMappings:
+      unresolvedCategoryMappings.length > 0
+        ? unresolvedCategoryMappings.slice(0, 50)
+        : undefined,
+    skippedMenuMatches:
+      skippedMenuMatches.length > 0 ? skippedMenuMatches : undefined,
     seatsUpdated,
     skippedMenus,
     skippedSeats,

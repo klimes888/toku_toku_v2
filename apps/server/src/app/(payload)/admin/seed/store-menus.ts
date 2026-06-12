@@ -22,7 +22,7 @@ type ExistingStoreDoc = Pick<Store, 'id' | 'tabelog_store_id' | 'tenant_id'>
 type ExistingMenuGroupDoc = Pick<MenuGroup, 'id' | 'slug'>
 type ExistingMenuDoc = Pick<
   Menu,
-  'id' | 'group' | 'order' | 'price_text' | 'thumbnail' | 'title' | 'type'
+  'id' | 'group' | 'order' | 'price_text' | 'slug' | 'thumbnail' | 'title' | 'type'
 >
 type ExistingImageDoc = Pick<Image, 'id' | 'source' | 'url'>
 type ExistingCategoryDoc = { id: number | string; slug?: string | null }
@@ -339,8 +339,16 @@ async function upsertMenusForStore({
   })
 
   const existingBuckets = new Map<string, ExistingMenuDoc[]>()
+  const existingBySourceKey = new Map<string, ExistingMenuDoc[]>()
   for (const doc of existing.docs) {
     const existingDoc = doc as ExistingMenuDoc
+    const sourceKey = extractMenuSourceKeyFromSlug(existingDoc.slug)
+    if (sourceKey) {
+      existingBySourceKey.set(sourceKey, [
+        ...(existingBySourceKey.get(sourceKey) ?? []),
+        existingDoc,
+      ])
+    }
     const key = buildMenuMatchKey({
       groupId: getRelationshipID(existingDoc.group),
       order: existingDoc.order ?? null,
@@ -364,7 +372,23 @@ async function upsertMenusForStore({
     const categoryIds = menu.categorySlugs
       .map((slug) => categoryMap.get(slug))
       .filter((id): id is number => id != null)
-    const slug = buildMenuSlug(menu)
+    const existingBySlug = shiftExistingMenu(
+      existingBySourceKey,
+      menu.key,
+    )
+    const existingDoc =
+      existingBySlug ??
+      shiftExistingMenu(
+        existingBuckets,
+        buildMenuMatchKey({
+          groupId,
+          order: menu.order,
+          priceText: normalizeText(menu.priceText),
+          title: getLocalizedJaText(menu.title),
+          type: normalizeMenuType(menu.type),
+        }),
+      )
+    const slug = existingDoc?.slug ?? buildMenuSlug(menu)
     const localizedTitle = ensureLocalizedText(menu.title)
     const data = {
       currency: normalizeText(menu.currency) ?? 'JPY',
@@ -382,33 +406,23 @@ async function upsertMenusForStore({
       title: localizedTitle,
       type: normalizeMenuType(menu.type),
     }
-    const matchKey = buildMenuMatchKey({
-      groupId,
-      order: menu.order,
-      priceText: normalizeText(menu.priceText),
-      title: getLocalizedJaText(menu.title),
-      type: normalizeMenuType(menu.type),
-    })
-    const existingDoc = shiftExistingMenu(existingBuckets, matchKey)
-    const persisted = (
-      existingDoc
-        ? await payload.update({
-            collection: MENUS_COLLECTION,
-            id: existingDoc.id,
-            data,
-            depth: 0,
-            overrideAccess: true,
-            req,
-          })
-        : await payload.create({
-            collection: MENUS_COLLECTION,
-            data,
-            draft: false,
-            depth: 0,
-            overrideAccess: true,
-            req,
-          })
-    ) as Menu
+    const persisted = existingDoc
+      ? ((await payload.update({
+          collection: MENUS_COLLECTION,
+          id: existingDoc.id,
+          data,
+          depth: 0,
+          overrideAccess: true,
+          req,
+        })) as Menu)
+      : ((await payload.create({
+          collection: MENUS_COLLECTION,
+          data,
+          depth: 0,
+          draft: false,
+          overrideAccess: true,
+          req,
+        })) as Menu)
 
     if (existingDoc) {
       updated += 1
@@ -646,14 +660,19 @@ function buildImagePrefix(args: { relationTo: string; type?: string | null }) {
 }
 
 function buildMenuSlug(menu: MergedStoreSeedMenu) {
-  const preferredTitle =
-    getLocalizedJaText(menu.title) ??
-    normalizeText(menu.title?.en) ??
-    normalizeText(menu.title?.ko) ??
-    menu.key
+  return `menu-${menu.key}`
+}
 
-  const slugBase = slugify(preferredTitle)
-  return slugBase ? `${slugBase}-${menu.key}` : `menu-${menu.key}`
+function extractMenuSourceKeyFromSlug(slug?: string | null) {
+  const normalized = normalizeText(slug)
+  if (!normalized) return null
+  if (normalized.startsWith('menu-')) {
+    const sourceKey = normalized.slice('menu-'.length).trim()
+    if (sourceKey) return sourceKey
+  }
+  const lastDash = normalized.lastIndexOf('-')
+  if (lastDash < 0 || lastDash === normalized.length - 1) return null
+  return normalized.slice(lastDash + 1)
 }
 
 function buildMenuMatchKey({

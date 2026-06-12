@@ -65,7 +65,6 @@ type BatchMenuGroupOutput = {
     source_ja?: string
   }
   order?: number | null
-  slug?: string | null
 }
 
 type BatchMenuOutput = {
@@ -201,7 +200,6 @@ function blankField(sourceText: string): RewrittenLocalizedField {
 type CompactMenuGroupRow = [
   'g',
   string,
-  string | null,
   string,
   string,
   string,
@@ -426,7 +424,7 @@ function buildMenuContentBatchPrompt(args: {
     'Decorative symbols may be used sparingly when they improve readability or style, but do not preserve source punctuation mechanically.',
     'Line breaks are allowed and encouraged when they improve readability or menu-board rhythm.',
     'Use item objects with kind="menu_group" or kind="menu".',
-    'For menu_group items, output: key, order, slug, name{ja,en,ko}, description{ja,en,ko}.',
+    'For menu_group items, output: key, order, name{ja,en,ko}, description{ja,en,ko}.',
     'For menu items, output: key, order, group_key, type, is_signature, currency, price_text, price_note, price_amount, price_amount_from_text, price_in_title, price_in_description, title_has_price, description_has_price, title{ja,en,ko}, description{ja,en,ko}, thumbnail_url.',
     'If a field is unknown, keep it null, empty, or omitted only when the same top-level keys remain; never add new keys.',
     'If title or description contains a price expression, detect it and move the numeric amount into price_amount when possible.',
@@ -446,7 +444,7 @@ function buildMenuGroupsBatchPrompt(args: {
 }) {
   return [
     'You rewrite and translate Japanese menu groups for a restaurant menu system.',
-    'Return strict JSON only with shape: {"items":[["g", key, slug, name_ja, name_en, name_ko, description_ja, description_en, description_ko], ...]}.',
+    'Return strict JSON only with shape: {"items":[["g", key, name_ja, name_en, name_ko, description_ja, description_en, description_ko], ...]}.',
     'Do not add extra keys.',
     'If a field is too sparse to rewrite faithfully, return an empty string for that localized field instead of inventing content.',
     'Keep all output factual and menu-board appropriate, but rewrite actively for readability and local customer appeal.',
@@ -455,7 +453,7 @@ function buildMenuGroupsBatchPrompt(args: {
     'Decorative symbols may be used sparingly when they improve readability or style, but do not preserve source punctuation mechanically.',
     'Line breaks are allowed and encouraged when they improve readability or menu-board rhythm.',
     'Output one tuple per item, in the same order as input.',
-    'For menu_group items, output: ["g", key, slug, name_ja, name_en, name_ko, description_ja, description_en, description_ko].',
+    'For menu_group items, output: ["g", key, name_ja, name_en, name_ko, description_ja, description_en, description_ko].',
     '',
     `Groups JSON: ${JSON.stringify(args.groups)}`,
   ].join('\n')
@@ -504,7 +502,6 @@ function buildMenuItemsBatchPrompt(args: {
 type UnifiedCompactGroupInputItem = [
   'g',
   string,
-  string | null,
   string,
   string,
   string,
@@ -555,7 +552,7 @@ function buildUnifiedMenuContentBatchPrompt(args: {
     'If a menu title is price-only, never keep the price string as the title; infer the actual menu name from the description and move the numeric amount into price_amount when possible.',
     'If a menu description is a bullet list or fragment list, preserve every distinct item and reflow it into readable Japanese with line breaks or tidy bullets when that improves clarity.',
     'Output tuples in the same order as input.',
-    'For menu_group rows: ["g", key, slug, name_ja, name_en, name_ko, description_ja, description_en, description_ko].',
+    'For menu_group rows: ["g", key, name_ja, name_en, name_ko, description_ja, description_en, description_ko].',
     'For menu rows: ["m", key, type, price_amount, currency, title_ja, title_en, title_ko, description_ja, description_en, description_ko, [category_indexes...]].',
     'Menu categories must use category indexes from the candidate lists, not slug strings.',
     'If a menu item cannot be categorized confidently, return an empty categories array.',
@@ -1211,7 +1208,6 @@ export class MenuContentService {
             source_ja: cleanText(item.name?.source_ja),
           },
           order: typeof item.order === 'number' ? item.order : null,
-          slug: cleanText(item.slug),
         })
       }
 
@@ -1278,7 +1274,6 @@ export class MenuContentService {
             source_ja: group.name_ja,
           },
           order: group.order ?? null,
-          slug: group.slug ?? null,
         }
       )
     })
@@ -1392,20 +1387,19 @@ export class MenuContentService {
       const source = groupInputs.find((group) => group.key === key)
       groupByKey.set(key, {
         description: {
-          en: cleanText(item[7]),
-          ja: cleanText(item[6]),
-          ko: cleanText(item[8]),
+          en: cleanText(item[6]),
+          ja: cleanText(item[5]),
+          ko: cleanText(item[7]),
           source_ja: cleanText(source?.description_ja),
         },
         key,
         name: {
-          en: cleanText(item[4]),
-          ja: cleanText(item[3]),
-          ko: cleanText(item[5]),
+          en: cleanText(item[3]),
+          ja: cleanText(item[2]),
+          ko: cleanText(item[4]),
           source_ja: cleanText(source?.name_ja),
         },
         order: source?.order ?? null,
-        slug: cleanText(item[2]) || source?.slug || null,
       })
     }
 
@@ -1427,7 +1421,6 @@ export class MenuContentService {
             source_ja: group.name_ja,
           },
           order: group.order ?? null,
-          slug: group.slug ?? null,
         }
       )
     })
