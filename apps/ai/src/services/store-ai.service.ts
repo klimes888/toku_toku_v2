@@ -48,6 +48,9 @@ type RawStoreAiResponse = {
   }
   notice?: { en?: string; ja?: string; ko?: string }
   descript?: { en?: string; ja?: string; ko?: string }
+  is_izakaya?: boolean | null
+  is_izakaya_confidence_score?: number
+  is_izakaya_reason_en?: string
   sub_descript?: { en?: string; ja?: string; ko?: string }
   summary?: { en?: string; ja?: string; ko?: string }
 }
@@ -56,7 +59,7 @@ function buildPrompt(input: StoreAiInput) {
   return [
     'You generate store fields for a Japanese dining/drinking venue record.',
     'Return JSON only with this strict shape:',
-    '{"tags":{"drink":Tag|null,"purpose":Tag|null,"store_type":Tag|null,"mood":Tag|null,"gender":Tag|null,"age_group":Tag|null,"interaction":Tag|null},"rating":{"value":number|null,"confidence_score":number,"reason":{"ja":string,"ko":string,"en":string}},"notice":{"ja":string,"ko":string,"en":string},"descript":{"ja":string,"ko":string,"en":string},"sub_descript":{"ja":string,"ko":string,"en":string},"summary":{"ja":string,"ko":string,"en":string}}',
+    '{"tags":{"drink":Tag|null,"purpose":Tag|null,"store_type":Tag|null,"mood":Tag|null,"gender":Tag|null,"age_group":Tag|null,"interaction":Tag|null},"rating":{"value":number|null,"confidence_score":number,"reason":{"ja":string,"ko":string,"en":string}},"is_izakaya":boolean,"is_izakaya_confidence_score":number,"is_izakaya_reason_en":string,"notice":{"ja":string,"ko":string,"en":string},"descript":{"ja":string,"ko":string,"en":string},"sub_descript":{"ja":string,"ko":string,"en":string},"summary":{"ja":string,"ko":string,"en":string}}',
     'Where Tag is {"ja":string,"ko":string,"en":string}.',
     'Rules:',
     '- tags: up to 7 tags total, exactly one per category at most. If not supported, output null for that category.',
@@ -70,6 +73,10 @@ function buildPrompt(input: StoreAiInput) {
     '-   7) interaction: interaction style (e.g., "혼술", "친구 사귀기", "대화 편한").',
     '-   CRITICAL: Each tag MUST be one short keyword/phrase (not a sentence). Avoid prices/numbers/deals.',
     '-   If evidence is weak or missing, leave the category null (do not guess).',
+    '- is_izakaya: boolean. Set true only when the venue is clearly a drinking-oriented izakaya-like place with alcohol, snacks, and evening/social drinking use. Set false for restaurants, cafes, lunch-focused places, bakeries, or anything unclear.',
+    '- is_izakaya_confidence_score: 0.0-1.0 reflecting how certain you are about the izakaya judgement.',
+    '- is_izakaya_reason_en: <= 80 characters. Briefly explain the judgment in English.',
+    '- If evidence is weak or mixed, set is_izakaya to false and lower the confidence score.',
     '- All text must be based on the input facts, but written in an engaging, natural, and readable tone (No robotic direct translations).',
     '- notice: up to 3 lines separated by "\\n". Each line is a user-facing caution (e.g., smoking, noisy, salty, cash-only).',
     '  - Include a notice line only when clearly supported by reviews/menus/ratings in the input.',
@@ -169,6 +176,9 @@ export class StoreAiService {
     const ratingReason = normalizeLocalizedText(parsed.rating?.reason)
 
     return {
+      is_izakaya: parsed.is_izakaya === true,
+      is_izakaya_confidence_score: clamp01(parsed.is_izakaya_confidence_score),
+      is_izakaya_reason_en: cleanText(parsed.is_izakaya_reason_en),
       tags,
       rating: {
         value: ratingValue,

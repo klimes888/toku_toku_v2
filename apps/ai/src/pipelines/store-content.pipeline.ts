@@ -459,6 +459,9 @@ export async function runStoreContentPipeline(
           const storeAiGenerated = await storeAiService.generate(storeAiInput)
           const rawGenerated = {
             descript_ja: storeAiGenerated.descript.ja,
+            is_izakaya: storeAiGenerated.is_izakaya,
+            is_izakaya_confidence_score: storeAiGenerated.is_izakaya_confidence_score,
+            is_izakaya_reason_en: storeAiGenerated.is_izakaya_reason_en,
             sub_descript_ja: storeAiGenerated.sub_descript.ja,
             notice_ja: storeAiGenerated.notice.ja
               ? storeAiGenerated.notice.ja.split('\n').filter(Boolean).slice(0, 3)
@@ -491,6 +494,16 @@ export async function runStoreContentPipeline(
               },
               value: generated.ai_rating,
             },
+            is_izakaya: Boolean(generated.is_izakaya),
+            is_izakaya_confidence_score:
+              typeof generated.is_izakaya_confidence_score === 'number' &&
+              Number.isFinite(generated.is_izakaya_confidence_score)
+                ? Math.max(
+                    0,
+                    Math.min(1, generated.is_izakaya_confidence_score),
+                  )
+                : 0,
+            is_izakaya_reason_en: asText(generated.is_izakaya_reason_en),
             tags: storeAiGenerated.tags,
             descript: {
               ja: generated.descript_ja,

@@ -157,6 +157,9 @@ export type StoreContentOutput = {
     }
     value: number | null
   }
+  is_izakaya: boolean
+  is_izakaya_confidence_score: number
+  is_izakaya_reason_en: string
   tags: LocalizedText[]
   descript: {
     en: string

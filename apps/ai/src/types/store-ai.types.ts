@@ -70,6 +70,9 @@ export type StoreAiOutput = {
     confidence_score: number
     reason: LocalizedText
   }
+  is_izakaya: boolean
+  is_izakaya_confidence_score: number
+  is_izakaya_reason_en: string
   notice: LocalizedText
   descript: LocalizedText
   sub_descript: LocalizedText
