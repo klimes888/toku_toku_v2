@@ -4,7 +4,10 @@ import { fileURLToPath } from 'node:url'
 
 import { getPayload } from 'payload'
 
-import { loadMergedStoreSeedUnits } from '@/lib/importers/stores'
+import {
+  isEligibleIzakayaStoreUnit,
+  loadMergedStoreSeedUnits,
+} from '@/lib/importers/stores'
 
 type ExistingStoreDoc = {
   categories?: unknown
@@ -597,7 +600,7 @@ async function main() {
     useBundledInputs: false,
   })
 
-  const units = await loadMergedStoreSeedUnits({
+  const allUnits = await loadMergedStoreSeedUnits({
     paths: {
       aiCategorizationRoot: runDir,
       aiTranslationRoot: runDir,
@@ -606,8 +609,20 @@ async function main() {
     useBundledInputs: false,
   })
 
-  if (units.length === 0) {
+  if (allUnits.length === 0) {
     throw new Error(`No merged store units found under ${runDir}`)
+  }
+
+  const units = allUnits.filter(isEligibleIzakayaStoreUnit)
+  const skippedNonIzakaya = allUnits.length - units.length
+  if (units.length === 0) {
+    console.log('[merge-ai-categorize] no eligible stores to merge', {
+      runDir,
+      skippedNonIzakaya,
+      stores: allUnits.length,
+    })
+    process.exit(0)
+    return
   }
 
   const storeCategoryMap = await loadCategoryMap(
@@ -1052,6 +1067,7 @@ async function main() {
     menusUpdated,
     menusCreated,
     runDir,
+    skippedNonIzakaya,
     mappingChecks: mappingChecks.filter(
       (check) =>
         check.missingCategoryKeys.length > 0 ||

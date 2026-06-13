@@ -106,6 +106,14 @@ export function resolveMergedStoreAdapterPaths(
   }
 }
 
+export function isEligibleIzakayaStoreUnit(unit: {
+  aiMeta?: {
+    storeContent?: AiStoreContentOutput | null
+  }
+}): boolean {
+  return unit.aiMeta?.storeContent?.is_izakaya !== false
+}
+
 const googleExtractIndexCache = new Map<
   string,
   Promise<Map<string, GoogleExtractOutput>>
@@ -434,7 +442,7 @@ export async function loadMergedStoreSeedUnit(
   return {
     aiMeta: {
       menuContent: aiMenus?.meta ?? aiMenuGroups?.meta ?? null,
-      storeContent: aiStoreContent?.meta ?? null,
+      storeContent: aiStoreContent ?? null,
     },
     mainImages: [...googleMainImages, ...cleanupAssets.byCategory.main],
     menuGroups,

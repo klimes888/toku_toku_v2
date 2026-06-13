@@ -32,6 +32,9 @@ type StoreContentAi = {
     } | null
   } | null
   descript?: { en?: string; ja?: string; ko?: string } | null
+  is_izakaya?: boolean | null
+  is_izakaya_confidence_score?: number | null
+  is_izakaya_reason_en?: string | null
   name?: { en?: string; ja?: string; ko?: string } | null
   notice?: { en?: string; ja?: string; ko?: string } | null
   sub_descript?: { en?: string; ja?: string; ko?: string } | null
@@ -230,6 +233,7 @@ async function main() {
   }
 
   let processed = 0
+  let skippedIzakaya = 0
 
   for (const storeDirName of stores) {
     const filePath = path.join(runDir, storeDirName, 'store_content.ai.json')
@@ -237,6 +241,15 @@ async function main() {
     const tabelogStoreId = cleanText(ai.store_ref?.tabelog_store_id)
     if (!tabelogStoreId) {
       throw new Error(`Missing store_ref.tabelog_store_id in ${filePath}`)
+    }
+
+    if (ai.is_izakaya === false) {
+      skippedIzakaya += 1
+      console.log('[merge-ai-data] store skipped (non-izakaya)', {
+        storeDirName,
+        tabelogStoreId,
+      })
+      continue
     }
 
     const found = await payload.find({
@@ -343,7 +356,7 @@ async function main() {
   }
 
   // eslint-disable-next-line no-console
-  console.log('[merge-ai-data] done', { processed, runDir })
+  console.log('[merge-ai-data] done', { processed, runDir, skippedIzakaya })
 
   process.exit(0)
 }

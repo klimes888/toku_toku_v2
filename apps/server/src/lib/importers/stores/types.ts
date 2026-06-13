@@ -370,6 +370,9 @@ export type AiStoreContentOutput = {
     } | null
   } | null
   descript?: LocalizedTextSeed | null
+  is_izakaya?: boolean | null
+  is_izakaya_confidence_score?: number | null
+  is_izakaya_reason_en?: string | null
   meta?: Record<string, unknown> | null
   name?: LocalizedTextSeed | null
   notice?: LocalizedTextSeed | null
@@ -473,7 +476,7 @@ export type MergedStoreSeedSeat = {
 export type MergedStoreSeedUnit = {
   aiMeta: {
     menuContent?: Record<string, unknown> | null
-    storeContent?: Record<string, unknown> | null
+    storeContent?: AiStoreContentOutput | null
   }
   mainImages: ImportAssetRef[]
   menuImagesByMenuKey: Map<string, DataizationMenuImagesPayload['menu_images']>

@@ -1,5 +1,10 @@
 import type { Payload, PayloadRequest } from 'payload'
 
+import {
+  isEligibleIzakayaStoreUnit,
+  loadMergedStoreSeedUnits,
+} from '@/lib/importers/stores'
+
 const STORES_COLLECTION = 'stores'
 const SEATS_COLLECTION = 'seats'
 const CATEGORIES_COLLECTION = 'categories'
@@ -52,8 +57,16 @@ export const seedSeatCategories = async ({
   payload: Payload
   req: PayloadRequest
 }) => {
+  const allUnits = await loadMergedStoreSeedUnits()
+  const eligibleUnits = allUnits.filter(isEligibleIzakayaStoreUnit)
+  const eligibleStoreKeys = new Set(
+    eligibleUnits.map((unit) => unit.store.slug),
+  )
+  const skippedNonIzakaya = allUnits.length - eligibleUnits.length
   const seatCategoryMap = await loadSeatCategoryMap(payload)
-  const stores = await loadStoresWithSeats(payload)
+  const stores = (await loadStoresWithSeats(payload)).filter((store) =>
+    store.slug ? eligibleStoreKeys.has(store.slug) : false,
+  )
   const seatIds = collectSeatIds(stores)
 
   if (seatIds.length === 0) {
@@ -62,6 +75,7 @@ export const seedSeatCategories = async ({
       categorized: 0,
       message: 'No store-linked seats found for seat category assignment',
       skipped: 0,
+      skippedNonIzakaya,
       stores: stores.length,
       unsupported: 0,
     })
@@ -70,6 +84,7 @@ export const seedSeatCategories = async ({
       categorized: 0,
       collection: SEATS_COLLECTION,
       skipped: 0,
+      skippedNonIzakaya,
       stores: stores.length,
       unsupported: 0,
     }
@@ -132,6 +147,7 @@ export const seedSeatCategories = async ({
     categorized,
     collection: SEATS_COLLECTION,
     skipped,
+    skippedNonIzakaya,
     stores: stores.length,
     unsupported,
   })
@@ -140,6 +156,7 @@ export const seedSeatCategories = async ({
     categorized,
     collection: SEATS_COLLECTION,
     skipped,
+    skippedNonIzakaya,
     stores: stores.length,
     unsupported,
   }
