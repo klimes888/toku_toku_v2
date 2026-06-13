@@ -221,7 +221,7 @@ function buildMenuOutputFromTuple(
   const currency = asText(tuple[4]) || source?.currency || 'JPY'
   const categories = normalizeCategorySelection({
     allowedSlugs,
-    maxCount: 4,
+    maxCount: 3,
     slugByIndex,
     value: tuple[11],
   })

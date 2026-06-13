@@ -490,6 +490,8 @@ function buildMenuItemsBatchPrompt(args: {
     'Output one tuple per item, in the same order as input.',
     'For menu items, output: ["m", key, type, price_amount, currency, title_ja, title_en, title_ko, description_ja, description_en, description_ko, [category_indexes...]].',
     'Menu categories must use category indexes from the candidate lists, not slug strings.',
+    'Choose up to 3 categories per menu item.',
+    'Prefer the most specific matching leaf category first; add broader parent categories only when the item is too broad, ambiguous, or clearly spans multiple levels.',
     'If a menu item cannot be categorized confidently, return an empty categories array.',
     'Use the source item data directly. Do not infer missing fields that are not supported.',
     'If type is info, keep the menu informational.',
@@ -555,6 +557,8 @@ function buildUnifiedMenuContentBatchPrompt(args: {
     'For menu_group rows: ["g", key, name_ja, name_en, name_ko, description_ja, description_en, description_ko].',
     'For menu rows: ["m", key, type, price_amount, currency, title_ja, title_en, title_ko, description_ja, description_en, description_ko, [category_indexes...]].',
     'Menu categories must use category indexes from the candidate lists, not slug strings.',
+    'Choose up to 3 categories per menu item.',
+    'Prefer the most specific matching leaf category first; add broader parent categories only when the item is too broad, ambiguous, or clearly spans multiple levels.',
     'If a menu item cannot be categorized confidently, return an empty categories array.',
     'Use the source item data directly. Do not infer missing fields that are not supported.',
     'If type is info, keep the menu informational.',
@@ -1589,7 +1593,7 @@ export class MenuContentService {
       menuCategoryByKey.set(key, {
         categories: normalizeCategorySelection({
           allowedSlugs,
-          maxCount: 4,
+          maxCount: 3,
           slugByIndex: type === 'drink' ? drinkIndex : foodIndex,
           value: categories,
         }),

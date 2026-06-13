@@ -3,7 +3,10 @@
 import { fetchCMSApi } from '@/lib/fetchApi'
 import { buildStoreDetailMenuData } from '@/lib/store-detail-menu-mapper'
 import type { AppLocale } from '@/i18n/locales'
-import type { StoreDetailMenuData, StoreDetailMenuSource } from '@/lib/store-detail-menu-mapper'
+import type {
+  StoreDetailMenuData,
+  StoreDetailMenuSource,
+} from '@/lib/store-detail-menu-mapper'
 import type { Store } from '@/types/api'
 
 export async function getStoreById(id: string): Promise<Store | null> {

@@ -143,13 +143,10 @@ function mapMenuItem(
 
   const categories = (menu.categories ?? [])
     .map((category) =>
-      typeof category === 'number'
-        ? ''
-        : cleanText((category as { slug?: unknown }).slug) ||
-          formatCategoryTitle(category, locale),
+      typeof category === 'number' ? '' : formatCategoryTitle(category, locale),
     )
     .filter(Boolean)
-  console.log('menu.title', menu.title)
+
   return {
     id: String(menu.id),
     order: menu.order ?? 0,
@@ -248,7 +245,7 @@ export function buildStoreDetailMenuData(
     if (typeA !== typeB) return typeA - typeB
     return a.order - b.order
   })
-
+  console.log('allMenus -->', allMenus)
   return {
     allMenus,
     groups,

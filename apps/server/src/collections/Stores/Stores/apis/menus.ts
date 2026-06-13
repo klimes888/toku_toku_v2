@@ -10,9 +10,12 @@ export const publicStoreMenusEndpoint: Omit<Endpoint, 'root'> = {
   path: '/public/:id/menus',
   method: 'get',
   handler: async (req) => {
-    const storeId = parseStoreId(req.routeParams?.id)
-    if (storeId == null) {
-      return Response.json({ message: 'Missing or invalid id' }, { status: 400 })
+    const storeId = parseStoreId(String(req.routeParams?.id))
+    if (storeId === null) {
+      return Response.json(
+        { message: 'Missing or invalid id' },
+        { status: 400 },
+      )
     }
 
     try {
@@ -28,7 +31,7 @@ export const publicStoreMenusEndpoint: Omit<Endpoint, 'root'> = {
         req.payload.find({
           collection: 'menu-groups',
           depth: 2,
-          limit: 1000,
+          limit: 100,
           overrideAccess: true,
           pagination: false,
           req,
@@ -41,7 +44,7 @@ export const publicStoreMenusEndpoint: Omit<Endpoint, 'root'> = {
         req.payload.find({
           collection: 'menus',
           depth: 2,
-          limit: 1000,
+          limit: 500,
           overrideAccess: true,
           pagination: false,
           req,

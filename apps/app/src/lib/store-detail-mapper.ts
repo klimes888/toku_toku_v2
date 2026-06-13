@@ -75,6 +75,7 @@ function toLocalizedText(value: unknown, fallback = ''): LocalizedText {
     const ja = cleanText(value.ja) || ko || fallbackText
     const en = cleanText(value.en) || ko || ja || fallbackText
     const base = ko || ja || en || fallbackText
+
     return {
       ko: ko || base,
       ja: ja || base,
@@ -154,11 +155,9 @@ function formatPriceRange(
 }
 
 function formatCategoryTitle(category: Category | number, locale: AppLocale) {
+  console.log('category -->', category)
   if (typeof category === 'number') return ''
-  return (
-    pickText(locale, maybeLocalizedText(category.title, category.slug)) ||
-    category.slug
-  )
+  return pickText(locale, maybeLocalizedText(category.title, category.slug))
 }
 
 function groupPayments(payments: Payment[]): StorePaymentGroup[] {
@@ -733,17 +732,17 @@ function mapMatching(
 }
 
 function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {
-  console.log('store 111', store)
   const insights = featureInsightsFromStore(store, locale)
   const ratingSummaries = mapRatingSummaries(store)
   const priceRange = relationDocs<StorePriceRange>(store.store_price_range)[0]
-
+  const test = mapStoreCategories(store, locale)
+  console.log('test --->', test)
   return {
     id: String(store.id),
     images: mapStoreImages(store),
     present_title: store.present_title,
     name: maybeLocalizedText(store.name, store.present_title),
-    categories: mapStoreCategories(store, locale),
+    categories: test,
     location_summary:
       cleanText(store.address)
         .split(/[,\s·]+/)
