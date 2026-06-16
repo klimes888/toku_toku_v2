@@ -8,6 +8,11 @@ const isDev = process.env.NODE_ENV !== 'production'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '30mb',
+    },
+  },
   turbopack: {
     // In dev, keep the TurboPack root scoped to the server app to avoid watching
     // the entire monorepo which can degrade/break HMR.

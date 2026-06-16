@@ -46,60 +46,95 @@ type ReviewRatingSnapshot = {
 const reviewDataCache = new Map<string, StoreReviewModel[]>()
 
 async function uploadReviewImageClient(input: {
+  storeId: string
   reviewId: string
   file: File
   order: number
 }) {
-  const formData = new FormData()
-  formData.append('file', input.file, input.file.name)
-  formData.append('target', input.reviewId)
-  formData.append('type', 'review')
-  formData.append('source_type', 'user')
-  formData.append('status', 'public')
-  formData.append('order', String(input.order))
-
-  const response = await fetch('/api/images', {
-    method: 'POST',
-    body: formData,
-    credentials: 'include',
-  })
-
-  if (!response.ok) {
-    throw new Error('리뷰 사진 업로드에 실패했습니다.')
+  const base = process.env.NEXT_PUBLIC_SERVER_URL?.replace(/\/$/, '')
+  if (!base) {
+    throw new Error('서버 주소를 찾을 수 없습니다.')
   }
 
-  const data = (await response.json().catch(() => null)) as {
-    doc?: { id?: string | number }
-    id?: string | number
-  } | null
-
-  const id = data?.doc?.id ?? data?.id
-  if (typeof id !== 'string' && typeof id !== 'number') {
-    throw new Error('업로드된 이미지 정보를 확인할 수 없습니다.')
-  }
-
-  return String(id)
-}
-
-async function patchReviewImagesClient(input: {
-  reviewId: string
-  imageIds: string[]
-}) {
-  const response = await fetch(
-    `/api/reviews/${encodeURIComponent(input.reviewId)}`,
+  const signResponse = await fetch(
+    `${base}/api/stores/public/${encodeURIComponent(input.storeId)}/reviews/images/sign`,
     {
-      method: 'PATCH',
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ images: input.imageIds }),
+      body: JSON.stringify({
+        filename: input.file.name,
+        contentType: input.file.type || 'application/octet-stream',
+      }),
       credentials: 'include',
     },
   )
 
-  if (!response.ok) {
-    throw new Error('리뷰 사진 연결에 실패했습니다.')
+  if (!signResponse.ok) {
+    throw new Error('리뷰 사진 업로드 정보를 생성하지 못했습니다.')
   }
+
+  const signData = (await signResponse.json().catch(() => null)) as {
+    key?: string
+    filename?: string
+    uploadUrl?: string
+    contentType?: string
+  } | null
+
+  const uploadUrl = signData?.uploadUrl
+  const key = signData?.key
+  const filename = signData?.filename
+  const contentType =
+    signData?.contentType || input.file.type || 'application/octet-stream'
+
+  if (!uploadUrl || !key || !filename) {
+    throw new Error('리뷰 사진 업로드 정보를 확인할 수 없습니다.')
+  }
+
+  const uploadResponse = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': contentType,
+    },
+    body: input.file,
+  })
+
+  if (!uploadResponse.ok) {
+    throw new Error('리뷰 사진 업로드에 실패했습니다.')
+  }
+
+  const completeResponse = await fetch(
+    `${base}/api/stores/public/${encodeURIComponent(input.storeId)}/reviews/images`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        reviewId: Number(input.reviewId),
+        key,
+        filename,
+        contentType,
+        filesize: input.file.size,
+        order: input.order,
+      }),
+      credentials: 'include',
+    },
+  )
+
+  if (!completeResponse.ok) {
+    throw new Error('리뷰 사진 메타데이터 저장에 실패했습니다.')
+  }
+  const data = (await completeResponse.json().catch(() => null)) as {
+    doc?: { id?: string | number }
+    id?: string | number
+  } | null
+  const id = data?.doc?.id ?? data?.id
+  if (typeof id !== 'string' && typeof id !== 'number') {
+    throw new Error('업로드된 이미지 정보를 확인할 수 없습니다.')
+  }
+  return String(id)
 }
 
 function EmptyState({
@@ -414,8 +449,8 @@ export function StoreDetailReviewsTab({
   }, [reviewRatingSnapshot])
 
   React.useEffect(() => {
-    setReviews(initialReviews)
     if (initialReviews.length > 0) {
+      setReviews(initialReviews)
       setStatus('ready')
     }
   }, [initialReviews])
@@ -650,17 +685,16 @@ export function StoreDetailReviewsTab({
       if (images.length > 0) {
         try {
           const reviewId = String(result.review.id)
-          const imageIds = await Promise.all(
+          await Promise.all(
             images.map((image, index) =>
               uploadReviewImageClient({
+                storeId,
                 reviewId,
                 file: image.file,
                 order: index,
               }),
             ),
           )
-
-          await patchReviewImagesClient({ reviewId, imageIds })
 
           const refreshed = await getStoreReviewsById(storeId)
           if (refreshed) {

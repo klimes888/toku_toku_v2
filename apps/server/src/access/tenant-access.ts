@@ -19,12 +19,7 @@ type TenantDocLike = {
   tenant_id?: string | null
 }
 
-export type TenantValueLike =
-  | string
-  | number
-  | TenantDocLike
-  | null
-  | undefined
+export type TenantValueLike = string | number | TenantDocLike | null | undefined
 
 function getHeaderValue(headers: unknown, name: string): string | null {
   if (!headers) {
@@ -97,7 +92,9 @@ function getEmbeddedTenantDocId(
   return null
 }
 
-export function getAuthenticatedTenantId(req: TenantRequestLike): string | null {
+export function getAuthenticatedTenantId(
+  req: TenantRequestLike,
+): string | null {
   if (!req || typeof req.user !== 'object' || req.user === null) {
     return null
   }
@@ -381,7 +378,8 @@ export const tenantReadAccess: Access = async ({ req }) => {
       tenantHeader: getHeaderValue(req?.headers, 'x-tenant'),
       tenantIdQuery: getQueryValue(req?.query, 'tenant_id'),
       tenantSlugQuery:
-        getQueryValue(req?.query, 'tenant_slug') ?? getQueryValue(req?.query, 'tenant'),
+        getQueryValue(req?.query, 'tenant_slug') ??
+        getQueryValue(req?.query, 'tenant'),
     })
     return false
   }

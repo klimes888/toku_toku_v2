@@ -18,6 +18,11 @@ const assignImagePrefix: CollectionBeforeValidateHook = ({ data }) => {
 
   const type = typeof data.type === 'string' ? data.type : null
 
+  if (relationTo === 'reviews' && type === 'review') {
+    data.prefix = 'stores/reviews'
+    return data
+  }
+
   const parts = [relationTo, type].filter((value): value is string =>
     Boolean(value),
   )

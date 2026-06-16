@@ -23,6 +23,11 @@ export type SignedUrlInput = {
 export type StorageService = {
   buildObjectUrl(key: string): string | undefined
   createSignedDownloadUrl(input: SignedUrlInput): Promise<string>
+  createSignedUploadUrl(input: {
+    contentType?: string
+    expiresIn?: number
+    key: string
+  }): Promise<string>
   deleteObject(key: string): Promise<void>
   ensureBucketExists(): Promise<void>
   objectExists(key: string): Promise<boolean>

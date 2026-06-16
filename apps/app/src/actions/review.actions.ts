@@ -202,6 +202,7 @@ async function createReviewDoc(input: {
     throw new Error(message)
   }
   const body = await safeReadJSON(response)
+
   if (!body || typeof body !== 'object') return null
   return body as Review
 }
@@ -220,7 +221,13 @@ export async function createStoreReviewAction(
 
   if (!storeId) return { ok: false, error: '매장을 찾을 수 없습니다.' }
   if (!body) return { ok: false, error: '리뷰 내용을 입력해주세요.' }
-  if (drink <= 0 && mood <= 0 && food <= 0 && value <= 0 && (overallRaw ?? 0) <= 0) {
+  if (
+    drink <= 0 &&
+    mood <= 0 &&
+    food <= 0 &&
+    value <= 0 &&
+    (overallRaw ?? 0) <= 0
+  ) {
     return { ok: false, error: '평점을 하나 이상 입력해주세요.' }
   }
 
@@ -238,7 +245,8 @@ export async function createStoreReviewAction(
     const overall =
       overallRaw && overallRaw > 0
         ? overallRaw
-        : [drink, mood, food, value].reduce((sum, rating) => sum + rating, 0) / 4
+        : [drink, mood, food, value].reduce((sum, rating) => sum + rating, 0) /
+          4
 
     const review = await createReviewDoc({
       storeId,
@@ -268,9 +276,7 @@ export async function createStoreReviewAction(
     return {
       ok: false,
       error:
-        error instanceof Error
-          ? error.message
-          : '리뷰를 저장하지 못했습니다.',
+        error instanceof Error ? error.message : '리뷰를 저장하지 못했습니다.',
     }
   }
 }

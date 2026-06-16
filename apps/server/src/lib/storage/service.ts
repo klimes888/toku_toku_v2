@@ -143,6 +143,24 @@ export class S3StorageService implements StorageService {
     )
   }
 
+  async createSignedUploadUrl(input: {
+    contentType?: string
+    expiresIn?: number
+    key: string
+  }): Promise<string> {
+    return getSignedUrl(
+      this.client,
+      new PutObjectCommand({
+        Bucket: this.config.bucket,
+        Key: input.key,
+        ContentType: input.contentType,
+      }),
+      {
+        expiresIn: input.expiresIn ?? 3600,
+      },
+    )
+  }
+
   buildObjectUrl(key: string): string | undefined {
     return buildS3ObjectUrl(this.config, key)
   }
