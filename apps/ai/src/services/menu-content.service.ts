@@ -197,6 +197,46 @@ function blankField(sourceText: string): RewrittenLocalizedField {
   }
 }
 
+type CompactMenuGroupPromptItem = [string, string, string]
+
+type CompactMenuPromptItem = [
+  string,
+  string,
+  string,
+  string,
+  'food' | 'party' | 'drink' | 'info',
+  0 | 1,
+  0 | 1,
+]
+
+function buildCompactMenuGroupPromptItems(
+  groups: Array<MenuContentUnifiedBatchGroupInput>,
+): CompactMenuGroupPromptItem[] {
+  return groups
+    .map((group): CompactMenuGroupPromptItem => [
+      cleanText(group.key),
+      cleanText(group.name_ja),
+      cleanText(group.description_ja),
+    ])
+    .filter((group) => group[0] && (group[1] || group[2]))
+}
+
+function buildCompactMenuPromptItems(
+  menus: Array<MenuContentUnifiedBatchMenuInput>,
+): CompactMenuPromptItem[] {
+  return menus
+    .map((menu): CompactMenuPromptItem => [
+      cleanText(menu.key),
+      cleanText(menu.title_ja),
+      cleanText(menu.description_ja),
+      cleanText(menu.price_text),
+      menu.type,
+      menu.is_signature ? 1 : 0,
+      menu.title_is_price_only ? 1 : 0,
+    ])
+    .filter((menu) => menu[0] && (menu[1] || menu[2] || menu[3]))
+}
+
 type CompactMenuGroupRow = [
   'g',
   string,
@@ -442,6 +482,8 @@ function buildMenuContentBatchPrompt(args: {
 function buildMenuGroupsBatchPrompt(args: {
   groups: MenuContentUnifiedBatchGroupInput[]
 }) {
+  const items = buildCompactMenuGroupPromptItems(args.groups)
+
   return [
     'You rewrite and translate Japanese menu groups for a restaurant menu system.',
     'Return strict JSON only with shape: {"items":[["g", key, name_ja, name_en, name_ko, description_ja, description_en, description_ko], ...]}.',
@@ -455,15 +497,16 @@ function buildMenuGroupsBatchPrompt(args: {
     'Output one tuple per item, in the same order as input.',
     'For menu_group items, output: ["g", key, name_ja, name_en, name_ko, description_ja, description_en, description_ko].',
     '',
-    `Groups JSON: ${JSON.stringify(args.groups)}`,
+    `Groups JSON: ${JSON.stringify(items)}`,
   ].join('\n')
 }
 
 function buildMenuItemsBatchPrompt(args: {
   drinkCategoryIndex: string | null
   foodCategoryIndex: string | null
-  items: UnifiedCompactMenuInputItem[]
+  items: CompactMenuPromptItem[]
 }) {
+  const items = args.items
   const candidateSections = [
     args.foodCategoryIndex
       ? `Food candidates:\n${args.foodCategoryIndex}`
@@ -495,28 +538,15 @@ function buildMenuItemsBatchPrompt(args: {
     'If a menu item cannot be categorized confidently, return an empty categories array.',
     'Use the source item data directly. Do not infer missing fields that are not supported.',
     'If type is info, keep the menu informational.',
+    'Compact input schema: items=[[key, title_ja, description_ja, price_text, type, is_signature(0|1), title_is_price_only(0|1)], ...]',
     '',
-    `Items JSON: ${JSON.stringify(args.items)}`,
+    `Items JSON: ${JSON.stringify(items)}`,
     candidateSections,
   ].join('\n')
 }
 
-type UnifiedCompactGroupInputItem = [
-  'g',
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-]
-
 type UnifiedCompactMenuInputItem = [
-  'm',
   string,
-  number,
-  string | null,
   string,
   string,
   string,
@@ -528,7 +558,9 @@ type UnifiedCompactMenuInputItem = [
 function buildUnifiedMenuContentBatchPrompt(args: {
   drinkCategoryIndex: string | null
   foodCategoryIndex: string | null
-  items: Array<UnifiedCompactGroupInputItem | UnifiedCompactMenuInputItem>
+  items: Array<
+    ['g', string, string, string] | ['m', ...UnifiedCompactMenuInputItem]
+  >
 }) {
   const candidateSections = [
     args.foodCategoryIndex
@@ -562,7 +594,7 @@ function buildUnifiedMenuContentBatchPrompt(args: {
     'If a menu item cannot be categorized confidently, return an empty categories array.',
     'Use the source item data directly. Do not infer missing fields that are not supported.',
     'If type is info, keep the menu informational.',
-    'Compact input schema: items=[[kind(g|m), key, order, group_key, title_ja, description_ja, price_text, type, is_signature, title_is_price_only], ...]',
+    'Compact input schema: items=[[kind(g|m), key, title_ja, description_ja, price_text, type, is_signature(0|1), title_is_price_only(0|1)], ...]',
     '',
     `Items JSON: ${JSON.stringify(args.items)}`,
     candidateSections,
@@ -1481,11 +1513,8 @@ export class MenuContentService {
       ? buildCompactCategoryIndex(args.drinkCategories)
       : null
 
-    const compactItems: UnifiedCompactMenuInputItem[] = menuInputs.map((menu) => [
-      'm',
+    const compactItems: CompactMenuPromptItem[] = menuInputs.map((menu) => [
       menu.key,
-      menu.order,
-      menu.group_key ?? null,
       menu.title_ja,
       menu.description_ja,
       menu.price_text,

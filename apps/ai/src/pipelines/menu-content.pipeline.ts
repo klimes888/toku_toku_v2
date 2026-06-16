@@ -50,6 +50,32 @@ type MenuContentUnit = {
   storeDirName: string
 }
 
+type DryRunMenuGroupInput = [string, string, string]
+
+type DryRunMenuInput = [
+  string,
+  string,
+  string,
+  string,
+  'food' | 'party' | 'drink' | 'info',
+  0 | 1,
+  0 | 1,
+]
+
+type DryRunRequestSnapshot =
+  | {
+      batches: Array<{
+        items: DryRunMenuGroupInput[]
+      }>
+      phase: 'groups'
+    }
+  | {
+      batches: Array<{
+        items: DryRunMenuInput[]
+      }>
+      phase: 'menus'
+    }
+
 type BuildStats = {
   rewrittenFields: number
   skippedBlankFields: number
@@ -244,6 +270,61 @@ async function loadUnit(args: {
 
 function getStoreRef(unit: MenuContentUnit): StoreRef {
   return unit.menus.store_ref ?? unit.menuGroups.store_ref ?? {}
+}
+
+function buildDryRunGroupInputs(
+  groups: MenuGroupsPayload['menu_groups'],
+): DryRunMenuGroupInput[] {
+  return groups
+    .map((group): DryRunMenuGroupInput => [
+      asText(group.key),
+      asText(group.name?.ja),
+      asText(group.description?.ja),
+    ])
+    .filter((group) => group[0] && (group[1] || group[2]))
+}
+
+function buildDryRunMenuInputs(menus: MenusPayload['menus']): DryRunMenuInput[] {
+  return menus
+    .map((menu): DryRunMenuInput => [
+      asText(menu.key),
+      asText(menu.title?.ja),
+      asText(menu.description?.ja),
+      asText(menu.price_text),
+      menu.type,
+      menu.is_signature ? 1 : 0,
+      isPriceOnlyText(asText(menu.title?.ja)) ? 1 : 0,
+    ])
+    .filter((menu) => menu[0] && (menu[1] || menu[2] || menu[3]))
+}
+
+function buildDryRunRequestSnapshots(args: {
+  requestBatchSize: number
+  unit: MenuContentUnit
+}): DryRunRequestSnapshot[] {
+  const groupInputs = buildDryRunGroupInputs(args.unit.menuGroups.menu_groups)
+  const menuInputs = buildDryRunMenuInputs(args.unit.menus.menus)
+  const snapshots: DryRunRequestSnapshot[] = []
+
+  if (groupInputs.length > 0) {
+    snapshots.push({
+      batches: chunkArray(groupInputs, Math.max(1, args.requestBatchSize)).map(
+        (items) => ({ items }),
+      ),
+      phase: 'groups',
+    })
+  }
+
+  if (menuInputs.length > 0) {
+    snapshots.push({
+      batches: chunkArray(menuInputs, Math.max(1, args.requestBatchSize)).map(
+        (items) => ({ items }),
+      ),
+      phase: 'menus',
+    })
+  }
+
+  return snapshots
 }
 
 async function writeJson(filePath: string, payload: unknown) {
@@ -709,19 +790,31 @@ export async function runMenuContentPipeline(
           })
           if (options.dryRun) {
             skipped += 1
+            const requestSnapshots = buildDryRunRequestSnapshots({
+              requestBatchSize,
+              unit,
+            })
+            if (requestSnapshots.length === 0) {
+              console.log('[menu-content] store dry-run skipped', {
+                store: storeDirName,
+                requests: 0,
+              })
+              return
+            }
+
             const inputSnapshot = {
-              menu_groups: unit.menuGroups.menu_groups,
-              menus: unit.menus.menus,
+              requests: requestSnapshots,
               store_ref: getStoreRef(unit),
             }
             await writeJson(
-              path.join(outputRoot, storeDirName, 'menus.input.json'),
+              path.join(outputRoot, storeDirName, 'menu-content.input.json'),
               inputSnapshot,
             )
-          console.log('[menu-content] store dry-run snapshot written', {
-            store: storeDirName,
-          })
-          return
+            console.log('[menu-content] store dry-run snapshot written', {
+              store: storeDirName,
+              requests: requestSnapshots.length,
+            })
+            return
           }
 
           storeService = new MenuContentService(
