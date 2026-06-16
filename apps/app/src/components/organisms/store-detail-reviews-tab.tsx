@@ -27,7 +27,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   createStoreReviewAction,
   getStoreReviewsById,
-} from '@/actions/store.actions'
+} from '@/actions/review.actions'
 import type { StoreReviewModel } from '@/lib/store-detail-reviews-mapper'
 
 type SortKey = 'latest' | 'likes' | 'rating_desc' | 'rating_asc'
@@ -173,9 +173,6 @@ function RatingPicker({
           )}
         />
       </div>
-      <p className="text-xs text-muted-foreground">
-        {msg('store.detail.reviews.stepHint')}
-      </p>
     </div>
   )
 }
@@ -249,10 +246,22 @@ function ReviewCard({
             </div>
 
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <RatingBar label={msg('store.detail.reviews.drink')} value={review.ratings.drink} />
-              <RatingBar label={msg('store.detail.reviews.mood')} value={review.ratings.mood} />
-              <RatingBar label={msg('store.detail.reviews.food')} value={review.ratings.food} />
-              <RatingBar label={msg('store.detail.reviews.value')} value={review.ratings.value} />
+              <RatingBar
+                label={msg('store.detail.reviews.drink')}
+                value={review.ratings.drink}
+              />
+              <RatingBar
+                label={msg('store.detail.reviews.mood')}
+                value={review.ratings.mood}
+              />
+              <RatingBar
+                label={msg('store.detail.reviews.food')}
+                value={review.ratings.food}
+              />
+              <RatingBar
+                label={msg('store.detail.reviews.value')}
+                value={review.ratings.value}
+              />
             </div>
 
             <Separator className="my-4 opacity-60" />
@@ -390,12 +399,12 @@ export function StoreDetailReviewsTab({
   const summary = React.useMemo(() => {
     const list = filteredSorted
     if (list.length === 0) {
-        return {
-          count: 0,
-          spendAvg: null as number | null,
-          ratings: { overall: 0, drink: 0, mood: 0, food: 0, value: 0 },
-          verdict: msg('store.detail.reviews.emptySummary'),
-        }
+      return {
+        count: 0,
+        spendAvg: null as number | null,
+        ratings: { overall: 0, drink: 0, mood: 0, food: 0, value: 0 },
+        verdict: msg('store.detail.reviews.emptySummary'),
+      }
     }
     const sum = {
       overall: 0,
@@ -624,10 +633,22 @@ export function StoreDetailReviewsTab({
 
           <div className="grid gap-3 md:grid-cols-[300px_1fr] md:items-start">
             <div className="grid gap-2">
-              <RatingBar label={msg('store.detail.reviews.drink')} value={summary.ratings.drink} />
-              <RatingBar label={msg('store.detail.reviews.mood')} value={summary.ratings.mood} />
-              <RatingBar label={msg('store.detail.reviews.food')} value={summary.ratings.food} />
-              <RatingBar label={msg('store.detail.reviews.value')} value={summary.ratings.value} />
+              <RatingBar
+                label={msg('store.detail.reviews.drink')}
+                value={summary.ratings.drink}
+              />
+              <RatingBar
+                label={msg('store.detail.reviews.mood')}
+                value={summary.ratings.mood}
+              />
+              <RatingBar
+                label={msg('store.detail.reviews.food')}
+                value={summary.ratings.food}
+              />
+              <RatingBar
+                label={msg('store.detail.reviews.value')}
+                value={summary.ratings.value}
+              />
             </div>
           </div>
         </CardContent>
@@ -635,233 +656,237 @@ export function StoreDetailReviewsTab({
 
       <form onSubmit={submitReview}>
         <Card className="bg-card/55">
-        <CardContent className="p-5">
-          <div className="flex items-center gap-2">
-            <MessageSquareText className="h-4 w-4 text-primary" />
-            <h3 className="text-base font-semibold">
-              {msg('store.detail.reviews.writeTitle')}
-            </h3>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="ml-auto h-8 rounded-full px-3 text-xs bg-card/35"
-              onClick={() => setFormOpen((v) => !v)}
-            >
-              {formOpen
-                ? msg('store.detail.reviews.collapse')
-                : msg('store.detail.reviews.expand')}
-            </Button>
-          </div>
-
-          <p className="mt-2 text-[15px] text-muted-foreground">
-            {msg('store.detail.reviews.prompt')}
-          </p>
-
-          {submitFeedback.message ? (
-            <div
-              className={cn(
-                'mt-4 rounded-2xl border px-4 py-3 text-sm',
-                submitFeedback.type === 'success'
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-                  : submitFeedback.type === 'error'
-                    ? 'border-destructive/30 bg-destructive/10 text-destructive'
-                    : 'border-border bg-background/25 text-foreground',
-              )}
-            >
-              {submitFeedback.message}
+          <CardContent className="p-5">
+            <div className="flex items-center gap-2">
+              <MessageSquareText className="h-4 w-4 text-primary" />
+              <h3 className="text-base font-semibold">
+                {msg('store.detail.reviews.writeTitle')}
+              </h3>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="ml-auto h-8 rounded-full px-3 text-xs bg-card/35"
+                onClick={() => setFormOpen((v) => !v)}
+              >
+                {formOpen
+                  ? msg('store.detail.reviews.collapse')
+                  : msg('store.detail.reviews.expand')}
+              </Button>
             </div>
-          ) : null}
 
-          {formOpen ? (
-            <div className="mt-4 flex flex-col gap-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <RatingPicker
-                  label={msg('store.detail.reviews.drink')}
-                  value={ratingDrink}
-                  onChange={setRatingDrink}
-                />
-                <RatingPicker
-                  label={msg('store.detail.reviews.mood')}
-                  value={ratingMood}
-                  onChange={setRatingMood}
-                />
-                <RatingPicker
-                  label={msg('store.detail.reviews.food')}
-                  value={ratingFood}
-                  onChange={setRatingFood}
-                />
-                <RatingPicker
-                  label={msg('store.detail.reviews.value')}
-                  value={ratingValue}
-                  onChange={setRatingValue}
-                />
+            <p className="mt-2 text-[15px] text-muted-foreground">
+              {msg('store.detail.reviews.prompt')}
+            </p>
+
+            {submitFeedback.message ? (
+              <div
+                className={cn(
+                  'mt-4 rounded-2xl border px-4 py-3 text-sm',
+                  submitFeedback.type === 'success'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+                    : submitFeedback.type === 'error'
+                      ? 'border-destructive/30 bg-destructive/10 text-destructive'
+                      : 'border-border bg-background/25 text-foreground',
+                )}
+              >
+                {submitFeedback.message}
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <RatingPicker
-                  label={msg('store.detail.reviews.overall')}
-                  value={ratingOverall}
-                  onChange={setRatingOverall}
-                />
-                <div className="rounded-2xl border border-border bg-background/25 p-3">
-                  <div className="mb-2 flex items-center gap-2">
-                    <Wallet className="h-4 w-4 text-primary" />
-                    <p className="text-sm font-semibold">
-                      {msg('store.detail.reviews.averageSpend')}
-                    </p>
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {msg('store.detail.reviews.spendSelect')}
-                    </span>
-                  </div>
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    placeholder={msg('store.detail.reviews.spendPlaceholder')}
-                    value={avgSpend}
-                    onChange={(e) => setAvgSpend(e.target.value)}
-                    className="h-10"
+            ) : null}
+
+            {formOpen ? (
+              <div className="mt-4 flex flex-col gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <RatingPicker
+                    label={msg('store.detail.reviews.drink')}
+                    value={ratingDrink}
+                    onChange={setRatingDrink}
                   />
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {msg('store.detail.reviews.spendHint')}
-                  </p>
+                  <RatingPicker
+                    label={msg('store.detail.reviews.mood')}
+                    value={ratingMood}
+                    onChange={setRatingMood}
+                  />
+                  <RatingPicker
+                    label={msg('store.detail.reviews.food')}
+                    value={ratingFood}
+                    onChange={setRatingFood}
+                  />
+                  <RatingPicker
+                    label={msg('store.detail.reviews.value')}
+                    value={ratingValue}
+                    onChange={setRatingValue}
+                  />
                 </div>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-background/25 p-3">
-                <div className="mb-2 flex items-center gap-2">
-                  <MessageSquareText className="h-4 w-4 text-primary" />
-                  <p className="text-sm font-semibold">
-                    {msg('store.detail.reviews.contentLabel')}
-                  </p>
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {body.trim().length}/400
-                  </span>
-                </div>
-                <Textarea
-                  value={body}
-                  onChange={(e) => setBody(e.target.value.slice(0, 400))}
-                  placeholder={msg('store.detail.reviews.contentPlaceholder')}
-                  className="min-h-28 rounded-2xl bg-background/30"
-                />
-
-                <div className="mt-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-sm font-semibold">
-                      <Camera className="h-4 w-4 text-primary" />
-                      {msg('store.detail.reviews.photoLabel')}
-                      <span className="text-xs font-normal text-muted-foreground">
-                        {images.length
-                          ? `${images.length}${msg('store.detail.photos.count')}`
-                          : msg('store.detail.reviews.spendSelect')}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <RatingPicker
+                    label={msg('store.detail.reviews.overall')}
+                    value={ratingOverall}
+                    onChange={setRatingOverall}
+                  />
+                  <div className="rounded-2xl border border-border bg-background/25 p-3">
+                    <div className="mb-2 flex items-center gap-2">
+                      <Wallet className="h-4 w-4 text-primary" />
+                      <p className="text-sm font-semibold">
+                        {msg('store.detail.reviews.averageSpend')}
+                      </p>
+                      <span className="ml-auto text-xs text-muted-foreground">
+                        {msg('store.detail.reviews.spendSelect')}
                       </span>
                     </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-8 rounded-full bg-card/35 px-3 text-xs"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      {msg('store.detail.reviews.addPhoto')}
-                    </Button>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      multiple
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const nextFiles = Array.from(e.target.files || [])
-                        if (!nextFiles.length) return
-                        setImages((prev) => {
-                          const appended = nextFiles.map((file) => ({
-                            id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(16).slice(2)}`,
-                            file,
-                            url: URL.createObjectURL(file),
-                          }))
-                          return [...prev, ...appended]
-                        })
-                        e.currentTarget.value = ''
-                      }}
+                    <Input
+                      type="number"
+                      inputMode="numeric"
+                      placeholder={msg('store.detail.reviews.spendPlaceholder')}
+                      value={avgSpend}
+                      onChange={(e) => setAvgSpend(e.target.value)}
+                      className="h-10"
                     />
-                  </div>
-
-                  {images.length ? (
-                    <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                      {images.map((img) => (
-                        <div
-                          key={img.id}
-                          className="group relative aspect-square overflow-hidden rounded-2xl border border-border bg-background/25"
-                        >
-                          <img
-                            src={img.url}
-                            alt="selected"
-                            className="absolute inset-0 h-full w-full object-cover"
-                          />
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="outline"
-                            className="absolute right-2 top-2 h-8 w-8 rounded-full bg-card/70 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100"
-                            onClick={() => {
-                              setImages((prev) => {
-                                const target = prev.find((p) => p.id === img.id)
-                                if (target) URL.revokeObjectURL(target.url)
-                                return prev.filter((p) => p.id !== img.id)
-                              })
-                            }}
-                            aria-label={msg('store.detail.reviews.removePhoto')}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {msg('store.detail.reviews.uploadHint')}
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {msg('store.detail.reviews.spendHint')}
                     </p>
-                  )}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-border bg-background/25 p-3">
+                  <div className="mb-2 flex items-center gap-2">
+                    <MessageSquareText className="h-4 w-4 text-primary" />
+                    <p className="text-sm font-semibold">
+                      {msg('store.detail.reviews.contentLabel')}
+                    </p>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {body.trim().length}/400
+                    </span>
+                  </div>
+                  <Textarea
+                    value={body}
+                    onChange={(e) => setBody(e.target.value.slice(0, 400))}
+                    placeholder={msg('store.detail.reviews.contentPlaceholder')}
+                    className="min-h-28 rounded-2xl bg-background/30"
+                  />
+
+                  <div className="mt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-sm font-semibold">
+                        <Camera className="h-4 w-4 text-primary" />
+                        {msg('store.detail.reviews.photoLabel')}
+                        <span className="text-xs font-normal text-muted-foreground">
+                          {images.length
+                            ? `${images.length}${msg('store.detail.photos.count')}`
+                            : msg('store.detail.reviews.spendSelect')}
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-8 rounded-full bg-card/35 px-3 text-xs"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        {msg('store.detail.reviews.addPhoto')}
+                      </Button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const nextFiles = Array.from(e.target.files || [])
+                          if (!nextFiles.length) return
+                          setImages((prev) => {
+                            const appended = nextFiles.map((file) => ({
+                              id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(16).slice(2)}`,
+                              file,
+                              url: URL.createObjectURL(file),
+                            }))
+                            return [...prev, ...appended]
+                          })
+                          e.currentTarget.value = ''
+                        }}
+                      />
+                    </div>
+
+                    {images.length ? (
+                      <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                        {images.map((img) => (
+                          <div
+                            key={img.id}
+                            className="group relative aspect-square overflow-hidden rounded-2xl border border-border bg-background/25"
+                          >
+                            <img
+                              src={img.url}
+                              alt="selected"
+                              className="absolute inset-0 h-full w-full object-cover"
+                            />
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="outline"
+                              className="absolute right-2 top-2 h-8 w-8 rounded-full bg-card/70 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100"
+                              onClick={() => {
+                                setImages((prev) => {
+                                  const target = prev.find(
+                                    (p) => p.id === img.id,
+                                  )
+                                  if (target) URL.revokeObjectURL(target.url)
+                                  return prev.filter((p) => p.id !== img.id)
+                                })
+                              }}
+                              aria-label={msg(
+                                'store.detail.reviews.removePhoto',
+                              )}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {msg('store.detail.reviews.uploadHint')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-9 rounded-xl bg-card/35 px-3 text-xs"
+                    onClick={resetForm}
+                  >
+                    {msg('store.detail.reviews.reset')}
+                  </Button>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    className="h-9 rounded-xl px-3 text-xs"
+                    disabled={!canSubmit || isSubmitting}
+                  >
+                    <Check className="h-4 w-4" />
+                    {isSubmitting
+                      ? msg('store.detail.reviews.posting')
+                      : msg('store.detail.reviews.submit')}
+                  </Button>
                 </div>
               </div>
-
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-9 rounded-xl bg-card/35 px-3 text-xs"
-                  onClick={resetForm}
-                >
-                  {msg('store.detail.reviews.reset')}
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  className="h-9 rounded-xl px-3 text-xs"
-                  disabled={!canSubmit || isSubmitting}
-                >
-                  <Check className="h-4 w-4" />
-                  {isSubmitting
-                    ? msg('store.detail.reviews.posting')
-                    : msg('store.detail.reviews.submit')}
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </CardContent>
+            ) : null}
+          </CardContent>
         </Card>
       </form>
 
       <Card className="bg-card/55">
         <CardContent className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4 text-primary" />
-                <p className="text-base font-semibold">
-                  {msg('store.detail.reviews.sortFilter')}
-                </p>
-              </div>
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 text-primary" />
+              <p className="text-base font-semibold">
+                {msg('store.detail.reviews.sortFilter')}
+              </p>
+            </div>
             <Badge variant="outline">
               {filteredSorted.length}
               {msg('store.detail.reviews.resultsSuffix')}
@@ -873,8 +898,14 @@ export function StoreDetailReviewsTab({
               [
                 { key: 'latest', label: msg('store.detail.reviews.latest') },
                 { key: 'likes', label: msg('store.detail.reviews.likes') },
-                { key: 'rating_desc', label: msg('store.detail.reviews.ratingHigh') },
-                { key: 'rating_asc', label: msg('store.detail.reviews.ratingLow') },
+                {
+                  key: 'rating_desc',
+                  label: msg('store.detail.reviews.ratingHigh'),
+                },
+                {
+                  key: 'rating_asc',
+                  label: msg('store.detail.reviews.ratingLow'),
+                },
               ] as const
             ).map((o) => (
               <Button
