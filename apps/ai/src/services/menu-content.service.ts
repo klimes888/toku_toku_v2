@@ -204,10 +204,17 @@ type CompactMenuPromptItem = [
   string,
   string,
   string,
-  'food' | 'party' | 'drink' | 'info',
+  'f' | 'p' | 'd' | 'i',
   0 | 1,
   0 | 1,
 ]
+
+function encodeCompactMenuType(value: 'food' | 'party' | 'drink' | 'info') {
+  if (value === 'party') return 'p'
+  if (value === 'drink') return 'd'
+  if (value === 'info') return 'i'
+  return 'f'
+}
 
 function buildCompactMenuGroupPromptItems(
   groups: Array<MenuContentUnifiedBatchGroupInput>,
@@ -230,7 +237,7 @@ function buildCompactMenuPromptItems(
       cleanText(menu.title_ja),
       cleanText(menu.description_ja),
       cleanText(menu.price_text),
-      menu.type,
+      encodeCompactMenuType(menu.type),
       menu.is_signature ? 1 : 0,
       menu.title_is_price_only ? 1 : 0,
     ])
@@ -538,65 +545,9 @@ function buildMenuItemsBatchPrompt(args: {
     'If a menu item cannot be categorized confidently, return an empty categories array.',
     'Use the source item data directly. Do not infer missing fields that are not supported.',
     'If type is info, keep the menu informational.',
-    'Compact input schema: items=[[key, title_ja, description_ja, price_text, type, is_signature(0|1), title_is_price_only(0|1)], ...]',
+    'Compact input schema: items=[[key, title_ja, description_ja, price_text, type(f|d|p|i), is_signature(0|1), title_is_price_only(0|1)], ...]',
     '',
     `Items JSON: ${JSON.stringify(items)}`,
-    candidateSections,
-  ].join('\n')
-}
-
-type UnifiedCompactMenuInputItem = [
-  string,
-  string,
-  string,
-  string,
-  'food' | 'party' | 'drink' | 'info',
-  0 | 1,
-  0 | 1,
-]
-
-function buildUnifiedMenuContentBatchPrompt(args: {
-  drinkCategoryIndex: string | null
-  foodCategoryIndex: string | null
-  items: Array<
-    ['g', string, string, string] | ['m', ...UnifiedCompactMenuInputItem]
-  >
-}) {
-  const candidateSections = [
-    args.foodCategoryIndex
-      ? `Food candidates:\n${args.foodCategoryIndex}`
-      : null,
-    args.drinkCategoryIndex
-      ? `Drink candidates:\n${args.drinkCategoryIndex}`
-      : null,
-  ]
-    .filter((value): value is string => Boolean(value))
-    .join('\n')
-
-  return [
-    'You rewrite Japanese menu groups and menu items, translate them to English and Korean, and classify menu items into categories in one pass.',
-    'Return strict JSON only with shape: {"items":[...]}',
-    'Do not add extra keys.',
-    'For sparse source fields, return an empty string instead of inventing content.',
-    'Keep output factual and menu-board appropriate, but rewrite actively for readability and local customer appeal.',
-    'Titles and descriptions should sound like user-facing menu copy, not database normalization or literal translation.',
-    'For Korean, localize naturally for Korean users: use readable phrases such as 음료 미포함, 무제한 음료 포함, 모두 10종류의 코스요리, 손말이 모둠 when appropriate; avoid stiff literal phrases such as 전 10품 코스 unless it is the best natural choice.',
-    'For English, localize naturally for English-speaking users; avoid word-for-word Japanese order when a smoother menu phrase is possible.',
-    'Do not end Korean or English title/description fields with a period unless the punctuation is needed for clarity.',
-    'If a menu title is price-only, never keep the price string as the title; infer the actual menu name from the description and move the numeric amount into price_amount when possible.',
-    'If a menu description is a bullet list or fragment list, preserve every distinct item and reflow it into readable Japanese with line breaks or tidy bullets when that improves clarity.',
-    'Output tuples in the same order as input.',
-    'For menu_group rows: ["g", key, name_ja, name_en, name_ko, description_ja, description_en, description_ko].',
-    'For menu rows: ["m", key, type, price_amount, currency, title_ja, title_en, title_ko, description_ja, description_en, description_ko, [category_indexes...]].',
-    'Menu categories must use category indexes from the candidate lists, not slug strings.',
-    'Choose up to 3 categories per menu item.',
-    'Prefer the most specific matching leaf category first; add broader parent categories only when the item is too broad, ambiguous, or clearly spans multiple levels.',
-    'If a menu item cannot be categorized confidently, return an empty categories array.',
-    'Use the source item data directly. Do not infer missing fields that are not supported.',
-    'If type is info, keep the menu informational.',
-    'Compact input schema: items=[[kind(g|m), key, title_ja, description_ja, price_text, type, is_signature(0|1), title_is_price_only(0|1)], ...]',
-    '',
-    `Items JSON: ${JSON.stringify(args.items)}`,
     candidateSections,
   ].join('\n')
 }
@@ -1518,7 +1469,7 @@ export class MenuContentService {
       menu.title_ja,
       menu.description_ja,
       menu.price_text,
-      menu.type,
+      encodeCompactMenuType(menu.type),
       menu.is_signature ? 1 : 0,
       menu.title_is_price_only ? 1 : 0,
     ])

@@ -57,7 +57,7 @@ type DryRunMenuInput = [
   string,
   string,
   string,
-  'food' | 'party' | 'drink' | 'info',
+  'f' | 'p' | 'd' | 'i',
   0 | 1,
   0 | 1,
 ]
@@ -291,7 +291,13 @@ function buildDryRunMenuInputs(menus: MenusPayload['menus']): DryRunMenuInput[] 
       asText(menu.title?.ja),
       asText(menu.description?.ja),
       asText(menu.price_text),
-      menu.type,
+      menu.type === 'party'
+        ? 'p'
+        : menu.type === 'drink'
+          ? 'd'
+          : menu.type === 'info'
+            ? 'i'
+            : 'f',
       menu.is_signature ? 1 : 0,
       isPriceOnlyText(asText(menu.title?.ja)) ? 1 : 0,
     ])
