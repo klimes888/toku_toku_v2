@@ -250,6 +250,14 @@ export const Stores: ExtendCollectType = {
       ],
     },
     {
+      name: 'review_rating_snapshot',
+      label: 'Review Rating Snapshot',
+      type: 'json',
+      admin: {
+        description: '리뷰 작성 시 자동 갱신되는 사용자 평점 스냅샷',
+      },
+    },
+    {
       name: 'rating',
       type: 'number',
       min: 0,

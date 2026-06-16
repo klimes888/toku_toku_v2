@@ -151,7 +151,9 @@
         },
         "platform": {
           "tabelog": "Tabelog",
-          "google": "Google"
+          "google": "Google",
+          "reviewSnapshot": "리뷰 스냅샷",
+          "reviewCount": "총 {count}개"
         },
         "aiSummary": {
           "title": "AI 요약",
@@ -297,6 +299,7 @@
         "error": "리뷰를 불러오지 못했어요.",
         "retry": "다시 시도",
         "previous": "이전",
+        "writeOrder": "작성 {order}회차",
         "next": "다음"
       },
       "matching": {

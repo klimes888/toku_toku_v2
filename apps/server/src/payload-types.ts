@@ -552,6 +552,18 @@ export interface Store {
       }[]
     | null;
   /**
+   * 리뷰 작성 시 자동 갱신되는 사용자 평점 스냅샷
+   */
+  review_rating_snapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
    * 매장 자체 평가 점수
    */
   rating?: number | null;
@@ -2012,6 +2024,7 @@ export interface StoresSelect<T extends boolean = true> {
         rating?: T;
         id?: T;
       };
+  review_rating_snapshot?: T;
   rating?: T;
   sns?: T;
   is_izakaya?: T;

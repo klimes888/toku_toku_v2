@@ -113,6 +113,7 @@ export function StoreDetailPageClient({
               <StoreDetailReviewsTab
                 storeId={data.store.id}
                 initialReviews={data.reviews}
+                reviewRatingSnapshot={data.store.review_rating_snapshot}
                 pageSize={5}
               />
             </TabsContent>

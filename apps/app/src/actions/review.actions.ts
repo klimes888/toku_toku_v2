@@ -163,7 +163,6 @@ async function getProfileForUserId(userId: string | number) {
 
 async function createReviewDoc(input: {
   storeId: string | number
-  profileId: string | number
   drink: number
   mood: number
   food: number
@@ -173,27 +172,23 @@ async function createReviewDoc(input: {
   averageSpend: number | null
 }): Promise<Review | null> {
   const payload = {
-    stores: input.storeId,
-    profiles: input.profileId,
-    ratings: {
-      drink: input.drink,
-      mood: input.mood,
-      food: input.food,
-      cost: input.value,
-      overall: input.overall,
-    },
+    drink: input.drink,
+    mood: input.mood,
+    food: input.food,
+    value: input.value,
+    overall: input.overall,
     body: input.body,
     average_spend: input.averageSpend,
-    reviewed_at: new Date().toISOString(),
-    like_count: 0,
-    status: 'published',
   }
 
-  const response = await fetchCMSApi('/reviews?depth=2', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-    cache: 'no-store',
-  })
+  const response = await fetchCMSApi(
+    `stores/public/${encodeURIComponent(String(input.storeId))}/reviews`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      cache: 'no-store',
+    },
+  )
 
   const setCookieHeaders = extractSetCookieHeaders(response)
   if (setCookieHeaders.length) await applySetCookiesToResponse(setCookieHeaders)
@@ -247,7 +242,6 @@ export async function createStoreReviewAction(
 
     const review = await createReviewDoc({
       storeId,
-      profileId: profile.id,
       drink,
       mood,
       food,

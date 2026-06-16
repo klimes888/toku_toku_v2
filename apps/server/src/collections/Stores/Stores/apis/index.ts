@@ -5,11 +5,15 @@ import {
   publicStoresListEndpoint,
 } from './public'
 import { publicStoreMenusEndpoint } from './menus'
-import { publicStoreReviewsEndpoint } from './reviews'
+import {
+  publicStoreCreateReviewEndpoint,
+  publicStoreReviewsEndpoint,
+} from './reviews'
 
 export const storeEndpoints: Omit<Endpoint, 'root'>[] = [
   publicStoresListEndpoint,
   publicStoreByIdEndpoint,
   publicStoreMenusEndpoint,
   publicStoreReviewsEndpoint,
+  publicStoreCreateReviewEndpoint,
 ]

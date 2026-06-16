@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   Camera,
   Check,
@@ -33,6 +34,14 @@ import {
 import type { StoreReviewModel } from '@/lib/store-detail-reviews-mapper'
 
 type SortKey = 'latest' | 'likes' | 'rating_desc' | 'rating_asc'
+
+type ReviewRatingSnapshot = {
+  contributors: Array<{
+    profile_id: string
+    write_order: number
+    first_reviewed_at: string | null
+  }>
+} | null
 
 const reviewDataCache = new Map<string, StoreReviewModel[]>()
 
@@ -244,10 +253,12 @@ function RatingPicker({
 
 function ReviewCard({
   review,
+  writeOrder,
   onToggleLike,
   disabled = false,
 }: {
   review: StoreReviewModel
+  writeOrder?: number | null
   onToggleLike: (id: string) => void
   disabled?: boolean
 }) {
@@ -300,6 +311,14 @@ function ReviewCard({
               </div>
 
               <div className="flex items-center gap-2">
+                {typeof writeOrder === 'number' ? (
+                  <Badge variant="outline" className="rounded-full px-2 py-0.5">
+                    {msg('store.detail.reviews.writeOrder').replace(
+                      '{order}',
+                      String(writeOrder),
+                    )}
+                  </Badge>
+                ) : null}
                 <Badge className="bg-primary/18 text-primary border border-primary/30">
                   <Star className="mr-1 h-3.5 w-3.5" />
                   {clampRating(review.ratings.overall).toFixed(1)}
@@ -365,13 +384,16 @@ function ReviewCard({
 export function StoreDetailReviewsTab({
   storeId,
   initialReviews,
+  reviewRatingSnapshot,
   pageSize = 5,
 }: {
   storeId: string
   initialReviews: StoreReviewModel[]
+  reviewRatingSnapshot?: ReviewRatingSnapshot
   pageSize?: number
 }) {
   const { t: msg } = useI18n()
+  const router = useRouter()
   const { status: authStatus } = useAuthContext()
   const canInteract = authStatus === 'authenticated'
   const [sort, setSort] = React.useState<SortKey>('latest')
@@ -383,6 +405,13 @@ export function StoreDetailReviewsTab({
   >(initialReviews.length > 0 ? 'ready' : 'idle')
   const [reviews, setReviews] =
     React.useState<StoreReviewModel[]>(initialReviews)
+  const writeOrderByProfileId = React.useMemo(() => {
+    const map = new Map<string, number>()
+    for (const contributor of reviewRatingSnapshot?.contributors ?? []) {
+      map.set(contributor.profile_id, contributor.write_order)
+    }
+    return map
+  }, [reviewRatingSnapshot])
 
   React.useEffect(() => {
     setReviews(initialReviews)
@@ -654,6 +683,7 @@ export function StoreDetailReviewsTab({
         type: 'success',
         message: msg('store.detail.reviews.posted'),
       })
+      router.refresh()
     } catch (error) {
       setSubmitFeedback({
         type: 'error',
@@ -1106,6 +1136,7 @@ export function StoreDetailReviewsTab({
             <ReviewCard
               key={r.id}
               review={r}
+              writeOrder={writeOrderByProfileId.get(r.profile.id) ?? null}
               onToggleLike={toggleLike}
               disabled={reviewWriteLocked}
             />

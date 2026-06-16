@@ -151,7 +151,9 @@
         },
         "platform": {
           "tabelog": "Tabelog",
-          "google": "Google"
+          "google": "Google",
+          "reviewSnapshot": "レビュー集計",
+          "reviewCount": "合計 {count}件"
         },
         "aiSummary": {
           "title": "AI要約",
@@ -297,6 +299,7 @@
         "error": "レビューを読み込めませんでした。",
         "retry": "再試行",
         "previous": "前へ",
+        "writeOrder": "{order}回目の投稿",
         "next": "次へ"
       },
       "matching": {

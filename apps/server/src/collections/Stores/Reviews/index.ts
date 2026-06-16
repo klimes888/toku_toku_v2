@@ -1,6 +1,9 @@
 import { ExtendCollectType } from '@/collections/shared'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  updateStoreReviewSnapshotOnChange,
+} from './hooks/updateStoreReviewSnapshot'
 
 export const Reviews: ExtendCollectType = {
   slug: 'reviews',
@@ -9,6 +12,9 @@ export const Reviews: ExtendCollectType = {
     useAsTitle: 'profiles',
     group: ADMIN_GROUPS.STORES,
     defaultColumns: ['profiles', 'rating', 'store'],
+  },
+  hooks: {
+    afterChange: [updateStoreReviewSnapshotOnChange],
   },
   fields: [
     {

@@ -734,6 +734,69 @@ function mapMatching(
 function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {
   const insights = featureInsightsFromStore(store, locale)
   const ratingSummaries = mapRatingSummaries(store)
+  const reviewSnapshotRaw = (store as any).review_rating_snapshot
+  const reviewSnapshot =
+    reviewSnapshotRaw && typeof reviewSnapshotRaw === 'object'
+      ? {
+          review_count: Number(reviewSnapshotRaw.review_count ?? 0),
+          average_spend:
+            typeof reviewSnapshotRaw.average_spend === 'number'
+              ? reviewSnapshotRaw.average_spend
+              : null,
+          ratings: {
+            drink: Number(reviewSnapshotRaw.ratings?.drink ?? 0),
+            mood: Number(reviewSnapshotRaw.ratings?.mood ?? 0),
+            food: Number(reviewSnapshotRaw.ratings?.food ?? 0),
+            value: Number(reviewSnapshotRaw.ratings?.value ?? 0),
+            overall: Number(reviewSnapshotRaw.ratings?.overall ?? 0),
+          },
+          updated_at:
+            typeof reviewSnapshotRaw.updated_at === 'string'
+              ? reviewSnapshotRaw.updated_at
+              : '',
+          last_reviewed_at:
+            typeof reviewSnapshotRaw.last_reviewed_at === 'string'
+              ? reviewSnapshotRaw.last_reviewed_at
+              : null,
+          contributors: Array.isArray(reviewSnapshotRaw.contributors)
+            ? reviewSnapshotRaw.contributors
+                .map((item: unknown) => {
+                  if (!item || typeof item !== 'object') return null
+                  const contributor = item as Record<string, unknown>
+                  const profileId = contributor.profile_id
+                  const writeOrder = contributor.write_order
+                  if (
+                    typeof profileId !== 'string' &&
+                    typeof profileId !== 'number'
+                  ) {
+                    return null
+                  }
+                  if (typeof writeOrder !== 'number') return null
+                  return {
+                    profile_id: String(profileId),
+                    write_order: Math.max(1, Math.floor(writeOrder)),
+                    first_reviewed_at:
+                      typeof contributor.first_reviewed_at === 'string'
+                        ? contributor.first_reviewed_at
+                        : null,
+                  }
+                })
+                .filter(
+                  (
+                    item: {
+                      profile_id: string
+                      write_order: number
+                      first_reviewed_at: string | null
+                    } | null,
+                  ): item is {
+                    profile_id: string
+                    write_order: number
+                    first_reviewed_at: string | null
+                  } => Boolean(item),
+                )
+            : [],
+        }
+      : null
   const priceRange = relationDocs<StorePriceRange>(store.store_price_range)[0]
   const test = mapStoreCategories(store, locale)
   console.log('test --->', test)
@@ -766,6 +829,7 @@ function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {
     mood_tags: mapStoreMoodTags(store, insights, locale),
     rating: normalizeRatings(store.rating),
     rating_summaries: ratingSummaries,
+    review_rating_snapshot: reviewSnapshot,
     business_status: deriveBusinessStatus(store),
     popularity_now: derivePopularity(store, locale),
     ai_summary: maybeLocalizedText(store.summary),

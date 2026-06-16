@@ -36,6 +36,25 @@ type RatingSummary = {
   rating: number
 }
 
+type ReviewRatingSnapshot = {
+  review_count: number
+  average_spend: number | null
+  ratings: {
+    drink: number
+    mood: number
+    food: number
+    value: number
+    overall: number
+  }
+  updated_at: string
+  last_reviewed_at: string | null
+  contributors: Array<{
+    profile_id: string
+    write_order: number
+    first_reviewed_at: string | null
+  }>
+} | null
+
 type StoreHeaderModel = {
   id: string
   images: { id: string; alt: string; src: string }[]
@@ -50,6 +69,7 @@ type StoreHeaderModel = {
   rating: number
   // stores.rating_summaries
   rating_summaries: RatingSummary[]
+  review_rating_snapshot: ReviewRatingSnapshot
   business_status: 'open' | 'break' | 'closed' | 'holiday'
   popularity_now: { label: string; level: 0 | 1 | 2 | 3 | 4 | 5 }
   ai_summary: LocalizedText
@@ -106,6 +126,7 @@ export function StoreDetailHeader({
 
   const googleSummary =
     store.rating_summaries.find((s) => s.service_type === 'google') ?? null
+  const reviewSnapshot = store.review_rating_snapshot
 
   return (
     <section>
@@ -297,7 +318,7 @@ export function StoreDetailHeader({
                         <span className="font-semibold">
                           {store.rating.toFixed(1)}
                         </span>
-                        <span className="text-muted-foreground">/ 10</span>
+                        <span className="text-muted-foreground">/ 5</span>
                       </div>
                     </div>
                   </CardContent>
