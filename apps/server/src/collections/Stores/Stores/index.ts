@@ -267,6 +267,14 @@ export const Stores: ExtendCollectType = {
       },
     },
     {
+      name: 'is_izakaya',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'ai가 판단한 이자카야 여부',
+      },
+    },
+    {
       name: 'categories',
       type: 'relationship',
       relationTo: 'categories',

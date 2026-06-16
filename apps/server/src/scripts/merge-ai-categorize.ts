@@ -5,13 +5,13 @@ import { fileURLToPath } from 'node:url'
 import { getPayload } from 'payload'
 
 import {
-  isEligibleIzakayaStoreUnit,
   loadMergedStoreSeedUnits,
 } from '@/lib/importers/stores'
 
 type ExistingStoreDoc = {
   categories?: unknown
   id: number | string
+  is_izakaya?: boolean | null
   location_categories?: unknown
   slug?: string | null
   tabelog_store_id?: string | null
@@ -466,6 +466,7 @@ async function loadExistingStores(
     const normalizedDoc: ExistingStoreDoc = {
       ...(doc as ExistingStoreDoc),
       id,
+      is_izakaya: doc.is_izakaya === true,
       slug: normalizeText(doc.slug),
       tabelog_store_id: normalizeText(doc.tabelog_store_id),
       tenant_id: normalizeText(doc.tenant_id),
@@ -489,7 +490,16 @@ async function loadExistingStores(
 async function loadExistingMenuGroupsForStore(
   payload: any,
   storeId: number,
-): Promise<Map<string, number>> {
+): Promise<
+  Map<
+    string,
+    {
+      id: number
+      present_title: string | null
+      slug: string
+    }
+  >
+> {
   const result = await payload.find({
     collection: 'menu-groups',
     depth: 0,
@@ -515,7 +525,7 @@ async function loadExistingMenuGroupsForStore(
       slug: normalizeText(doc.slug),
     }))
     .filter(
-      (doc): doc is { id: number; slug: string; present_title?: string | null } =>
+      (doc): doc is { id: number; slug: string; present_title: string | null } =>
         doc.id != null && Boolean(doc.slug),
     )
 
@@ -613,17 +623,7 @@ async function main() {
     throw new Error(`No merged store units found under ${runDir}`)
   }
 
-  const units = allUnits.filter(isEligibleIzakayaStoreUnit)
-  const skippedNonIzakaya = allUnits.length - units.length
-  if (units.length === 0) {
-    console.log('[merge-ai-categorize] no eligible stores to merge', {
-      runDir,
-      skippedNonIzakaya,
-      stores: allUnits.length,
-    })
-    process.exit(0)
-    return
-  }
+  const units = allUnits
 
   const storeCategoryMap = await loadCategoryMap(
     payload,
@@ -700,6 +700,7 @@ async function main() {
           descript: unit.store.descript,
           google_place_id: unit.store.googlePlaceId,
           is_closed: unit.store.isClosed,
+          is_izakaya: unit.aiMeta.storeContent?.is_izakaya === true,
           lat: unit.store.lat,
           lng: unit.store.lng,
           location_categories: resolveCategoryIds(
@@ -737,6 +738,7 @@ async function main() {
       storeDoc = {
         categories: resolveCategoryIds(unit.store.categories, storeCategoryMap),
         id: createdStoreId,
+        is_izakaya: unit.aiMeta.storeContent?.is_izakaya === true,
         location_categories: resolveCategoryIds(
           unit.store.locationCategories,
           locationCategoryMap,
@@ -774,19 +776,23 @@ async function main() {
     const currentLocationCategoryIds = getRelationshipIDs(
       storeDoc.location_categories,
     )
+    const nextIsIzakaya = unit.aiMeta.storeContent?.is_izakaya === true
+    const currentIsIzakaya = storeDoc.is_izakaya === true
 
     if (
       !areRelationshipIdArraysEqual(nextStoreCategoryIds, currentStoreCategoryIds) ||
       !areRelationshipIdArraysEqual(
         nextLocationCategoryIds,
         currentLocationCategoryIds,
-      )
+      ) ||
+      nextIsIzakaya !== currentIsIzakaya
     ) {
       await payload.update({
         collection: 'stores',
         id: storeDoc.id,
         data: {
           categories: nextStoreCategoryIds,
+          is_izakaya: nextIsIzakaya,
           location_categories: nextLocationCategoryIds,
         } as any,
         depth: 0,
@@ -1067,7 +1073,6 @@ async function main() {
     menusUpdated,
     menusCreated,
     runDir,
-    skippedNonIzakaya,
     mappingChecks: mappingChecks.filter(
       (check) =>
         check.missingCategoryKeys.length > 0 ||

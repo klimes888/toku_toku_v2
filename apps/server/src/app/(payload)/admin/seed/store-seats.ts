@@ -5,7 +5,6 @@ import path from 'node:path'
 import type { Payload, PayloadRequest } from 'payload'
 
 import {
-  isEligibleIzakayaStoreUnit,
   loadMergedStoreSeedUnits,
 } from '@/lib/importers/stores'
 import type {
@@ -33,10 +32,8 @@ export const seedStoreSeats = async ({
   payload: Payload
   req: PayloadRequest
 }) => {
-  const allUnits = await loadMergedStoreSeedUnits()
-  const units = allUnits.filter(isEligibleIzakayaStoreUnit)
+  const units = await loadMergedStoreSeedUnits()
   const storeMap = await loadExistingStores(payload, units)
-  const skippedNonIzakaya = allUnits.length - units.length
 
   let created = 0
   let updated = 0
@@ -169,7 +166,6 @@ export const seedStoreSeats = async ({
     imageCreated,
     imageUpdated,
     skipped,
-    skippedNonIzakaya,
     stores: units.length,
     updated,
   })

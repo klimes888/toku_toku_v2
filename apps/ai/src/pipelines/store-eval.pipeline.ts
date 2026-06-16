@@ -9,7 +9,13 @@ import {
   StoreEvalParseError,
   StoreEvalService,
 } from '../services/store-eval.service'
+import type { StoreAiInput } from '../types/store-ai.types'
 import type { StoreEvalOutput, StoreEvalRunOptions, StoreEvalSummary } from '../types/store-eval.types'
+import {
+  buildNonIzakayaStoreDirNameSet,
+  filterNonIzakayaStoreSkipReport,
+  loadLatestNonIzakayaStoreSkipReport,
+} from '../utils/store-eligibility'
 import { buildMatchVectorFromStoreEvalOutput } from './store-eval-match-vector'
 
 const filename = fileURLToPath(import.meta.url)
@@ -649,6 +655,18 @@ export async function runStoreEvalPipeline(
   const selectedStoreDirNames = (options.storeDirNames?.length
     ? allStoreDirNames.filter((name) => options.storeDirNames?.includes(name))
     : allStoreDirNames).slice(start, end)
+  const nonIzakayaReport = await loadLatestNonIzakayaStoreSkipReport()
+  const filteredNonIzakayaReport = filterNonIzakayaStoreSkipReport(
+    nonIzakayaReport,
+    selectedStoreDirNames,
+  )
+  const skippedStoreDirNameSet = buildNonIzakayaStoreDirNameSet(
+    filteredNonIzakayaReport,
+  )
+  const eligibleStoreDirNames = selectedStoreDirNames.filter(
+    (storeDirName) => !skippedStoreDirNameSet.has(storeDirName),
+  )
+  const reportPath = path.join(outputRoot, 'non_izakaya_report.json')
 
   const client = createLLMClient(provider)
   const service = new StoreEvalService(
@@ -667,8 +685,28 @@ export async function runStoreEvalPipeline(
   let processed = 0
   let skipped = 0
 
-  for (let index = 0; index < selectedStoreDirNames.length; index += batchSize) {
-    const batch = selectedStoreDirNames.slice(index, index + batchSize)
+  await writeJson(reportPath, {
+    eligible_store_count: eligibleStoreDirNames.length,
+    eligibility_source_root: filteredNonIzakayaReport.sourceRoot,
+    generated_at: new Date().toISOString(),
+    selected_store_count: selectedStoreDirNames.length,
+    skipped_store_count: filteredNonIzakayaReport.skippedStores.length,
+    skipped_stores: filteredNonIzakayaReport.skippedStores,
+  })
+
+  console.log('[eval-stores] non-izakaya filter applied', {
+    eligibleStores: eligibleStoreDirNames.length,
+    eligibilitySourceRoot: filteredNonIzakayaReport.sourceRoot,
+    selectedStoresBeforeFilter: selectedStoreDirNames.length,
+    skippedNonIzakaya: filteredNonIzakayaReport.skippedStores.length,
+  })
+  console.log('[eval-stores] non-izakaya report written', {
+    reportPath,
+    skippedNonIzakaya: filteredNonIzakayaReport.skippedStores.length,
+  })
+
+  for (let index = 0; index < eligibleStoreDirNames.length; index += batchSize) {
+    const batch = eligibleStoreDirNames.slice(index, index + batchSize)
     await Promise.all(
       batch.map(async (storeDirName) => {
         try {
@@ -855,7 +893,7 @@ export async function runStoreEvalPipeline(
     failed,
     outputRoot,
     processed,
-    skipped,
-    stores: selectedStoreDirNames.length,
+    skipped: skipped + filteredNonIzakayaReport.skippedStores.length,
+    stores: eligibleStoreDirNames.length,
   }
 }

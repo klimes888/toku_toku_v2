@@ -233,7 +233,6 @@ async function main() {
   }
 
   let processed = 0
-  let skippedIzakaya = 0
 
   for (const storeDirName of stores) {
     const filePath = path.join(runDir, storeDirName, 'store_content.ai.json')
@@ -241,15 +240,6 @@ async function main() {
     const tabelogStoreId = cleanText(ai.store_ref?.tabelog_store_id)
     if (!tabelogStoreId) {
       throw new Error(`Missing store_ref.tabelog_store_id in ${filePath}`)
-    }
-
-    if (ai.is_izakaya === false) {
-      skippedIzakaya += 1
-      console.log('[merge-ai-data] store skipped (non-izakaya)', {
-        storeDirName,
-        tabelogStoreId,
-      })
-      continue
     }
 
     const found = await payload.find({
@@ -297,6 +287,7 @@ async function main() {
           telephone: mergedUnit.store.telephone,
           tenant_id: 'system',
           rating: mergedUnit.store.totalRating ?? 0,
+          is_izakaya: ai.is_izakaya === true,
           is_closed: mergedUnit.store.isClosed ?? false,
           opened_date: mergedUnit.store.openedDate,
         },
@@ -332,6 +323,7 @@ async function main() {
     if (ai.summary && store?.summary) nextData.summary = mergeLocalizedValue(store.summary, ai.summary)
     if (ai.notice) nextData.notice = mergeLocalizedValue((store as any)?.notice, ai.notice)
     if (ai.address) nextData.address = mergeAddressValue((store as any)?.address, ai.address)
+    nextData.is_izakaya = ai.is_izakaya === true
 
     const ratingValue = ai.ai_rating?.value
     if (typeof ratingValue === 'number' && Number.isFinite(ratingValue)) {
@@ -356,7 +348,7 @@ async function main() {
   }
 
   // eslint-disable-next-line no-console
-  console.log('[merge-ai-data] done', { processed, runDir, skippedIzakaya })
+  console.log('[merge-ai-data] done', { processed, runDir })
 
   process.exit(0)
 }

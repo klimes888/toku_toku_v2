@@ -25,6 +25,11 @@ import type {
   MenusPayload,
 } from '../types/menu-content.types'
 import { chunkArray } from '../utils/batch'
+import {
+  buildNonIzakayaStoreDirNameSet,
+  filterNonIzakayaStoreSkipReport,
+  loadLatestNonIzakayaStoreSkipReport,
+} from '../utils/store-eligibility'
 import { drink_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/drink_categories'
 import { food_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/food_categories'
 
@@ -619,6 +624,18 @@ export async function runMenuContentPipeline(
   const selectedStoreDirNames = (
     options.storeDirNames?.length ? options.storeDirNames : allStoreDirNames
   ).slice(start, end)
+  const nonIzakayaReport = await loadLatestNonIzakayaStoreSkipReport()
+  const filteredNonIzakayaReport = filterNonIzakayaStoreSkipReport(
+    nonIzakayaReport,
+    selectedStoreDirNames,
+  )
+  const nonIzakayaStoreDirNameSet = buildNonIzakayaStoreDirNameSet(
+    filteredNonIzakayaReport,
+  )
+  const eligibleStoreDirNames = selectedStoreDirNames.filter(
+    (storeDirName) => !nonIzakayaStoreDirNameSet.has(storeDirName),
+  )
+  const nonIzakayaReportPath = path.join(outputRoot, 'non_izakaya_report.json')
 
   const client = createLLMClient(provider)
   const concurrency = Math.max(1, options.concurrency ?? 6)
@@ -632,13 +649,34 @@ export async function runMenuContentPipeline(
     enabled: provider === 'openai',
     spacingMs: requestSpacingMs,
   })
-  const batches = chunkArray(selectedStoreDirNames, batchSize)
+  const batches = chunkArray(eligibleStoreDirNames, batchSize)
   const foodCandidates = toCategoryCandidates(food_category.food)
   const drinkCandidates = toCategoryCandidates(drink_category.drink)
   let failed = 0
   let llmRequests = 0
   let processed = 0
   let skipped = 0
+  const skippedNonIzakaya = filteredNonIzakayaReport.skippedStores.length
+
+  await writeJson(nonIzakayaReportPath, {
+    eligible_store_count: eligibleStoreDirNames.length,
+    eligibility_source_root: filteredNonIzakayaReport.sourceRoot,
+    generated_at: new Date().toISOString(),
+    selected_store_count: selectedStoreDirNames.length,
+    skipped_store_count: skippedNonIzakaya,
+    skipped_stores: filteredNonIzakayaReport.skippedStores,
+  })
+
+  console.log('[menu-content] non-izakaya filter applied', {
+    eligibleStores: eligibleStoreDirNames.length,
+    eligibilitySourceRoot: filteredNonIzakayaReport.sourceRoot,
+    selectedStoresBeforeFilter: selectedStoreDirNames.length,
+    skippedNonIzakaya,
+  })
+  console.log('[menu-content] non-izakaya report written', {
+    reportPath: nonIzakayaReportPath,
+    skippedNonIzakaya,
+  })
 
   for (const [batchIndex, batch] of batches.entries()) {
     console.log('[menu-content] batch started', {
@@ -661,7 +699,7 @@ export async function runMenuContentPipeline(
         console.log('[menu-content] store started', {
           current,
           store: storeDirName,
-          total: selectedStoreDirNames.length,
+          total: eligibleStoreDirNames.length,
         })
 
         try {
@@ -889,7 +927,7 @@ export async function runMenuContentPipeline(
     llmRequests,
     outputRoot,
     processed,
-    skipped,
-    stores: selectedStoreDirNames.length,
+    skipped: skipped + skippedNonIzakaya,
+    stores: eligibleStoreDirNames.length,
   }
 }

@@ -6,7 +6,6 @@ import type { Payload, PayloadRequest } from 'payload'
 import { pickDummyTenantId, SYSTEM_TENANT_ID } from './tenant-pool'
 
 import {
-  isEligibleIzakayaStoreUnit,
   loadMergedStoreSeedUnits,
 } from '@/lib/importers/stores'
 import type {
@@ -85,13 +84,11 @@ export const seedStores = async ({
   payload: Payload
   req: PayloadRequest
 }) => {
-  const allUnits = await loadMergedStoreSeedUnits()
-  const units = allUnits.filter(isEligibleIzakayaStoreUnit)
+  const units = await loadMergedStoreSeedUnits()
   const existingStoreMaps = await loadExistingStoreMaps(payload, units)
   const categoryMap = await loadCategoryMap(payload, units)
   const locationCategoryMap = await loadLocationCategoryMap(payload, units)
   const genreMap = await loadGenreMap(payload, units)
-  const skippedNonIzakaya = allUnits.length - units.length
 
   let created = 0
   let updated = 0
@@ -280,7 +277,6 @@ export const seedStores = async ({
   payload.logger.info({
     collection: STORES_COLLECTION,
     created,
-    skippedNonIzakaya,
     stores: units.length,
     updated,
   })
@@ -288,7 +284,6 @@ export const seedStores = async ({
   return {
     collection: STORES_COLLECTION,
     created,
-    skippedNonIzakaya,
     stores: units.length,
     updated,
   }

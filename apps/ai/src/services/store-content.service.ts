@@ -63,10 +63,7 @@ function normalizeAddress(value: unknown): StoreAddress {
   }
 }
 
-function parseJsonOrThrow<T>(args: {
-  response: string
-  stage: string
-}): T {
+function parseJsonOrThrow<T>(args: { response: string; stage: string }): T {
   try {
     return parseJsonObject<T>(args.response)
   } catch (error) {
@@ -91,9 +88,24 @@ function buildGenerationPrompt(input: StoreContentInput) {
     'Return JSON only with shape:',
     '{"descript_ja": string, "sub_descript_ja": string, "summary_ja": string, "notice_ja": string[], "ai_rating": number|null, "ai_rating_confidence_score": number, "ai_rating_reason_ja": string}.',
     'Rules:',
-    '- descript_ja: 1 to 2 sentences, factual, concise, no hype, no unsupported claims.',
-    '- sub_descript_ja: 2 to 4 sentences, expands descript_ja with concrete details from provided data.',
-    '- summary_ja: 1 to 2 sentences, recommendation-friendly, avoid hype; include caveats when evidence is weak.',
+    '- descript_ja: 1 to 2 sentences. Write a warm, modern, user-facing intro for people in their mid-to-late 20s.',
+    '-   If descript_ja has 2 sentences, separate the sentences with a single newline character (\\n) for clean UI display.',
+    '-   Do not merely summarize ingredients or facts. Lead with the eating/drinking scene, atmosphere, or the strongest supported reason to choose this place.',
+    '-   Use natural Japanese guide-copy, not catalog copy. It should feel like a real person recommending the place.',
+    '-   Keep it grounded: no unsupported hype, fame, trendiness, date suitability, or popularity claims.',
+    '- sub_descript_ja: 2 to 4 sentences. Expand descript_ja with concrete, scannable details that help the user decide whether to visit.',
+    '-   Separate each sentence or logical paragraph with a single newline character (\\n). Do not use bullet points.',
+    '-   Keep the order user-centered: what to eat/drink -> what the place feels good for -> practical notes.',
+    '-   Mention the most relevant supported facts among signature menus, drinks, courses, price/value, seating, atmosphere, lunch/dinner use, group/solo use, and limitations.',
+    '-   Do not repeat descript_ja verbatim. Add details that were not already used in descript_ja.',
+    '-   Avoid stiff catalog phrases. Prefer warm, casual guide-copy with rhythm and natural pauses.',
+    '-   If evidence is sparse, write fewer sentences and focus only on confirmed menus/atmosphere.',
+    '- summary_ja: 1 to 2 short sentences. Write a quick recommendation snippet for card/list UI: who should choose this place and why.',
+    '-   Lead with the strongest supported reason to visit. Make it easy to scan.',
+    '-   Prefer patterns like "〜を食べたい日に", "〜で一杯やりたいとき", "〜使いにちょうどいい" when supported.',
+    '-   Do not introduce new facts that are absent from descript_ja/sub_descript_ja/input.',
+    '-   Do not overclaim popularity, trendiness, date suitability, gender/age fit, or local fame unless directly supported.',
+    '-   If evidence is sparse, keep it broad and practical rather than promotional.',
     '- notice_ja: 0 to 3 lines. Each line is a short user-facing caution (e.g., smoking, noisy, salty, cash-only).',
     '  - Only include a notice line when clearly supported by provided reviews/menus/data.',
     '  - If evidence is limited or subjective, hedge phrasing (e.g., "〜と感じる人もいます").',
@@ -103,6 +115,10 @@ function buildGenerationPrompt(input: StoreContentInput) {
     '- ai_rating_confidence_score: 0.0 to 1.0 reflecting evidence strength.',
     '- ai_rating_reason_ja: <= 80 chars; explain why rating is null/low-confidence when applicable.',
     '- Use only the provided data.',
+    '- Tone examples to prefer: "まずは〜から", "〜の日にちょうどいい", "気軽に寄れる", "一杯やりたい", "お酒が進む", "肩肘張らずに".',
+    '- Tone examples to avoid: "楽しめます", "適しています", "対応します", "評判もあります", "用意されています", "注意してください" when they sound like a translated catalog.',
+    '- Emoji policy for generated Japanese: normally avoid emoji in Japanese fields unless the input itself has a playful tone. The Korean translation prompt may add light food/drink emoji later.',
+    '- Newline policy: descript_ja and sub_descript_ja may contain \\n. Use it intentionally to improve readability, not after every phrase.',
     '- Compact payload schema:',
     '  s=[name_ja, descript_ja, sub_descript_ja, summary_ja, price_avg, total_rating, categories[], address_ja]',
     '  g=[[name_ja, description_ja], ...]',
@@ -118,16 +134,26 @@ function buildGenerationPrompt(input: StoreContentInput) {
 }
 
 function buildFieldTranslationPrompt(args: {
-  field: 'name' | 'descript' | 'summary'
+  field: 'name' | 'descript' | 'sub_descript' | 'summary'
   sourceText: string
 }) {
   const fieldGuidance =
     args.field === 'name'
       ? 'Preserve proper nouns and store names. Prefer transliteration over semantic rewriting.'
-      : 'Keep the meaning faithful and concise. Do not add new facts.'
+      : [
+          'Do not produce literal translation Korean. Rewrite the Korean as warm, natural, user-facing copy for people in their mid-to-late 20s.',
+          'Keep the facts faithful to the Japanese source, but localize the phrasing so it sounds written by a Korean editor, not translated by AI.',
+          'Lead with scenes, mood, and reasons to choose the place rather than stiff factual listing.',
+          'Avoid Korean translation-style endings and phrases such as "즐길 수 있습니다", "적합합니다", "수용할 수 있습니다", "평판이 좋으며", "준비되어 있어", "주의해야 하며", "연회 이용이 가능합니다".',
+          'Prefer natural Korean phrases such as "일단 ~부터", "~ 생각나는 날", "~한 날", "편하게 한잔", "부담 없이", "가볍게 들르기 좋은", "술이 잘 붙는", "먼저 보는 게 좋아요", "챙겨두면 좋아요" when supported.',
+          'Food/drink emoji are allowed in Korean only when they improve scanability and feel natural. Use at most 1 emoji per sentence and at most 2 emojis total. Allowed examples: 🍺, 🍻, 🍾, 🍖, 🍤, 🍜.',
+          'Use punctuation such as ·, /, parentheses, and short fragments when they improve readability. Do not overdecorate.',
+          'Preserve newline structure from the Japanese source when it improves readability. For descript/sub_descript Korean, keep sentence or logical paragraph breaks as \\n rather than merging everything into one block.',
+          'Do not add unsupported hype, popularity, local fame, date suitability, age/gender fit, or viral/trendy claims.',
+        ].join(' ')
 
   return [
-    `Translate the following Japanese ${args.field} into English and Korean.`,
+    `Translate the following Japanese ${args.field} into English and Korean. For Korean, rewrite as localized editorial copy rather than literal translation when field is not name.`,
     'Return JSON only with shape: {"en": string, "ko": string}.',
     fieldGuidance,
     `source: ${args.sourceText}`,
@@ -143,6 +169,12 @@ function buildAddressTranslationPrompt(address: StoreAddress) {
     'Rules:',
     '- Keep the same field structure as the source.',
     '- Translate values faithfully by field.',
+    '- Use Google Maps style place naming as the primary standard for regions, cities, wards, districts, stations, and streets.',
+    '- For administrative place names, preserve common romanization or conventional names rather than semantically translating the name.',
+    '- If a place name is ambiguous, prefer transliteration over meaning-based translation.',
+    '- Do not translate place-name components too creatively. For example, keep names like Hakata, Tenjin, Nakasu, Daimyo, Yakuin, Fukuoka, Chuo Ward, Hakata Ward in their common map-style forms.',
+    '- For Korean, use common Korean place-name conventions when established, such as 후쿠오카, 하카타, 텐진, 나카스, 다이묘, 야쿠인. If no common Korean name exists, transliterate from Japanese.',
+    '- For English, use common Google Maps-style romanization. Keep administrative suffixes readable, such as Fukuoka Prefecture, Fukuoka City, Hakata Ward, Chuo Ward.',
     '- Keep postal_code and address_country unchanged when present.',
     '- Do not invent missing fields. Use empty string when a value is missing.',
     `source: ${JSON.stringify(address)}`,
@@ -206,7 +238,7 @@ export class StoreContentService {
   }
 
   async translateField(args: {
-    field: 'name' | 'descript' | 'summary'
+    field: 'name' | 'descript' | 'sub_descript' | 'summary'
     sourceText: string
   }): Promise<LocalizedText> {
     const response = await this.client.createChatCompletion({
@@ -284,9 +316,7 @@ export class StoreContentService {
     }
   }
 
-  async translateAddress(
-    address: StoreAddress,
-  ): Promise<{
+  async translateAddress(address: StoreAddress): Promise<{
     en: StoreAddress
     ja: StoreAddress
     ko: StoreAddress

@@ -29,16 +29,19 @@
 - 카테고리 및 매장 title, desc 등 재작성, 번역, 주소 매핑해야하므로 크롤링 끝난 뒤 실행할 것
 
 0. cd apps/ai/package.json 로 이동
+
 1. pnpm start:trans:categories 카테고리 추가되지 않았다면 실행 후 보관하기 자주 바뀌지 않음
 ===> db/categories_data.sql가 있으니 이걸로 삽입해도 좋음
    root> docker exec -i toku-toku-postgres psql -U postgres -d toku_toku < db/categories_data.sql 하거나 merge:ai-categories
-2. pnpm start:categorize 매장과 카테고리 ai로 연결하기 어떤 매장인지..(지역명 카테고리도?)
-   ==> 매장, 메뉴 ai로 카테고리 연결 필요 및 메뉴 명 리라이트 작업 필요
 
-3. pnpm start:menu-content 로 메뉴 리라이트 및 번역 시작 // start:categorize와 통합
-  ==> pnpm repair:menu-content 로 3번이 실패한 raw 항목이 있다면 json으로 변경한 뒤 스키마 수정 후 스크립트 실행
+<!-- 2. pnpm start:categorize 매장과 카테고리 ai로 연결하기 어떤 매장인지..(지역명 카테고리도?)
+   ==> 매장, 메뉴 ai로 카테고리 연결 필요 및 메뉴 명 리라이트 작업 필요 -->
   
-4. pnpm start:store-content 로 이름 번역, 설명 번역, 주소 번역, 설명 작성(리라이트), tag 작성
+3. pnpm start:store-content 로 이름 번역, 설명 번역, 주소 번역, 설명 작성(리라이트), tag  이자카야 매장이 맞는지 여부 등 작성 (is_izakaya 여부로 하위 ai 작성 여부를 판단함)
+
+4. pnpm start:menu-content 로 메뉴 리라이트 및 번역 시작 // start:categorize와 통합
+  ==> pnpm repair:menu-content 로 실패한 raw 항목이 있다면 json으로 변경한 뒤 스키마 수정 후 스크립트 실행
+
 5. pnpm start:input-data로 크롤링 데이터에서 ai 평가를 위해 데이터 추출 (apps/ai/inputs)
 6. pnpm start:snapshot-data ai에 넣을 최소 정보 추출
 7. pnpm start:eval-stores으로 평가 시작 (6번 데이터를 참고)

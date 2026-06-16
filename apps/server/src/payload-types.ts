@@ -564,6 +564,10 @@ export interface Store {
     | number
     | boolean
     | null;
+  /**
+   * ai가 판단한 이자카야 여부
+   */
+  is_izakaya?: boolean | null;
   categories?: (number | Category)[] | null;
   location_categories?: (number | LocationCategory)[] | null;
   payments?: (number | Payment)[] | null;
@@ -2010,6 +2014,7 @@ export interface StoresSelect<T extends boolean = true> {
       };
   rating?: T;
   sns?: T;
+  is_izakaya?: T;
   categories?: T;
   location_categories?: T;
   payments?: T;

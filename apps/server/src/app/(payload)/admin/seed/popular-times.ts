@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url'
 import type { Payload, PayloadRequest } from 'payload'
 
 import {
-  isEligibleIzakayaStoreUnit,
   loadMergedStoreSeedUnits,
 } from '@/lib/importers/stores'
 import type {
@@ -56,20 +55,13 @@ export const seedPopularTimes = async ({
 }) => {
   const { rootDir, stores } = await loadGoogleExtractPopularTimes()
   const allUnits = await loadMergedStoreSeedUnits()
-  const eligibleStoreKeys = new Set(
-    allUnits.filter(isEligibleIzakayaStoreUnit).map((unit) => unit.store.slug),
-  )
+  const storeKeys = new Set(allUnits.map((unit) => unit.store.slug))
   const eligibleStores = stores.filter((store) =>
-    store.slug ? eligibleStoreKeys.has(store.slug) : false,
+    store.slug ? storeKeys.has(store.slug) : false,
   )
-  const skippedNonIzakaya = stores.filter((store) =>
-    store.slug ? !eligibleStoreKeys.has(store.slug) : true,
-  ).length
   const storeMap = await loadExistingStores(
     payload,
-    eligibleStores.filter((store) =>
-      store.slug ? eligibleStoreKeys.has(store.slug) : false,
-    ),
+    eligibleStores,
   )
   const storesWithRows = eligibleStores.filter((store) => store.rows.length > 0)
   const matchedStoreCount = storesWithRows.filter((store) => {
@@ -102,7 +94,6 @@ export const seedPopularTimes = async ({
     collection: POPULAR_TIMES_COLLECTION,
     googleExtractRoot: rootDir,
     matchedStores: matchedStoreCount,
-    skippedNonIzakaya,
     storesInDbBySlug: storeMap.bySlug.size,
     storesInDbByTabelogStoreId: storeMap.byTabelogStoreId.size,
     storesWithPopularTimes: storesWithRows.length,
@@ -115,7 +106,7 @@ export const seedPopularTimes = async ({
   let skipped = 0
 
   for (const store of stores) {
-    if (store.slug && !eligibleStoreKeys.has(store.slug)) {
+    if (store.slug && !storeKeys.has(store.slug)) {
       skipped += 1
       continue
     }
