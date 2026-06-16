@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import {
   Camera,
   Check,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react'
 
 import { useI18n } from '@/i18n/i18nProvider'
+import { useAuthContext } from '@/context/AuthContext'
 import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -33,6 +35,63 @@ import type { StoreReviewModel } from '@/lib/store-detail-reviews-mapper'
 type SortKey = 'latest' | 'likes' | 'rating_desc' | 'rating_asc'
 
 const reviewDataCache = new Map<string, StoreReviewModel[]>()
+
+async function uploadReviewImageClient(input: {
+  reviewId: string
+  file: File
+  order: number
+}) {
+  const formData = new FormData()
+  formData.append('file', input.file, input.file.name)
+  formData.append('target', input.reviewId)
+  formData.append('type', 'review')
+  formData.append('source_type', 'user')
+  formData.append('status', 'public')
+  formData.append('order', String(input.order))
+
+  const response = await fetch('/api/images', {
+    method: 'POST',
+    body: formData,
+    credentials: 'include',
+  })
+
+  if (!response.ok) {
+    throw new Error('리뷰 사진 업로드에 실패했습니다.')
+  }
+
+  const data = (await response.json().catch(() => null)) as {
+    doc?: { id?: string | number }
+    id?: string | number
+  } | null
+
+  const id = data?.doc?.id ?? data?.id
+  if (typeof id !== 'string' && typeof id !== 'number') {
+    throw new Error('업로드된 이미지 정보를 확인할 수 없습니다.')
+  }
+
+  return String(id)
+}
+
+async function patchReviewImagesClient(input: {
+  reviewId: string
+  imageIds: string[]
+}) {
+  const response = await fetch(
+    `/api/reviews/${encodeURIComponent(input.reviewId)}`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ images: input.imageIds }),
+      credentials: 'include',
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error('리뷰 사진 연결에 실패했습니다.')
+  }
+}
 
 function EmptyState({
   message,
@@ -112,10 +171,12 @@ function LikeButton({
   liked,
   count,
   onToggle,
+  disabled = false,
 }: {
   liked: boolean
   count: number
   onToggle: () => void
+  disabled?: boolean
 }) {
   return (
     <Button
@@ -124,6 +185,7 @@ function LikeButton({
       variant="outline"
       aria-pressed={liked}
       onClick={onToggle}
+      disabled={disabled}
       className={cn(
         'h-8 rounded-full px-3 text-xs bg-card/35',
         liked && 'border-primary/40 bg-primary/15',
@@ -144,10 +206,12 @@ function RatingPicker({
   label,
   value,
   onChange,
+  disabled = false,
 }: {
   label: string
   value: number
   onChange: (next: number) => void
+  disabled?: boolean
 }) {
   const { t: msg } = useI18n()
   return (
@@ -165,6 +229,7 @@ function RatingPicker({
           min={0}
           max={5}
           step={0.1}
+          disabled={disabled}
           onValueChange={(v) => onChange(v[0] ?? 0)}
           className="flex-1"
           aria-label={msg('store.detail.reviews.ratingAria').replace(
@@ -180,9 +245,11 @@ function RatingPicker({
 function ReviewCard({
   review,
   onToggleLike,
+  disabled = false,
 }: {
   review: StoreReviewModel
   onToggleLike: (id: string) => void
+  disabled?: boolean
 }) {
   const { t: msg } = useI18n()
   const spend = formatYen(review.average_spend)
@@ -241,6 +308,7 @@ function ReviewCard({
                   liked={review.liked_by_me}
                   count={review.like_count}
                   onToggle={() => onToggleLike(review.id)}
+                  disabled={disabled}
                 />
               </div>
             </div>
@@ -304,6 +372,8 @@ export function StoreDetailReviewsTab({
   pageSize?: number
 }) {
   const { t: msg } = useI18n()
+  const { status: authStatus } = useAuthContext()
+  const canInteract = authStatus === 'authenticated'
   const [sort, setSort] = React.useState<SortKey>('latest')
   const [photosOnly, setPhotosOnly] = React.useState(false)
   const [page, setPage] = React.useState(1)
@@ -451,6 +521,7 @@ export function StoreDetailReviewsTab({
   }, [filteredSorted])
 
   const toggleLike = (id: string) => {
+    if (reviewWriteLocked) return
     setReviews((prev) =>
       prev.map((r) => {
         if (r.id !== id) return r
@@ -479,6 +550,7 @@ export function StoreDetailReviewsTab({
   }>({ type: 'idle', message: null })
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
+  const reviewWriteLocked = !canInteract
 
   React.useEffect(() => {
     return () => {
@@ -513,7 +585,7 @@ export function StoreDetailReviewsTab({
 
   const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!canSubmit || isSubmitting) return
+    if (!canSubmit || isSubmitting || reviewWriteLocked) return
 
     setIsSubmitting(true)
     setSubmitFeedback({ type: 'idle', message: null })
@@ -528,9 +600,6 @@ export function StoreDetailReviewsTab({
     formData.append('body', body.trim())
     if (avgSpend.trim()) {
       formData.append('averageSpend', avgSpend.trim())
-    }
-    for (const image of images) {
-      formData.append('images', image.file, image.file.name)
     }
 
     try {
@@ -548,6 +617,37 @@ export function StoreDetailReviewsTab({
         reviewDataCache.set(storeId, next)
         return next
       })
+
+      if (images.length > 0) {
+        try {
+          const reviewId = String(result.review.id)
+          const imageIds = await Promise.all(
+            images.map((image, index) =>
+              uploadReviewImageClient({
+                reviewId,
+                file: image.file,
+                order: index,
+              }),
+            ),
+          )
+
+          await patchReviewImagesClient({ reviewId, imageIds })
+
+          const refreshed = await getStoreReviewsById(storeId)
+          if (refreshed) {
+            reviewDataCache.set(storeId, refreshed)
+            setReviews(refreshed)
+          }
+        } catch (imageError) {
+          console.error('Error uploading review images:', imageError)
+          setSubmitFeedback({
+            type: 'error',
+            message: msg('store.detail.reviews.submitError'),
+          })
+          return
+        }
+      }
+
       setPage(1)
       resetForm()
       setSubmitFeedback({
@@ -668,6 +768,7 @@ export function StoreDetailReviewsTab({
                 variant="outline"
                 className="ml-auto h-8 rounded-full px-3 text-xs bg-card/35"
                 onClick={() => setFormOpen((v) => !v)}
+                disabled={reviewWriteLocked}
               >
                 {formOpen
                   ? msg('store.detail.reviews.collapse')
@@ -678,6 +779,31 @@ export function StoreDetailReviewsTab({
             <p className="mt-2 text-[15px] text-muted-foreground">
               {msg('store.detail.reviews.prompt')}
             </p>
+
+            {reviewWriteLocked ? (
+              <div className="mt-4 rounded-2xl border border-primary/25 bg-primary/10 p-4">
+                <p className="text-sm font-semibold">
+                  {authStatus === 'loading'
+                    ? '로그인 상태를 확인하는 중입니다.'
+                    : '로그인 후에만 리뷰 작성, 사진 첨부, 좋아요를 작성할 수 있습니다.'}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {authStatus === 'loading'
+                    ? '잠시만 기다려주세요.'
+                    : '현재 비로그인 상태입니다'}
+                </p>
+                <div className="mt-3">
+                  <Button
+                    asChild
+                    type="button"
+                    size="sm"
+                    className="h-9 rounded-xl px-3 text-xs"
+                  >
+                    <Link href="/login">로그인하기</Link>
+                  </Button>
+                </div>
+              </div>
+            ) : null}
 
             {submitFeedback.message ? (
               <div
@@ -701,21 +827,25 @@ export function StoreDetailReviewsTab({
                     label={msg('store.detail.reviews.drink')}
                     value={ratingDrink}
                     onChange={setRatingDrink}
+                    disabled={reviewWriteLocked}
                   />
                   <RatingPicker
                     label={msg('store.detail.reviews.mood')}
                     value={ratingMood}
                     onChange={setRatingMood}
+                    disabled={reviewWriteLocked}
                   />
                   <RatingPicker
                     label={msg('store.detail.reviews.food')}
                     value={ratingFood}
                     onChange={setRatingFood}
+                    disabled={reviewWriteLocked}
                   />
                   <RatingPicker
                     label={msg('store.detail.reviews.value')}
                     value={ratingValue}
                     onChange={setRatingValue}
+                    disabled={reviewWriteLocked}
                   />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -723,6 +853,7 @@ export function StoreDetailReviewsTab({
                     label={msg('store.detail.reviews.overall')}
                     value={ratingOverall}
                     onChange={setRatingOverall}
+                    disabled={reviewWriteLocked}
                   />
                   <div className="rounded-2xl border border-border bg-background/25 p-3">
                     <div className="mb-2 flex items-center gap-2">
@@ -741,6 +872,7 @@ export function StoreDetailReviewsTab({
                       value={avgSpend}
                       onChange={(e) => setAvgSpend(e.target.value)}
                       className="h-10"
+                      disabled={reviewWriteLocked}
                     />
                     <p className="mt-1 text-xs text-muted-foreground">
                       {msg('store.detail.reviews.spendHint')}
@@ -763,6 +895,7 @@ export function StoreDetailReviewsTab({
                     onChange={(e) => setBody(e.target.value.slice(0, 400))}
                     placeholder={msg('store.detail.reviews.contentPlaceholder')}
                     className="min-h-28 rounded-2xl bg-background/30"
+                    disabled={reviewWriteLocked}
                   />
 
                   <div className="mt-3">
@@ -782,6 +915,7 @@ export function StoreDetailReviewsTab({
                         variant="outline"
                         className="h-8 rounded-full bg-card/35 px-3 text-xs"
                         onClick={() => fileInputRef.current?.click()}
+                        disabled={reviewWriteLocked}
                       >
                         {msg('store.detail.reviews.addPhoto')}
                       </Button>
@@ -791,6 +925,7 @@ export function StoreDetailReviewsTab({
                         multiple
                         accept="image/*"
                         className="hidden"
+                        disabled={reviewWriteLocked}
                         onChange={(e) => {
                           const nextFiles = Array.from(e.target.files || [])
                           if (!nextFiles.length) return
@@ -857,6 +992,7 @@ export function StoreDetailReviewsTab({
                     variant="outline"
                     className="h-9 rounded-xl bg-card/35 px-3 text-xs"
                     onClick={resetForm}
+                    disabled={reviewWriteLocked}
                   >
                     {msg('store.detail.reviews.reset')}
                   </Button>
@@ -864,7 +1000,7 @@ export function StoreDetailReviewsTab({
                     type="submit"
                     size="sm"
                     className="h-9 rounded-xl px-3 text-xs"
-                    disabled={!canSubmit || isSubmitting}
+                    disabled={reviewWriteLocked || !canSubmit || isSubmitting}
                   >
                     <Check className="h-4 w-4" />
                     {isSubmitting
@@ -967,7 +1103,12 @@ export function StoreDetailReviewsTab({
           </Card>
         ) : (
           pageItems.map((r) => (
-            <ReviewCard key={r.id} review={r} onToggleLike={toggleLike} />
+            <ReviewCard
+              key={r.id}
+              review={r}
+              onToggleLike={toggleLike}
+              disabled={reviewWriteLocked}
+            />
           ))
         )}
       </div>

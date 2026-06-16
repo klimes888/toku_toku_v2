@@ -198,7 +198,14 @@ async function createReviewDoc(input: {
   const setCookieHeaders = extractSetCookieHeaders(response)
   if (setCookieHeaders.length) await applySetCookiesToResponse(setCookieHeaders)
 
-  if (!response.ok) return null
+  if (!response.ok) {
+    const errorBody = await safeReadJSON(response)
+    const message =
+      typeof errorBody?.message === 'string'
+        ? errorBody.message
+        : `Failed to create review (${response.status})`
+    throw new Error(message)
+  }
   const body = await safeReadJSON(response)
   if (!body || typeof body !== 'object') return null
   return body as Review
