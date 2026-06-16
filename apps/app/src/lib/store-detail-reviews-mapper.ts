@@ -83,6 +83,61 @@ function resolveNickname(profile: Profile | null | undefined, fallback: string) 
   return nickname || fallback
 }
 
+function mapReviewDoc(
+  review: Review,
+  options?: {
+    likedReviewIds?: Set<string>
+    fallbackNickname?: string
+  },
+): StoreReviewModel {
+  const profile = pickRelation<Profile>(review.profiles)
+  const profileId = String(profile?.id ?? review.id)
+  const nickname = resolveNickname(profile, options?.fallbackNickname || '익명')
+  const avatar_url = resolveAvatar(profile)
+  const images = (review.images ?? [])
+    .map((image) => pickRelation<Image>(image))
+    .filter((image): image is Image => Boolean(image))
+    .map((image) => ({
+      id: String(image.id),
+      src: resolveImage(image, ''),
+      alt: cleanText(image.caption) || nickname,
+    }))
+    .filter((image) => Boolean(image.src))
+
+  return {
+    id: String(review.id),
+    profile: {
+      id: profileId,
+      nickname,
+      avatar_url: avatar_url || null,
+    },
+    ratings: {
+      drink: review.ratings?.drink ?? 0,
+      mood: review.ratings?.mood ?? 0,
+      food: review.ratings?.food ?? 0,
+      value: review.ratings?.cost ?? 0,
+      overall: review.ratings?.overall ?? 0,
+    },
+    body: cleanText(review.body),
+    average_spend: review.average_spend ?? null,
+    images,
+    like_count: review.like_count ?? 0,
+    liked_by_me: options?.likedReviewIds?.has(String(review.id)) ?? false,
+    createdAt: review.reviewed_at || review.createdAt,
+    updatedAt: review.updatedAt || null,
+  }
+}
+
+export function buildStoreReviewModel(
+  review: Review,
+  options?: {
+    likedReviewIds?: Set<string>
+    fallbackNickname?: string
+  },
+): StoreReviewModel {
+  return mapReviewDoc(review, options)
+}
+
 export function buildStoreReviewModels(
   response: StoreReviewsApiResponse,
 ): StoreReviewModel[] {
@@ -90,42 +145,7 @@ export function buildStoreReviewModels(
     (response.likedReviewIds ?? []).map((value) => String(value)),
   )
 
-  return response.docs.map((review) => {
-    const profile = pickRelation<Profile>(review.profiles)
-    const profileId = String(profile?.id ?? review.id)
-    const nickname = resolveNickname(profile, '익명')
-    const avatar_url = resolveAvatar(profile)
-    const images = (review.images ?? [])
-      .map((image) => pickRelation<Image>(image))
-      .filter((image): image is Image => Boolean(image))
-      .map((image) => ({
-        id: String(image.id),
-        src: resolveImage(image, ''),
-        alt: cleanText(image.caption) || nickname,
-      }))
-      .filter((image) => Boolean(image.src))
-
-    return {
-      id: String(review.id),
-      profile: {
-        id: profileId,
-        nickname,
-        avatar_url: avatar_url || null,
-      },
-      ratings: {
-        drink: review.ratings?.drink ?? 0,
-        mood: review.ratings?.mood ?? 0,
-        food: review.ratings?.food ?? 0,
-        value: review.ratings?.cost ?? 0,
-        overall: review.ratings?.overall ?? 0,
-      },
-      body: cleanText(review.body),
-      average_spend: review.average_spend ?? null,
-      images,
-      like_count: review.like_count ?? 0,
-      liked_by_me: likedReviewIds.has(String(review.id)),
-      createdAt: review.reviewed_at || review.createdAt,
-      updatedAt: review.updatedAt || null,
-    }
-  })
+  return response.docs.map((review) =>
+    mapReviewDoc(review, { likedReviewIds }),
+  )
 }

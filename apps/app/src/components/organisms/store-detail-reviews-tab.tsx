@@ -24,7 +24,10 @@ import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Slider } from '@/components/ui/slider'
 import { Textarea } from '@/components/ui/textarea'
-import { getStoreReviewsById } from '@/actions/store.actions'
+import {
+  createStoreReviewAction,
+  getStoreReviewsById,
+} from '@/actions/store.actions'
 import type { StoreReviewModel } from '@/lib/store-detail-reviews-mapper'
 
 type SortKey = 'latest' | 'likes' | 'rating_desc' | 'rating_asc'
@@ -313,6 +316,7 @@ export function StoreDetailReviewsTab({
     let cancelled = false
     const cacheKey = storeId
     const cached = reviewDataCache.get(cacheKey)
+    const hasSeedData = initialReviews.length > 0
 
     if (cached) {
       setReviews(cached)
@@ -322,13 +326,20 @@ export function StoreDetailReviewsTab({
       }
     }
 
-    setStatus('loading')
+    if (hasSeedData) {
+      setReviews(initialReviews)
+      setStatus('ready')
+    } else {
+      setStatus('loading')
+    }
 
     void getStoreReviewsById(storeId)
       .then((data) => {
         if (cancelled) return
         if (!data) {
-          setStatus('error')
+          if (!hasSeedData) {
+            setStatus('error')
+          }
           return
         }
         reviewDataCache.set(cacheKey, data)
@@ -337,7 +348,9 @@ export function StoreDetailReviewsTab({
       })
       .catch(() => {
         if (cancelled) return
-        setStatus('error')
+        if (!hasSeedData) {
+          setStatus('error')
+        }
       })
 
     return () => {
@@ -451,6 +464,11 @@ export function StoreDetailReviewsTab({
   const [images, setImages] = React.useState<
     Array<{ id: string; file: File; url: string }>
   >([])
+  const [submitFeedback, setSubmitFeedback] = React.useState<{
+    type: 'idle' | 'success' | 'error'
+    message: string | null
+  }>({ type: 'idle', message: null })
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
 
   React.useEffect(() => {
@@ -468,6 +486,77 @@ export function StoreDetailReviewsTab({
       ratingMood > 0 ||
       ratingFood > 0 ||
       ratingValue > 0)
+
+  const resetForm = () => {
+    setRatingDrink(0)
+    setRatingMood(0)
+    setRatingFood(0)
+    setRatingValue(0)
+    setRatingOverall(0)
+    setAvgSpend('')
+    setBody('')
+    setSubmitFeedback({ type: 'idle', message: null })
+    setImages((prev) => {
+      for (const img of prev) URL.revokeObjectURL(img.url)
+      return []
+    })
+  }
+
+  const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!canSubmit || isSubmitting) return
+
+    setIsSubmitting(true)
+    setSubmitFeedback({ type: 'idle', message: null })
+
+    const formData = new FormData()
+    formData.append('storeId', storeId)
+    formData.append('drink', String(ratingDrink))
+    formData.append('mood', String(ratingMood))
+    formData.append('food', String(ratingFood))
+    formData.append('value', String(ratingValue))
+    formData.append('overall', String(ratingOverall))
+    formData.append('body', body.trim())
+    if (avgSpend.trim()) {
+      formData.append('averageSpend', avgSpend.trim())
+    }
+    for (const image of images) {
+      formData.append('images', image.file, image.file.name)
+    }
+
+    try {
+      const result = await createStoreReviewAction(formData)
+      if (!result.ok) {
+        setSubmitFeedback({ type: 'error', message: result.error })
+        return
+      }
+
+      setReviews((prev) => {
+        const next = [
+          result.review,
+          ...prev.filter((review) => review.id !== result.review.id),
+        ]
+        reviewDataCache.set(storeId, next)
+        return next
+      })
+      setPage(1)
+      resetForm()
+      setSubmitFeedback({
+        type: 'success',
+        message: msg('store.detail.reviews.posted'),
+      })
+    } catch (error) {
+      setSubmitFeedback({
+        type: 'error',
+        message:
+          error instanceof Error
+            ? error.message
+            : msg('store.detail.reviews.submitError'),
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   if (status === 'loading' || status === 'idle') {
     return <EmptyState message={msg('store.detail.reviews.loading')} />
@@ -544,7 +633,8 @@ export function StoreDetailReviewsTab({
         </CardContent>
       </Card>
 
-      <Card className="bg-card/55">
+      <form onSubmit={submitReview}>
+        <Card className="bg-card/55">
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
             <MessageSquareText className="h-4 w-4 text-primary" />
@@ -567,6 +657,21 @@ export function StoreDetailReviewsTab({
           <p className="mt-2 text-[15px] text-muted-foreground">
             {msg('store.detail.reviews.prompt')}
           </p>
+
+          {submitFeedback.message ? (
+            <div
+              className={cn(
+                'mt-4 rounded-2xl border px-4 py-3 text-sm',
+                submitFeedback.type === 'success'
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+                  : submitFeedback.type === 'error'
+                    ? 'border-destructive/30 bg-destructive/10 text-destructive'
+                    : 'border-border bg-background/25 text-foreground',
+              )}
+            >
+              {submitFeedback.message}
+            </div>
+          ) : null}
 
           {formOpen ? (
             <div className="mt-4 flex flex-col gap-3">
@@ -726,44 +831,27 @@ export function StoreDetailReviewsTab({
                   size="sm"
                   variant="outline"
                   className="h-9 rounded-xl bg-card/35 px-3 text-xs"
-                  onClick={() => {
-                    setRatingDrink(0)
-                    setRatingMood(0)
-                    setRatingFood(0)
-                    setRatingValue(0)
-                    setRatingOverall(0)
-                    setAvgSpend('')
-                    setBody('')
-                    setImages((prev) => {
-                      for (const img of prev) URL.revokeObjectURL(img.url)
-                      return []
-                    })
-                  }}
+                  onClick={resetForm}
                 >
                   {msg('store.detail.reviews.reset')}
                 </Button>
                 <Button
-                  type="button"
+                  type="submit"
                   size="sm"
                   className="h-9 rounded-xl px-3 text-xs"
-                  disabled={!canSubmit}
-                  onClick={() => {
-                    // UI only. No persistence.
-                    setBody('')
-                    setImages((prev) => {
-                      for (const img of prev) URL.revokeObjectURL(img.url)
-                      return []
-                    })
-                  }}
+                  disabled={!canSubmit || isSubmitting}
                 >
                   <Check className="h-4 w-4" />
-                  {msg('store.detail.reviews.submit')}
+                  {isSubmitting
+                    ? msg('store.detail.reviews.posting')
+                    : msg('store.detail.reviews.submit')}
                 </Button>
               </div>
             </div>
           ) : null}
         </CardContent>
-      </Card>
+        </Card>
+      </form>
 
       <Card className="bg-card/55">
         <CardContent className="p-4">

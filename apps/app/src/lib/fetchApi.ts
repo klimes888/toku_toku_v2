@@ -10,8 +10,10 @@ export const fetchWithToken = async (url: string, options?: RequestInit) => {
   const tenantSlug = process.env.NEXT_PUBLIC_TENANT_SLUG
 
   const headers = new Headers(options?.headers)
+  const isFormDataBody =
+    typeof FormData !== 'undefined' && options?.body instanceof FormData
 
-  if (!headers.has('Content-Type')) {
+  if (!headers.has('Content-Type') && !isFormDataBody) {
     headers.set('Content-Type', 'application/json')
   }
 
