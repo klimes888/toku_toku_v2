@@ -24,35 +24,43 @@ import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Slider } from '@/components/ui/slider'
 import { Textarea } from '@/components/ui/textarea'
-
-export type ReviewProfileModel = {
-  id: string
-  nickname: string
-  avatar_url?: string | null
-}
-
-export type ReviewRatingsModel = {
-  drink: number
-  mood: number
-  food: number
-  value: number
-  overall: number
-}
-
-export type StoreReviewModel = {
-  id: string
-  profile: ReviewProfileModel
-  ratings: ReviewRatingsModel
-  body: string
-  average_spend?: number | null
-  images: Array<{ id: string; src: string; alt?: string }>
-  like_count: number
-  liked_by_me: boolean
-  createdAt: string
-  updatedAt?: string | null
-}
+import { getStoreReviewsById } from '@/actions/store.actions'
+import type { StoreReviewModel } from '@/lib/store-detail-reviews-mapper'
 
 type SortKey = 'latest' | 'likes' | 'rating_desc' | 'rating_asc'
+
+const reviewDataCache = new Map<string, StoreReviewModel[]>()
+
+function EmptyState({
+  message,
+  actionLabel,
+  onAction,
+}: {
+  message: string
+  actionLabel?: string
+  onAction?: () => void
+}) {
+  return (
+    <Card className="bg-card/55">
+      <CardContent className="p-5">
+        <p className="text-[15px] text-muted-foreground">{message}</p>
+        {onAction && actionLabel ? (
+          <div className="mt-3">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-8 rounded-xl px-2.5 text-xs bg-card/40"
+              onClick={onAction}
+            >
+              {actionLabel}
+            </Button>
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  )
+}
 
 function clampRating(n: number) {
   return Math.max(0, Math.min(5, n))
@@ -275,9 +283,11 @@ function ReviewCard({
 }
 
 export function StoreDetailReviewsTab({
+  storeId,
   initialReviews,
   pageSize = 5,
 }: {
+  storeId: string
   initialReviews: StoreReviewModel[]
   pageSize?: number
 }) {
@@ -285,12 +295,55 @@ export function StoreDetailReviewsTab({
   const [sort, setSort] = React.useState<SortKey>('latest')
   const [photosOnly, setPhotosOnly] = React.useState(false)
   const [page, setPage] = React.useState(1)
+  const [reloadKey, setReloadKey] = React.useState(0)
+  const [status, setStatus] = React.useState<
+    'idle' | 'loading' | 'ready' | 'error'
+  >(initialReviews.length > 0 ? 'ready' : 'idle')
   const [reviews, setReviews] =
     React.useState<StoreReviewModel[]>(initialReviews)
 
   React.useEffect(() => {
     setReviews(initialReviews)
+    if (initialReviews.length > 0) {
+      setStatus('ready')
+    }
   }, [initialReviews])
+
+  React.useEffect(() => {
+    let cancelled = false
+    const cacheKey = storeId
+    const cached = reviewDataCache.get(cacheKey)
+
+    if (cached) {
+      setReviews(cached)
+      setStatus('ready')
+      return () => {
+        cancelled = true
+      }
+    }
+
+    setStatus('loading')
+
+    void getStoreReviewsById(storeId)
+      .then((data) => {
+        if (cancelled) return
+        if (!data) {
+          setStatus('error')
+          return
+        }
+        reviewDataCache.set(cacheKey, data)
+        setReviews(data)
+        setStatus('ready')
+      })
+      .catch(() => {
+        if (cancelled) return
+        setStatus('error')
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [reloadKey, storeId])
 
   const filteredSorted = React.useMemo(() => {
     let list = [...reviews]
@@ -415,6 +468,22 @@ export function StoreDetailReviewsTab({
       ratingMood > 0 ||
       ratingFood > 0 ||
       ratingValue > 0)
+
+  if (status === 'loading' || status === 'idle') {
+    return <EmptyState message={msg('store.detail.reviews.loading')} />
+  }
+
+  if (status === 'error') {
+    return (
+      <EmptyState
+        message={msg('store.detail.reviews.error')}
+        actionLabel={msg('store.detail.reviews.retry')}
+        onAction={() => {
+          setReloadKey((value) => value + 1)
+        }}
+      />
+    )
+  }
 
   return (
     <div className="flex flex-col gap-4">

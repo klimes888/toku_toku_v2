@@ -111,6 +111,7 @@ export function StoreDetailPageClient({
 
             <TabsContent value="reviews" className="mt-4">
               <StoreDetailReviewsTab
+                storeId={data.store.id}
                 initialReviews={data.reviews}
                 pageSize={5}
               />

@@ -290,6 +290,9 @@
         "photoReview": "Photo reviews",
         "empty": "No reviews match the current filter.",
         "resetFilter": "Reset filter",
+        "loading": "Loading reviews.",
+        "error": "Could not load reviews.",
+        "retry": "Try again",
         "previous": "Previous",
         "next": "Next"
       },

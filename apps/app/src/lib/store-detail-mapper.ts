@@ -10,8 +10,8 @@ import type {
 } from '@/components/organisms/store-detail-matching-tab'
 import type { PhotoItem } from '@/components/organisms/store-detail-photos-tab'
 import type { StoreHeaderModel } from '@/components/organisms/store-detail-header'
-import type { StoreReviewModel } from '@/components/organisms/store-detail-reviews-tab'
 import { getCrowdInfo } from '@/lib/store-mapper'
+import type { StoreReviewModel } from '@/lib/store-detail-reviews-mapper'
 import type {
   Category,
   FeatureStore,
