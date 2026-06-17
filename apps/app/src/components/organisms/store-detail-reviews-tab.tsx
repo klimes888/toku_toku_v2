@@ -56,77 +56,29 @@ async function uploadReviewImageClient(input: {
     throw new Error('서버 주소를 찾을 수 없습니다.')
   }
 
-  const signResponse = await fetch(
-    `${base}/api/stores/public/${encodeURIComponent(input.storeId)}/reviews/images/sign`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        filename: input.file.name,
-        contentType: input.file.type || 'application/octet-stream',
-      }),
-      credentials: 'include',
-    },
-  )
+  const formData = new FormData()
+  formData.append('reviewId', input.reviewId)
+  formData.append('order', String(input.order))
+  formData.append('file', input.file, input.file.name)
 
-  if (!signResponse.ok) {
-    throw new Error('리뷰 사진 업로드 정보를 생성하지 못했습니다.')
-  }
-
-  const signData = (await signResponse.json().catch(() => null)) as {
-    key?: string
-    filename?: string
-    uploadUrl?: string
-    contentType?: string
-  } | null
-
-  const uploadUrl = signData?.uploadUrl
-  const key = signData?.key
-  const filename = signData?.filename
-  const contentType =
-    signData?.contentType || input.file.type || 'application/octet-stream'
-
-  if (!uploadUrl || !key || !filename) {
-    throw new Error('리뷰 사진 업로드 정보를 확인할 수 없습니다.')
-  }
-
-  const uploadResponse = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': contentType,
-    },
-    body: input.file,
-  })
-
-  if (!uploadResponse.ok) {
-    throw new Error('리뷰 사진 업로드에 실패했습니다.')
-  }
-
-  const completeResponse = await fetch(
+  const response = await fetch(
     `${base}/api/stores/public/${encodeURIComponent(input.storeId)}/reviews/images`,
     {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        reviewId: Number(input.reviewId),
-        key,
-        filename,
-        contentType,
-        filesize: input.file.size,
-        order: input.order,
-      }),
+      body: formData,
       credentials: 'include',
     },
   )
 
-  if (!completeResponse.ok) {
-    throw new Error('리뷰 사진 메타데이터 저장에 실패했습니다.')
+  if (!response.ok) {
+    const errorBody = (await response.json().catch(() => null)) as
+      | { message?: string }
+      | null
+    throw new Error(
+      errorBody?.message || '리뷰 사진 업로드에 실패했습니다.',
+    )
   }
-  const data = (await completeResponse.json().catch(() => null)) as {
+  const data = (await response.json().catch(() => null)) as {
     doc?: { id?: string | number }
     id?: string | number
   } | null
@@ -705,7 +657,10 @@ export function StoreDetailReviewsTab({
           console.error('Error uploading review images:', imageError)
           setSubmitFeedback({
             type: 'error',
-            message: msg('store.detail.reviews.submitError'),
+            message:
+              imageError instanceof Error
+                ? imageError.message
+                : msg('store.detail.reviews.submitError'),
           })
           return
         }

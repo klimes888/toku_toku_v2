@@ -12,6 +12,7 @@ import type { PhotoItem } from '@/components/organisms/store-detail-photos-tab'
 import type { StoreHeaderModel } from '@/components/organisms/store-detail-header'
 import { getCrowdInfo } from '@/lib/store-mapper'
 import type { StoreReviewModel } from '@/lib/store-detail-reviews-mapper'
+import { resolvePublicImageUrl } from '@/lib/storage-url'
 import type {
   Category,
   FeatureStore,
@@ -107,20 +108,9 @@ function relationDocs<T>(relation?: RelationLike<T>): T[] {
   return items.filter((doc): doc is T => isRecord(doc))
 }
 
-function normalizeImageUrl(src?: string | null) {
-  if (!src) return ''
-  if (/^(https?:|data:|blob:)/.test(src)) return src
-  if (src.startsWith('//')) return `https:${src}`
-
-  const base = process.env.NEXT_PUBLIC_SERVER_URL?.replace(/\/$/, '')
-  if (base && src.startsWith('/')) return `${base}${src}`
-  if (base) return `${base}/${src.replace(/^\/+/, '')}`
-  return src
-}
-
 function imageSrc(image?: Image | null) {
   if (!image) return ''
-  return normalizeImageUrl(
+  return resolvePublicImageUrl(
     image.url ||
       image.thumbnailURL ||
       image.sizes?.xlarge?.url ||

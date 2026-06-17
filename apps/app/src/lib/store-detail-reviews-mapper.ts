@@ -1,4 +1,5 @@
 import type { Image, Profile, Review } from '@/payload-types'
+import { resolvePublicImageUrl } from '@/lib/storage-url'
 
 export type ReviewProfileModel = {
   id: string
@@ -43,17 +44,6 @@ function cleanText(value: unknown): string {
   return ''
 }
 
-function normalizeImageUrl(src?: string | null) {
-  if (!src) return ''
-  if (/^(https?:|data:|blob:)/.test(src)) return src
-  if (src.startsWith('//')) return `https:${src}`
-
-  const base = process.env.NEXT_PUBLIC_SERVER_URL?.replace(/\/$/, '')
-  if (base && src.startsWith('/')) return `${base}${src}`
-  if (base) return `${base}/${src.replace(/^\/+/, '')}`
-  return src
-}
-
 function pickRelation<T extends object>(
   value: number | T | null | undefined,
 ): T | null {
@@ -62,7 +52,7 @@ function pickRelation<T extends object>(
 
 function resolveImage(image: Image | null | undefined, fallback: string) {
   if (!image) return ''
-  return normalizeImageUrl(
+  return resolvePublicImageUrl(
     image.url ||
       image.thumbnailURL ||
       image.sizes?.xlarge?.url ||

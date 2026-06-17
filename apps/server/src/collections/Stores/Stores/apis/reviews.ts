@@ -1,10 +1,6 @@
-import { extname } from 'node:path'
-import { randomUUID } from 'node:crypto'
 import type { Endpoint } from 'payload'
 
-import { images as imagesTable } from '@/payload-generated-schema'
-import { getS3StorageService } from '@/lib/storage'
-import type { Profile, Review, ReviewLike } from '@/payload-types'
+import type { Image, Profile, Review, ReviewLike } from '@/payload-types'
 
 function parseStoreId(idRaw: string | undefined): number | null {
   if (!idRaw) return null
@@ -13,7 +9,7 @@ function parseStoreId(idRaw: string | undefined): number | null {
 }
 
 function relationId(
-  value: number | Review | Profile | ReviewLike | null | undefined,
+  value: number | Review | Profile | ReviewLike | Image | null | undefined,
 ) {
   if (typeof value === 'number') return value
   if (value && typeof value === 'object' && 'id' in value) {
@@ -48,6 +44,19 @@ function getRelationValueId(value: unknown): number | null {
     return Number.isFinite(id) ? id : null
   }
   return null
+}
+
+function readNumber(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  return null
+}
+
+function readText(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
 }
 
 export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
@@ -156,36 +165,6 @@ type CreateReviewBody = {
   average_spend?: number | null
 }
 
-function readNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null
-}
-
-function readText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-function readFilenameExtension(filename: unknown): string {
-  if (typeof filename !== 'string') return ''
-  const clean = filename.trim()
-  if (!clean) return ''
-  const ext = extname(clean)
-  return ext && ext.length <= 10 ? ext : ''
-}
-
-type ReviewImageSignBody = {
-  filename?: string
-  contentType?: string
-}
-
-type ReviewImageCompleteBody = {
-  filename?: string
-  key?: string
-  reviewId?: number
-  contentType?: string | null
-  filesize?: number | null
-  order?: number | null
-}
-
 export const publicStoreCreateReviewEndpoint: Omit<Endpoint, 'root'> = {
   path: '/public/:id/reviews',
   method: 'post',
@@ -292,77 +271,6 @@ export const publicStoreCreateReviewEndpoint: Omit<Endpoint, 'root'> = {
   },
 }
 
-export const publicStoreCreateReviewImageSignEndpoint: Omit<Endpoint, 'root'> =
-  {
-    path: '/public/:id/reviews/images/sign',
-    method: 'post',
-    handler: async (req) => {
-      const storeId = parseStoreId(String(req.routeParams?.id))
-      if (storeId === null) {
-        return Response.json(
-          { message: 'Missing or invalid id' },
-          { status: 400 },
-        )
-      }
-
-      if (req.user?.id == null) {
-        return Response.json(
-          { message: '로그인이 필요합니다.' },
-          { status: 401 },
-        )
-      }
-
-      const profileResult = await req.payload.find({
-        collection: 'profiles',
-        depth: 0,
-        limit: 1,
-        pagination: false,
-        overrideAccess: true,
-        req,
-        where: {
-          user: {
-            equals: req.user.id,
-          },
-        },
-      })
-
-      const profileId = relationId(profileResult.docs?.[0] as Profile | null)
-      if (profileId === null) {
-        return Response.json(
-          { message: '리뷰를 작성할 프로필을 찾지 못했습니다.' },
-          { status: 404 },
-        )
-      }
-
-      const body =
-        typeof req.json === 'function'
-          ? ((await req.json().catch(() => null)) as ReviewImageSignBody | null)
-          : null
-
-      const contentType = readText(body?.contentType) || 'image/jpeg'
-      const extension = readFilenameExtension(body?.filename) || '.jpg'
-      const filename = `${randomUUID()}${extension}`
-      const key = `stores/reviews/${filename}`
-      const storage = getS3StorageService()
-      const uploadUrl = await storage.createSignedUploadUrl({
-        key,
-        contentType,
-        expiresIn: 3600,
-      })
-
-      return Response.json(
-        {
-          key,
-          filename,
-          uploadUrl,
-          publicUrl: storage.buildObjectUrl(key) ?? null,
-          contentType,
-        },
-        { status: 200 },
-      )
-    },
-  }
-
 export const publicStoreCreateReviewImageCompleteEndpoint: Omit<
   Endpoint,
   'root'
@@ -403,59 +311,67 @@ export const publicStoreCreateReviewImageCompleteEndpoint: Omit<
         { status: 404 },
       )
     }
-    const body =
-      typeof req.json === 'function'
-        ? ((await req
-            .json()
-            .catch(() => null)) as ReviewImageCompleteBody | null)
+
+    const formData =
+      typeof (req as { formData?: () => Promise<FormData> }).formData ===
+      'function'
+        ? await (req as { formData: () => Promise<FormData> })
+            .formData()
+            .catch(() => null)
         : null
-    const reviewId = readNumber(body?.reviewId)
-    const key = readText(body?.key)
-    const filename = readText(body?.filename)
-    if (!reviewId || !key || !filename) {
+
+    const reviewId = readNumber(formData?.get('reviewId'))
+    const order = readNumber(formData?.get('order')) ?? 0
+    const rawFile = formData?.get('file')
+    const file =
+      typeof File !== 'undefined' && rawFile instanceof File ? rawFile : null
+
+    if (reviewId === null || file === null) {
       return Response.json(
         { message: '이미지 업로드 정보가 올바르지 않습니다.' },
         { status: 400 },
       )
     }
-    try {
-      const storage = getS3StorageService()
-      const tenantId = await getStoreTenantId(req, storeId)
-      if (!tenantId) {
-        return Response.json(
-          { message: '테넌트 정보를 찾지 못했습니다.' },
-          { status: 400 },
-        )
+
+    const tenantId = await getStoreTenantId(req, storeId)
+    if (!tenantId) {
+      return Response.json(
+        { message: '테넌트 정보를 찾지 못했습니다.' },
+        { status: 400 },
+      )
+    }
+
+    const originalUser = req.user
+    if (originalUser && typeof originalUser === 'object') {
+      ;(req as { user?: unknown }).user = {
+        ...(originalUser as unknown as Record<string, unknown>),
+        tenant_id: tenantId,
       }
-      const db = req.payload.db?.drizzle
-      if (!db) {
-        return Response.json(
-          { message: 'DB 연결을 찾을 수 없습니다.' },
-          { status: 500 },
-        )
+    }
+
+    try {
+      const uploadFile = {
+        name: file.name,
+        mimetype: file.type || 'application/octet-stream',
+        data: Buffer.from(await file.arrayBuffer()),
+        size: file.size,
       }
 
-      const [imageRow] = await db
-        .insert(imagesTable)
-        .values({
+      const image = await req.payload.create({
+        collection: 'images',
+        depth: 0,
+        overrideAccess: true,
+        req,
+        data: {
           tenant_id: tenantId,
+          target: { relationTo: 'reviews', value: reviewId },
           type: 'review',
-          order: body?.order ?? 0,
+          order,
           source_type: 'user',
           status: 'public',
-          prefix: 'stores/reviews',
-          filename,
-          url: storage.buildObjectUrl(key) ?? key,
-          mimeType: body?.contentType ?? null,
-          filesize: body?.filesize ?? null,
-        })
-        .returning()
-      if (!imageRow?.id) {
-        return Response.json(
-          { message: '이미지 메타데이터를 저장하지 못했습니다.' },
-          { status: 500 },
-        )
-      }
+        },
+        file: uploadFile,
+      })
 
       const review = await req.payload.findByID({
         collection: 'reviews',
@@ -473,7 +389,15 @@ export const publicStoreCreateReviewImageCompleteEndpoint: Omit<
             .filter((id): id is number => id !== null)
         : []
 
-      const nextImageIds = [...new Set([...existingImages, imageRow.id])]
+      const imageId = relationId(image as Image | null)
+      if (imageId === null) {
+        return Response.json(
+          { message: '이미지 생성 결과를 확인하지 못했습니다.' },
+          { status: 500 },
+        )
+      }
+
+      const nextImageIds = [...new Set([...existingImages, imageId])]
       await req.payload.update({
         collection: 'reviews',
         id: reviewId,
@@ -485,7 +409,7 @@ export const publicStoreCreateReviewImageCompleteEndpoint: Omit<
         },
       })
 
-      return Response.json(imageRow, { status: 201 })
+      return Response.json(image, { status: 201 })
     } catch (error) {
       return Response.json(
         {
@@ -496,6 +420,8 @@ export const publicStoreCreateReviewImageCompleteEndpoint: Omit<
         },
         { status: 500 },
       )
+    } finally {
+      ;(req as { user?: unknown }).user = originalUser
     }
   },
 }

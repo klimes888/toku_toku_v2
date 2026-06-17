@@ -72,14 +72,20 @@ function getFirstRelationshipId(value: unknown): number | string | null {
 }
 
 function toImageUrl(image: ImageDoc): { key: string; url: string } | null {
-  if (!image.filename) {
-    return image.url ? { key: image.url, url: image.url } : null
+  const key = image.filename
+    ? buildS3ObjectKey({
+        filename: image.filename,
+        prefix: image.prefix,
+      })
+    : image.url ?? null
+
+  if (!key) {
+    return null
   }
 
-  const key = buildS3ObjectKey({
-    filename: image.filename,
-    prefix: image.prefix,
-  })
+  if (/^(https?:|data:|blob:)/.test(key) || key.startsWith('//')) {
+    return { key, url: key }
+  }
 
   try {
     const config = getS3StorageConfig()
