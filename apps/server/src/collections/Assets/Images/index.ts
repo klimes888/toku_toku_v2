@@ -107,7 +107,7 @@ export const Images: ExtendCollectType = {
     },
   ],
   upload: {
-    disableLocalStorage: true,
+    disableLocalStorage: false,
     adminThumbnail: 'thumbnail',
     focalPoint: true,
     imageSizes: [

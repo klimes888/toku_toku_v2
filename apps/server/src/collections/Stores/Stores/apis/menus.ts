@@ -1,4 +1,5 @@
 import type { Endpoint } from 'payload'
+import { rewritePublicImageUrls } from '@/lib/public-image-url'
 
 function parseStoreId(idRaw: string | undefined): number | null {
   if (!idRaw) return null
@@ -59,12 +60,12 @@ export const publicStoreMenusEndpoint: Omit<Endpoint, 'root'> = {
       return Response.json(
         {
           'menu-groups': {
-            docs: menuGroupsResult.docs,
+            docs: rewritePublicImageUrls(menuGroupsResult.docs),
             hasNextPage: false,
             totalDocs: menuGroupsResult.docs.length,
           },
           menus: {
-            docs: menusResult.docs,
+            docs: rewritePublicImageUrls(menusResult.docs),
             hasNextPage: false,
             totalDocs: menusResult.docs.length,
           },

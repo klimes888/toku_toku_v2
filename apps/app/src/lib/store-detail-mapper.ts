@@ -12,7 +12,6 @@ import type { PhotoItem } from '@/components/organisms/store-detail-photos-tab'
 import type { StoreHeaderModel } from '@/components/organisms/store-detail-header'
 import { getCrowdInfo } from '@/lib/store-mapper'
 import type { StoreReviewModel } from '@/lib/store-detail-reviews-mapper'
-import { resolvePublicImageUrl } from '@/lib/storage-url'
 import type {
   Category,
   FeatureStore,
@@ -110,15 +109,7 @@ function relationDocs<T>(relation?: RelationLike<T>): T[] {
 
 function imageSrc(image?: Image | null) {
   if (!image) return ''
-  return resolvePublicImageUrl(
-    image.url ||
-      image.thumbnailURL ||
-      image.sizes?.xlarge?.url ||
-      image.sizes?.large?.url ||
-      image.sizes?.small?.url ||
-      image.sizes?.thumbnail?.url ||
-      '',
-  )
+  return image.url || ''
 }
 
 function imageAlt(image: Image | null | undefined, fallback: string) {
@@ -145,7 +136,6 @@ function formatPriceRange(
 }
 
 function formatCategoryTitle(category: Category | number, locale: AppLocale) {
-  console.log('category -->', category)
   if (typeof category === 'number') return ''
   return pickText(locale, maybeLocalizedText(category.title, category.slug))
 }
@@ -789,7 +779,7 @@ function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {
       : null
   const priceRange = relationDocs<StorePriceRange>(store.store_price_range)[0]
   const test = mapStoreCategories(store, locale)
-  console.log('test --->', test)
+
   return {
     id: String(store.id),
     images: mapStoreImages(store),

@@ -9,7 +9,7 @@ const isS3StorageEnabled = Boolean(
 const s3StorageConfig = isS3StorageEnabled ? getS3StorageConfig() : null
 const imageStorageCollectionOptions = s3StorageConfig
   ? {
-      ...(s3StorageConfig.publicBaseUrl
+      ...(s3StorageConfig.endpoint
         ? {
             disablePayloadAccessControl: true as const,
           }

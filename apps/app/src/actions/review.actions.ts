@@ -6,7 +6,6 @@ import type { Profile, Review } from '@/payload-types'
 import { fetchCMSApi } from '@/lib/fetchApi'
 import {
   buildStoreReviewModel,
-  buildStoreReviewModels,
   type StoreReviewModel,
   type StoreReviewsApiResponse,
 } from '@/lib/store-detail-reviews-mapper'
@@ -300,7 +299,7 @@ export async function getStoreReviewsById(
     }
 
     const data = (await response.json()) as StoreReviewsApiResponse
-    return buildStoreReviewModels(data)
+    return data.docs
   } catch (error) {
     console.error('Error fetching store reviews by id:', error)
     return null

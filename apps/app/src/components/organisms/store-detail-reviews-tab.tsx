@@ -71,12 +71,10 @@ async function uploadReviewImageClient(input: {
   )
 
   if (!response.ok) {
-    const errorBody = (await response.json().catch(() => null)) as
-      | { message?: string }
-      | null
-    throw new Error(
-      errorBody?.message || '리뷰 사진 업로드에 실패했습니다.',
-    )
+    const errorBody = (await response.json().catch(() => null)) as {
+      message?: string
+    } | null
+    throw new Error(errorBody?.message || '리뷰 사진 업로드에 실패했습니다.')
   }
   const data = (await response.json().catch(() => null)) as {
     doc?: { id?: string | number }
@@ -254,7 +252,6 @@ function ReviewCard({
   const created = formatDate(review.createdAt)
   const updated = review.updatedAt ? formatDate(review.updatedAt) : null
   const updatedDiffers = updated && updated !== created
-
   return (
     <Card className="bg-card/55">
       <CardContent className="p-5">

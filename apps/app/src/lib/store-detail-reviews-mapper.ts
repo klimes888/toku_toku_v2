@@ -1,5 +1,4 @@
 import type { Image, Profile, Review } from '@/payload-types'
-import { resolvePublicImageUrl } from '@/lib/storage-url'
 
 export type ReviewProfileModel = {
   id: string
@@ -29,7 +28,7 @@ export type StoreReviewModel = {
 }
 
 export type StoreReviewsApiResponse = {
-  docs: Review[]
+  docs: StoreReviewModel[]
   likedReviewIds?: Array<number | string>
 }
 
@@ -52,15 +51,7 @@ function pickRelation<T extends object>(
 
 function resolveImage(image: Image | null | undefined, fallback: string) {
   if (!image) return ''
-  return resolvePublicImageUrl(
-    image.url ||
-      image.thumbnailURL ||
-      image.sizes?.xlarge?.url ||
-      image.sizes?.large?.url ||
-      image.sizes?.small?.url ||
-      image.sizes?.thumbnail?.url ||
-      fallback,
-  )
+  return image.url || fallback
 }
 
 function resolveAvatar(profile: Profile | null | undefined) {
@@ -68,7 +59,10 @@ function resolveAvatar(profile: Profile | null | undefined) {
   return resolveImage(image, '')
 }
 
-function resolveNickname(profile: Profile | null | undefined, fallback: string) {
+function resolveNickname(
+  profile: Profile | null | undefined,
+  fallback: string,
+) {
   const nickname = cleanText(profile?.nickname)
   return nickname || fallback
 }
@@ -131,11 +125,5 @@ export function buildStoreReviewModel(
 export function buildStoreReviewModels(
   response: StoreReviewsApiResponse,
 ): StoreReviewModel[] {
-  const likedReviewIds = new Set(
-    (response.likedReviewIds ?? []).map((value) => String(value)),
-  )
-
-  return response.docs.map((review) =>
-    mapReviewDoc(review, { likedReviewIds }),
-  )
+  return response.docs
 }

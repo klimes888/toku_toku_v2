@@ -4,7 +4,6 @@ import type {
   StoreMenuItemModel,
 } from '@/components/organisms/store-detail-menu/types'
 import type { Category, Image, Menu, MenuGroup, Store } from '@/types/api'
-import { resolvePublicImageUrl } from '@/lib/storage-url'
 
 type RawLocalizedText = Record<string, unknown>
 
@@ -73,15 +72,7 @@ function relationDocs<T>(relation?: RelationLike<T>): T[] {
 
 function imageSrc(image?: Image | null) {
   if (!image) return ''
-  return resolvePublicImageUrl(
-    image.url ||
-      image.thumbnailURL ||
-      image.sizes?.xlarge?.url ||
-      image.sizes?.large?.url ||
-      image.sizes?.small?.url ||
-      image.sizes?.thumbnail?.url ||
-      '',
-  )
+  return image.url || ''
 }
 
 function imageAlt(image: Image | null | undefined, fallback: string) {

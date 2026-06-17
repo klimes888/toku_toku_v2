@@ -2,6 +2,7 @@ import type { Endpoint } from 'payload'
 import { sql } from '@payloadcms/db-postgres/drizzle'
 
 import { stores as storesTable } from '@/payload-generated-schema'
+import { rewritePublicImageUrls } from '@/lib/public-image-url'
 
 function readInt(value: string | null, fallback: number): number {
   if (!value) return fallback
@@ -70,7 +71,13 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
         overrideAccess: true,
         req,
       })
-      return Response.json(result, { status: 200 })
+      return Response.json(
+        {
+          ...result,
+          docs: rewritePublicImageUrls(result.docs),
+        },
+        { status: 200 },
+      )
     }
 
     // Search: use raw SQL for jsonb ->> locale and ILIKE.
@@ -106,7 +113,6 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const ids = (idRows?.rows ?? [])
       .map((r: any) => r?.id)
       .filter((v: any) => typeof v === 'number' || typeof v === 'string')
-    console.log('ids 2 -->', ids)
     if (ids.length === 0) {
       return Response.json(
         {
@@ -135,7 +141,6 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       overrideAccess: true,
       req,
     })
-    console.log('docsResult 3 -->', docsResult)
     // Keep the same order as the raw SQL ID list.
     const order = new Map<string, number>()
     ids.forEach((id: any, i: number) => order.set(String(id), i))
@@ -146,7 +151,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     return Response.json(
       {
         ...docsResult,
-        docs,
+        docs: rewritePublicImageUrls(docs),
         totalDocs,
         limit,
         totalPages,
@@ -180,7 +185,7 @@ export const publicStoreByIdEndpoint: Omit<Endpoint, 'root'> = {
         overrideAccess: true,
         req,
       })
-      return Response.json(doc, { status: 200 })
+      return Response.json(rewritePublicImageUrls(doc), { status: 200 })
     } catch (error) {
       // Payload throws for not-found as well; treat as 404 for public API.
       return Response.json(

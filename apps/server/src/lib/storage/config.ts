@@ -13,7 +13,6 @@ export type S3StorageConfig = {
   bucket: string
   endpoint?: string
   forcePathStyle: boolean
-  publicBaseUrl?: string
   region: string
   secretAccessKey: string
 }
@@ -25,9 +24,20 @@ export function buildS3ObjectKey(args: {
   return args.prefix ? `${args.prefix}/${args.filename}` : args.filename
 }
 
+export function normalizeS3ObjectKey(src: string, bucket: string): string {
+  if (/^https?:\/\//.test(src) || src.startsWith('//')) {
+    const url = new URL(src.startsWith('//') ? `https:${src}` : src)
+    const path = url.pathname.replace(/^\/+/, '')
+    if (path.startsWith(`${bucket}/`)) {
+      return path.slice(bucket.length + 1)
+    }
+    return path
+  }
+  return src.replace(/^\/+/, '')
+}
+
 export function getS3StorageConfig(): S3StorageConfig {
-  const endpoint = process.env.S3_ENDPOINT?.trim() || undefined
-  const publicBaseUrl = process.env.S3_PUBLIC_BASE_URL?.trim() || undefined
+  const endpoint = process.env.S3_PUBLIC_BASE_URL?.trim() || undefined
 
   return {
     accessKeyId: getEnv('S3_ACCESS_KEY'),
@@ -37,21 +47,17 @@ export function getS3StorageConfig(): S3StorageConfig {
       process.env.S3_FORCE_PATH_STYLE,
       Boolean(endpoint),
     ),
-    publicBaseUrl,
     region: process.env.S3_REGION?.trim() || 'ap-northeast-1',
     secretAccessKey: getEnv('S3_SECRET_KEY'),
   }
 }
 
 export function buildS3ObjectUrl(
-  config: Pick<
-    S3StorageConfig,
-    'bucket' | 'endpoint' | 'forcePathStyle' | 'publicBaseUrl'
-  >,
+  config: Pick<S3StorageConfig, 'bucket' | 'endpoint' | 'forcePathStyle'>,
   key: string,
 ): string | undefined {
-  if (config.publicBaseUrl) {
-    const url = new URL(config.publicBaseUrl)
+  if (config.endpoint) {
+    const url = new URL(config.endpoint)
     const normalizedBasePath = url.pathname.replace(/\/$/, '')
     const bucketPath = `/${config.bucket}`
     const hasBucketPath =

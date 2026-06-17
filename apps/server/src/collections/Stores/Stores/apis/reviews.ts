@@ -1,6 +1,13 @@
+import { extname } from 'node:path'
+import { randomUUID } from 'node:crypto'
 import type { Endpoint } from 'payload'
 
 import type { Image, Profile, Review, ReviewLike } from '@/payload-types'
+import {
+  buildS3ObjectUrl,
+  getS3StorageConfig,
+  normalizeS3ObjectKey,
+} from '@/lib/storage'
 
 function parseStoreId(idRaw: string | undefined): number | null {
   if (!idRaw) return null
@@ -57,6 +64,98 @@ function readNumber(value: unknown): number | null {
 
 function readText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function resolvePublicImageUrl(src?: string | null): string {
+  if (!src) return ''
+  if (/^(data:|blob:)/.test(src)) return src
+  if (src.startsWith('//')) return `https:${src}`
+
+  const storageConfig = getS3StorageConfig()
+  const key = normalizeS3ObjectKey(src, storageConfig.bucket)
+  const storageUrl = buildS3ObjectUrl(storageConfig, key)
+  if (storageUrl) return storageUrl
+
+  const serverBase = process.env.S3_PUBLIC_BASE_URL?.replace(/\/$/, '')
+  if (serverBase) {
+    return `${serverBase}/${key}`
+  }
+
+  return key
+}
+
+function pickRelation<T extends object>(
+  value: number | T | null | undefined,
+): T | null {
+  return isRecord(value) ? value : null
+}
+
+function resolveImage(image: Image | null | undefined, fallback: string) {
+  if (!image) return ''
+  return resolvePublicImageUrl(
+    image.url ||
+      image.thumbnailURL ||
+      image.sizes?.xlarge?.url ||
+      image.sizes?.large?.url ||
+      image.sizes?.small?.url ||
+      image.sizes?.thumbnail?.url ||
+      fallback,
+  )
+}
+
+function mapReviewDoc(
+  review: Review,
+  options?: {
+    likedReviewIds?: Set<string>
+    fallbackNickname?: string
+  },
+) {
+  const profile = pickRelation<Profile>(review.profiles)
+  const nickname =
+    typeof profile?.nickname === 'string' && profile.nickname.trim()
+      ? profile.nickname.trim()
+      : options?.fallbackNickname || '익명'
+  const avatar = resolveImage(
+    pickRelation<Image>(profile?.thumbnail ?? null),
+    '',
+  )
+  const images = (review.images ?? [])
+    .map((image) => pickRelation<Image>(image))
+    .filter((image): image is Image => Boolean(image))
+    .map((image) => ({
+      id: String(image.id),
+      src: resolveImage(image, ''),
+      alt:
+        (typeof image.caption === 'string' ? image.caption.trim() : '') ||
+        nickname,
+    }))
+    .filter((image) => Boolean(image.src))
+  return {
+    id: String(review.id),
+    profile: {
+      id: String(profile?.id ?? review.id),
+      nickname,
+      avatar_url: avatar || null,
+    },
+    ratings: {
+      drink: review.ratings?.drink ?? 0,
+      mood: review.ratings?.mood ?? 0,
+      food: review.ratings?.food ?? 0,
+      value: review.ratings?.cost ?? 0,
+      overall: review.ratings?.overall ?? 0,
+    },
+    body: readText(review.body),
+    average_spend: review.average_spend ?? null,
+    images,
+    like_count: review.like_count ?? 0,
+    liked_by_me: options?.likedReviewIds?.has(String(review.id)) ?? false,
+    createdAt: review.reviewed_at || review.createdAt,
+    updatedAt: review.updatedAt || null,
+  }
 }
 
 export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
@@ -139,7 +238,11 @@ export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
 
       return Response.json(
         {
-          docs: reviewsResult.docs,
+          docs: (reviewsResult.docs ?? []).map((review) =>
+            mapReviewDoc(review as Review, {
+              likedReviewIds: new Set(likedReviewIds.map(String)),
+            }),
+          ),
           likedReviewIds,
         },
         { status: 200 },
@@ -350,8 +453,11 @@ export const publicStoreCreateReviewImageCompleteEndpoint: Omit<
     }
 
     try {
+      const originalFilename = file.name
+      const extension = extname(originalFilename).trim()
+      const storageFilename = `${randomUUID()}${extension || ''}`
       const uploadFile = {
-        name: file.name,
+        name: storageFilename,
         mimetype: file.type || 'application/octet-stream',
         data: Buffer.from(await file.arrayBuffer()),
         size: file.size,
@@ -397,6 +503,14 @@ export const publicStoreCreateReviewImageCompleteEndpoint: Omit<
         )
       }
 
+      const responseImage =
+        typeof image === 'object' && image !== null
+          ? {
+              ...image,
+              filename: originalFilename,
+            }
+          : image
+
       const nextImageIds = [...new Set([...existingImages, imageId])]
       await req.payload.update({
         collection: 'reviews',
@@ -409,7 +523,7 @@ export const publicStoreCreateReviewImageCompleteEndpoint: Omit<
         },
       })
 
-      return Response.json(image, { status: 201 })
+      return Response.json(responseImage, { status: 201 })
     } catch (error) {
       return Response.json(
         {

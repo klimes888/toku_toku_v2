@@ -1,12 +1,8 @@
-import {
-  buildS3ObjectKey,
-  buildS3ObjectUrl,
-  getS3StorageConfig,
-} from '@/lib/storage'
+import { buildS3ObjectUrl, getS3StorageConfig } from '@/lib/storage'
 import type { Image } from '@/payload-types'
 import type { UIFieldServerComponent } from 'payload'
 
-type ImageDoc = Pick<Image, 'filename' | 'id' | 'prefix' | 'url'>
+type ImageDoc = Pick<Image, 'id' | 'url'>
 
 const previewStyles = {
   frame: {
@@ -72,12 +68,7 @@ function getFirstRelationshipId(value: unknown): number | string | null {
 }
 
 function toImageUrl(image: ImageDoc): { key: string; url: string } | null {
-  const key = image.filename
-    ? buildS3ObjectKey({
-        filename: image.filename,
-        prefix: image.prefix,
-      })
-    : image.url ?? null
+  const key = image.url ?? null
 
   if (!key) {
     return null
@@ -91,10 +82,10 @@ function toImageUrl(image: ImageDoc): { key: string; url: string } | null {
     const config = getS3StorageConfig()
     return {
       key,
-      url: buildS3ObjectUrl(config, key) ?? image.url ?? key,
+      url: buildS3ObjectUrl(config, key) ?? key,
     }
   } catch {
-    return image.url ? { key, url: image.url } : null
+    return { key, url: key }
   }
 }
 
@@ -132,7 +123,7 @@ const StoreThumbnailPreview: UIFieldServerComponent = async ({
         <div style={previewStyles.label}>Thumbnail Preview</div>
         <div style={previewStyles.frame}>
           <div style={previewStyles.muted}>
-            이미지 URL 또는 파일명을 찾을 수 없습니다.
+            이미지 URL을 찾을 수 없습니다.
           </div>
         </div>
       </div>
