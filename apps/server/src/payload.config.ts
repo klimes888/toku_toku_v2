@@ -5,6 +5,7 @@ import { en } from 'payload/i18n/en'
 import { ja } from 'payload/i18n/ja'
 import { ko } from 'payload/i18n/ko'
 import { buildConfig } from 'payload'
+import sharp from 'sharp'
 import { Images } from '@/collections/Assets'
 import {
   Profiles,
@@ -195,6 +196,7 @@ export default buildConfig({
     },
   }),
   graphQL: {},
+  sharp,
   secret: process.env.PAYLOAD_SECRET!,
   plugins: [...s3Plugin],
   typescript: {
