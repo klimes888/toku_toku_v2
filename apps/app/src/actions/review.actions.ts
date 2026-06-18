@@ -40,6 +40,10 @@ export type GetStoreReviewsByIdInput = {
 
 export type GetStoreReviewsByIdResult = StoreReviewsApiResponse | null
 
+export type ToggleStoreReviewLikeResult =
+  | { ok: true; liked: boolean; like_count: number }
+  | { ok: false; error: string }
+
 function firstString(value: FormDataEntryValue | null): string {
   if (typeof value === 'string') return value.trim()
   return ''
@@ -328,5 +332,47 @@ export async function getStoreReviewsById(
   } catch (error) {
     console.error('Error fetching store reviews by id:', error)
     return null
+  }
+}
+
+export async function toggleStoreReviewLikeAction(input: {
+  storeId: string
+  reviewId: string
+}): Promise<ToggleStoreReviewLikeResult> {
+  const storeId = input.storeId.trim()
+  const reviewId = input.reviewId.trim()
+  if (!storeId || !reviewId) {
+    return { ok: false, error: '리뷰 정보를 찾을 수 없습니다.' }
+  }
+
+  try {
+    const response = await fetchCMSApi(
+      `stores/public/${encodeURIComponent(storeId)}/reviews/${encodeURIComponent(reviewId)}/like`,
+      {
+        method: 'POST',
+        cache: 'no-store',
+      },
+    )
+
+    const body = await response.json().catch(() => null)
+    if (!response.ok) {
+      return {
+        ok: false,
+        error:
+          typeof body?.message === 'string'
+            ? body.message
+            : '좋아요를 저장하지 못했습니다.',
+      }
+    }
+
+    return {
+      ok: true,
+      liked: Boolean(body?.liked),
+      like_count:
+        typeof body?.like_count === 'number' ? body.like_count : 0,
+    }
+  } catch (error) {
+    console.error('Error toggling review like:', error)
+    return { ok: false, error: '좋아요를 저장하지 못했습니다.' }
   }
 }

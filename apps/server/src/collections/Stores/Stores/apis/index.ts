@@ -9,6 +9,7 @@ import {
   publicStoreCreateReviewImageCompleteEndpoint,
   publicStoreCreateReviewEndpoint,
   publicStoreReviewsEndpoint,
+  publicStoreToggleReviewLikeEndpoint,
 } from './reviews'
 
 export const storeEndpoints: Omit<Endpoint, 'root'>[] = [
@@ -18,4 +19,5 @@ export const storeEndpoints: Omit<Endpoint, 'root'>[] = [
   publicStoreReviewsEndpoint,
   publicStoreCreateReviewEndpoint,
   publicStoreCreateReviewImageCompleteEndpoint,
+  publicStoreToggleReviewLikeEndpoint,
 ]

@@ -27,13 +27,12 @@ import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Slider } from '@/components/ui/slider'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  ReviewTabSkeleton,
-} from '@/components/organisms/skeleton-ui/review-skeleton'
+import { ReviewTabSkeleton } from '@/components/organisms/skeleton-ui/review-skeleton'
 import {
   createStoreReviewAction,
   getStoreReviewsById,
 } from '@/actions/review.actions'
+import { useReviewLikeToggle } from '@/hooks/use-review-like-toggle'
 import type { StoreReviewModel } from '@/lib/store-detail-reviews-mapper'
 
 type SortKey = 'latest' | 'likes' | 'rating_desc' | 'rating_asc'
@@ -302,11 +301,13 @@ function ReviewCard({
   writeOrder,
   onToggleLike,
   disabled = false,
+  isToggling = false,
 }: {
   review: StoreReviewModel
   writeOrder?: number | null
   onToggleLike: (id: string) => void
   disabled?: boolean
+  isToggling?: boolean
 }) {
   const { t: msg } = useI18n()
   const spend = formatYen(review.average_spend)
@@ -372,7 +373,7 @@ function ReviewCard({
                   liked={review.liked_by_me}
                   count={review.like_count}
                   onToggle={() => onToggleLike(review.id)}
-                  disabled={disabled}
+                  disabled={disabled || isToggling}
                 />
               </div>
             </div>
@@ -580,17 +581,15 @@ export function StoreDetailReviewsTab({
     setPage(1)
   }, [photosOnly, sort])
 
-  const toggleLike = (id: string) => {
-    if (reviewWriteLocked) return
-    setReviews((prev) =>
-      prev.map((r) => {
-        if (r.id !== id) return r
-        const nextLiked = !r.liked_by_me
-        const nextCount = Math.max(0, r.like_count + (nextLiked ? 1 : -1))
-        return { ...r, liked_by_me: nextLiked, like_count: nextCount }
-      }),
-    )
-  }
+  const reviewWriteLocked = !canInteract
+
+  const { toggleLike, likingReviewId } = useReviewLikeToggle({
+    storeId,
+    reviews,
+    setReviews,
+    cache: reviewDataCache,
+    disabled: reviewWriteLocked,
+  })
 
   // Form (dummy only)
   const [formOpen, setFormOpen] = React.useState(true)
@@ -611,7 +610,6 @@ export function StoreDetailReviewsTab({
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
-  const reviewWriteLocked = !canInteract
 
   React.useEffect(() => {
     return () => {
@@ -764,6 +762,13 @@ export function StoreDetailReviewsTab({
   const isLoading = status === 'loading' || status === 'idle'
   const showInitialSkeleton = isLoading && reviews.length === 0
   const pageTransitionLoading = isLoading && reviews.length > 0
+
+  React.useEffect(() => {
+    if (!showInitialSkeleton) return
+    requestAnimationFrame(() => {
+      contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }, [showInitialSkeleton])
 
   return (
     <div ref={contentRef} className="flex flex-col gap-4">
@@ -1248,6 +1253,7 @@ export function StoreDetailReviewsTab({
                   writeOrder={writeOrderByProfileId.get(r.profile.id) ?? null}
                   onToggleLike={toggleLike}
                   disabled={reviewWriteLocked || pageTransitionLoading}
+                  isToggling={likingReviewId === r.id}
                 />
               ))
             )}

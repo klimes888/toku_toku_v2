@@ -8,7 +8,13 @@ export const ReviewLikes: ExtendCollectType = {
   admin: {
     useAsTitle: 'id',
     group: ADMIN_GROUPS.STORES,
-    defaultColumns: ['review', 'profile', 'createdAt'],
+    defaultColumns: ['reviews', 'profile', 'createdAt'],
+  },
+  access: {
+    read: ({ req }) => Boolean(req?.user),
+    create: ({ req }) => Boolean(req?.user),
+    update: () => false,
+    delete: ({ req }) => Boolean(req?.user),
   },
   fields: [
     {

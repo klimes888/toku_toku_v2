@@ -48,6 +48,28 @@ async function getStoreTenantId(
   return typeof tenantId === 'string' && tenantId.length > 0 ? tenantId : null
 }
 
+async function getProfileIdForRequest(
+  req: Parameters<Endpoint['handler']>[0],
+): Promise<number | null> {
+  if (req.user?.id == null) return null
+
+  const profileResult = await req.payload.find({
+    collection: 'profiles',
+    depth: 0,
+    limit: 1,
+    pagination: false,
+    overrideAccess: true,
+    req,
+    where: {
+      user: {
+        equals: req.user.id,
+      },
+    },
+  })
+
+  return relationId(profileResult.docs?.[0] as Profile | null)
+}
+
 function getRelationValueId(value: unknown): number | null {
   if (typeof value === 'number') return value
   if (value && typeof value === 'object' && 'id' in value) {
@@ -700,6 +722,155 @@ export const publicStoreCreateReviewImageCompleteEndpoint: Omit<
       )
     } finally {
       ;(req as { user?: unknown }).user = originalUser
+    }
+  },
+}
+
+export const publicStoreToggleReviewLikeEndpoint: Omit<
+  Endpoint,
+  'root'
+> = {
+  path: '/public/:id/reviews/:reviewId/like',
+  method: 'post',
+  handler: async (req) => {
+    const storeId = parseStoreId(String(req.routeParams?.id))
+    const reviewId = parseStoreId(String(req.routeParams?.reviewId))
+    if (storeId === null || reviewId === null) {
+      return Response.json(
+        { message: 'Missing or invalid id' },
+        { status: 400 },
+      )
+    }
+
+    if (req.user?.id == null) {
+      return Response.json({ message: '로그인이 필요합니다.' }, { status: 401 })
+    }
+
+    const profileId = await getProfileIdForRequest(req)
+    if (profileId === null) {
+      return Response.json(
+        { message: '리뷰를 조작할 프로필을 찾지 못했습니다.' },
+        { status: 404 },
+      )
+    }
+
+    try {
+      const review = await req.payload.findByID({
+        collection: 'reviews',
+        id: reviewId,
+        depth: 0,
+        overrideAccess: true,
+        req,
+      })
+
+      const reviewStoreId = getRelationValueId(
+        (review as { stores?: unknown }).stores,
+      )
+      if (reviewStoreId !== storeId) {
+        return Response.json(
+          { message: '리뷰를 찾지 못했습니다.' },
+          { status: 404 },
+        )
+      }
+
+      const existingLikeResult = await req.payload.find({
+        collection: 'review-likes',
+        depth: 0,
+        limit: 1,
+        pagination: false,
+        overrideAccess: true,
+        req,
+        where: {
+          and: [
+            {
+              reviews: {
+                equals: reviewId,
+              },
+            },
+            {
+              profile: {
+                equals: profileId,
+              },
+            },
+          ],
+        },
+      })
+
+      const existingLike = existingLikeResult.docs?.[0] as ReviewLike | undefined
+      const likeCount = Math.max(0, Number((review as { like_count?: unknown }).like_count ?? 0))
+
+      if (existingLike) {
+        const likeId = relationId(existingLike)
+        if (likeId !== null) {
+          await req.payload.delete({
+            collection: 'review-likes',
+            id: likeId,
+            overrideAccess: true,
+            req,
+          })
+        }
+
+        const nextCount = Math.max(0, likeCount - 1)
+        await req.payload.update({
+          collection: 'reviews',
+          id: reviewId,
+          depth: 0,
+          overrideAccess: true,
+          req,
+          data: {
+            like_count: nextCount,
+          },
+        })
+
+        return Response.json(
+          {
+            reviewId,
+            liked: false,
+            like_count: nextCount,
+          },
+          { status: 200 },
+        )
+      }
+
+      await req.payload.create({
+        collection: 'review-likes',
+        depth: 0,
+        overrideAccess: true,
+        req,
+        data: {
+          reviews: reviewId,
+          profile: profileId,
+        },
+      })
+
+      const nextCount = likeCount + 1
+      await req.payload.update({
+        collection: 'reviews',
+        id: reviewId,
+        depth: 0,
+        overrideAccess: true,
+        req,
+        data: {
+          like_count: nextCount,
+        },
+      })
+
+      return Response.json(
+        {
+          reviewId,
+          liked: true,
+          like_count: nextCount,
+        },
+        { status: 200 },
+      )
+    } catch (error) {
+      return Response.json(
+        {
+          message:
+            error instanceof Error ? error.message : 'Failed to toggle like',
+        },
+        { status: 500 },
+      )
     }
   },
 }
