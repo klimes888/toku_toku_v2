@@ -25,6 +25,21 @@ export type CreateStoreReviewActionResult =
   | { ok: true; review: StoreReviewModel }
   | { ok: false; error: string; fieldErrors?: Record<string, string[]> }
 
+export type StoreReviewSortKey =
+  | 'latest'
+  | 'likes'
+  | 'rating_desc'
+  | 'rating_asc'
+
+export type GetStoreReviewsByIdInput = {
+  page?: number
+  limit?: number
+  sort?: StoreReviewSortKey
+  photosOnly?: boolean
+}
+
+export type GetStoreReviewsByIdResult = StoreReviewsApiResponse | null
+
 function firstString(value: FormDataEntryValue | null): string {
   if (typeof value === 'string') return value.trim()
   return ''
@@ -282,15 +297,25 @@ export async function createStoreReviewAction(
 
 export async function getStoreReviewsById(
   id: string,
-): Promise<StoreReviewModel[] | null> {
+  options?: GetStoreReviewsByIdInput,
+): Promise<GetStoreReviewsByIdResult> {
   const trimmedId = id.trim()
   if (!trimmedId) return null
 
   try {
+    const params = new URLSearchParams()
+    params.set('page', String(options?.page ?? 1))
+    params.set('limit', String(options?.limit ?? 20))
+    params.set('sort', options?.sort ?? 'latest')
+    if (options?.photosOnly) {
+      params.set('photosOnly', 'true')
+    }
+
     const response = await fetchCMSApi(
-      `stores/public/${encodeURIComponent(trimmedId)}/reviews`,
+      `stores/public/${encodeURIComponent(trimmedId)}/reviews?${params.toString()}`,
       {
         method: 'GET',
+        cache: 'no-store',
       },
     )
 
@@ -299,7 +324,7 @@ export async function getStoreReviewsById(
     }
 
     const data = (await response.json()) as StoreReviewsApiResponse
-    return data.docs
+    return data
   } catch (error) {
     console.error('Error fetching store reviews by id:', error)
     return null

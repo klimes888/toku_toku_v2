@@ -1,8 +1,13 @@
 import { extname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { Endpoint } from 'payload'
+import { sql } from '@payloadcms/db-postgres/drizzle'
 
 import type { Image, Profile, Review, ReviewLike } from '@/payload-types'
+import {
+  images_rels as imagesRelsTable,
+  reviews as reviewsTable,
+} from '@/payload-generated-schema'
 import {
   buildS3ObjectUrl,
   getS3StorageConfig,
@@ -158,6 +163,86 @@ function mapReviewDoc(
   }
 }
 
+type ReviewSortKey = 'latest' | 'likes' | 'rating_desc' | 'rating_asc'
+
+type ReviewSummary = {
+  count: number
+  spendAvg: number | null
+  ratings: {
+    drink: number
+    mood: number
+    food: number
+    value: number
+    overall: number
+  }
+}
+
+function readSort(value: string | null): ReviewSortKey {
+  const raw = value?.trim() || 'latest'
+  if (raw === 'likes' || raw === 'rating_desc' || raw === 'rating_asc') {
+    return raw
+  }
+  return 'latest'
+}
+
+function readPage(value: string | null): number {
+  const next = Number.parseInt(value || '1', 10)
+  return Number.isFinite(next) && next > 0 ? next : 1
+}
+
+function readLimit(value: string | null): number {
+  const next = Number.parseInt(value || '20', 10)
+  return Number.isFinite(next) && next > 0 ? Math.min(next, 50) : 20
+}
+
+function readBool(value: string | null): boolean {
+  return value === 'true' || value === '1'
+}
+
+function buildOrderSql(sort: ReviewSortKey) {
+  switch (sort) {
+    case 'likes':
+      return sql`${reviewsTable.like_count} desc, ${reviewsTable.createdAt} desc`
+    case 'rating_desc':
+      return sql`${reviewsTable.ratings_overall} desc, ${reviewsTable.createdAt} desc`
+    case 'rating_asc':
+      return sql`${reviewsTable.ratings_overall} asc, ${reviewsTable.createdAt} desc`
+    case 'latest':
+    default:
+      return sql`${reviewsTable.createdAt} desc`
+  }
+}
+
+function buildPhotosOnlySql(photosOnly: boolean) {
+  return photosOnly
+    ? sql`exists (
+        select 1
+        from ${imagesRelsTable} ir
+        where ir.reviews_id = ${reviewsTable.id}
+      )`
+    : sql`true`
+}
+
+function buildReviewWhereSql(args: {
+  photosOnly: boolean
+  storeId: number
+}) {
+  return sql`
+    ${reviewsTable.stores} = ${args.storeId}
+    and ${reviewsTable.status} = 'published'
+    and ${buildPhotosOnlySql(args.photosOnly)}
+  `
+}
+
+function toNumber(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim()) {
+    const next = Number(value)
+    if (Number.isFinite(next)) return next
+  }
+  return 0
+}
+
 export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
   path: '/public/:id/reviews',
   method: 'get',
@@ -179,23 +264,69 @@ export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
         req,
       })
 
-      const reviewsResult = await req.payload.find({
-        collection: 'reviews',
-        depth: 2,
-        limit: 1000,
-        pagination: false,
-        sort: '-createdAt',
-        overrideAccess: true,
-        req,
-        where: {
-          stores: {
-            equals: storeId,
-          },
-          status: {
-            equals: 'published',
-          },
+      const url = new URL(req.url)
+      const page = readPage(url.searchParams.get('page'))
+      const limit = readLimit(url.searchParams.get('limit'))
+      const sort = readSort(url.searchParams.get('sort'))
+      const photosOnly = readBool(url.searchParams.get('photosOnly'))
+
+      const db = req.payload.db?.drizzle
+      if (!db) {
+        return Response.json(
+          { message: 'Database adapter is not ready (missing drizzle instance).' },
+          { status: 500 },
+        )
+      }
+
+      const whereSql = buildReviewWhereSql({ photosOnly, storeId })
+      const orderSql = buildOrderSql(sort)
+      const offset = (page - 1) * limit
+
+      const countRows = await db.execute(
+        sql`select count(*)::int as count
+            from ${reviewsTable}
+            where ${whereSql}`,
+      )
+      const totalDocs = Number(countRows?.rows?.[0]?.count ?? 0)
+      const totalPages = Math.max(1, Math.ceil(totalDocs / limit))
+
+      const summaryRows = await db.execute(
+        sql`select
+              count(*)::int as count,
+              coalesce(avg(${reviewsTable.ratings_drink}), 0)::float8 as drink,
+              coalesce(avg(${reviewsTable.ratings_mood}), 0)::float8 as mood,
+              coalesce(avg(${reviewsTable.ratings_food}), 0)::float8 as food,
+              coalesce(avg(${reviewsTable.ratings_cost}), 0)::float8 as value,
+              coalesce(avg(${reviewsTable.ratings_overall}), 0)::float8 as overall,
+              avg(${reviewsTable.average_spend})::float8 as spend
+            from ${reviewsTable}
+            where ${whereSql}`,
+      )
+      const summaryRow = summaryRows?.rows?.[0] ?? {}
+      const summary: ReviewSummary = {
+        count: Number(summaryRow.count ?? 0),
+        spendAvg:
+          summaryRow.spend == null ? null : Number(summaryRow.spend ?? 0),
+        ratings: {
+          drink: toNumber(summaryRow.drink),
+          mood: toNumber(summaryRow.mood),
+          food: toNumber(summaryRow.food),
+          value: toNumber(summaryRow.value),
+          overall: toNumber(summaryRow.overall),
         },
-      })
+      }
+
+      const idRows = await db.execute(
+        sql`select ${reviewsTable.id} as id
+            from ${reviewsTable}
+            where ${whereSql}
+            order by ${orderSql}
+            limit ${limit}
+            offset ${offset}`,
+      )
+      const ids = (idRows?.rows ?? [])
+        .map((row: any) => row?.id)
+        .filter((value: any) => typeof value === 'number' || typeof value === 'string')
 
       let likedReviewIds: number[] = []
 
@@ -236,14 +367,47 @@ export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
         }
       }
 
+      const docsResult =
+        ids.length > 0
+          ? await req.payload.find({
+              collection: 'reviews',
+              depth: 2,
+              limit: ids.length,
+              pagination: false,
+              overrideAccess: true,
+              req,
+              where: {
+                id: {
+                  in: ids as any,
+                },
+              },
+            })
+          : { docs: [] }
+
+      const order = new Map<string, number>()
+      ids.forEach((id: any, index: number) => order.set(String(id), index))
+      const docs = (docsResult.docs ?? []).slice().sort((a: any, b: any) => {
+        return (order.get(String(a.id)) ?? 0) - (order.get(String(b.id)) ?? 0)
+      })
+
       return Response.json(
         {
-          docs: (reviewsResult.docs ?? []).map((review) =>
+          docs: docs.map((review) =>
             mapReviewDoc(review as Review, {
               likedReviewIds: new Set(likedReviewIds.map(String)),
             }),
           ),
+          totalDocs,
+          totalPages,
+          page,
+          limit,
+          pagingCounter: offset + 1,
+          hasPrevPage: page > 1,
+          hasNextPage: page < totalPages,
+          prevPage: page > 1 ? page - 1 : null,
+          nextPage: page < totalPages ? page + 1 : null,
           likedReviewIds,
+          summary,
         },
         { status: 200 },
       )

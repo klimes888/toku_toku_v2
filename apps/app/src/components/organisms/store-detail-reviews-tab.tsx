@@ -43,7 +43,65 @@ type ReviewRatingSnapshot = {
   }>
 } | null
 
-const reviewDataCache = new Map<string, StoreReviewModel[]>()
+type ReviewSummary = {
+  count: number
+  spendAvg: number | null
+  ratings: {
+    drink: number
+    mood: number
+    food: number
+    value: number
+    overall: number
+  }
+}
+
+type ReviewPageResponse = {
+  docs: StoreReviewModel[]
+  totalDocs: number
+  totalPages: number
+  page: number
+  limit: number
+  pagingCounter: number
+  hasPrevPage: boolean
+  hasNextPage: boolean
+  prevPage: number | null
+  nextPage: number | null
+  summary: ReviewSummary
+}
+
+const reviewDataCache = new Map<string, ReviewPageResponse>()
+
+function emptySummary(): ReviewSummary {
+  return {
+    count: 0,
+    spendAvg: null,
+    ratings: {
+      drink: 0,
+      mood: 0,
+      food: 0,
+      value: 0,
+      overall: 0,
+    },
+  }
+}
+
+function getReviewCacheKey(input: {
+  storeId: string
+  page: number
+  limit: number
+  sort: SortKey
+  photosOnly: boolean
+  reloadKey: number
+}) {
+  return [
+    input.storeId,
+    input.page,
+    input.limit,
+    input.sort,
+    input.photosOnly ? '1' : '0',
+    input.reloadKey,
+  ].join(':')
+}
 
 async function uploadReviewImageClient(input: {
   storeId: string
@@ -369,7 +427,7 @@ export function StoreDetailReviewsTab({
   storeId,
   initialReviews,
   reviewRatingSnapshot,
-  pageSize = 5,
+  pageSize = 20,
 }: {
   storeId: string
   initialReviews: StoreReviewModel[]
@@ -389,6 +447,17 @@ export function StoreDetailReviewsTab({
   >(initialReviews.length > 0 ? 'ready' : 'idle')
   const [reviews, setReviews] =
     React.useState<StoreReviewModel[]>(initialReviews)
+  const [summary, setSummary] = React.useState<ReviewSummary>(emptySummary())
+  const [totalDocs, setTotalDocs] = React.useState(initialReviews.length)
+  const [totalPages, setTotalPages] = React.useState(1)
+  const [pageMeta, setPageMeta] = React.useState({
+    page: 1,
+    limit: pageSize,
+    hasPrevPage: false,
+    hasNextPage: false,
+    prevPage: null as number | null,
+    nextPage: null as number | null,
+  })
   const writeOrderByProfileId = React.useMemo(() => {
     const map = new Map<string, number>()
     for (const contributor of reviewRatingSnapshot?.contributors ?? []) {
@@ -406,41 +475,84 @@ export function StoreDetailReviewsTab({
 
   React.useEffect(() => {
     let cancelled = false
-    const cacheKey = storeId
+    const cacheKey = getReviewCacheKey({
+      storeId,
+      page,
+      limit: pageSize,
+      sort,
+      photosOnly,
+      reloadKey,
+    })
     const cached = reviewDataCache.get(cacheKey)
-    const hasSeedData = initialReviews.length > 0
 
     if (cached) {
-      setReviews(cached)
+      setReviews(cached.docs)
+      setSummary(cached.summary)
+      setTotalDocs(cached.totalDocs)
+      setTotalPages(cached.totalPages)
+      setPageMeta({
+        page: cached.page,
+        limit: cached.limit,
+        hasPrevPage: cached.hasPrevPage,
+        hasNextPage: cached.hasNextPage,
+        prevPage: cached.prevPage,
+        nextPage: cached.nextPage,
+      })
       setStatus('ready')
       return () => {
         cancelled = true
       }
     }
 
-    if (hasSeedData) {
+    if (page === 1 && sort === 'latest' && !photosOnly && initialReviews.length > 0) {
       setReviews(initialReviews)
       setStatus('ready')
     } else {
       setStatus('loading')
     }
 
-    void getStoreReviewsById(storeId)
+    void getStoreReviewsById(storeId, {
+      page,
+      limit: pageSize,
+      sort,
+      photosOnly,
+    })
       .then((data) => {
         if (cancelled) return
         if (!data) {
-          if (!hasSeedData) {
-            setStatus('error')
-          }
+          setReviews([])
+          setSummary(emptySummary())
+          setTotalDocs(0)
+          setTotalPages(1)
+          setPageMeta({
+            page,
+            limit: pageSize,
+            hasPrevPage: false,
+            hasNextPage: false,
+            prevPage: null,
+            nextPage: null,
+          })
+          setStatus(initialReviews.length === 0 ? 'error' : 'ready')
           return
         }
         reviewDataCache.set(cacheKey, data)
-        setReviews(data)
+        setReviews(data.docs)
+        setSummary(data.summary)
+        setTotalDocs(data.totalDocs)
+        setTotalPages(data.totalPages)
+        setPageMeta({
+          page: data.page,
+          limit: data.limit,
+          hasPrevPage: data.hasPrevPage,
+          hasNextPage: data.hasNextPage,
+          prevPage: data.prevPage,
+          nextPage: data.nextPage,
+        })
         setStatus('ready')
       })
       .catch(() => {
         if (cancelled) return
-        if (!hasSeedData) {
+        if (initialReviews.length === 0) {
           setStatus('error')
         }
       })
@@ -448,90 +560,11 @@ export function StoreDetailReviewsTab({
     return () => {
       cancelled = true
     }
-  }, [reloadKey, storeId])
-
-  const filteredSorted = React.useMemo(() => {
-    let list = [...reviews]
-    if (photosOnly) list = list.filter((r) => r.images.length > 0)
-    switch (sort) {
-      case 'latest':
-        list.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
-        break
-      case 'likes':
-        list.sort((a, b) => b.like_count - a.like_count)
-        break
-      case 'rating_desc':
-        list.sort((a, b) => b.ratings.overall - a.ratings.overall)
-        break
-      case 'rating_asc':
-        list.sort((a, b) => a.ratings.overall - b.ratings.overall)
-        break
-    }
-    return list
-  }, [reviews, photosOnly, sort])
+  }, [initialReviews, page, pageSize, photosOnly, reloadKey, sort, storeId])
 
   React.useEffect(() => {
     setPage(1)
   }, [photosOnly, sort])
-
-  const totalPages = Math.max(1, Math.ceil(filteredSorted.length / pageSize))
-  const pageSafe = Math.min(page, totalPages)
-  const start = (pageSafe - 1) * pageSize
-  const pageItems = filteredSorted.slice(start, start + pageSize)
-
-  const summary = React.useMemo(() => {
-    const list = filteredSorted
-    if (list.length === 0) {
-      return {
-        count: 0,
-        spendAvg: null as number | null,
-        ratings: { overall: 0, drink: 0, mood: 0, food: 0, value: 0 },
-        verdict: msg('store.detail.reviews.emptySummary'),
-      }
-    }
-    const sum = {
-      overall: 0,
-      drink: 0,
-      mood: 0,
-      food: 0,
-      value: 0,
-      spend: 0,
-      spendCount: 0,
-    }
-    for (const r of list) {
-      sum.overall += r.ratings.overall
-      sum.drink += r.ratings.drink
-      sum.mood += r.ratings.mood
-      sum.food += r.ratings.food
-      sum.value += r.ratings.value
-      if (typeof r.average_spend === 'number') {
-        sum.spend += r.average_spend
-        sum.spendCount += 1
-      }
-    }
-    const avg = (n: number) => n / list.length
-    const overallAvg = avg(sum.overall)
-    const verdict =
-      overallAvg >= 4.6
-        ? msg('store.detail.reviews.verdictExcellent')
-        : overallAvg >= 4.2
-          ? msg('store.detail.reviews.verdictStable')
-          : overallAvg >= 3.8
-            ? msg('store.detail.reviews.verdictMixed')
-            : msg('store.detail.reviews.verdictLow')
-    return {
-      count: list.length,
-      spendAvg: sum.spendCount ? sum.spend / sum.spendCount : null,
-      ratings: {
-        overall: overallAvg,
-        drink: avg(sum.drink),
-        mood: avg(sum.mood),
-        food: avg(sum.food),
-        value: avg(sum.value),
-      },
-      verdict,
-    }
-  }, [filteredSorted])
 
   const toggleLike = (id: string) => {
     if (reviewWriteLocked) return
@@ -622,15 +655,6 @@ export function StoreDetailReviewsTab({
         return
       }
 
-      setReviews((prev) => {
-        const next = [
-          result.review,
-          ...prev.filter((review) => review.id !== result.review.id),
-        ]
-        reviewDataCache.set(storeId, next)
-        return next
-      })
-
       if (images.length > 0) {
         try {
           const reviewId = String(result.review.id)
@@ -645,10 +669,36 @@ export function StoreDetailReviewsTab({
             ),
           )
 
-          const refreshed = await getStoreReviewsById(storeId)
+          const refreshed = await getStoreReviewsById(storeId, {
+            page: 1,
+            limit: pageSize,
+            sort,
+            photosOnly,
+          })
           if (refreshed) {
-            reviewDataCache.set(storeId, refreshed)
-            setReviews(refreshed)
+            reviewDataCache.set(
+              getReviewCacheKey({
+              storeId,
+              page: 1,
+              limit: pageSize,
+              sort,
+              photosOnly,
+              reloadKey,
+            }),
+              refreshed,
+            )
+            setReviews(refreshed.docs)
+            setSummary(refreshed.summary)
+            setTotalDocs(refreshed.totalDocs)
+            setTotalPages(refreshed.totalPages)
+            setPageMeta({
+              page: refreshed.page,
+              limit: refreshed.limit,
+              hasPrevPage: refreshed.hasPrevPage,
+              hasNextPage: refreshed.hasNextPage,
+              prevPage: refreshed.prevPage,
+              nextPage: refreshed.nextPage,
+            })
           }
         } catch (imageError) {
           console.error('Error uploading review images:', imageError)
@@ -664,6 +714,7 @@ export function StoreDetailReviewsTab({
       }
 
       setPage(1)
+      setReloadKey((value) => value + 1)
       resetForm()
       setSubmitFeedback({
         type: 'success',
@@ -709,7 +760,7 @@ export function StoreDetailReviewsTab({
               {msg('store.detail.reviews.summaryTitle')}
             </h3>
             <Badge variant="outline" className="ml-auto">
-              {summary.count}
+              {totalDocs}
               {msg('store.detail.reviews.resultsSuffix')}
             </Badge>
           </div>
@@ -719,7 +770,15 @@ export function StoreDetailReviewsTab({
               {msg('store.detail.reviews.verdictTitle')}
             </p>
             <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
-              {summary.verdict}
+              {summary.count === 0
+                ? msg('store.detail.reviews.emptySummary')
+                : summary.ratings.overall >= 4.6
+                  ? msg('store.detail.reviews.verdictExcellent')
+                  : summary.ratings.overall >= 4.2
+                    ? msg('store.detail.reviews.verdictStable')
+                    : summary.ratings.overall >= 3.8
+                      ? msg('store.detail.reviews.verdictMixed')
+                      : msg('store.detail.reviews.verdictLow')}
             </p>
           </div>
 
@@ -1040,7 +1099,7 @@ export function StoreDetailReviewsTab({
               </p>
             </div>
             <Badge variant="outline">
-              {filteredSorted.length}
+              {totalDocs}
               {msg('store.detail.reviews.resultsSuffix')}
             </Badge>
           </div>
@@ -1066,7 +1125,10 @@ export function StoreDetailReviewsTab({
                 size="sm"
                 variant={sort === o.key ? 'secondary' : 'outline'}
                 aria-pressed={sort === o.key}
-                onClick={() => setSort(o.key)}
+                onClick={() => {
+                  setPage(1)
+                  setSort(o.key)
+                }}
                 className={cn(
                   'h-8 rounded-full px-3 text-xs bg-card/35',
                   sort === o.key && 'border-primary/40 bg-primary/15',
@@ -1081,7 +1143,10 @@ export function StoreDetailReviewsTab({
               size="sm"
               variant={photosOnly ? 'secondary' : 'outline'}
               aria-pressed={photosOnly}
-              onClick={() => setPhotosOnly((v) => !v)}
+              onClick={() => {
+                setPage(1)
+                setPhotosOnly((v) => !v)
+              }}
               className={cn(
                 'h-8 rounded-full px-3 text-xs bg-card/35',
                 photosOnly && 'border-primary/40 bg-primary/15',
@@ -1095,7 +1160,7 @@ export function StoreDetailReviewsTab({
       </Card>
 
       <div className="flex flex-col gap-3">
-        {pageItems.length === 0 ? (
+        {reviews.length === 0 ? (
           <Card className="bg-card/55">
             <CardContent className="p-6">
               <p className="text-[15px] text-muted-foreground">
@@ -1118,7 +1183,7 @@ export function StoreDetailReviewsTab({
             </CardContent>
           </Card>
         ) : (
-          pageItems.map((r) => (
+          reviews.map((r) => (
             <ReviewCard
               key={r.id}
               review={r}
@@ -1136,7 +1201,7 @@ export function StoreDetailReviewsTab({
           size="sm"
           variant="outline"
           className="h-9 rounded-xl bg-card/35 px-3 text-xs"
-          disabled={pageSafe <= 1}
+          disabled={!pageMeta.hasPrevPage}
           onClick={() => setPage((p) => Math.max(1, p - 1))}
         >
           {msg('store.detail.reviews.previous')}
@@ -1144,9 +1209,15 @@ export function StoreDetailReviewsTab({
 
         <div className="flex items-center gap-1.5">
           {Array.from({ length: totalPages }, (_, i) => i + 1)
-            .slice(0, 7)
+            .slice(
+              Math.max(0, Math.min(pageMeta.page - 4, Math.max(0, totalPages - 7))),
+              Math.max(
+                7,
+                Math.min(totalPages, pageMeta.page + 3),
+              ),
+            )
             .map((p) => {
-              const active = p === pageSafe
+              const active = p === pageMeta.page
               return (
                 <Button
                   key={p}
@@ -1171,7 +1242,7 @@ export function StoreDetailReviewsTab({
           size="sm"
           variant="outline"
           className="h-9 rounded-xl bg-card/35 px-3 text-xs"
-          disabled={pageSafe >= totalPages}
+          disabled={!pageMeta.hasNextPage}
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
         >
           {msg('store.detail.reviews.next')}

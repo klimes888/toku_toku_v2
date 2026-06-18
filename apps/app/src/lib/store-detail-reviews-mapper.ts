@@ -29,7 +29,21 @@ export type StoreReviewModel = {
 
 export type StoreReviewsApiResponse = {
   docs: StoreReviewModel[]
+  totalDocs: number
+  totalPages: number
+  page: number
+  limit: number
+  pagingCounter: number
+  hasPrevPage: boolean
+  hasNextPage: boolean
+  prevPage: number | null
+  nextPage: number | null
   likedReviewIds?: Array<number | string>
+  summary: {
+    count: number
+    spendAvg: number | null
+    ratings: ReviewRatingsModel
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
