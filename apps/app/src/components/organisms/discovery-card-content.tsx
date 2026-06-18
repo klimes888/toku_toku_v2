@@ -179,6 +179,8 @@ export function DiscoveryCardContent({
   const [localVibe, setLocalVibe] = React.useState(3)
   const [loading, setLoading] = React.useState(true)
   const [page, setPage] = React.useState(1)
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const previousPageRef = React.useRef(page)
   const pageSize = 8
 
   React.useEffect(() => {
@@ -201,13 +203,19 @@ export function DiscoveryCardContent({
     localVibe,
   ])
 
+  React.useEffect(() => {
+    if (previousPageRef.current === page) return
+    previousPageRef.current = page
+    contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [page])
+
   const allItems = [DUMMY_STORE]
   const totalPages = Math.max(1, Math.ceil(allItems.length / pageSize))
   const start = (page - 1) * pageSize
   const items = allItems.slice(start, start + pageSize)
 
   return (
-    <section className="absolute inset-0 z-10 overflow-y-auto pt-16 pb-10">
+    <section ref={contentRef} className="absolute inset-0 z-10 overflow-y-auto pt-16 pb-10">
       <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6">
         <div className="mb-4 flex flex-col gap-2.5">
           <div className="max-w-3xl">

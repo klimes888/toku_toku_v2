@@ -155,9 +155,17 @@ export function DiscoveryCardList({
   onResetFilters,
 }: Props) {
   const [expandedId, setExpandedId] = React.useState<string | null>(null)
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const previousPageRef = React.useRef(page)
+
+  React.useEffect(() => {
+    if (previousPageRef.current === page) return
+    previousPageRef.current = page
+    contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [page])
 
   return (
-    <>
+    <div ref={contentRef}>
       <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
         {loading
           ? Array.from({ length: 6 }).map((_, i) => (
@@ -399,6 +407,6 @@ export function DiscoveryCardList({
           </CardContent>
         </Card>
       ) : null}
-    </>
+    </div>
   )
 }

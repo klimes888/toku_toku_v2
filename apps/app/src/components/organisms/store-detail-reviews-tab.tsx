@@ -28,6 +28,9 @@ import { Separator } from '@/components/ui/separator'
 import { Slider } from '@/components/ui/slider'
 import { Textarea } from '@/components/ui/textarea'
 import {
+  ReviewTabSkeleton,
+} from '@/components/organisms/skeleton-ui/review-skeleton'
+import {
   createStoreReviewAction,
   getStoreReviewsById,
 } from '@/actions/review.actions'
@@ -499,12 +502,23 @@ export function StoreDetailReviewsTab({
         nextPage: cached.nextPage,
       })
       setStatus('ready')
+      requestAnimationFrame(() => {
+        contentRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        })
+      })
       return () => {
         cancelled = true
       }
     }
 
-    if (page === 1 && sort === 'latest' && !photosOnly && initialReviews.length > 0) {
+    if (
+      page === 1 &&
+      sort === 'latest' &&
+      !photosOnly &&
+      initialReviews.length > 0
+    ) {
       setReviews(initialReviews)
       setStatus('ready')
     } else {
@@ -596,6 +610,7 @@ export function StoreDetailReviewsTab({
   }>({ type: 'idle', message: null })
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
   const reviewWriteLocked = !canInteract
 
   React.useEffect(() => {
@@ -678,13 +693,13 @@ export function StoreDetailReviewsTab({
           if (refreshed) {
             reviewDataCache.set(
               getReviewCacheKey({
-              storeId,
-              page: 1,
-              limit: pageSize,
-              sort,
-              photosOnly,
-              reloadKey,
-            }),
+                storeId,
+                page: 1,
+                limit: pageSize,
+                sort,
+                photosOnly,
+                reloadKey,
+              }),
               refreshed,
             )
             setReviews(refreshed.docs)
@@ -734,10 +749,6 @@ export function StoreDetailReviewsTab({
     }
   }
 
-  if (status === 'loading' || status === 'idle') {
-    return <EmptyState message={msg('store.detail.reviews.loading')} />
-  }
-
   if (status === 'error') {
     return (
       <EmptyState
@@ -750,504 +761,554 @@ export function StoreDetailReviewsTab({
     )
   }
 
+  const isLoading = status === 'loading' || status === 'idle'
+  const showInitialSkeleton = isLoading && reviews.length === 0
+  const pageTransitionLoading = isLoading && reviews.length > 0
+
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="bg-card/55">
-        <CardContent className="p-5">
-          <div className="flex items-center gap-2">
-            <Star className="h-4 w-4 text-primary" />
-            <h3 className="text-base font-semibold">
-              {msg('store.detail.reviews.summaryTitle')}
-            </h3>
-            <Badge variant="outline" className="ml-auto">
-              {totalDocs}
-              {msg('store.detail.reviews.resultsSuffix')}
-            </Badge>
-          </div>
+    <div ref={contentRef} className="flex flex-col gap-4">
+      {showInitialSkeleton ? (
+        <ReviewTabSkeleton />
+      ) : (
+        <>
+          <Card
+            className={cn('bg-card/55', pageTransitionLoading && 'opacity-80')}
+          >
+            <CardContent className="p-5">
+              <div className="flex items-center gap-2">
+                <Star className="h-4 w-4 text-primary" />
+                <h3 className="text-base font-semibold">
+                  {msg('store.detail.reviews.summaryTitle')}
+                </h3>
+                <Badge variant="outline" className="ml-auto">
+                  {totalDocs}
+                  {msg('store.detail.reviews.resultsSuffix')}
+                </Badge>
+              </div>
 
-          <div className="mt-3 rounded-2xl border border-border bg-background/25 p-4">
-            <p className="text-sm font-semibold">
-              {msg('store.detail.reviews.verdictTitle')}
-            </p>
-            <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
-              {summary.count === 0
-                ? msg('store.detail.reviews.emptySummary')
-                : summary.ratings.overall >= 4.6
-                  ? msg('store.detail.reviews.verdictExcellent')
-                  : summary.ratings.overall >= 4.2
-                    ? msg('store.detail.reviews.verdictStable')
-                    : summary.ratings.overall >= 3.8
-                      ? msg('store.detail.reviews.verdictMixed')
-                      : msg('store.detail.reviews.verdictLow')}
-            </p>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-end gap-8">
-            <div className="h-full">
-              <p className="text-sm text-muted-foreground">
-                {msg('store.detail.reviews.averageTitle')}
-              </p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight">
-                {clampRating(summary.ratings.overall).toFixed(1)}
-                <span className="ml-1 text-sm text-muted-foreground">/ 5</span>
-              </p>
-            </div>
-            <div className="min-h-full flex flex-col justify-between ">
-              <p className="text-sm text-muted-foreground">
-                {msg('store.detail.reviews.averageSpend')}
-              </p>
-              <p className="mt-1 text-base font-semibold">
-                {summary.spendAvg
-                  ? `¥${Math.round(summary.spendAvg).toLocaleString()}`
-                  : '-'}
-              </p>
-            </div>
-          </div>
-
-          <Separator className="my-4 opacity-60" />
-
-          <div className="grid gap-3 md:grid-cols-[300px_1fr] md:items-start">
-            <div className="grid gap-2">
-              <RatingBar
-                label={msg('store.detail.reviews.drink')}
-                value={summary.ratings.drink}
-              />
-              <RatingBar
-                label={msg('store.detail.reviews.mood')}
-                value={summary.ratings.mood}
-              />
-              <RatingBar
-                label={msg('store.detail.reviews.food')}
-                value={summary.ratings.food}
-              />
-              <RatingBar
-                label={msg('store.detail.reviews.value')}
-                value={summary.ratings.value}
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <form onSubmit={submitReview}>
-        <Card className="bg-card/55">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-2">
-              <MessageSquareText className="h-4 w-4 text-primary" />
-              <h3 className="text-base font-semibold">
-                {msg('store.detail.reviews.writeTitle')}
-              </h3>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="ml-auto h-8 rounded-full px-3 text-xs bg-card/35"
-                onClick={() => setFormOpen((v) => !v)}
-                disabled={reviewWriteLocked}
-              >
-                {formOpen
-                  ? msg('store.detail.reviews.collapse')
-                  : msg('store.detail.reviews.expand')}
-              </Button>
-            </div>
-
-            <p className="mt-2 text-[15px] text-muted-foreground">
-              {msg('store.detail.reviews.prompt')}
-            </p>
-
-            {reviewWriteLocked ? (
-              <div className="mt-4 rounded-2xl border border-primary/25 bg-primary/10 p-4">
+              <div className="mt-3 rounded-2xl border border-border bg-background/25 p-4">
                 <p className="text-sm font-semibold">
-                  {authStatus === 'loading'
-                    ? '로그인 상태를 확인하는 중입니다.'
-                    : '로그인 후에만 리뷰 작성, 사진 첨부, 좋아요를 작성할 수 있습니다.'}
+                  {msg('store.detail.reviews.verdictTitle')}
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {authStatus === 'loading'
-                    ? '잠시만 기다려주세요.'
-                    : '현재 비로그인 상태입니다'}
+                <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
+                  {summary.count === 0
+                    ? msg('store.detail.reviews.emptySummary')
+                    : summary.ratings.overall >= 4.6
+                      ? msg('store.detail.reviews.verdictExcellent')
+                      : summary.ratings.overall >= 4.2
+                        ? msg('store.detail.reviews.verdictStable')
+                        : summary.ratings.overall >= 3.8
+                          ? msg('store.detail.reviews.verdictMixed')
+                          : msg('store.detail.reviews.verdictLow')}
                 </p>
-                <div className="mt-3">
-                  <Button
-                    asChild
-                    type="button"
-                    size="sm"
-                    className="h-9 rounded-xl px-3 text-xs"
-                  >
-                    <Link href="/login">로그인하기</Link>
-                  </Button>
-                </div>
               </div>
-            ) : null}
 
-            {submitFeedback.message ? (
-              <div
-                className={cn(
-                  'mt-4 rounded-2xl border px-4 py-3 text-sm',
-                  submitFeedback.type === 'success'
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-                    : submitFeedback.type === 'error'
-                      ? 'border-destructive/30 bg-destructive/10 text-destructive'
-                      : 'border-border bg-background/25 text-foreground',
-                )}
-              >
-                {submitFeedback.message}
-              </div>
-            ) : null}
-
-            {formOpen ? (
-              <div className="mt-4 flex flex-col gap-3">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <RatingPicker
-                    label={msg('store.detail.reviews.drink')}
-                    value={ratingDrink}
-                    onChange={setRatingDrink}
-                    disabled={reviewWriteLocked}
-                  />
-                  <RatingPicker
-                    label={msg('store.detail.reviews.mood')}
-                    value={ratingMood}
-                    onChange={setRatingMood}
-                    disabled={reviewWriteLocked}
-                  />
-                  <RatingPicker
-                    label={msg('store.detail.reviews.food')}
-                    value={ratingFood}
-                    onChange={setRatingFood}
-                    disabled={reviewWriteLocked}
-                  />
-                  <RatingPicker
-                    label={msg('store.detail.reviews.value')}
-                    value={ratingValue}
-                    onChange={setRatingValue}
-                    disabled={reviewWriteLocked}
-                  />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <RatingPicker
-                    label={msg('store.detail.reviews.overall')}
-                    value={ratingOverall}
-                    onChange={setRatingOverall}
-                    disabled={reviewWriteLocked}
-                  />
-                  <div className="rounded-2xl border border-border bg-background/25 p-3">
-                    <div className="mb-2 flex items-center gap-2">
-                      <Wallet className="h-4 w-4 text-primary" />
-                      <p className="text-sm font-semibold">
-                        {msg('store.detail.reviews.averageSpend')}
-                      </p>
-                      <span className="ml-auto text-xs text-muted-foreground">
-                        {msg('store.detail.reviews.spendSelect')}
-                      </span>
-                    </div>
-                    <Input
-                      type="number"
-                      inputMode="numeric"
-                      placeholder={msg('store.detail.reviews.spendPlaceholder')}
-                      value={avgSpend}
-                      onChange={(e) => setAvgSpend(e.target.value)}
-                      className="h-10"
-                      disabled={reviewWriteLocked}
-                    />
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {msg('store.detail.reviews.spendHint')}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-border bg-background/25 p-3">
-                  <div className="mb-2 flex items-center gap-2">
-                    <MessageSquareText className="h-4 w-4 text-primary" />
-                    <p className="text-sm font-semibold">
-                      {msg('store.detail.reviews.contentLabel')}
-                    </p>
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {body.trim().length}/400
+              <div className="mt-4 flex flex-wrap items-end gap-8">
+                <div className="h-full">
+                  <p className="text-sm text-muted-foreground">
+                    {msg('store.detail.reviews.averageTitle')}
+                  </p>
+                  <p className="mt-1 text-2xl font-semibold tracking-tight">
+                    {clampRating(summary.ratings.overall).toFixed(1)}
+                    <span className="ml-1 text-sm text-muted-foreground">
+                      / 5
                     </span>
-                  </div>
-                  <Textarea
-                    value={body}
-                    onChange={(e) => setBody(e.target.value.slice(0, 400))}
-                    placeholder={msg('store.detail.reviews.contentPlaceholder')}
-                    className="min-h-28 rounded-2xl bg-background/30"
-                    disabled={reviewWriteLocked}
-                  />
-
-                  <div className="mt-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-sm font-semibold">
-                        <Camera className="h-4 w-4 text-primary" />
-                        {msg('store.detail.reviews.photoLabel')}
-                        <span className="text-xs font-normal text-muted-foreground">
-                          {images.length
-                            ? `${images.length}${msg('store.detail.photos.count')}`
-                            : msg('store.detail.reviews.spendSelect')}
-                        </span>
-                      </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-8 rounded-full bg-card/35 px-3 text-xs"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={reviewWriteLocked}
-                      >
-                        {msg('store.detail.reviews.addPhoto')}
-                      </Button>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        multiple
-                        accept="image/*"
-                        className="hidden"
-                        disabled={reviewWriteLocked}
-                        onChange={(e) => {
-                          const nextFiles = Array.from(e.target.files || [])
-                          if (!nextFiles.length) return
-                          setImages((prev) => {
-                            const appended = nextFiles.map((file) => ({
-                              id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(16).slice(2)}`,
-                              file,
-                              url: URL.createObjectURL(file),
-                            }))
-                            return [...prev, ...appended]
-                          })
-                          e.currentTarget.value = ''
-                        }}
-                      />
-                    </div>
-
-                    {images.length ? (
-                      <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                        {images.map((img) => (
-                          <div
-                            key={img.id}
-                            className="group relative aspect-square overflow-hidden rounded-2xl border border-border bg-background/25"
-                          >
-                            <img
-                              src={img.url}
-                              alt="selected"
-                              className="absolute inset-0 h-full w-full object-cover"
-                            />
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="outline"
-                              className="absolute right-2 top-2 h-8 w-8 rounded-full bg-card/70 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100"
-                              onClick={() => {
-                                setImages((prev) => {
-                                  const target = prev.find(
-                                    (p) => p.id === img.id,
-                                  )
-                                  if (target) URL.revokeObjectURL(target.url)
-                                  return prev.filter((p) => p.id !== img.id)
-                                })
-                              }}
-                              aria-label={msg(
-                                'store.detail.reviews.removePhoto',
-                              )}
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        {msg('store.detail.reviews.uploadHint')}
-                      </p>
-                    )}
-                  </div>
+                  </p>
                 </div>
+                <div className="min-h-full flex flex-col justify-between ">
+                  <p className="text-sm text-muted-foreground">
+                    {msg('store.detail.reviews.averageSpend')}
+                  </p>
+                  <p className="mt-1 text-base font-semibold">
+                    {summary.spendAvg
+                      ? `¥${Math.round(summary.spendAvg).toLocaleString()}`
+                      : '-'}
+                  </p>
+                </div>
+              </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2">
+              <Separator className="my-4 opacity-60" />
+
+              <div className="grid gap-3 md:grid-cols-[300px_1fr] md:items-start">
+                <div className="grid gap-2">
+                  <RatingBar
+                    label={msg('store.detail.reviews.drink')}
+                    value={summary.ratings.drink}
+                  />
+                  <RatingBar
+                    label={msg('store.detail.reviews.mood')}
+                    value={summary.ratings.mood}
+                  />
+                  <RatingBar
+                    label={msg('store.detail.reviews.food')}
+                    value={summary.ratings.food}
+                  />
+                  <RatingBar
+                    label={msg('store.detail.reviews.value')}
+                    value={summary.ratings.value}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <form onSubmit={submitReview}>
+            <Card
+              className={cn(
+                'bg-card/55',
+                pageTransitionLoading && 'opacity-80',
+              )}
+            >
+              <CardContent className="p-5">
+                <div className="flex items-center gap-2">
+                  <MessageSquareText className="h-4 w-4 text-primary" />
+                  <h3 className="text-base font-semibold">
+                    {msg('store.detail.reviews.writeTitle')}
+                  </h3>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="h-9 rounded-xl bg-card/35 px-3 text-xs"
-                    onClick={resetForm}
-                    disabled={reviewWriteLocked}
+                    className="ml-auto h-8 rounded-full px-3 text-xs bg-card/35"
+                    onClick={() => setFormOpen((v) => !v)}
+                    disabled={reviewWriteLocked || pageTransitionLoading}
                   >
-                    {msg('store.detail.reviews.reset')}
-                  </Button>
-                  <Button
-                    type="submit"
-                    size="sm"
-                    className="h-9 rounded-xl px-3 text-xs"
-                    disabled={reviewWriteLocked || !canSubmit || isSubmitting}
-                  >
-                    <Check className="h-4 w-4" />
-                    {isSubmitting
-                      ? msg('store.detail.reviews.posting')
-                      : msg('store.detail.reviews.submit')}
+                    {formOpen
+                      ? msg('store.detail.reviews.collapse')
+                      : msg('store.detail.reviews.expand')}
                   </Button>
                 </div>
+
+                <p className="mt-2 text-[15px] text-muted-foreground">
+                  {msg('store.detail.reviews.prompt')}
+                </p>
+
+                {reviewWriteLocked ? (
+                  <div className="mt-4 rounded-2xl border border-primary/25 bg-primary/10 p-4">
+                    <p className="text-sm font-semibold">
+                      {authStatus === 'loading'
+                        ? '로그인 상태를 확인하는 중입니다.'
+                        : '로그인 후에만 리뷰 작성, 사진 첨부, 좋아요를 작성할 수 있습니다.'}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {authStatus === 'loading'
+                        ? '잠시만 기다려주세요.'
+                        : '현재 비로그인 상태입니다'}
+                    </p>
+                    <div className="mt-3">
+                      <Button
+                        asChild
+                        type="button"
+                        size="sm"
+                        className="h-9 rounded-xl px-3 text-xs"
+                      >
+                        <Link href="/login">로그인하기</Link>
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {submitFeedback.message ? (
+                  <div
+                    className={cn(
+                      'mt-4 rounded-2xl border px-4 py-3 text-sm',
+                      submitFeedback.type === 'success'
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+                        : submitFeedback.type === 'error'
+                          ? 'border-destructive/30 bg-destructive/10 text-destructive'
+                          : 'border-border bg-background/25 text-foreground',
+                    )}
+                  >
+                    {submitFeedback.message}
+                  </div>
+                ) : null}
+
+                {formOpen ? (
+                  <div className="mt-4 flex flex-col gap-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <RatingPicker
+                        label={msg('store.detail.reviews.drink')}
+                        value={ratingDrink}
+                        onChange={setRatingDrink}
+                        disabled={reviewWriteLocked || pageTransitionLoading}
+                      />
+                      <RatingPicker
+                        label={msg('store.detail.reviews.mood')}
+                        value={ratingMood}
+                        onChange={setRatingMood}
+                        disabled={reviewWriteLocked || pageTransitionLoading}
+                      />
+                      <RatingPicker
+                        label={msg('store.detail.reviews.food')}
+                        value={ratingFood}
+                        onChange={setRatingFood}
+                        disabled={reviewWriteLocked || pageTransitionLoading}
+                      />
+                      <RatingPicker
+                        label={msg('store.detail.reviews.value')}
+                        value={ratingValue}
+                        onChange={setRatingValue}
+                        disabled={reviewWriteLocked || pageTransitionLoading}
+                      />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <RatingPicker
+                        label={msg('store.detail.reviews.overall')}
+                        value={ratingOverall}
+                        onChange={setRatingOverall}
+                        disabled={reviewWriteLocked || pageTransitionLoading}
+                      />
+                      <div className="rounded-2xl border border-border bg-background/25 p-3">
+                        <div className="mb-2 flex items-center gap-2">
+                          <Wallet className="h-4 w-4 text-primary" />
+                          <p className="text-sm font-semibold">
+                            {msg('store.detail.reviews.averageSpend')}
+                          </p>
+                          <span className="ml-auto text-xs text-muted-foreground">
+                            {msg('store.detail.reviews.spendSelect')}
+                          </span>
+                        </div>
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          placeholder={msg(
+                            'store.detail.reviews.spendPlaceholder',
+                          )}
+                          value={avgSpend}
+                          onChange={(e) => setAvgSpend(e.target.value)}
+                          className="h-10"
+                          disabled={reviewWriteLocked || pageTransitionLoading}
+                        />
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {msg('store.detail.reviews.spendHint')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-border bg-background/25 p-3">
+                      <div className="mb-2 flex items-center gap-2">
+                        <MessageSquareText className="h-4 w-4 text-primary" />
+                        <p className="text-sm font-semibold">
+                          {msg('store.detail.reviews.contentLabel')}
+                        </p>
+                        <span className="ml-auto text-xs text-muted-foreground">
+                          {body.trim().length}/400
+                        </span>
+                      </div>
+                      <Textarea
+                        value={body}
+                        onChange={(e) => setBody(e.target.value.slice(0, 400))}
+                        placeholder={msg(
+                          'store.detail.reviews.contentPlaceholder',
+                        )}
+                        className="min-h-28 rounded-2xl bg-background/30"
+                        disabled={reviewWriteLocked || pageTransitionLoading}
+                      />
+
+                      <div className="mt-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 text-sm font-semibold">
+                            <Camera className="h-4 w-4 text-primary" />
+                            {msg('store.detail.reviews.photoLabel')}
+                            <span className="text-xs font-normal text-muted-foreground">
+                              {images.length
+                                ? `${images.length}${msg('store.detail.photos.count')}`
+                                : msg('store.detail.reviews.spendSelect')}
+                            </span>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-8 rounded-full bg-card/35 px-3 text-xs"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={
+                              reviewWriteLocked || pageTransitionLoading
+                            }
+                          >
+                            {msg('store.detail.reviews.addPhoto')}
+                          </Button>
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            className="hidden"
+                            disabled={
+                              reviewWriteLocked || pageTransitionLoading
+                            }
+                            onChange={(e) => {
+                              const nextFiles = Array.from(e.target.files || [])
+                              if (!nextFiles.length) return
+                              setImages((prev) => {
+                                const appended = nextFiles.map((file) => ({
+                                  id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(16).slice(2)}`,
+                                  file,
+                                  url: URL.createObjectURL(file),
+                                }))
+                                return [...prev, ...appended]
+                              })
+                              e.currentTarget.value = ''
+                            }}
+                          />
+                        </div>
+
+                        {images.length ? (
+                          <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                            {images.map((img) => (
+                              <div
+                                key={img.id}
+                                className="group relative aspect-square overflow-hidden rounded-2xl border border-border bg-background/25"
+                              >
+                                <img
+                                  src={img.url}
+                                  alt="selected"
+                                  className="absolute inset-0 h-full w-full object-cover"
+                                />
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="outline"
+                                  className="absolute right-2 top-2 h-8 w-8 rounded-full bg-card/70 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100"
+                                  onClick={() => {
+                                    setImages((prev) => {
+                                      const target = prev.find(
+                                        (p) => p.id === img.id,
+                                      )
+                                      if (target)
+                                        URL.revokeObjectURL(target.url)
+                                      return prev.filter((p) => p.id !== img.id)
+                                    })
+                                  }}
+                                  aria-label={msg(
+                                    'store.detail.reviews.removePhoto',
+                                  )}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            {msg('store.detail.reviews.uploadHint')}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-9 rounded-xl bg-card/35 px-3 text-xs"
+                        onClick={resetForm}
+                        disabled={reviewWriteLocked || pageTransitionLoading}
+                      >
+                        {msg('store.detail.reviews.reset')}
+                      </Button>
+                      <Button
+                        type="submit"
+                        size="sm"
+                        className="h-9 rounded-xl px-3 text-xs"
+                        disabled={
+                          reviewWriteLocked ||
+                          pageTransitionLoading ||
+                          !canSubmit ||
+                          isSubmitting
+                        }
+                      >
+                        <Check className="h-4 w-4" />
+                        {isSubmitting
+                          ? msg('store.detail.reviews.posting')
+                          : msg('store.detail.reviews.submit')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </CardContent>
+            </Card>
+          </form>
+
+          <Card
+            className={cn('bg-card/55', pageTransitionLoading && 'opacity-80')}
+          >
+            <CardContent className="p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal className="h-4 w-4 text-primary" />
+                  <p className="text-base font-semibold">
+                    {msg('store.detail.reviews.sortFilter')}
+                  </p>
+                </div>
+                <Badge variant="outline">
+                  {totalDocs}
+                  {msg('store.detail.reviews.resultsSuffix')}
+                </Badge>
               </div>
-            ) : null}
-          </CardContent>
-        </Card>
-      </form>
 
-      <Card className="bg-card/55">
-        <CardContent className="p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 text-primary" />
-              <p className="text-base font-semibold">
-                {msg('store.detail.reviews.sortFilter')}
-              </p>
-            </div>
-            <Badge variant="outline">
-              {totalDocs}
-              {msg('store.detail.reviews.resultsSuffix')}
-            </Badge>
-          </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {(
+                  [
+                    {
+                      key: 'latest',
+                      label: msg('store.detail.reviews.latest'),
+                    },
+                    { key: 'likes', label: msg('store.detail.reviews.likes') },
+                    {
+                      key: 'rating_desc',
+                      label: msg('store.detail.reviews.ratingHigh'),
+                    },
+                    {
+                      key: 'rating_asc',
+                      label: msg('store.detail.reviews.ratingLow'),
+                    },
+                  ] as const
+                ).map((o) => (
+                  <Button
+                    key={o.key}
+                    type="button"
+                    size="sm"
+                    variant={sort === o.key ? 'secondary' : 'outline'}
+                    aria-pressed={sort === o.key}
+                    onClick={() => {
+                      setPage(1)
+                      setSort(o.key)
+                    }}
+                    className={cn(
+                      'h-8 rounded-full px-3 text-xs bg-card/35',
+                      sort === o.key && 'border-primary/40 bg-primary/15',
+                    )}
+                    disabled={pageTransitionLoading}
+                  >
+                    {o.label}
+                  </Button>
+                ))}
 
-          <div className="mt-3 flex flex-wrap gap-2">
-            {(
-              [
-                { key: 'latest', label: msg('store.detail.reviews.latest') },
-                { key: 'likes', label: msg('store.detail.reviews.likes') },
-                {
-                  key: 'rating_desc',
-                  label: msg('store.detail.reviews.ratingHigh'),
-                },
-                {
-                  key: 'rating_asc',
-                  label: msg('store.detail.reviews.ratingLow'),
-                },
-              ] as const
-            ).map((o) => (
-              <Button
-                key={o.key}
-                type="button"
-                size="sm"
-                variant={sort === o.key ? 'secondary' : 'outline'}
-                aria-pressed={sort === o.key}
-                onClick={() => {
-                  setPage(1)
-                  setSort(o.key)
-                }}
-                className={cn(
-                  'h-8 rounded-full px-3 text-xs bg-card/35',
-                  sort === o.key && 'border-primary/40 bg-primary/15',
-                )}
-              >
-                {o.label}
-              </Button>
-            ))}
-
-            <Button
-              type="button"
-              size="sm"
-              variant={photosOnly ? 'secondary' : 'outline'}
-              aria-pressed={photosOnly}
-              onClick={() => {
-                setPage(1)
-                setPhotosOnly((v) => !v)
-              }}
-              className={cn(
-                'h-8 rounded-full px-3 text-xs bg-card/35',
-                photosOnly && 'border-primary/40 bg-primary/15',
-              )}
-            >
-              <ImageIcon className="h-4 w-4" />
-              {msg('store.detail.reviews.photoReview')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="flex flex-col gap-3">
-        {reviews.length === 0 ? (
-          <Card className="bg-card/55">
-            <CardContent className="p-6">
-              <p className="text-[15px] text-muted-foreground">
-                {msg('store.detail.reviews.empty')}
-              </p>
-              <div className="mt-3">
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
-                  className="h-8 rounded-xl bg-card/35 px-3 text-xs"
+                  variant={photosOnly ? 'secondary' : 'outline'}
+                  aria-pressed={photosOnly}
                   onClick={() => {
-                    setPhotosOnly(false)
-                    setSort('latest')
+                    setPage(1)
+                    setPhotosOnly((v) => !v)
                   }}
+                  className={cn(
+                    'h-8 rounded-full px-3 text-xs bg-card/35',
+                    photosOnly && 'border-primary/40 bg-primary/15',
+                  )}
+                  disabled={pageTransitionLoading}
                 >
-                  {msg('store.detail.reviews.resetFilter')}
+                  <ImageIcon className="h-4 w-4" />
+                  {msg('store.detail.reviews.photoReview')}
                 </Button>
               </div>
             </CardContent>
           </Card>
-        ) : (
-          reviews.map((r) => (
-            <ReviewCard
-              key={r.id}
-              review={r}
-              writeOrder={writeOrderByProfileId.get(r.profile.id) ?? null}
-              onToggleLike={toggleLike}
-              disabled={reviewWriteLocked}
-            />
-          ))
-        )}
-      </div>
 
-      <div className="flex items-center justify-center gap-2 pt-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-9 rounded-xl bg-card/35 px-3 text-xs"
-          disabled={!pageMeta.hasPrevPage}
-          onClick={() => setPage((p) => Math.max(1, p - 1))}
-        >
-          {msg('store.detail.reviews.previous')}
-        </Button>
+          <div
+            className="flex flex-col gap-3"
+            aria-busy={pageTransitionLoading}
+          >
+            {pageTransitionLoading ? (
+              <div className="rounded-2xl border border-border bg-card/45 px-4 py-3 text-sm text-muted-foreground">
+                {msg('store.detail.reviews.loading')}
+              </div>
+            ) : null}
+            {reviews.length === 0 ? (
+              <Card className="bg-card/55">
+                <CardContent className="p-6">
+                  <p className="text-[15px] text-muted-foreground">
+                    {msg('store.detail.reviews.empty')}
+                  </p>
+                  <div className="mt-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 rounded-xl bg-card/35 px-3 text-xs"
+                      onClick={() => {
+                        setPhotosOnly(false)
+                        setSort('latest')
+                      }}
+                      disabled={pageTransitionLoading}
+                    >
+                      {msg('store.detail.reviews.resetFilter')}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              reviews.map((r) => (
+                <ReviewCard
+                  key={r.id}
+                  review={r}
+                  writeOrder={writeOrderByProfileId.get(r.profile.id) ?? null}
+                  onToggleLike={toggleLike}
+                  disabled={reviewWriteLocked || pageTransitionLoading}
+                />
+              ))
+            )}
+          </div>
 
-        <div className="flex items-center gap-1.5">
-          {Array.from({ length: totalPages }, (_, i) => i + 1)
-            .slice(
-              Math.max(0, Math.min(pageMeta.page - 4, Math.max(0, totalPages - 7))),
-              Math.max(
-                7,
-                Math.min(totalPages, pageMeta.page + 3),
-              ),
-            )
-            .map((p) => {
-              const active = p === pageMeta.page
-              return (
-                <Button
-                  key={p}
-                  type="button"
-                  size="sm"
-                  variant={active ? 'secondary' : 'outline'}
-                  aria-pressed={active}
-                  onClick={() => setPage(p)}
-                  className={cn(
-                    'h-9 w-9 rounded-xl bg-card/35 px-0 text-xs',
-                    active && 'border-primary/40 bg-primary/15',
-                  )}
-                >
-                  {p}
-                </Button>
-              )
-            })}
-        </div>
+          <div className="flex items-center justify-center gap-2 pt-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-9 rounded-xl bg-card/35 px-3 text-xs"
+              disabled={!pageMeta.hasPrevPage || pageTransitionLoading}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              {msg('store.detail.reviews.previous')}
+            </Button>
 
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-9 rounded-xl bg-card/35 px-3 text-xs"
-          disabled={!pageMeta.hasNextPage}
-          onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-        >
-          {msg('store.detail.reviews.next')}
-        </Button>
-      </div>
+            <div className="flex items-center gap-1.5">
+              {Array.from({ length: totalPages }, (_, i) => i + 1)
+                .slice(
+                  Math.max(
+                    0,
+                    Math.min(pageMeta.page - 4, Math.max(0, totalPages - 7)),
+                  ),
+                  Math.max(7, Math.min(totalPages, pageMeta.page + 3)),
+                )
+                .map((p) => {
+                  const active = p === pageMeta.page
+                  return (
+                    <Button
+                      key={p}
+                      type="button"
+                      size="sm"
+                      variant={active ? 'secondary' : 'outline'}
+                      aria-pressed={active}
+                      onClick={() => setPage(p)}
+                      className={cn(
+                        'h-9 w-9 rounded-xl bg-card/35 px-0 text-xs',
+                        active && 'border-primary/40 bg-primary/15',
+                      )}
+                      disabled={pageTransitionLoading}
+                    >
+                      {p}
+                    </Button>
+                  )
+                })}
+            </div>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-9 rounded-xl bg-card/35 px-3 text-xs"
+              disabled={!pageMeta.hasNextPage || pageTransitionLoading}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              {msg('store.detail.reviews.next')}
+            </Button>
+          </div>
+        </>
+      )}
     </div>
   )
 }

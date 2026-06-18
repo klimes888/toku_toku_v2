@@ -290,6 +290,8 @@ export function StoreDetailPhotosTab({
   const [page, setPage] = React.useState(1)
   const [lightboxOpen, setLightboxOpen] = React.useState(false)
   const [lightboxIndex, setLightboxIndex] = React.useState(0)
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const previousPageRef = React.useRef(page)
 
   const sorted = React.useMemo(() => {
     return [...photos].sort((a, b) => {
@@ -317,6 +319,12 @@ export function StoreDetailPhotosTab({
     setPage(1)
   }, [filter])
 
+  React.useEffect(() => {
+    if (previousPageRef.current === page) return
+    previousPageRef.current = page
+    contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [page])
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const pageSafe = Math.min(page, totalPages)
   const start = (pageSafe - 1) * pageSize
@@ -337,7 +345,7 @@ export function StoreDetailPhotosTab({
           : msg('store.detail.photos.emptyAll')
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={contentRef} className="flex flex-col gap-4">
       <Lightbox
         locale={locale}
         msg={msg}
