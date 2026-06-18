@@ -18,6 +18,9 @@ export type StoreReviewModel = {
   id: string
   profile: ReviewProfileModel
   ratings: ReviewRatingsModel
+  status: 'published' | 'pending' | 'hidden' | 'deleted'
+  reason?: 'none' | 'user' | 'store' | 'system' | 'report' | null
+  owned_by_me?: boolean
   body: string
   average_spend?: number | null
   images: Array<{ id: string; src: string; alt?: string }>
@@ -39,6 +42,7 @@ export type StoreReviewsApiResponse = {
   prevPage: number | null
   nextPage: number | null
   likedReviewIds?: Array<number | string>
+  currentProfileId?: number | string | null
   summary: {
     count: number
     spendAvg: number | null
@@ -86,21 +90,39 @@ function mapReviewDoc(
   options?: {
     likedReviewIds?: Set<string>
     fallbackNickname?: string
+    currentProfileId?: number | string | null
   },
 ): StoreReviewModel {
   const profile = pickRelation<Profile>(review.profiles)
   const profileId = String(profile?.id ?? review.id)
+  const currentProfileId = options?.currentProfileId
   const nickname = resolveNickname(profile, options?.fallbackNickname || '익명')
   const avatar_url = resolveAvatar(profile)
-  const images = (review.images ?? [])
-    .map((image) => pickRelation<Image>(image))
-    .filter((image): image is Image => Boolean(image))
-    .map((image) => ({
-      id: String(image.id),
-      src: resolveImage(image, ''),
-      alt: cleanText(image.caption) || nickname,
-    }))
-    .filter((image) => Boolean(image.src))
+  const statusRaw = cleanText((review as { status?: unknown }).status)
+  const status =
+    statusRaw === 'pending' || statusRaw === 'hidden' || statusRaw === 'deleted'
+      ? statusRaw
+      : 'published'
+  const reasonRaw = cleanText((review as { reason?: unknown }).reason)
+  const reason = reasonRaw as
+    | 'none'
+    | 'user'
+    | 'store'
+    | 'system'
+    | 'report'
+    | ''
+  const isDeleted = status === 'deleted'
+  const images = isDeleted
+    ? []
+    : (review.images ?? [])
+        .map((image) => pickRelation<Image>(image))
+        .filter((image): image is Image => Boolean(image))
+        .map((image) => ({
+          id: String(image.id),
+          src: resolveImage(image, ''),
+          alt: cleanText(image.caption) || nickname,
+        }))
+        .filter((image) => Boolean(image.src))
 
   return {
     id: String(review.id),
@@ -116,7 +138,13 @@ function mapReviewDoc(
       value: review.ratings?.cost ?? 0,
       overall: review.ratings?.overall ?? 0,
     },
-    body: cleanText(review.body),
+    status,
+    reason: reason || 'none',
+    owned_by_me:
+      currentProfileId != null
+        ? String(currentProfileId) === profileId
+        : undefined,
+    body: isDeleted ? '' : cleanText(review.body),
     average_spend: review.average_spend ?? null,
     images,
     like_count: review.like_count ?? 0,
@@ -131,6 +159,7 @@ export function buildStoreReviewModel(
   options?: {
     likedReviewIds?: Set<string>
     fallbackNickname?: string
+    currentProfileId?: number | string | null
   },
 ): StoreReviewModel {
   return mapReviewDoc(review, options)

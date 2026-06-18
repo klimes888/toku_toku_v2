@@ -13,6 +13,7 @@ import {
   getS3StorageConfig,
   normalizeS3ObjectKey,
 } from '@/lib/storage'
+import { rebuildStoreReviewSnapshot } from '../../Reviews/hooks/updateStoreReviewSnapshot'
 
 function parseStoreId(idRaw: string | undefined): number | null {
   if (!idRaw) return null
@@ -237,7 +238,9 @@ function buildOrderSql(sort: ReviewSortKey) {
 
 function buildPhotosOnlySql(photosOnly: boolean) {
   return photosOnly
-    ? sql`exists (
+    ? sql`
+        ${reviewsTable.status} = 'published'
+        and exists (
         select 1
         from ${imagesRelsTable} ir
         where ir.reviews_id = ${reviewsTable.id}
@@ -253,6 +256,13 @@ function buildReviewWhereSql(args: {
     ${reviewsTable.stores} = ${args.storeId}
     and ${reviewsTable.status} = 'published'
     and ${buildPhotosOnlySql(args.photosOnly)}
+  `
+}
+
+function buildReviewSummaryWhereSql(args: { storeId: number }) {
+  return sql`
+    ${reviewsTable.stores} = ${args.storeId}
+    and ${reviewsTable.status} = 'published'
   `
 }
 
@@ -322,7 +332,7 @@ export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
               coalesce(avg(${reviewsTable.ratings_overall}), 0)::float8 as overall,
               avg(${reviewsTable.average_spend})::float8 as spend
             from ${reviewsTable}
-            where ${whereSql}`,
+            where ${buildReviewSummaryWhereSql({ storeId })}`,
       )
       const summaryRow = summaryRows?.rows?.[0] ?? {}
       const summary: ReviewSummary = {
@@ -351,6 +361,7 @@ export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
         .filter((value: any) => typeof value === 'number' || typeof value === 'string')
 
       let likedReviewIds: number[] = []
+      let currentProfileId: number | null = null
 
       if (req.user?.id != null) {
         const profileResult = await req.payload.find({
@@ -369,6 +380,7 @@ export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
 
         const profileId = relationId(profileResult.docs?.[0] as Profile | null)
         if (profileId !== null) {
+          currentProfileId = profileId
           const likesResult = await req.payload.find({
             collection: 'review-likes',
             depth: 0,
@@ -417,6 +429,7 @@ export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
           docs: docs.map((review) =>
             mapReviewDoc(review as Review, {
               likedReviewIds: new Set(likedReviewIds.map(String)),
+              currentProfileId,
             }),
           ),
           totalDocs,
@@ -429,6 +442,7 @@ export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
           prevPage: page > 1 ? page - 1 : null,
           nextPage: page < totalPages ? page + 1 : null,
           likedReviewIds,
+          currentProfileId,
           summary,
         },
         { status: 200 },
@@ -868,6 +882,114 @@ export const publicStoreToggleReviewLikeEndpoint: Omit<
         {
           message:
             error instanceof Error ? error.message : 'Failed to toggle like',
+        },
+        { status: 500 },
+      )
+    }
+  },
+}
+
+export const publicStoreDeleteReviewEndpoint: Omit<Endpoint, 'root'> = {
+  path: '/public/:id/reviews/:reviewId',
+  method: 'patch',
+  handler: async (req) => {
+    const storeId = parseStoreId(String(req.routeParams?.id))
+    const reviewId = parseStoreId(String(req.routeParams?.reviewId))
+    if (storeId === null || reviewId === null) {
+      return Response.json(
+        { message: 'Missing or invalid id' },
+        { status: 400 },
+      )
+    }
+
+    if (req.user?.id == null) {
+      return Response.json({ message: '로그인이 필요합니다.' }, { status: 401 })
+    }
+
+    const profileId = await getProfileIdForRequest(req)
+    if (profileId === null) {
+      return Response.json(
+        { message: '리뷰를 조작할 프로필을 찾지 못했습니다.' },
+        { status: 404 },
+      )
+    }
+
+    try {
+      const review = await req.payload.findByID({
+        collection: 'reviews',
+        id: reviewId,
+        depth: 0,
+        overrideAccess: true,
+        req,
+      })
+
+      const reviewStoreId = getRelationValueId(
+        (review as { stores?: unknown }).stores,
+      )
+      const reviewProfileId = getRelationValueId(
+        (review as { profiles?: unknown }).profiles,
+      )
+      if (reviewStoreId !== storeId || reviewProfileId !== profileId) {
+        return Response.json(
+          { message: '리뷰를 찾지 못했습니다.' },
+          { status: 404 },
+        )
+      }
+
+      const currentStatus = String((review as { status?: unknown }).status ?? '')
+      if (currentStatus === 'deleted') {
+        return Response.json(
+          { reviewId, status: 'deleted' },
+          { status: 200 },
+        )
+      }
+
+      const imageIds = Array.isArray((review as { images?: unknown }).images)
+        ? ((review as { images?: unknown[] }).images ?? [])
+            .map(getRelationValueId)
+            .filter((id): id is number => id !== null)
+        : []
+
+      for (const imageId of imageIds) {
+        await req.payload.update({
+          collection: 'images',
+          id: imageId,
+          depth: 0,
+          overrideAccess: true,
+          req,
+          data: {
+            status: 'hidden',
+          },
+        })
+      }
+
+      await req.payload.update({
+        collection: 'reviews',
+        id: reviewId,
+        depth: 0,
+        overrideAccess: true,
+        req,
+        data: {
+          status: 'deleted',
+          reason: 'user',
+        },
+      })
+
+      await rebuildStoreReviewSnapshot(req, storeId)
+
+      return Response.json(
+        {
+          reviewId,
+          status: 'deleted',
+          reason: 'user',
+        },
+        { status: 200 },
+      )
+    } catch (error) {
+      return Response.json(
+        {
+          message:
+            error instanceof Error ? error.message : 'Failed to delete review',
         },
         { status: 500 },
       )

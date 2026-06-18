@@ -138,7 +138,7 @@ async function loadPublishedReviews(
   return (result.docs ?? []) as unknown as Array<Record<string, unknown>>
 }
 
-async function rebuildStoreReviewSnapshot(
+export async function rebuildStoreReviewSnapshot(
   req: Parameters<CollectionAfterChangeHook>[0]['req'],
   storeId: string | number,
 ) {

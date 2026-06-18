@@ -99,6 +99,7 @@ export const Images: ExtendCollectType = {
       options: [
         { label: 'Public', value: 'public' },
         { label: 'Private', value: 'private' },
+        { label: 'Hidden', value: 'hidden' },
       ],
     },
     {

@@ -8,6 +8,7 @@ import { publicStoreMenusEndpoint } from './menus'
 import {
   publicStoreCreateReviewImageCompleteEndpoint,
   publicStoreCreateReviewEndpoint,
+  publicStoreDeleteReviewEndpoint,
   publicStoreReviewsEndpoint,
   publicStoreToggleReviewLikeEndpoint,
 } from './reviews'
@@ -20,4 +21,5 @@ export const storeEndpoints: Omit<Endpoint, 'root'>[] = [
   publicStoreCreateReviewEndpoint,
   publicStoreCreateReviewImageCompleteEndpoint,
   publicStoreToggleReviewLikeEndpoint,
+  publicStoreDeleteReviewEndpoint,
 ]

@@ -743,7 +743,7 @@ export interface Image {
     | null;
   source?: string | null;
   source_type?: ('crawler' | 'user' | 'admin') | null;
-  status?: ('public' | 'private') | null;
+  status?: ('public' | 'private' | 'hidden') | null;
   is_tumbnail?: boolean | null;
   prefix?: string | null;
   updatedAt: string;
@@ -812,7 +812,8 @@ export interface Review {
   reviewed_at?: string | null;
   like_count?: number | null;
   images?: (number | Image)[] | null;
-  status?: ('published' | 'pending' | 'hidden') | null;
+  status?: ('published' | 'pending' | 'hidden' | 'deleted') | null;
+  reason?: ('none' | 'user' | 'store' | 'system' | 'report') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2094,6 +2095,7 @@ export interface ReviewsSelect<T extends boolean = true> {
   like_count?: T;
   images?: T;
   status?: T;
+  reason?: T;
   updatedAt?: T;
   createdAt?: T;
 }

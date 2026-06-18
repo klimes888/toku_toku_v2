@@ -1,9 +1,7 @@
 import { ExtendCollectType } from '@/collections/shared'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
-import {
-  updateStoreReviewSnapshotOnChange,
-} from './hooks/updateStoreReviewSnapshot'
+import { updateStoreReviewSnapshotOnChange } from './hooks/updateStoreReviewSnapshot'
 
 export const Reviews: ExtendCollectType = {
   slug: 'reviews',
@@ -74,6 +72,19 @@ export const Reviews: ExtendCollectType = {
         { label: 'Published', value: 'published' },
         { label: 'Pending', value: 'pending' },
         { label: 'Hidden', value: 'hidden' },
+        { label: 'Deleted', value: 'deleted' },
+      ],
+    },
+    {
+      name: 'reason',
+      type: 'select',
+      defaultValue: 'none',
+      options: [
+        { label: 'None', value: 'none' },
+        { label: 'By User', value: 'user' },
+        { label: 'By Store', value: 'store' },
+        { label: 'By System', value: 'system' },
+        { label: 'By Report', value: 'report' },
       ],
     },
   ],

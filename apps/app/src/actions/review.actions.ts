@@ -44,6 +44,10 @@ export type ToggleStoreReviewLikeResult =
   | { ok: true; liked: boolean; like_count: number }
   | { ok: false; error: string }
 
+export type DeleteStoreReviewResult =
+  | { ok: true }
+  | { ok: false; error: string }
+
 function firstString(value: FormDataEntryValue | null): string {
   if (typeof value === 'string') return value.trim()
   return ''
@@ -285,7 +289,8 @@ export async function createStoreReviewAction(
       fallbackNickname:
         typeof profile.nickname === 'string' && profile.nickname.trim()
           ? profile.nickname.trim()
-          : '익명',
+          : '-',
+      currentProfileId: profile?.id,
     })
 
     return { ok: true, review: model }
@@ -328,7 +333,18 @@ export async function getStoreReviewsById(
     }
 
     const data = (await response.json()) as StoreReviewsApiResponse
-    return data
+    const currentProfileId = data.currentProfileId ?? null
+
+    return {
+      ...data,
+      docs: data.docs.map((doc) => ({
+        ...doc,
+        owned_by_me:
+          currentProfileId != null
+            ? String(doc.profile?.id ?? '') === String(currentProfileId)
+            : doc.owned_by_me,
+      })),
+    }
   } catch (error) {
     console.error('Error fetching store reviews by id:', error)
     return null
@@ -368,11 +384,47 @@ export async function toggleStoreReviewLikeAction(input: {
     return {
       ok: true,
       liked: Boolean(body?.liked),
-      like_count:
-        typeof body?.like_count === 'number' ? body.like_count : 0,
+      like_count: typeof body?.like_count === 'number' ? body.like_count : 0,
     }
   } catch (error) {
     console.error('Error toggling review like:', error)
     return { ok: false, error: '좋아요를 저장하지 못했습니다.' }
+  }
+}
+
+export async function deleteStoreReviewAction(input: {
+  storeId: string
+  reviewId: string
+}): Promise<DeleteStoreReviewResult> {
+  const storeId = input.storeId.trim()
+  const reviewId = input.reviewId.trim()
+  if (!storeId || !reviewId) {
+    return { ok: false, error: '리뷰 정보를 찾을 수 없습니다.' }
+  }
+
+  try {
+    const response = await fetchCMSApi(
+      `stores/public/${encodeURIComponent(storeId)}/reviews/${encodeURIComponent(reviewId)}`,
+      {
+        method: 'PATCH',
+        cache: 'no-store',
+      },
+    )
+
+    const body = await response.json().catch(() => null)
+    if (!response.ok) {
+      return {
+        ok: false,
+        error:
+          typeof body?.message === 'string'
+            ? body.message
+            : '리뷰를 삭제하지 못했습니다.',
+      }
+    }
+
+    return { ok: true }
+  } catch (error) {
+    console.error('Error deleting review:', error)
+    return { ok: false, error: '리뷰를 삭제하지 못했습니다.' }
   }
 }

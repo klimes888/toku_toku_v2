@@ -10,6 +10,7 @@ import {
   Heart,
   Image as ImageIcon,
   MessageSquareText,
+  MoreHorizontal,
   SlidersHorizontal,
   Star,
   Wallet,
@@ -21,9 +22,25 @@ import { useAuthContext } from '@/context/AuthContext'
 import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Separator } from '@/components/ui/separator'
 import { Slider } from '@/components/ui/slider'
 import { Textarea } from '@/components/ui/textarea'
@@ -33,6 +50,7 @@ import {
   getStoreReviewsById,
 } from '@/actions/review.actions'
 import { useReviewLikeToggle } from '@/hooks/use-review-like-toggle'
+import { useReviewDelete } from '@/hooks/use-review-delete'
 import type { StoreReviewModel } from '@/lib/store-detail-reviews-mapper'
 
 type SortKey = 'latest' | 'likes' | 'rating_desc' | 'rating_asc'
@@ -300,16 +318,22 @@ function ReviewCard({
   review,
   writeOrder,
   onToggleLike,
+  onDelete,
   disabled = false,
   isToggling = false,
+  isDeleting = false,
 }: {
   review: StoreReviewModel
   writeOrder?: number | null
   onToggleLike: (id: string) => void
+  onDelete: (id: string) => void
   disabled?: boolean
   isToggling?: boolean
+  isDeleting?: boolean
 }) {
   const { t: msg } = useI18n()
+  const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
+  const isDeleted = review.status === 'deleted'
   const spend = formatYen(review.average_spend)
   const created = formatDate(review.createdAt)
   const updated = review.updatedAt ? formatDate(review.updatedAt) : null
@@ -329,7 +353,7 @@ function ReviewCard({
           </Avatar>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start gap-2">
               <div className="min-w-0">
                 <p className="truncate text-base font-semibold">
                   {review.profile.nickname}
@@ -344,7 +368,7 @@ function ReviewCard({
                       {msg('store.detail.reviews.updatedPrefix')} {updated}
                     </span>
                   ) : null}
-                  {spend ? (
+                  {spend && !isDeleted ? (
                     <span className="inline-flex items-center gap-1">
                       <Wallet className="h-4 w-4" />
                       {msg('store.detail.reviews.averageSpendValue').replace(
@@ -357,7 +381,12 @@ function ReviewCard({
               </div>
 
               <div className="flex items-center gap-2">
-                {typeof writeOrder === 'number' ? (
+                {isDeleted ? (
+                  <Badge variant="outline" className="rounded-full px-2 py-0.5">
+                    삭제됨
+                  </Badge>
+                ) : null}
+                {typeof writeOrder === 'number' && !isDeleted ? (
                   <Badge variant="outline" className="rounded-full px-2 py-0.5">
                     {msg('store.detail.reviews.writeOrder').replace(
                       '{order}',
@@ -365,64 +394,124 @@ function ReviewCard({
                     )}
                   </Badge>
                 ) : null}
-                <Badge className="bg-primary/18 text-primary border border-primary/30">
-                  <Star className="mr-1 h-3.5 w-3.5" />
-                  {clampRating(review.ratings.overall).toFixed(1)}
-                </Badge>
-                <LikeButton
-                  liked={review.liked_by_me}
-                  count={review.like_count}
-                  onToggle={() => onToggleLike(review.id)}
-                  disabled={disabled || isToggling}
-                />
-              </div>
-            </div>
-
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <RatingBar
-                label={msg('store.detail.reviews.drink')}
-                value={review.ratings.drink}
-              />
-              <RatingBar
-                label={msg('store.detail.reviews.mood')}
-                value={review.ratings.mood}
-              />
-              <RatingBar
-                label={msg('store.detail.reviews.food')}
-                value={review.ratings.food}
-              />
-              <RatingBar
-                label={msg('store.detail.reviews.value')}
-                value={review.ratings.value}
-              />
-            </div>
-
-            <Separator className="my-4 opacity-60" />
-
-            <p className="text-[15px] leading-relaxed text-muted-foreground">
-              {review.body}
-            </p>
-
-            {review.images.length > 0 ? (
-              <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {review.images.map((img) => (
-                  <div
-                    key={img.id}
-                    className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-background/25"
-                  >
-                    <img
-                      src={img.src}
-                      alt={img.alt || ''}
-                      className="absolute inset-0 h-full w-full object-cover"
-                      loading="lazy"
+                {!isDeleted ? (
+                  <>
+                    <Badge className="bg-primary/18 text-primary">
+                      <Star className="mr-1 h-3.5 w-3.5" />
+                      {clampRating(review.ratings.overall).toFixed(1)}
+                    </Badge>
+                    <LikeButton
+                      liked={review.liked_by_me}
+                      count={review.like_count}
+                      onToggle={() => onToggleLike(review.id)}
+                      disabled={disabled || isToggling}
                     />
-                  </div>
-                ))}
+                    {review.owned_by_me ? (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            className="h-8 w-8 rounded-full bg-card/35"
+                            disabled={disabled || isDeleting}
+                            aria-label="리뷰 더보기"
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-40">
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onSelect={(event) => {
+                              event.preventDefault()
+                              setDeleteDialogOpen(true)
+                            }}
+                          >
+                            리뷰 삭제
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ) : null}
+                  </>
+                ) : null}
               </div>
-            ) : null}
+            </div>
+
+            {isDeleted ? (
+              <div className="mt-3 rounded-2xl border border-dashed border-border bg-background/20 p-4 text-sm text-muted-foreground">
+                작성자에 의해 리뷰가 삭제되었습니다.
+              </div>
+            ) : (
+              <>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <RatingBar
+                    label={msg('store.detail.reviews.drink')}
+                    value={review.ratings.drink}
+                  />
+                  <RatingBar
+                    label={msg('store.detail.reviews.mood')}
+                    value={review.ratings.mood}
+                  />
+                  <RatingBar
+                    label={msg('store.detail.reviews.food')}
+                    value={review.ratings.food}
+                  />
+                  <RatingBar
+                    label={msg('store.detail.reviews.value')}
+                    value={review.ratings.value}
+                  />
+                </div>
+
+                <Separator className="my-4 opacity-60" />
+
+                <p className="text-[15px] leading-relaxed text-muted-foreground">
+                  {review.body}
+                </p>
+
+                {review.images.length > 0 ? (
+                  <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {review.images.map((img) => (
+                      <div
+                        key={img.id}
+                        className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-background/25"
+                      >
+                        <img
+                          src={img.src}
+                          alt={img.alt || ''}
+                          className="absolute inset-0 h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            )}
           </div>
         </div>
       </CardContent>
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>정말로 리뷰를 삭제하시겠습니까?</AlertDialogTitle>
+            <AlertDialogDescription>
+              삭제하면 본문과 이미지는 숨겨지고 목록에는 삭제 상태만 남습니다.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>취소</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setDeleteDialogOpen(false)
+                onDelete(review.id)
+              }}
+            >
+              삭제
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   )
 }
@@ -589,6 +678,17 @@ export function StoreDetailReviewsTab({
     setReviews,
     cache: reviewDataCache,
     disabled: reviewWriteLocked,
+  })
+
+  const { deleteReview, deletingReviewId } = useReviewDelete({
+    storeId,
+    reviews,
+    setReviews,
+    cache: reviewDataCache,
+    disabled: reviewWriteLocked,
+    onDeleted: () => {
+      setReloadKey((value) => value + 1)
+    },
   })
 
   // Form (dummy only)
@@ -1252,8 +1352,10 @@ export function StoreDetailReviewsTab({
                   review={r}
                   writeOrder={writeOrderByProfileId.get(r.profile.id) ?? null}
                   onToggleLike={toggleLike}
+                  onDelete={deleteReview}
                   disabled={reviewWriteLocked || pageTransitionLoading}
                   isToggling={likingReviewId === r.id}
+                  isDeleting={deletingReviewId === r.id}
                 />
               ))
             )}
