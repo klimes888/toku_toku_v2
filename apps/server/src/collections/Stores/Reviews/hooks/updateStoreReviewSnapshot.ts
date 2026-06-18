@@ -4,6 +4,7 @@ type ReviewSnapshotContributor = {
   profile_id: string
   write_order: number
   first_reviewed_at: string | null
+  review_count: number
 }
 
 type ReviewSnapshot = {
@@ -72,6 +73,7 @@ function getSnapshot(reviewRatingSnapshot: unknown): ReviewSnapshot | null {
           const record = item as Record<string, unknown>
           const profileId = getProfileId(record.profile_id)
           const writeOrder = toNumber(record.write_order)
+          const reviewCount = toNumber(record.review_count) ?? 1
           if (profileId == null || writeOrder == null) return null
           return {
             profile_id: String(profileId),
@@ -80,6 +82,7 @@ function getSnapshot(reviewRatingSnapshot: unknown): ReviewSnapshot | null {
               typeof record.first_reviewed_at === 'string'
                 ? record.first_reviewed_at
                 : null,
+            review_count: Math.max(1, Math.floor(reviewCount)),
           }
         })
         .filter((item): item is ReviewSnapshotContributor => Boolean(item))
@@ -156,8 +159,7 @@ export async function rebuildStoreReviewSnapshot(
     averageSpend: 0,
     averageSpendCount: 0,
   }
-  const contributors: ReviewSnapshotContributor[] = []
-  const seenProfiles = new Set<string>()
+  const contributors = new Map<string, ReviewSnapshotContributor>()
   let latestReviewedAt: string | null = null
 
   const orderedReviews = [...reviews].sort((left, right) => {
@@ -170,7 +172,21 @@ export async function rebuildStoreReviewSnapshot(
     const profileId = getProfileId(review.profiles)
     if (profileId == null) continue
     const profileKey = String(profileId)
-    if (seenProfiles.has(profileKey)) continue
+    const reviewedAt = getReviewDate(review)
+    const existing = contributors.get(profileKey)
+    if (existing) {
+      existing.review_count += 1
+      if (
+        reviewedAt &&
+        (!existing.first_reviewed_at || reviewedAt < existing.first_reviewed_at)
+      ) {
+        existing.first_reviewed_at = reviewedAt
+      }
+      if (reviewedAt && (!latestReviewedAt || reviewedAt > latestReviewedAt)) {
+        latestReviewedAt = reviewedAt
+      }
+      continue
+    }
 
     const ratings = (review.ratings ?? {}) as Record<string, unknown>
     sum.drink += toNumber(ratings.drink) ?? 0
@@ -185,20 +201,20 @@ export async function rebuildStoreReviewSnapshot(
       sum.averageSpendCount += 1
     }
 
-    const reviewedAt = getReviewDate(review)
     if (reviewedAt && (!latestReviewedAt || reviewedAt > latestReviewedAt)) {
       latestReviewedAt = reviewedAt
     }
 
-    seenProfiles.add(profileKey)
-    contributors.push({
+    contributors.set(profileKey, {
       profile_id: profileKey,
-      write_order: contributors.length + 1,
+      write_order: contributors.size + 1,
       first_reviewed_at: reviewedAt,
+      review_count: 1,
     })
   }
 
-  const count = contributors.length
+  const contributorsList = [...contributors.values()]
+  const count = contributorsList.length
   if (count === 0) return null
 
   const snapshot: ReviewSnapshot = {
@@ -215,7 +231,7 @@ export async function rebuildStoreReviewSnapshot(
     },
     updated_at: new Date().toISOString(),
     last_reviewed_at: latestReviewedAt,
-    contributors,
+    contributors: contributorsList,
   }
 
   await req.payload.update({
@@ -253,12 +269,6 @@ async function appendStoreReviewSnapshot(
   )
   const contributorMap = getSnapshotContributorMap(snapshot)
   const profileKey = String(profileId)
-
-  if (contributorMap.has(profileKey)) {
-    return
-  }
-
-  const order = contributorMap.size + 1
   const drink = toNumber(ratings.drink) ?? 0
   const mood = toNumber(ratings.mood) ?? 0
   const food = toNumber(ratings.food) ?? 0
@@ -266,6 +276,51 @@ async function appendStoreReviewSnapshot(
   const overall = toNumber(ratings.overall) ?? 0
   const averageSpend = toNumber(review.average_spend)
   const reviewedAt = getReviewDate(review)
+
+  const existing = contributorMap.get(profileKey)
+  if (existing) {
+    const nextSnapshot: ReviewSnapshot = {
+      review_count: snapshot?.review_count ?? contributorMap.size,
+      average_spend: snapshot?.average_spend ?? averageSpend ?? null,
+      ratings: snapshot?.ratings ?? {
+        drink,
+        mood,
+        food,
+        value,
+        overall,
+      },
+      updated_at: new Date().toISOString(),
+      last_reviewed_at:
+        reviewedAt &&
+        (!snapshot?.last_reviewed_at || reviewedAt > snapshot.last_reviewed_at)
+          ? reviewedAt
+          : snapshot?.last_reviewed_at ?? reviewedAt ?? null,
+      contributors: (snapshot?.contributors ?? []).map((contributor) =>
+        contributor.profile_id === profileKey
+          ? {
+              ...contributor,
+              review_count: contributor.review_count + 1,
+              first_reviewed_at:
+                contributor.first_reviewed_at ??
+                reviewedAt ??
+                null,
+            }
+          : contributor,
+      ),
+    }
+
+    await req.payload.update({
+      collection: 'stores',
+      id: storeId,
+      data: {
+        review_rating_snapshot: nextSnapshot,
+      },
+      overrideAccess: true,
+      req,
+    })
+
+    return
+  }
 
   const nextSnapshot: ReviewSnapshot = {
     review_count: (snapshot?.review_count ?? 0) + 1,
@@ -294,15 +349,17 @@ async function appendStoreReviewSnapshot(
     },
     updated_at: new Date().toISOString(),
     last_reviewed_at:
-      reviewedAt && (!snapshot?.last_reviewed_at || reviewedAt > snapshot.last_reviewed_at)
+      reviewedAt &&
+      (!snapshot?.last_reviewed_at || reviewedAt > snapshot.last_reviewed_at)
         ? reviewedAt
         : snapshot?.last_reviewed_at ?? reviewedAt ?? null,
     contributors: [
       ...(snapshot?.contributors ?? []),
       {
         profile_id: profileKey,
-        write_order: order,
+        write_order: contributorMap.size + 1,
         first_reviewed_at: reviewedAt,
+        review_count: 1,
       },
     ],
   }

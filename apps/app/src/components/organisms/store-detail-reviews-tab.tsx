@@ -59,6 +59,7 @@ type ReviewRatingSnapshot = {
   contributors: Array<{
     profile_id: string
     write_order: number
+    review_count?: number
     first_reviewed_at: string | null
   }>
 } | null
@@ -551,10 +552,13 @@ export function StoreDetailReviewsTab({
     prevPage: null as number | null,
     nextPage: null as number | null,
   })
-  const writeOrderByProfileId = React.useMemo(() => {
+  const reviewCountByProfileId = React.useMemo(() => {
     const map = new Map<string, number>()
     for (const contributor of reviewRatingSnapshot?.contributors ?? []) {
-      map.set(contributor.profile_id, contributor.write_order)
+      map.set(
+        contributor.profile_id,
+        contributor.review_count ?? contributor.write_order,
+      )
     }
     return map
   }, [reviewRatingSnapshot])
@@ -1350,7 +1354,7 @@ export function StoreDetailReviewsTab({
                 <ReviewCard
                   key={r.id}
                   review={r}
-                  writeOrder={writeOrderByProfileId.get(r.profile.id) ?? null}
+                  writeOrder={reviewCountByProfileId.get(r.profile.id) ?? null}
                   onToggleLike={toggleLike}
                   onDelete={deleteReview}
                   disabled={reviewWriteLocked || pageTransitionLoading}

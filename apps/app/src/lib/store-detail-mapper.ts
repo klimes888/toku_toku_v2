@@ -745,6 +745,7 @@ function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {
                   const contributor = item as Record<string, unknown>
                   const profileId = contributor.profile_id
                   const writeOrder = contributor.write_order
+                  const reviewCount = contributor.review_count
                   if (
                     typeof profileId !== 'string' &&
                     typeof profileId !== 'number'
@@ -755,6 +756,10 @@ function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {
                   return {
                     profile_id: String(profileId),
                     write_order: Math.max(1, Math.floor(writeOrder)),
+                    review_count:
+                      typeof reviewCount === 'number'
+                        ? Math.max(1, Math.floor(reviewCount))
+                        : undefined,
                     first_reviewed_at:
                       typeof contributor.first_reviewed_at === 'string'
                         ? contributor.first_reviewed_at
@@ -766,11 +771,13 @@ function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {
                     item: {
                       profile_id: string
                       write_order: number
+                      review_count?: number
                       first_reviewed_at: string | null
                     } | null,
                   ): item is {
                     profile_id: string
                     write_order: number
+                    review_count?: number
                     first_reviewed_at: string | null
                   } => Boolean(item),
                 )

@@ -140,6 +140,7 @@ function mapReviewDoc(
   options?: {
     likedReviewIds?: Set<string>
     fallbackNickname?: string
+    currentProfileId?: number | null
   },
 ) {
   const profile = pickRelation<Profile>(review.profiles)
@@ -147,23 +148,29 @@ function mapReviewDoc(
     typeof profile?.nickname === 'string' && profile.nickname.trim()
       ? profile.nickname.trim()
       : options?.fallbackNickname || '익명'
+  const statusRaw = readText((review as { status?: unknown }).status)
+  const isDeleted = statusRaw === 'deleted'
   const avatar = resolveImage(
     pickRelation<Image>(profile?.thumbnail ?? null),
     '',
   )
-  const images = (review.images ?? [])
-    .map((image) => pickRelation<Image>(image))
-    .filter((image): image is Image => Boolean(image))
-    .map((image) => ({
-      id: String(image.id),
-      src: resolveImage(image, ''),
-      alt:
-        (typeof image.caption === 'string' ? image.caption.trim() : '') ||
-        nickname,
-    }))
-    .filter((image) => Boolean(image.src))
+  const images = isDeleted
+    ? []
+    : (review.images ?? [])
+        .map((image) => pickRelation<Image>(image))
+        .filter((image): image is Image => Boolean(image))
+        .map((image) => ({
+          id: String(image.id),
+          src: resolveImage(image, ''),
+          alt:
+            (typeof image.caption === 'string' ? image.caption.trim() : '') ||
+            nickname,
+        }))
+        .filter((image) => Boolean(image.src))
   return {
     id: String(review.id),
+    status: isDeleted ? 'deleted' : 'published',
+    reason: readText((review as { reason?: unknown }).reason) || 'none',
     profile: {
       id: String(profile?.id ?? review.id),
       nickname,
@@ -176,7 +183,7 @@ function mapReviewDoc(
       value: review.ratings?.cost ?? 0,
       overall: review.ratings?.overall ?? 0,
     },
-    body: readText(review.body),
+    body: isDeleted ? '' : readText(review.body),
     average_spend: review.average_spend ?? null,
     images,
     like_count: review.like_count ?? 0,
@@ -248,13 +255,9 @@ function buildPhotosOnlySql(photosOnly: boolean) {
     : sql`true`
 }
 
-function buildReviewWhereSql(args: {
-  photosOnly: boolean
-  storeId: number
-}) {
+function buildReviewWhereSql(args: { photosOnly: boolean; storeId: number }) {
   return sql`
     ${reviewsTable.stores} = ${args.storeId}
-    and ${reviewsTable.status} = 'published'
     and ${buildPhotosOnlySql(args.photosOnly)}
   `
 }
@@ -296,7 +299,7 @@ export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
         req,
       })
 
-      const url = new URL(req.url)
+      const url = new URL(req?.url || '')
       const page = readPage(url.searchParams.get('page'))
       const limit = readLimit(url.searchParams.get('limit'))
       const sort = readSort(url.searchParams.get('sort'))
@@ -305,7 +308,10 @@ export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
       const db = req.payload.db?.drizzle
       if (!db) {
         return Response.json(
-          { message: 'Database adapter is not ready (missing drizzle instance).' },
+          {
+            message:
+              'Database adapter is not ready (missing drizzle instance).',
+          },
           { status: 500 },
         )
       }
@@ -358,7 +364,10 @@ export const publicStoreReviewsEndpoint: Omit<Endpoint, 'root'> = {
       )
       const ids = (idRows?.rows ?? [])
         .map((row: any) => row?.id)
-        .filter((value: any) => typeof value === 'number' || typeof value === 'string')
+        .filter(
+          (value: any) =>
+            typeof value === 'number' || typeof value === 'string',
+        )
 
       let likedReviewIds: number[] = []
       let currentProfileId: number | null = null
@@ -740,10 +749,7 @@ export const publicStoreCreateReviewImageCompleteEndpoint: Omit<
   },
 }
 
-export const publicStoreToggleReviewLikeEndpoint: Omit<
-  Endpoint,
-  'root'
-> = {
+export const publicStoreToggleReviewLikeEndpoint: Omit<Endpoint, 'root'> = {
   path: '/public/:id/reviews/:reviewId/like',
   method: 'post',
   handler: async (req) => {
@@ -810,8 +816,13 @@ export const publicStoreToggleReviewLikeEndpoint: Omit<
         },
       })
 
-      const existingLike = existingLikeResult.docs?.[0] as ReviewLike | undefined
-      const likeCount = Math.max(0, Number((review as { like_count?: unknown }).like_count ?? 0))
+      const existingLike = existingLikeResult.docs?.[0] as
+        | ReviewLike
+        | undefined
+      const likeCount = Math.max(
+        0,
+        Number((review as { like_count?: unknown }).like_count ?? 0),
+      )
 
       if (existingLike) {
         const likeId = relationId(existingLike)
@@ -936,12 +947,11 @@ export const publicStoreDeleteReviewEndpoint: Omit<Endpoint, 'root'> = {
         )
       }
 
-      const currentStatus = String((review as { status?: unknown }).status ?? '')
+      const currentStatus = String(
+        (review as { status?: unknown }).status ?? '',
+      )
       if (currentStatus === 'deleted') {
-        return Response.json(
-          { reviewId, status: 'deleted' },
-          { status: 200 },
-        )
+        return Response.json({ reviewId, status: 'deleted' }, { status: 200 })
       }
 
       const imageIds = Array.isArray((review as { images?: unknown }).images)

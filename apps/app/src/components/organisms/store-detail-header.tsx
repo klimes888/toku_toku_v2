@@ -51,6 +51,7 @@ type ReviewRatingSnapshot = {
   contributors: Array<{
     profile_id: string
     write_order: number
+    review_count?: number
     first_reviewed_at: string | null
   }>
 } | null
