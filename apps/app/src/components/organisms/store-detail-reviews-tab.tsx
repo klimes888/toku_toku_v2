@@ -3,6 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import {
   Camera,
   Check,
@@ -707,10 +708,6 @@ export function StoreDetailReviewsTab({
   const [images, setImages] = React.useState<
     Array<{ id: string; file: File; url: string }>
   >([])
-  const [submitFeedback, setSubmitFeedback] = React.useState<{
-    type: 'idle' | 'success' | 'error'
-    message: string | null
-  }>({ type: 'idle', message: null })
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
@@ -739,7 +736,6 @@ export function StoreDetailReviewsTab({
     setRatingOverall(0)
     setAvgSpend('')
     setBody('')
-    setSubmitFeedback({ type: 'idle', message: null })
     setImages((prev) => {
       for (const img of prev) URL.revokeObjectURL(img.url)
       return []
@@ -751,7 +747,6 @@ export function StoreDetailReviewsTab({
     if (!canSubmit || isSubmitting || reviewWriteLocked) return
 
     setIsSubmitting(true)
-    setSubmitFeedback({ type: 'idle', message: null })
 
     const formData = new FormData()
     formData.append('storeId', storeId)
@@ -768,7 +763,7 @@ export function StoreDetailReviewsTab({
     try {
       const result = await createStoreReviewAction(formData)
       if (!result.ok) {
-        setSubmitFeedback({ type: 'error', message: result.error })
+        toast.error(result.error)
         return
       }
 
@@ -819,13 +814,11 @@ export function StoreDetailReviewsTab({
           }
         } catch (imageError) {
           console.error('Error uploading review images:', imageError)
-          setSubmitFeedback({
-            type: 'error',
-            message:
-              imageError instanceof Error
-                ? imageError.message
-                : msg('store.detail.reviews.submitError'),
-          })
+          toast.error(
+            imageError instanceof Error
+              ? imageError.message
+              : msg('store.detail.reviews.submitError'),
+          )
           return
         }
       }
@@ -833,19 +826,14 @@ export function StoreDetailReviewsTab({
       setPage(1)
       setReloadKey((value) => value + 1)
       resetForm()
-      setSubmitFeedback({
-        type: 'success',
-        message: msg('store.detail.reviews.posted'),
-      })
+      toast.success(msg('store.detail.reviews.posted'))
       router.refresh()
     } catch (error) {
-      setSubmitFeedback({
-        type: 'error',
-        message:
-          error instanceof Error
-            ? error.message
-            : msg('store.detail.reviews.submitError'),
-      })
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : msg('store.detail.reviews.submitError'),
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -1014,21 +1002,6 @@ export function StoreDetailReviewsTab({
                         <Link href="/login">로그인하기</Link>
                       </Button>
                     </div>
-                  </div>
-                ) : null}
-
-                {submitFeedback.message ? (
-                  <div
-                    className={cn(
-                      'mt-4 rounded-2xl border px-4 py-3 text-sm',
-                      submitFeedback.type === 'success'
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-                        : submitFeedback.type === 'error'
-                          ? 'border-destructive/30 bg-destructive/10 text-destructive'
-                          : 'border-border bg-background/25 text-foreground',
-                    )}
-                  >
-                    {submitFeedback.message}
                   </div>
                 ) : null}
 

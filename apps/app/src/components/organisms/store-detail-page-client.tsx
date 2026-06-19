@@ -121,6 +121,7 @@ export function StoreDetailPageClient({
             <TabsContent value="photos" className="mt-4">
               <StoreDetailPhotosTab
                 locale={effectiveLocale}
+                storeId={data.store.id}
                 photos={data.photos}
                 pageSize={12}
               />

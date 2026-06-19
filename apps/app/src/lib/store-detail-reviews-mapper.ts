@@ -72,6 +72,10 @@ function resolveImage(image: Image | null | undefined, fallback: string) {
   return image.url || fallback
 }
 
+function isVisibleImage(image: Image | null | undefined) {
+  return image?.status !== 'hidden'
+}
+
 function resolveAvatar(profile: Profile | null | undefined) {
   const image = pickRelation<Image>(profile?.thumbnail ?? undefined)
   return resolveImage(image, '')
@@ -116,7 +120,7 @@ function mapReviewDoc(
     ? []
     : (review.images ?? [])
         .map((image) => pickRelation<Image>(image))
-        .filter((image): image is Image => Boolean(image))
+        .filter((image): image is Image => Boolean(image) && isVisibleImage(image))
         .map((image) => ({
           id: String(image.id),
           src: resolveImage(image, ''),

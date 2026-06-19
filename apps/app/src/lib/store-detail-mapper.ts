@@ -16,7 +16,6 @@ import type {
   Category,
   FeatureStore,
   Image,
-  Menu,
   Payment,
   Seat,
   Store,
@@ -110,6 +109,10 @@ function relationDocs<T>(relation?: RelationLike<T>): T[] {
 function imageSrc(image?: Image | null) {
   if (!image) return ''
   return image.url || ''
+}
+
+function isVisibleImage(image?: Image | null) {
+  return image?.status !== 'hidden'
 }
 
 function imageAlt(image: Image | null | undefined, fallback: string) {
@@ -597,6 +600,7 @@ function mapPhotos(store: Store): PhotoItem[] {
   const photos: PhotoItem[] = []
 
   for (const image of relationDocs<Image>(store.thumbnail)) {
+    if (!isVisibleImage(image)) continue
     const src = imageSrc(image)
     if (!src) continue
     photos.push({
@@ -612,26 +616,9 @@ function mapPhotos(store: Store): PhotoItem[] {
     })
   }
 
-  for (const menu of relationDocs<Menu>(store.menus)) {
-    for (const image of relationDocs<Image>(menu.thumbnail)) {
-      const src = imageSrc(image)
-      if (!src) continue
-      photos.push({
-        id: `menu-${menu.id}-${image.id}`,
-        src,
-        alt: imageAlt(image, menu.present_title || 'menu'),
-        category: 'menu',
-        caption: maybeLocalizedText(image.caption, menu.present_title),
-        source: image.source || 'menu',
-        sourceType: image.source_type || 'menu',
-        createdAt: image.createdAt,
-        order: image.order ?? null,
-      })
-    }
-  }
-
   for (const seat of relationDocs<Seat>(store.seats)) {
     for (const image of relationDocs<Image>(seat.thumbnail)) {
+      if (!isVisibleImage(image)) continue
       const src = imageSrc(image)
       if (!src) continue
       photos.push({

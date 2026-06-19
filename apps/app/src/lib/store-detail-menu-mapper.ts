@@ -75,6 +75,10 @@ function imageSrc(image?: Image | null) {
   return image.url || ''
 }
 
+function isVisibleImage(image?: Image | null) {
+  return image?.status !== 'hidden'
+}
+
 function imageAlt(image: Image | null | undefined, fallback: string) {
   const caption = maybeLocalizedText(image?.caption, fallback)
   return caption.ko || fallback
@@ -109,7 +113,9 @@ function mapMenuItem(
   groupId: string | null,
 ): StoreMenuItemModel {
   const isInfo = menu.type === 'info'
-  const thumbnails = isInfo ? [] : relationDocs<Image>(menu.thumbnail)
+  const thumbnails = isInfo
+    ? []
+    : relationDocs<Image>(menu.thumbnail).filter(isVisibleImage)
   const thumbnail = thumbnails[0] ?? null
   const images = thumbnails
     .map((image) => {
@@ -226,7 +232,6 @@ export function buildStoreDetailMenuData(
     if (typeA !== typeB) return typeA - typeB
     return a.order - b.order
   })
-  console.log('allMenus -->', allMenus)
   return {
     allMenus,
     groups,

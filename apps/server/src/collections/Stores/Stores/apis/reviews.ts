@@ -135,6 +135,10 @@ function resolveImage(image: Image | null | undefined, fallback: string) {
   )
 }
 
+function isVisibleImage(image: Image | null | undefined) {
+  return image?.status !== 'hidden'
+}
+
 function mapReviewDoc(
   review: Review,
   options?: {
@@ -158,7 +162,9 @@ function mapReviewDoc(
     ? []
     : (review.images ?? [])
         .map((image) => pickRelation<Image>(image))
-        .filter((image): image is Image => Boolean(image))
+        .filter(
+          (image): image is Image => Boolean(image) && isVisibleImage(image),
+        )
         .map((image) => ({
           id: String(image.id),
           src: resolveImage(image, ''),

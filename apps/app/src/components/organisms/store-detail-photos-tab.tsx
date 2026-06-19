@@ -11,6 +11,8 @@ import {
 
 import type { AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
+import { getStoreReviewsById } from '@/actions/review.actions'
+import { getStoreMenuDataById } from '@/actions/store.actions'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -22,6 +24,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
+import type { StoreDetailMenuData } from '@/lib/store-detail-menu-mapper'
 
 type LocalizedText = { ko: string; ja: string; en: string }
 
@@ -278,10 +281,12 @@ function Lightbox({
 
 export function StoreDetailPhotosTab({
   locale,
+  storeId,
   photos,
   pageSize = 12,
 }: {
   locale: AppLocale
+  storeId: string
   photos: PhotoItem[]
   pageSize?: number
 }) {
@@ -290,11 +295,34 @@ export function StoreDetailPhotosTab({
   const [page, setPage] = React.useState(1)
   const [lightboxOpen, setLightboxOpen] = React.useState(false)
   const [lightboxIndex, setLightboxIndex] = React.useState(0)
+  const [menuData, setMenuData] = React.useState<StoreDetailMenuData | null>(
+    null,
+  )
+  const [reviewPhotos, setReviewPhotos] = React.useState<PhotoItem[]>([])
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   const previousPageRef = React.useRef(page)
 
   const sorted = React.useMemo(() => {
-    return [...photos].sort((a, b) => {
+    const menuPhotos = (menuData?.allMenus ?? []).flatMap((menu) => {
+      const items = menu.images?.length
+        ? menu.images
+        : menu.thumbnail
+          ? [menu.thumbnail]
+          : []
+      return items.map((image, index) => ({
+        id: `menu-${menu.id}-${index}-${image.src}`,
+        src: image.src,
+        alt: image.alt || menu.title.ko || menu.title.ja || menu.title.en,
+        category: 'menu' as const,
+        caption: menu.title,
+        source: `menu:${menu.id}`,
+        sourceType: 'menu',
+        createdAt: null,
+        order: menu.order ?? 0,
+      }))
+    })
+
+    return [...photos, ...menuPhotos, ...reviewPhotos].sort((a, b) => {
       const ao = a.order ?? 0
       const bo = b.order ?? 0
       if (ao !== bo) return ao - bo
@@ -302,7 +330,79 @@ export function StoreDetailPhotosTab({
       const bt = b.createdAt ? +new Date(b.createdAt) : 0
       return bt - at
     })
-  }, [photos])
+  }, [menuData, photos, reviewPhotos])
+
+  React.useEffect(() => {
+    let cancelled = false
+
+    void getStoreMenuDataById(storeId, locale)
+      .then((data) => {
+        if (cancelled) return
+        setMenuData(data)
+      })
+      .catch(() => {
+        if (!cancelled) setMenuData(null)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [locale, storeId])
+
+  React.useEffect(() => {
+    let cancelled = false
+
+    const loadReviewPhotos = async () => {
+      const collected: PhotoItem[] = []
+      let page = 1
+      let totalPages = 1
+
+      do {
+        const response = await getStoreReviewsById(storeId, {
+          page,
+          limit: 50,
+          photosOnly: true,
+          sort: 'latest',
+        })
+
+        if (!response) break
+
+        totalPages = response.totalPages
+        for (const review of response.docs) {
+          if (!review.images.length) continue
+          for (const image of review.images) {
+            collected.push({
+              id: `review-${review.id}-${image.id}`,
+              src: image.src,
+              alt: image.alt || review.profile.nickname,
+              category: 'review',
+              caption: {
+                ko: image.alt || review.profile.nickname,
+                ja: image.alt || review.profile.nickname,
+                en: image.alt || review.profile.nickname,
+              },
+              source: `review:${review.id}`,
+              sourceType: 'review',
+              createdAt: review.createdAt,
+              order: review.createdAt ? +new Date(review.createdAt) : 0,
+            })
+          }
+        }
+
+        page += 1
+      } while (page <= totalPages)
+
+      if (!cancelled) setReviewPhotos(collected)
+    }
+
+    void loadReviewPhotos().catch(() => {
+      if (!cancelled) setReviewPhotos([])
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [storeId])
 
   const counts = React.useMemo(() => {
     const base = { all: sorted.length, store: 0, review: 0, menu: 0, seat: 0 }
