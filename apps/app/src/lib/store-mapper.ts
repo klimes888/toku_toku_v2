@@ -658,6 +658,8 @@ export function mapStoreToCard(
   const hasOpeningHours = openingHours.length > 0
   const openState = getOpenState(store.store_opening_hours)
   const matchVector = getMatchVectorEntries(store.feature_stores, locale)
+  const storeCategories = getCategories(store.categories, locale, 'store')
+  const drinkCategories = getGenres(store.genres, locale)
 
   const simplifiedOpenState: StoreCard['openState'] =
     openState === 'open' ? 'open' : 'closed'
@@ -669,6 +671,10 @@ export function mapStoreToCard(
   return {
     id: String(store.id),
     imageUrl: imageUrl || undefined,
+    matchScore:
+      typeof (store as any).match_score === 'number'
+        ? (store as any).match_score
+        : null,
     name: {
       ko:
         getText(store.name, 'ko') ||
@@ -682,6 +688,8 @@ export function mapStoreToCard(
     },
     region,
     area: area ? area : '-',
+    storeCategory: storeCategories[0] ?? '전체',
+    drinkCategory: drinkCategories[0] ?? '전체',
     imageSeed:
       opts.seed ||
       // getFirstNonEmptyText(locale, store.name) ||
@@ -692,8 +700,8 @@ export function mapStoreToCard(
     hasOpeningHours,
     todayHours: getTodayHours(store.store_opening_hours),
     lastOrder: getLastOrder(store.store_opening_hours),
-    genres: getGenres(store.genres, locale),
-    categories: getCategories(store.categories, locale, 'store'),
+    genres: drinkCategories,
+    categories: storeCategories,
     crowd: getCrowdInfo(store['popular-times'], locale),
     priceCategory: getPriceCategory(store.store_price_range, locale),
     priceAvg:

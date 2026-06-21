@@ -1,8 +1,16 @@
 import type { Endpoint } from 'payload'
 import { sql } from '@payloadcms/db-postgres/drizzle'
+import type { FeatureUser } from '@/payload-types'
 
-import { stores as storesTable } from '@/payload-generated-schema'
+import {
+  stores as storesTable,
+} from '@/payload-generated-schema'
 import { rewritePublicImageUrls } from '@/lib/public-image-url'
+import {
+  calculateStoreMatchScore,
+  getFeatureStoreMatchVector,
+  getFeatureUserMatchVector,
+} from '../engines/match-vector'
 
 function readInt(value: string | null, fallback: number): number {
   if (!value) return fallback
@@ -19,6 +27,14 @@ function parseSort(sortRaw: string | null): {
   columnSql: ReturnType<typeof sql>
   directionSql: ReturnType<typeof sql>
 } {
+  const normalized = sortRaw?.trim()
+  if (normalized === 'latest' || normalized === 'popular' || normalized === 'match') {
+    return {
+      columnSql: sql`${storesTable.updatedAt}`,
+      directionSql: sql.raw('desc'),
+    }
+  }
+
   const raw = sortRaw?.trim() || '-updatedAt'
   const desc = raw.startsWith('-')
   const field = (desc ? raw.slice(1) : raw) || 'createdAt'
@@ -35,6 +51,126 @@ function parseSort(sortRaw: string | null): {
   return {
     columnSql: sql`${column}`,
     directionSql: sql.raw(desc ? 'desc' : 'asc'),
+  }
+}
+
+function toPayloadSort(sortRaw: string) {
+  if (sortRaw === 'latest' || sortRaw === 'popular' || sortRaw === 'match') {
+    return '-updatedAt'
+  }
+  return sortRaw
+}
+
+async function getCurrentFeatureUser(
+  req: Parameters<Endpoint['handler']>[0],
+) {
+  if (req.user?.id == null) return null
+
+  const profilesResult = await req.payload.find({
+    collection: 'profiles',
+    depth: 0,
+    limit: 1,
+    pagination: false,
+    overrideAccess: true,
+    req,
+    where: {
+      user: {
+        equals: Number(req.user.id),
+      },
+    },
+  })
+
+  const profile = profilesResult.docs?.[0]
+  const profileId =
+    typeof profile?.id === 'number' || typeof profile?.id === 'string'
+      ? profile.id
+      : null
+  if (profileId == null) return null
+
+  const featureUsersResult = await req.payload.find({
+    collection: 'feature_users',
+    depth: 0,
+    limit: 1,
+    pagination: false,
+    overrideAccess: true,
+    req,
+    sort: '-updatedAt',
+    where: {
+      profile: {
+        equals: profileId,
+      },
+    },
+  })
+
+  const featureUser = featureUsersResult.docs?.[0]
+  if (!featureUser) return null
+
+  return {
+    match_vector: (featureUser as FeatureUser).match_vector,
+  }
+}
+
+async function getSortedStoreIdsByMatch(args: {
+  req: Parameters<Endpoint['handler']>[0]
+  ids: Array<number | string>
+}) {
+  const featureUser = await getCurrentFeatureUser(args.req)
+  const userVector = getFeatureUserMatchVector(
+    featureUser as Pick<FeatureUser, 'match_vector'> | null,
+  )
+  if (Object.keys(userVector).length === 0) {
+    return {
+      ids: args.ids,
+      matchScoreById: new Map<string, number>(),
+    }
+  }
+
+  const featureStores = await args.req.payload.find({
+    collection: 'feature_stores',
+    depth: 0,
+    limit: args.ids.length,
+    pagination: false,
+    overrideAccess: true,
+    req: args.req,
+    where: {
+      store: {
+        in: args.ids as any,
+      },
+    },
+  })
+
+  const scoreById = new Map<string, number>()
+  for (const featureStore of featureStores.docs ?? []) {
+    const storeValue = (featureStore as any)?.store
+    const storeId =
+      typeof storeValue === 'number' || typeof storeValue === 'string'
+        ? String(storeValue)
+        : typeof storeValue === 'object' && storeValue?.id != null
+          ? String(storeValue.id)
+          : null
+
+    if (!storeId) continue
+
+    const storeVector = getFeatureStoreMatchVector(featureStore as any)
+    const score = calculateStoreMatchScore({
+      userVector,
+      storeVector,
+    })
+    if (score != null) {
+      scoreById.set(storeId, score)
+    }
+  }
+
+  const sortedIds = [...args.ids].sort((left, right) => {
+    const leftScore = scoreById.get(String(left)) ?? -1
+    const rightScore = scoreById.get(String(right)) ?? -1
+    if (rightScore !== leftScore) return rightScore - leftScore
+    return Number(left) - Number(right)
+  })
+
+  return {
+    ids: sortedIds,
+    matchScoreById: scoreById,
   }
 }
 
@@ -56,17 +192,18 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const url = new URL(req.url)
     const page = readInt(url.searchParams.get('page'), 1)
     const limit = readInt(url.searchParams.get('limit'), 20)
-    const sort = readString(url.searchParams.get('sort')) ?? '-updatedAt'
+    const sort = readString(url.searchParams.get('sort')) ?? 'latest'
     const search =
       readString(url.searchParams.get('search')) ??
       readString(url.searchParams.get('q'))
+    const isMatchSort = sort === 'match'
     // No search: use Payload query directly (still overrideAccess=true).
-    if (!search) {
+    if (!search && !isMatchSort) {
       const result = await req.payload.find({
         collection: 'stores',
         page,
         limit,
-        sort,
+        sort: toPayloadSort(sort),
         depth: 1,
         overrideAccess: true,
         req,
@@ -80,11 +217,10 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       )
     }
 
-    // Search: use raw SQL for jsonb ->> locale and ILIKE.
-    const pattern = `%${search}%`
+    // Search / match sort: use raw SQL so match ordering can reorder ids in memory.
     const offset = (page - 1) * limit
     const { columnSql, directionSql } = parseSort(sort)
-    const whereSql = buildSearchWhere(pattern)
+    const whereSql = search ? buildSearchWhere(`%${search}%`) : sql`true`
 
     const db = req.payload.db?.drizzle
     if (!db) {
@@ -106,13 +242,22 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       sql`SELECT ${storesTable.id} as id
           FROM ${storesTable}
           WHERE ${whereSql}
-          ORDER BY ${columnSql} ${directionSql}
-          LIMIT ${limit} OFFSET ${offset}`,
+          ORDER BY ${columnSql} ${directionSql}`,
     )
 
-    const ids = (idRows?.rows ?? [])
+    const allIds = (idRows?.rows ?? [])
       .map((r: any) => r?.id)
       .filter((v: any) => typeof v === 'number' || typeof v === 'string')
+    const { ids: sortedIds, matchScoreById } = isMatchSort
+      ? await getSortedStoreIdsByMatch({
+          req,
+          ids: allIds,
+        })
+      : {
+          ids: allIds,
+          matchScoreById: new Map<string, number>(),
+        }
+    const ids = sortedIds.slice(offset, offset + limit)
     if (ids.length === 0) {
       return Response.json(
         {
@@ -136,7 +281,6 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       where: { id: { in: ids as any } },
       limit: ids.length,
       pagination: false,
-      sort,
       depth: 1,
       overrideAccess: true,
       req,
@@ -147,11 +291,15 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const docs = (docsResult.docs ?? []).slice().sort((a: any, b: any) => {
       return (order.get(String(a.id)) ?? 0) - (order.get(String(b.id)) ?? 0)
     })
+    const docsWithMatch = docs.map((doc: any) => {
+      const match_score = matchScoreById.get(String(doc.id))
+      return match_score == null ? doc : { ...doc, match_score }
+    })
 
     return Response.json(
       {
         ...docsResult,
-        docs: rewritePublicImageUrls(docs),
+        docs: rewritePublicImageUrls(docsWithMatch),
         totalDocs,
         limit,
         totalPages,

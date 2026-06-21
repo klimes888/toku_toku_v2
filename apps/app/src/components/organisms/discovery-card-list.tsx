@@ -22,9 +22,12 @@ import { cn } from '@/lib/utils'
 export type StoreCard = {
   id: string
   imageUrl?: string
+  matchScore?: number | null
   name: { ko: string; ja: string; en: string }
   region: string
   area: string
+  storeCategory: string
+  drinkCategory: string
   imageSeed: string
   openState: 'open' | 'closed'
   openLabel: string
@@ -57,6 +60,8 @@ export const DUMMY_STORES: StoreCard[] = [
     name: { ko: '이자카야 토쿠', ja: '居酒屋トク', en: 'Izakaya Toku' },
     region: '후쿠오카',
     area: '하카타',
+    storeCategory: '이자카야',
+    drinkCategory: '사케',
     imageSeed: 'TOKU',
     openState: 'open',
     openLabel: '영업중',
@@ -202,6 +207,12 @@ export function DiscoveryCardList({
                       {store.openLabel ? (
                         <Badge className="bg-primary text-primary-foreground">
                           {store.openLabel}
+                        </Badge>
+                      ) : null}
+                      {typeof store.matchScore === 'number' ? (
+                        <Badge className="bg-secondary text-secondary-foreground">
+                          <Sparkles className="mr-1 h-3.5 w-3.5" />
+                          {Math.round(store.matchScore)}%
                         </Badge>
                       ) : null}
                       <Badge

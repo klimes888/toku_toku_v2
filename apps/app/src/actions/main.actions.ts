@@ -18,7 +18,7 @@ export interface GetStoresResult {
 export async function getStores(
   page: number = 1,
   limit: number = 20,
-  sort: string = '-updatedAt',
+  sort: string = 'latest',
 ): Promise<GetStoresResult> {
   try {
     const response = await fetchCMSApi(
@@ -92,7 +92,7 @@ export async function searchStores(
   query: string,
   page: number = 1,
   limit: number = 20,
-  sort: string = '-updatedAt',
+  sort: string = 'latest',
 ): Promise<GetStoresResult> {
   try {
     const params = new URLSearchParams({

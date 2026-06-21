@@ -75,6 +75,8 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     isLoading,
     query,
     setQuery,
+    sort,
+    setSort,
     storeCategory,
     setStoreCategory,
     drinkCategory,
@@ -91,6 +93,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   // Draft state is edited freely, but only applied when pressing "검색".
   const [draft, setDraft] = React.useState<DiscoveryCardFiltersDraft>(() => ({
     query,
+    sort,
     storeCategory,
     drinkCategory,
     priceCategory,
@@ -101,6 +104,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   React.useEffect(() => {
     setDraft({
       query,
+      sort,
       storeCategory,
       drinkCategory,
       priceCategory,
@@ -110,6 +114,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     query,
+    sort,
     storeCategory,
     drinkCategory,
     priceCategory,
@@ -152,6 +157,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   const applyDraft = () => {
     // Apply to parent state (URL sync happens there).
     setQuery(draft.query)
+    setSort(draft.sort)
     setStoreCategory(draft.storeCategory)
     setDrinkCategory(draft.drinkCategory)
     setPriceCategory(draft.priceCategory)
@@ -171,6 +177,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     resetFilters()
     setDraft({
       query: '',
+      sort: 'latest',
       storeCategory: '전체',
       drinkCategory: '전체',
       priceCategory: '전체',

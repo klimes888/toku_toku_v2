@@ -32,6 +32,7 @@ import {
 
 export type DiscoveryCardFiltersDraft = {
   query: string
+  sort: string
   storeCategory: string
   drinkCategory: string
   priceCategory: string
@@ -60,6 +61,12 @@ const SPECIALS: Array<{
   { key: 'openNow', label: '지금 영업중', icon: Clock3, tone: 'primary' },
 ]
 
+const SORT_OPTIONS = [
+  { value: 'latest', label: '최신순' },
+  { value: 'match', label: '매칭순' },
+  { value: 'popular', label: '인기순' },
+] as const
+
 function buildHumanSummary(opts: DiscoveryCardFiltersDraft) {
   const parts: string[] = []
   if (opts.query.trim()) parts.push(`"${opts.query.trim()}"`)
@@ -86,7 +93,7 @@ export function DiscoveryCardFilters({
     <Card className="bg-card/55 py-0 shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
       <CardContent className="p-4 md:p-5">
         <form
-          className="grid gap-3 md:grid-cols-[1fr_320px] md:items-center"
+          className="grid gap-3 md:grid-cols-[minmax(0,1fr)_140px_320px] md:items-center"
           onSubmit={(e) => {
             e.preventDefault()
             onApply()
@@ -103,6 +110,22 @@ export function DiscoveryCardFilters({
               className="h-10 pl-8 text-sm"
             />
           </div>
+
+          <Select
+            value={draft.sort}
+            onValueChange={(value) => onChange({ ...draft, sort: value })}
+          >
+            <SelectTrigger className="h-10 text-sm">
+              <SelectValue placeholder="정렬" />
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           <div className="flex items-center justify-between gap-2 md:justify-end">
             <Badge variant="outline" className="bg-background/40">
