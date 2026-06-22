@@ -340,6 +340,7 @@ function buildMatchedFeatures(args: {
   userVector: Record<string, number>
   storeConfidence: Record<string, number>
   userConfidence: Record<string, number>
+  locale: AppLocale
 }): FeatureInsight[] {
   const keys = Object.keys(args.userVector)
     .filter((key) => (args.storeVector[key] ?? 0) > 0)
@@ -359,6 +360,7 @@ function buildMatchedFeatures(args: {
 
   return keys.map((item) => {
     const label = featureLabel(item.key)
+
     const description = featureMatchDescription(item.key, args.locale, label)
     const confidence = Math.max(
       args.userConfidence[item.key] ?? 0,
@@ -548,6 +550,7 @@ export function buildStoreDetailMatchingModel(args: {
         userVector,
         storeConfidence: storeConfidenceMap,
         userConfidence: userConfidenceMap,
+        locale: args.locale,
       })
     : []
 

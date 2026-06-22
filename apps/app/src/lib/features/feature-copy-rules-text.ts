@@ -8,14 +8,14 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
     minScore10: 8,
     tone: 'positive',
     title: {
-      ko: '활기찬 분위기',
-      ja: '活気のある雰囲気',
-      en: 'Lively mood',
+      ko: '분위기 꽤 살아있어요',
+      ja: 'いい感じに賑やか',
+      en: 'Lively in a good way',
     },
     description: {
-      ko: '대화가 활발하고 에너지 있는 분위기예요.',
-      ja: '会話が弾みやすい、活気のある雰囲気です。',
-      en: 'A lively place where conversation flows easily.',
+      ko: '대화 소리와 술자리 텐션이 자연스럽게 어울리는 곳이에요.',
+      ja: '会話の声と飲みの空気感が自然になじむ、ほどよく活気のあるお店です。',
+      en: 'The kind of spot where good conversation and a lively drinking mood come naturally.',
     },
   },
   {
@@ -25,14 +25,14 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
     minScore10: 8,
     tone: 'positive',
     title: {
-      ko: '차분한 분위기',
-      ja: '落ち着いた雰囲気',
-      en: 'Calm atmosphere',
+      ko: '조용히 한잔하기 좋아요',
+      ja: '静かに飲みたい日に',
+      en: 'Good for a quiet drink',
     },
     description: {
-      ko: '조용히 머물기 좋은 톤이에요.',
-      ja: '静かに過ごしやすいトーンです。',
-      en: 'A calm tone that’s easy to settle into.',
+      ko: '시끄럽게 떠들기보다 차분하게 머물기 좋은 무드예요.',
+      ja: 'にぎやかに騒ぐより、落ち着いて過ごしたい日に合う雰囲気です。',
+      en: 'Better for settling in calmly than for a loud night out.',
     },
   },
   {
@@ -42,14 +42,14 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
     minScore10: 7,
     tone: 'positive',
     title: {
-      ko: '아늑한 무드',
-      ja: '居心地の良いムード',
-      en: 'Cozy vibe',
+      ko: '편하게 스며드는 무드',
+      ja: 'すっと落ち着ける空気感',
+      en: 'Easy to settle into',
     },
     description: {
-      ko: '아늑하고 편안한 분위기예요.',
-      ja: '居心地がよく、リラックスできます。',
-      en: 'Cozy and comfortable.',
+      ko: '괜히 오래 앉아 있고 싶은, 편안한 분위기가 느껴져요.',
+      ja: 'つい長居したくなるような、気取らない居心地の良さがあります。',
+      en: 'Comfortable without trying too hard—the kind of place you may want to stay a little longer.',
     },
   },
   {
@@ -59,14 +59,14 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
     minScore10: 7,
     tone: 'positive',
     title: {
-      ko: '혼자 방문하기 좋아요',
-      ja: '一人でも入りやすい',
-      en: 'Great for solo',
+      ko: '혼술하기 부담 없어요',
+      ja: '一人飲みもしやすい',
+      en: 'Solo-friendly',
     },
     description: {
-      ko: '혼자 방문해도 부담이 적은 편이에요.',
-      ja: '一人でも入りやすい雰囲気です。',
-      en: 'Feels comfortable even when visiting alone.',
+      ko: '혼자 가도 어색함이 덜하고, 가볍게 한잔하기 좋은 타입이에요.',
+      ja: '一人でも気まずくなりにくく、軽く一杯やりたいときに使いやすいタイプです。',
+      en: 'Comfortable enough to visit alone when you just want a casual drink.',
     },
   },
   {
@@ -76,14 +76,14 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
     minScore10: 6,
     tone: 'neutral',
     title: {
-      ko: '가볍게 대화하기 좋아요',
-      ja: '会話を楽しみやすい',
-      en: 'Good for chatting',
+      ko: '수다 떨며 마시기 좋아요',
+      ja: '話しながら飲むのにちょうどいい',
+      en: 'Easy drinks and chat',
     },
     description: {
-      ko: '가볍게 이야기하며 마시기 좋은 편이에요.',
-      ja: '会話しながら飲むのに向いています。',
-      en: 'Nice for casual drinks with conversation.',
+      ko: '술도 마시고 이야기도 이어가기 좋은, 부담 없는 대화 무드예요.',
+      ja: '飲みながら会話も続けやすい、肩肘張らないムードです。',
+      en: 'A relaxed mood for drinks that can easily turn into a long conversation.',
     },
   },
   {
@@ -93,14 +93,14 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
     minScore10: 7,
     tone: 'positive',
     title: {
-      ko: '야키토리 기대해볼 만해요',
-      ja: '焼き鳥が期待できる',
-      en: 'Yakitori worth trying',
+      ko: '야키토리 먼저 봐도 좋아요',
+      ja: 'まず焼き鳥を見たい',
+      en: 'Start with the yakitori',
     },
     description: {
-      ko: '야키토리를 기대해볼 만한 구성/평가예요.',
-      ja: '焼き鳥を試してみる価値がありそうです。',
-      en: 'Yakitori looks like a strong pick here.',
+      ko: '꼬치 한두 개에 술이 붙는, 야키토리 기대감이 있는 구성이에요.',
+      ja: '串をつまみながら一杯、という流れが自然に浮かぶ焼き鳥寄りの内容です。',
+      en: 'The menu points toward that classic “skewers first, drinks next” kind of night.',
     },
   },
   {
@@ -110,14 +110,14 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
     minScore10: 7,
     tone: 'neutral',
     title: {
-      ko: '맥주와 잘 어울려요',
-      ja: 'ビールが合う',
-      en: 'Good with beer',
+      ko: '맥주가 당기는 조합',
+      ja: 'ビールが欲しくなる組み合わせ',
+      en: 'Made for beer cravings',
     },
     description: {
-      ko: '맥주와 잘 맞는 메뉴 구성이 있어요.',
-      ja: 'ビールに合うメニュー構成です。',
-      en: 'Menu selection pairs nicely with beer.',
+      ko: '짭짤하고 고소한 안주와 맥주 한 잔이 잘 맞을 만한 구성이에요.',
+      ja: '塩気や香ばしさのあるつまみと、ビールの相性が良さそうな内容です。',
+      en: 'The kind of savory, snackable lineup that makes a beer feel like the right call.',
     },
   },
   {
@@ -127,14 +127,14 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
     minScore10: 7,
     tone: 'positive',
     title: {
-      ko: '하이볼을 즐기기 좋아요',
-      ja: 'ハイボールが楽しめる',
-      en: 'Highball-friendly',
+      ko: '하이볼 한잔하기 좋은 곳',
+      ja: 'ハイボールで軽く一杯',
+      en: 'Highball-ready',
     },
     description: {
-      ko: '하이볼을 즐기기 좋은 매장이에요.',
-      ja: 'ハイボールを楽しみやすいお店です。',
-      en: 'A great spot to enjoy highballs.',
+      ko: '무겁지 않게 시작하기 좋은, 하이볼과 잘 맞는 분위기예요.',
+      ja: '重すぎずに飲み始めたい日に、ハイボールがしっくり来る雰囲気です。',
+      en: 'A good fit for starting light with a highball in hand.',
     },
   },
 ]
@@ -148,14 +148,14 @@ export const FEATURE_COMBINATION_COPY_RULES: CombinationFeatureRule[] = [
     ],
     tone: 'positive',
     title: {
-      ko: '밝고 편한 대화 무드',
-      ja: '明るく気軽な会話ムード',
-      en: 'Bright, easy-going vibe',
+      ko: '가볍게 텐션 올리기 좋아요',
+      ja: '気軽にテンションを上げたい日に',
+      en: 'Easygoing with a little buzz',
     },
     description: {
-      ko: '밝고 편하게 대화하기 좋은 분위기예요.',
-      ja: '明るく気軽に会話しやすい雰囲気です。',
-      en: 'Bright and easy for casual conversation.',
+      ko: '너무 격식 차리지 않고, 친구들과 편하게 분위기 타기 좋은 조합이에요.',
+      ja: 'かしこまりすぎず、友人と気軽に盛り上がりやすい組み合わせです。',
+      en: 'Casual enough to relax, lively enough to get the night going with friends.',
     },
   },
   {
@@ -166,14 +166,14 @@ export const FEATURE_COMBINATION_COPY_RULES: CombinationFeatureRule[] = [
     ],
     tone: 'positive',
     title: {
-      ko: '차분하고 아늑해요',
-      ja: '落ち着いて居心地が良い',
-      en: 'Calm and cozy',
+      ko: '차분하게 오래 있고 싶은 곳',
+      ja: '落ち着いて長居したくなる',
+      en: 'Calm, cozy, stay-a-while',
     },
     description: {
-      ko: '차분하고 아늑해서 오래 머물기 좋아요.',
-      ja: '落ち着いていて居心地がよく、長居しやすいです。',
-      en: 'Calm and cozy, easy to stay a while.',
+      ko: '조용한 무드에 편안함까지 있어, 천천히 이야기 나누기 좋아요.',
+      ja: '静かな空気感に居心地の良さもあって、ゆっくり話したい日に合います。',
+      en: 'Quiet and comfortable—good for taking your time over a proper conversation.',
     },
   },
   {
@@ -184,14 +184,14 @@ export const FEATURE_COMBINATION_COPY_RULES: CombinationFeatureRule[] = [
     ],
     tone: 'positive',
     title: {
-      ko: '혼자 조용히 한 잔',
-      ja: '一人で静かに一杯',
-      en: 'Quiet solo drink',
+      ko: '혼자 조용히 리셋하기',
+      ja: '一人で静かにリセット',
+      en: 'Quiet solo reset',
     },
     description: {
-      ko: '혼자 조용히 한잔하기 좋은 매장이에요.',
-      ja: '一人で静かに一杯やりたい日に向いています。',
-      en: 'A good fit for a quiet solo drink.',
+      ko: '혼자 앉아 한잔하며 하루를 정리하기 좋은 분위기예요.',
+      ja: '一人で座って一杯飲みながら、少し気持ちを整えたい日に向いています。',
+      en: 'A nice match for ending the day quietly with a drink by yourself.',
     },
   },
   {
@@ -202,14 +202,14 @@ export const FEATURE_COMBINATION_COPY_RULES: CombinationFeatureRule[] = [
     ],
     tone: 'positive',
     title: {
-      ko: '맥주 x 야키토리',
-      ja: 'ビール × 焼き鳥',
-      en: 'Beer + yakitori',
+      ko: '맥주 × 야키토리 국룰 조합',
+      ja: 'ビール × 焼き鳥の王道',
+      en: 'Beer × yakitori classic',
     },
     description: {
-      ko: '맥주와 야키토리 조합을 기대해볼 만해요.',
-      ja: 'ビールと焼き鳥の組み合わせが楽しめそうです。',
-      en: 'A classic beer-and-yakitori pairing to look forward to.',
+      ko: '꼬치 한 입, 맥주 한 모금으로 시작하기 좋은 안정적인 조합이에요.',
+      ja: '串を一口、ビールを一口。そんな始め方がしっくり来る王道の組み合わせです。',
+      en: 'A dependable first-round combo: one bite of yakitori, one sip of beer.',
     },
   },
   {
@@ -220,14 +220,14 @@ export const FEATURE_COMBINATION_COPY_RULES: CombinationFeatureRule[] = [
     ],
     tone: 'positive',
     title: {
-      ko: '하이볼 x 야키토리',
-      ja: 'ハイボール × 焼き鳥',
-      en: 'Highball + yakitori',
+      ko: '하이볼 × 야키토리로 가볍게',
+      ja: 'ハイボール × 焼き鳥で軽めに',
+      en: 'Highball × yakitori, easy mode',
     },
     description: {
-      ko: '하이볼과 야키토리 조합이 잘 맞는 매장이에요.',
-      ja: 'ハイボールと焼き鳥の相性が良いお店です。',
-      en: 'Highballs and yakitori pair especially well here.',
+      ko: '기름진 꼬치에 산뜻한 하이볼을 곁들이기 좋은 밸런스예요.',
+      ja: '香ばしい焼き鳥に、すっきりしたハイボールを合わせたくなるバランスです。',
+      en: 'A clean balance: savory skewers with a crisp highball on the side.',
     },
   },
   {
@@ -238,14 +238,230 @@ export const FEATURE_COMBINATION_COPY_RULES: CombinationFeatureRule[] = [
     ],
     tone: 'positive',
     title: {
-      ko: '가볍게 대화하며 한 잔',
-      ja: '会話しながら気軽に一杯',
-      en: 'Casual drinks and chat',
+      ko: '수다에 술이 술술 붙는 곳',
+      ja: '会話にお酒がついてくる感じ',
+      en: 'Drinks that follow the conversation',
     },
     description: {
-      ko: '가볍게 대화하며 마시기 좋은 분위기예요.',
-      ja: '会話しながら気軽に飲むのに向いています。',
-      en: 'Great for casual drinks while chatting.',
+      ko: '가볍게 이야기하다 보면 자연스럽게 한 잔 더 하게 되는 분위기예요.',
+      ja: '軽く話しているうちに、自然ともう一杯いきたくなるような雰囲気です。',
+      en: 'The kind of vibe where one casual chat can easily turn into one more round.',
+    },
+  },
+  {
+    id: 'travel_local',
+    requires: [
+      { type: 'purpose', value: 'travel_friendly', minScore10: 7 },
+      { type: 'mood', value: 'local', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '여행 중 로컬 감성 찍기 좋은 곳',
+      ja: '旅先でローカル感を味わいたい日に',
+      en: 'Local flavor for your trip',
+    },
+    description: {
+      ko: '관광지 느낌보다 현지 무드에 가까워서, 여행 중 한 끼 술자리로 기억에 남기 좋아요.',
+      ja: '観光地っぽさよりも地元の空気感があり、旅先の一杯として記憶に残りやすいタイプです。',
+      en: 'Less touristy, more local—an easy pick when you want the night to feel like part of the trip.',
+    },
+  },
+  {
+    id: 'travel_yatai',
+    requires: [
+      { type: 'purpose', value: 'travel_friendly', minScore10: 7 },
+      { type: 'store_type', value: 'yatai', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '여행 기분 제대로 나는 야타이',
+      ja: '旅気分が上がる屋台使い',
+      en: 'Yatai vibes for travelers',
+    },
+    description: {
+      ko: '가볍게 앉아 한잔하기 좋아서, 후쿠오카 여행의 밤 분위기를 느끼기 좋은 조합이에요.',
+      ja: '気軽に座って一杯やりやすく、福岡の夜らしさを感じたい日に合う組み合わせです。',
+      en: 'A casual stall-style stop that can make a Fukuoka night feel a little more memorable.',
+    },
+  },
+  {
+    id: 'sake_sashimi',
+    requires: [
+      { type: 'drink', value: 'rice_wine', minScore10: 7 },
+      { type: 'food', value: 'sashimi', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '사케 × 사시미로 깔끔하게',
+      ja: '日本酒 × 刺身でしっぽり',
+      en: 'Sake × sashimi, clean and classic',
+    },
+    description: {
+      ko: '신선한 회 한 점에 사케를 곁들이기 좋은, 차분하고 깔끔한 술자리 조합이에요.',
+      ja: '刺身をつまみながら日本酒を合わせたくなる、落ち着いた王道の飲み方です。',
+      en: 'A clean, classic pairing for when sashimi and sake sound like the right pace.',
+    },
+  },
+  {
+    id: 'sake_seafood',
+    requires: [
+      { type: 'drink', value: 'rice_wine', minScore10: 7 },
+      { type: 'food', value: 'seafood', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '해산물에 사케 한잔',
+      ja: '魚介に日本酒を合わせたい',
+      en: 'Seafood with sake',
+    },
+    description: {
+      ko: '해산물 안주에 사케를 천천히 맞춰가기 좋은, 깔끔한 취향의 조합이에요.',
+      ja: '魚介系のつまみに日本酒をゆっくり合わせたいときにしっくり来る組み合わせです。',
+      en: 'A polished match for easing into seafood plates with sake on the side.',
+    },
+  },
+  {
+    id: 'wine_romantic',
+    requires: [
+      { type: 'drink', value: 'wine', minScore10: 7 },
+      { type: 'mood', value: 'romantic', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '와인 한잔이 어울리는 무드',
+      ja: 'ワインが似合うムード',
+      en: 'Wine fits the mood',
+    },
+    description: {
+      ko: '분위기를 조금 더 챙기고 싶은 날, 와인과 함께 천천히 머물기 좋은 조합이에요.',
+      ja: '少し雰囲気も大事にしたい日に、ワイン片手にゆっくり過ごしやすい組み合わせです。',
+      en: 'A good fit for lingering a little longer when the mood matters as much as the drink.',
+    },
+  },
+  {
+    id: 'couple_romantic',
+    requires: [
+      { type: 'companions', value: 'couple', minScore10: 7 },
+      { type: 'mood', value: 'romantic', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '둘이서 분위기 잡기 좋은 날',
+      ja: '二人で雰囲気を楽しみたい日に',
+      en: 'A two-person mood pick',
+    },
+    description: {
+      ko: '과하게 부담스럽진 않지만, 둘이서 천천히 이야기 나누기 좋은 무드예요.',
+      ja: '気合いを入れすぎず、二人でゆっくり話したい日に合う雰囲気です。',
+      en: 'Not too formal, but still thoughtful enough for an easy two-person night out.',
+    },
+  },
+  {
+    id: 'friends_lively',
+    requires: [
+      { type: 'companions', value: 'friends', minScore10: 7 },
+      { type: 'mood', value: 'lively', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '친구들이랑 분위기 타기 좋아요',
+      ja: '友だちと盛り上がりたい日に',
+      en: 'Built for a friends night',
+    },
+    description: {
+      ko: '오랜만에 모여도 금방 대화가 풀릴 것 같은, 밝고 편한 술자리 무드예요.',
+      ja: '久しぶりに集まってもすぐ会話がほどけそうな、明るく気軽な飲みの空気感です。',
+      en: 'A relaxed, upbeat setting that makes it easy for a friends night to get going.',
+    },
+  },
+  {
+    id: 'group_dining_beer',
+    requires: [
+      { type: 'companions', value: 'group', minScore10: 7 },
+      { type: 'drink', value: 'beer', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '여럿이 맥주로 시작하기 좋은 곳',
+      ja: 'みんなでビールから始めやすい',
+      en: 'Easy beer start for groups',
+    },
+    description: {
+      ko: '단체로 가도 첫 잔을 맞추기 쉬운, 가볍고 안정적인 모임 조합이에요.',
+      ja: 'グループでも最初の一杯を合わせやすい、気軽で安定感のある使い方です。',
+      en: 'An easy group option when starting with beer feels like the safest first move.',
+    },
+  },
+  {
+    id: 'budget_casual',
+    requires: [
+      { type: 'budget', value: 'reasonable_price', minScore10: 7 },
+      { type: 'mood', value: 'casual', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '부담 없이 고르기 좋은 선택지',
+      ja: '気軽に選びやすい一軒',
+      en: 'Easy on the wallet, easy to choose',
+    },
+    description: {
+      ko: '가격 부담을 크게 잡지 않고도 편하게 들르기 좋은, 데일리 술집 느낌이에요.',
+      ja: '価格の重さを気にしすぎず、普段使いしやすいカジュアルな一軒です。',
+      en: 'Casual and approachable—the kind of place that does not make the bill feel like the main event.',
+    },
+  },
+  {
+    id: 'premium_romantic',
+    requires: [
+      { type: 'mood', value: 'premium', minScore10: 7 },
+      { type: 'mood', value: 'romantic', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '조금 특별한 날에 어울려요',
+      ja: '少し特別な日に似合う',
+      en: 'For a slightly special night',
+    },
+    description: {
+      ko: '분위기와 고급감을 함께 챙기고 싶을 때 어울리는, 살짝 힘준 선택지예요.',
+      ja: '雰囲気と上質感のどちらも少し大事にしたい日に合う、ほどよく特別感のある選択です。',
+      en: 'A more polished pick for nights when you want the mood to feel a little elevated.',
+    },
+  },
+  {
+    id: 'hidden_local',
+    requires: [
+      { type: 'mood', value: 'hidden', minScore10: 7 },
+      { type: 'mood', value: 'local', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '아는 사람만 찾을 것 같은 로컬 무드',
+      ja: '知っている人が通いそうなローカル感',
+      en: 'Low-key local find',
+    },
+    description: {
+      ko: '화려하게 드러나기보다, 조용히 알고 싶은 숨은 로컬 감성이 있는 조합이에요.',
+      ja: '派手に目立つというより、こっそり覚えておきたくなるローカルな雰囲気です。',
+      en: 'More low-key than flashy—the kind of local-feeling spot you may want to keep in your back pocket.',
+    },
+  },
+  {
+    id: 'ramen_late_drink',
+    requires: [
+      { type: 'food', value: 'ramen', minScore10: 7 },
+      { type: 'drink', value: 'beer', minScore10: 6 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '맥주 후 라멘까지 딱 좋아요',
+      ja: 'ビールから〆ラーメンまで',
+      en: 'Beer first, ramen finish',
+    },
+    description: {
+      ko: '가볍게 마시고 마지막에 라멘으로 마무리하기 좋은 흐름이에요.',
+      ja: '軽く飲んで、最後にラーメンで締める流れが自然に作れそうです。',
+      en: 'A natural flow for starting with beer and ending with ramen.',
     },
   },
 ]

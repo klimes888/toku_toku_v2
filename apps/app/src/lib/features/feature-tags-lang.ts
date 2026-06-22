@@ -109,7 +109,11 @@ export const feature_tags = {
     en: 'Standing Bar',
     ko: '스탠딩바',
   },
-  'store_type:snack_bar': { ja: 'スナック', en: 'Snack Bar', ko: '스낵바' },
+  'store_type:snack_bar': {
+    ja: 'スナック',
+    en: 'Japanese Snack Bar',
+    ko: '스낵바',
+  },
   'store_type:yakitori': { ja: '焼き鳥', en: 'Yakitori', ko: '야키토리' },
   'store_type:izakaya': { ja: '居酒屋', en: 'Izakaya', ko: '이자카야' },
   'store_type:bar': { ja: 'バー', en: 'Bar', ko: '바' },
@@ -149,20 +153,52 @@ export const feature_tags = {
     ko: '합리적인 가격',
   },
 
-  'nationality:japanese': { ja: '日本人', en: 'Japanese', ko: '일본인' },
-  'nationality:korean': { ja: '韓国人', en: 'Korean', ko: '한국인' },
-  'nationality:chinese': { ja: '中国人', en: 'Chinese', ko: '중국인' },
-  'nationality:taiwanese': { ja: '台湾人', en: 'Taiwanese', ko: '대만인' },
-  'nationality:southeast_asian': {
-    ja: '東南アジア人',
-    en: 'Southeast Asian',
-    ko: '동남아시아인',
+  'nationality:japanese': {
+    ja: '日本人客',
+    en: 'Japanese Guests',
+    ko: '일본인 손님',
   },
-  'nationality:westerner': { ja: '欧米人', en: 'Westerner', ko: '서양인' },
+  'nationality:korean': {
+    ja: '韓国人客',
+    en: 'Korean Visitors',
+    ko: '한국인 여행객',
+  },
+  'nationality:chinese': {
+    ja: '中国人客',
+    en: 'Chinese Visitors',
+    ko: '중국인 여행객',
+  },
+  'nationality:taiwanese': {
+    ja: '台湾人客',
+    en: 'Taiwanese Visitors',
+    ko: '대만인 여행객',
+  },
+  'nationality:southeast_asian': {
+    ja: '東南アジア圏の客層',
+    en: 'Southeast Asian Visitors',
+    ko: '동남아시아권 여행객',
+  },
+  'nationality:westerner': {
+    ja: '欧米圏の客層',
+    en: 'Western Visitors',
+    ko: '서양권 여행객',
+  },
 
-  'gender_group:women': { ja: '女性中心', en: 'Mainly Women', ko: '여성 중심' },
-  'gender_group:men': { ja: '男性中心', en: 'Mainly Men', ko: '남성 중심' },
-  'gender_group:mixed': { ja: '男女半々', en: 'Mixed', ko: '남녀 비슷함' },
+  'gender_group:women': {
+    ja: '女性が多め',
+    en: 'Women-Leaning',
+    ko: '여성 비중 높음',
+  },
+  'gender_group:men': {
+    ja: '男性が多め',
+    en: 'Men-Leaning',
+    ko: '남성 비중 높음',
+  },
+  'gender_group:mixed': {
+    ja: '男女バランス型',
+    en: 'Balanced Crowd',
+    ko: '성비 균형',
+  },
 
   'companions:solo': { ja: '一人', en: 'Solo', ko: '혼자' },
   'companions:couple': { ja: 'カップル', en: 'Couples', ko: '연인' },
