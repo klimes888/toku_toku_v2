@@ -40,6 +40,7 @@ import {
 
 import type { AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
+import { useAuthContext } from '@/context/AuthContext'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -86,7 +87,6 @@ export type MatchingRadarPoint = {
 }
 
 export type StoreDetailMatchingModel = {
-  isLoggedIn: boolean
   storeStrongFeatures: FeatureInsight[]
   recommendationReasons: string[]
   forWho: FeatureInsight[]
@@ -327,7 +327,9 @@ function FeatureCard({
 
         {score != null ? (
           <div className="shrink-0 text-right">
-            <p className="text-sm text-muted-foreground">{msg('store.detail.matching.score')}</p>
+            <p className="text-sm text-muted-foreground">
+              {msg('store.detail.matching.score')}
+            </p>
             <p className="mt-0.5 text-xl font-semibold">{Math.round(score)}</p>
           </div>
         ) : null}
@@ -471,10 +473,10 @@ function AudienceGenderCard({
           ) : null}
 
           <p className="mt-3 text-xs text-muted-foreground">
-          {msg('store.detail.matching.confidence').replace(
-            '{count}',
-            String(Math.round(clampPct((r?.confidence ?? 0) * 100))),
-          )}
+            {msg('store.detail.matching.confidence').replace(
+              '{count}',
+              String(Math.round(clampPct((r?.confidence ?? 0) * 100))),
+            )}
           </p>
         </div>
       </CardContent>
@@ -490,6 +492,8 @@ export function StoreDetailMatchingTab({
   model: StoreDetailMatchingModel
 }) {
   const { t: msg } = useI18n()
+  const { status: authStatus } = useAuthContext()
+  const isLoggedIn = authStatus === 'authenticated'
   const ctaTitle = t(locale, model.loginCta.title)
   const ctaDesc = t(locale, model.loginCta.description)
   const ctaBtn = t(locale, model.loginCta.buttonLabel)
@@ -613,7 +617,7 @@ export function StoreDetailMatchingTab({
         </CardContent>
       </Card>
 
-      {!model.isLoggedIn ? (
+      {!isLoggedIn ? (
         <>
           <AudienceGenderCard ratio={model.audienceGenderRatio ?? null} />
           <Card className="bg-card/55">
@@ -743,7 +747,9 @@ export function StoreDetailMatchingTab({
                     <div className="flex items-center gap-2">
                       <Info className="h-4 w-4 text-primary" />
                       <p className="text-base font-semibold">
-                        {msg('store.detail.matching.personalReasonsFallbackTitle')}
+                        {msg(
+                          'store.detail.matching.personalReasonsFallbackTitle',
+                        )}
                       </p>
                     </div>
                     <p className="mt-3 text-base text-muted-foreground">
@@ -757,15 +763,15 @@ export function StoreDetailMatchingTab({
 
           <Card className="bg-card/55">
             <CardContent className="p-6">
-                <div className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-primary" />
-                  <h3 className="text-lg font-semibold">
-                    {msg('store.detail.matching.categoryTitle')}
-                  </h3>
-                </div>
-                <p className="mt-3 text-base text-muted-foreground">
-                  {msg('store.detail.matching.categoryDesc')}
-                </p>
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-primary" />
+                <h3 className="text-lg font-semibold">
+                  {msg('store.detail.matching.categoryTitle')}
+                </h3>
+              </div>
+              <p className="mt-3 text-base text-muted-foreground">
+                {msg('store.detail.matching.categoryDesc')}
+              </p>
 
               {categoryData.length ? (
                 <div className="mt-5 h-[260px] w-full rounded-2xl border border-border bg-background/25 p-3">
@@ -861,7 +867,9 @@ export function StoreDetailMatchingTab({
                             strokeWidth={2}
                           />
                           <Radar
-                            name={msg('store.detail.matching.compareLegendStore')}
+                            name={msg(
+                              'store.detail.matching.compareLegendStore',
+                            )}
                             dataKey="store"
                             stroke="rgba(245,238,222,0.65)"
                             fill="rgba(245,238,222,0.22)"
@@ -882,7 +890,9 @@ export function StoreDetailMatchingTab({
                           <span className="font-semibold text-foreground/85">
                             {msg('store.detail.matching.compareLegendMe')}
                           </span>
-                          <span>{msg('store.detail.matching.compareLegendMeDesc')}</span>
+                          <span>
+                            {msg('store.detail.matching.compareLegendMeDesc')}
+                          </span>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="h-3 w-3 rounded-full bg-[rgba(245,238,222,0.55)]" />
@@ -890,7 +900,9 @@ export function StoreDetailMatchingTab({
                             {msg('store.detail.matching.compareLegendStore')}
                           </span>
                           <span>
-                            {msg('store.detail.matching.compareLegendStoreDesc')}
+                            {msg(
+                              'store.detail.matching.compareLegendStoreDesc',
+                            )}
                           </span>
                         </div>
                       </div>

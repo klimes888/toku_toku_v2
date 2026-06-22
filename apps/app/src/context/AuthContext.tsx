@@ -19,7 +19,10 @@ export type AuthContextValue = {
   refreshMe: () => Promise<void>
   login: (
     input: LoginActionInput,
-  ) => Promise<{ ok: true } | { ok: false; error: string; fieldErrors?: Record<string, string[]> }>
+  ) => Promise<
+    | { ok: true }
+    | { ok: false; error: string; fieldErrors?: Record<string, string[]> }
+  >
   logout: () => Promise<{ ok: true } | { ok: false; error: string }>
 }
 
@@ -31,7 +34,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] =
     React.useState<AuthContextValue['status']>('loading')
 
-  console.log('res.user', user)
   const refreshMe = React.useCallback(async () => {
     setStatus('loading')
     const res = await getMeAction()

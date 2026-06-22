@@ -664,7 +664,6 @@ function mapMatching(
   })
 
   return {
-    isLoggedIn: false,
     storeStrongFeatures: insights.slice(0, 6),
     recommendationReasons: insights
       .slice(0, 3)
