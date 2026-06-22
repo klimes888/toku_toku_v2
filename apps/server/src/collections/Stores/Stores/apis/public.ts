@@ -10,6 +10,7 @@ import {
   calculateStoreMatchScore,
   getFeatureStoreMatchVector,
   getFeatureUserMatchVector,
+  rankStoresForMatchDiscovery,
 } from '../engines/match-vector'
 
 function readInt(value: string | null, fallback: number): number {
@@ -161,11 +162,10 @@ async function getSortedStoreIdsByMatch(args: {
     }
   }
 
-  const sortedIds = [...args.ids].sort((left, right) => {
-    const leftScore = scoreById.get(String(left)) ?? -1
-    const rightScore = scoreById.get(String(right)) ?? -1
-    if (rightScore !== leftScore) return rightScore - leftScore
-    return Number(left) - Number(right)
+  const { ids: sortedIds } = rankStoresForMatchDiscovery({
+    baseScores: scoreById,
+    ids: args.ids,
+    userSeed: String(args.req.user?.id ?? 'guest'),
   })
 
   return {
