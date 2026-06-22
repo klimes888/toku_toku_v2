@@ -595,25 +595,6 @@ export function StoreDetailMatchingTab({
               )}
             </div>
           </div>
-
-          <div className="mt-5 rounded-2xl border border-border bg-background/25 p-5">
-            <p className="text-base font-semibold">
-              {msg('store.detail.matching.recommendationReason')}
-            </p>
-            <ul className="mt-3 grid gap-3 text-base text-muted-foreground">
-              {model.recommendationReasons.map((r, idx) => (
-                <li
-                  key={`${idx}-${r}`}
-                  className="flex gap-2 rounded-xl bg-card/25 px-3 py-2"
-                >
-                  <span className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-background/30 text-xs font-semibold text-foreground/80">
-                    {idx + 1}
-                  </span>
-                  <span className="min-w-0 flex-1">{r}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </CardContent>
       </Card>
 

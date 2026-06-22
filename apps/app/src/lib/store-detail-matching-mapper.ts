@@ -8,6 +8,7 @@ import type {
   StoreDetailMatchingModel,
 } from '@/components/organisms/store-detail-matching-tab'
 import type { FeatureStore, FeatureUser, Store } from '@/types/api'
+import { featureMatchDescription } from './features/feature-tags-mapper-lang'
 
 type LocalizedText = { ko: string; ja: string; en: string }
 type FeatureScoreRow = {
@@ -101,7 +102,7 @@ function toLocalizedText(value: unknown, fallback = ''): LocalizedText {
   return { ko: fallbackText, ja: fallbackText, en: fallbackText }
 }
 
-function pickText(locale: AppLocale, text: LocalizedText | undefined) {
+export function pickText(locale: AppLocale, text: LocalizedText | undefined) {
   if (!text) return ''
   return text[locale] || text.ko || text.ja || text.en || ''
 }
@@ -311,7 +312,12 @@ function buildRadarData(args: {
   storeVector: Record<string, number>
   userVector: Record<string, number>
 }): MatchingRadarPoint[] {
-  const keys = [...new Set([...Object.keys(args.userVector), ...Object.keys(args.storeVector)])]
+  const keys = [
+    ...new Set([
+      ...Object.keys(args.userVector),
+      ...Object.keys(args.storeVector),
+    ]),
+  ]
   const ranked = keys
     .map((key) => ({
       key,
@@ -353,6 +359,7 @@ function buildMatchedFeatures(args: {
 
   return keys.map((item) => {
     const label = featureLabel(item.key)
+    const description = featureMatchDescription(item.key, args.locale, label)
     const confidence = Math.max(
       args.userConfidence[item.key] ?? 0,
       args.storeConfidence[item.key] ?? 0,
@@ -361,11 +368,7 @@ function buildMatchedFeatures(args: {
       id: item.key,
       key: item.key,
       title: label,
-      description: {
-        ko: `${label.ko}가 유저 취향과 잘 맞아요.`,
-        ja: `${label.ja}はユーザーの好みとよく合います。`,
-        en: `${label.en} matches the user's preference well.`,
-      },
+      description,
       score: roundToTwo(item.score * 100),
       confidenceScore: confidence,
       userScore: roundToTwo(item.userScore * 100),
@@ -422,7 +425,8 @@ function buildConfidenceMap(scores: FeatureScoreRow[] | null | undefined) {
     const value = cleanText(item.value)
     const key = normalizeKey(type, value)
     if (!key) continue
-    const score = typeof item.confidence_score === 'number' ? item.confidence_score : 0
+    const score =
+      typeof item.confidence_score === 'number' ? item.confidence_score : 0
     out[key] = clamp(score, 0, 1)
   }
   return out
@@ -436,7 +440,10 @@ function buildPersonalReasons(
   const source = matchedFeatures.length ? matchedFeatures : fallbackInsights
   return source
     .slice(0, 3)
-    .map((item) => pickText(locale, item.description) || pickText(locale, item.title))
+    .map(
+      (item) =>
+        pickText(locale, item.description) || pickText(locale, item.title),
+    )
     .filter(Boolean)
 }
 
@@ -450,19 +457,26 @@ function buildMatchSummary(args: {
       ? normalizeTenScale(args.featureStore.overall_score)
       : 0
   const ratingFallback = fallbackStoreScore || 0
-  const matchRate =
-    args.matchRate ?? ratingFallback
+  const matchRate = args.matchRate ?? ratingFallback
 
   if (!matchRate) return undefined
 
-  const storeConfidence = normalizePercent(args.featureStore?.confidence_score ?? 0.55)
-  const userConfidence = normalizePercent(args.featureUser?.confidence_score ?? 0)
+  const storeConfidence = normalizePercent(
+    args.featureStore?.confidence_score ?? 0.55,
+  )
+  const userConfidence = normalizePercent(
+    args.featureUser?.confidence_score ?? 0,
+  )
   const confidenceScore = args.featureUser
-    ? roundToTwo((storeConfidence * 0.55 + userConfidence * 0.45) || storeConfidence)
+    ? roundToTwo(
+        storeConfidence * 0.55 + userConfidence * 0.45 || storeConfidence,
+      )
     : roundToTwo(storeConfidence)
 
   const preferenceCompleteness = args.featureUser
-    ? roundToTwo(normalizePercent(args.featureUser.preference_completeness ?? 0))
+    ? roundToTwo(
+        normalizePercent(args.featureUser.preference_completeness ?? 0),
+      )
     : 0
 
   const grade =
@@ -487,7 +501,9 @@ export function buildStoreDetailMatchingModel(args: {
   const normalizedStoreVector = normalizeVector(featureStore?.match_vector)
   const storeVector = Object.keys(normalizedStoreVector).length
     ? normalizedStoreVector
-    : vectorFromScores((featureStore?.feature_scores ?? []) as FeatureScoreRow[])
+    : vectorFromScores(
+        (featureStore?.feature_scores ?? []) as FeatureScoreRow[],
+      )
   const normalizedUserVector = args.featureUser
     ? normalizeVector(args.featureUser.match_vector)
     : {}
@@ -495,7 +511,9 @@ export function buildStoreDetailMatchingModel(args: {
     Object.keys(normalizedUserVector).length > 0
       ? normalizedUserVector
       : args.featureUser
-        ? vectorFromScores((args.featureUser.feature_scores ?? []) as FeatureScoreRow[])
+        ? vectorFromScores(
+            (args.featureUser.feature_scores ?? []) as FeatureScoreRow[],
+          )
         : {}
 
   const userConfidenceMap = buildConfidenceMap(
@@ -515,7 +533,8 @@ export function buildStoreDetailMatchingModel(args: {
   const categoryScores = args.isLoggedIn
     ? buildCategoryScores({
         storeVector,
-        userScores: (args.featureUser?.feature_scores ?? []) as FeatureScoreRow[],
+        userScores: (args.featureUser?.feature_scores ??
+          []) as FeatureScoreRow[],
       })
     : []
 
@@ -538,10 +557,11 @@ export function buildStoreDetailMatchingModel(args: {
         userVector,
         userConfidence: userConfidenceMap,
       })
-    : (
-        featureStore?.weak_features ?? []
-      ).map((feature, idx) => {
-        const title = toLocalizedText(feature.reason || feature.value, feature.value)
+    : (featureStore?.weak_features ?? []).map((feature, idx) => {
+        const title = toLocalizedText(
+          feature.reason || feature.value,
+          feature.value,
+        )
         return {
           id: feature.id || `weak:${feature.type}:${feature.value}:${idx}`,
           key: `${feature.type}:${feature.value}`,

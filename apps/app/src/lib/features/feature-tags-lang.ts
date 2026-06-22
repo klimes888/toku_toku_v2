@@ -91,7 +91,7 @@ export const feature_tags = {
   'purpose:dining_together': {
     ja: 'みんなで食事',
     en: 'Group Dining',
-    ko: '함께하는 식사',
+    ko: '함께 식사',
   },
   'purpose:dining_family': {
     ja: '家族で食事',
@@ -125,7 +125,7 @@ export const feature_tags = {
   'mood:lively': { ja: '賑やかな', en: 'Lively', ko: '활기찬' },
   'mood:cozy': { ja: 'アットホーム', en: 'Cozy', ko: '아늑한' },
   'mood:romantic': { ja: 'ロマンチック', en: 'Romantic', ko: '로맨틱한' },
-  'mood:local': { ja: 'ローカル感', en: 'Local Vibe', ko: '현지 감성' },
+  'mood:local': { ja: 'ローカル感', en: 'Local Vibe', ko: '로컬 감성' },
   'mood:casual': { ja: 'カジュアル', en: 'Casual', ko: '캐주얼한' },
   'mood:premium': { ja: '高級感', en: 'Premium', ko: '고급스러운' },
   'mood:retro': { ja: 'レトロ', en: 'Retro', ko: '레트로' },
@@ -142,11 +142,11 @@ export const feature_tags = {
   'age_group:late_40s': { ja: '40代後半', en: 'Late 40s', ko: '40대 후반' },
   'age_group:50s_plus': { ja: '50代以上', en: '50s & Above', ko: '50대 이상' },
 
-  'budget:low_price': { ja: '格安', en: 'Budget-Friendly', ko: '저렴한' },
+  'budget:low_price': { ja: '格安', en: 'Budget-Friendly', ko: '가성비 좋은' },
   'budget:reasonable_price': {
     ja: 'コスパ良し',
     en: 'Reasonable',
-    ko: '합리적 가격',
+    ko: '합리적인 가격',
   },
 
   'nationality:japanese': { ja: '日本人', en: 'Japanese', ko: '일본인' },
@@ -169,7 +169,7 @@ export const feature_tags = {
   'companions:friends': { ja: '友人', en: 'Friends', ko: '친구' },
   'companions:coworkers': { ja: '同僚', en: 'Coworkers', ko: '동료' },
   'companions:family': { ja: '家族', en: 'Family', ko: '가족' },
-  'companions:group': { ja: '団体・グループ', en: 'Groups', ko: '단체 모임' },
+  'companions:group': { ja: '団体・グループ', en: 'Groups', ko: '단체' },
 
   'food:yakitori': {
     ja: '焼き鳥・串焼き',
