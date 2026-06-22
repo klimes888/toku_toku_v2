@@ -18,6 +18,7 @@ export type Menu = PayloadTypes.Menu
 export type Seat = PayloadTypes.Seat
 export type PopularTime = PayloadTypes.PopularTime
 export type FeatureStore = PayloadTypes.FeatureStore
+export type FeatureUser = PayloadTypes.FeatureUser
 
 export interface PaginatedResponse<T> {
   docs: T[]

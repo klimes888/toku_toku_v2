@@ -8,6 +8,7 @@ import type {
   StoreDetailMatchingModel,
   FeatureInsight,
 } from '@/components/organisms/store-detail-matching-tab'
+import { buildStoreDetailMatchingModel } from '@/lib/store-detail-matching-mapper'
 import type { PhotoItem } from '@/components/organisms/store-detail-photos-tab'
 import type { StoreHeaderModel } from '@/components/organisms/store-detail-header'
 import { getCrowdInfo } from '@/lib/store-mapper'
@@ -642,59 +643,12 @@ function mapMatching(
   store: Store,
   locale: AppLocale,
 ): StoreDetailMatchingModel {
-  const featureStore = pickFeatureStore(store)
-  const insights = featureInsightsFromStore(store, locale)
-  const summary = buildMatchSummary(store, featureStore)
-
-  const weakFeatures: FeatureInsight[] = (
-    featureStore?.weak_features ?? []
-  ).map((feature, idx) => {
-    const title = toLocalizedText(
-      feature.reason || feature.value,
-      feature.value,
-    )
-    return {
-      id: feature.id || `weak:${feature.type}:${feature.value}:${idx}`,
-      key: `${feature.type}:${feature.value}`,
-      title,
-      description: title,
-      score: 35,
-      confidenceScore: 0.35,
-    }
+  return buildStoreDetailMatchingModel({
+    featureUser: null,
+    isLoggedIn: false,
+    locale,
+    store,
   })
-
-  return {
-    storeStrongFeatures: insights.slice(0, 6),
-    recommendationReasons: insights
-      .slice(0, 3)
-      .map((insight) => pickText(locale, insight.description))
-      .filter(Boolean),
-    forWho: buildAudienceInsights(insights, locale),
-    audienceGenderRatio: null,
-    matchSummary: summary,
-    personalReasons: [],
-    categoryScores: [],
-    radarData: [],
-    matchedFeatures: insights.slice(0, 4),
-    mismatchFeatures: weakFeatures,
-    loginCta: {
-      title: {
-        ko: '로그인하고 개인 매칭을 확인해보세요',
-        ja: 'ログインして個人マッチングを確認',
-        en: 'Log in to see your personal match',
-      },
-      description: {
-        ko: '내 취향 데이터를 연결하면 이 매장과의 궁합을 더 정확하게 보여드려요.',
-        ja: '好みデータをつなぐと、この店との相性をより正確に表示します。',
-        en: 'Connect your preference data to see a more precise match.',
-      },
-      buttonLabel: {
-        ko: '로그인하기',
-        ja: 'ログイン',
-        en: 'Log in',
-      },
-    },
-  }
 }
 
 function deriveStoreHeader(store: Store, locale: AppLocale): StoreHeaderModel {

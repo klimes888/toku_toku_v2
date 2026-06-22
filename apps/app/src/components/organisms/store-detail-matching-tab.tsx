@@ -305,13 +305,13 @@ function FeatureCard({
 
   const tint =
     variant === 'warn'
-      ? 'border-border bg-background/25'
+      ? 'border-border bg-background/40'
       : variant === 'match'
         ? 'border-primary/25 bg-primary/8'
-        : 'border-border bg-background/25'
+        : 'border-border bg-background/40'
 
   return (
-    <div className={cn('rounded-2xl border p-5', tint)}>
+    <div className={cn('rounded-2xl  p-5', tint)}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2">
           <span className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-card/40 text-muted-foreground">

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 
 import type { AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
+import { useAuthContext } from '@/context/AuthContext'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { StoreDetailTopHeader } from '@/components/organisms/store-detail-top-header'
 import { StoreDetailHeader } from '@/components/organisms/store-detail-header'
@@ -13,7 +14,9 @@ import { StoreDetailMenuTab } from '@/components/organisms/store-detail-menu-tab
 import { StoreDetailReviewsTab } from '@/components/organisms/store-detail-reviews-tab'
 import { StoreDetailPhotosTab } from '@/components/organisms/store-detail-photos-tab'
 import { StoreDetailMatchingTab } from '@/components/organisms/store-detail-matching-tab'
-import type { Store } from '@/types/api'
+import { getCurrentFeatureUserAction } from '@/actions/matching.actions'
+import { buildStoreDetailMatchingModel } from '@/lib/store-detail-matching-mapper'
+import type { FeatureUser, Store } from '@/types/api'
 import { buildStoreDetailPageData } from '@/lib/store-detail-mapper'
 
 const TAB_KEYS = ['details', 'menu', 'reviews', 'photos', 'matching'] as const
@@ -31,9 +34,12 @@ export function StoreDetailPageClient({
   store: Store
 }) {
   const { locale: ctxLocale, t: msg } = useI18n()
+  const { status: authStatus } = useAuthContext()
   const effectiveLocale = locale || ctxLocale
   const router = useRouter()
   const searchParams = useSearchParams()
+  const [currentFeatureUser, setCurrentFeatureUser] =
+    React.useState<FeatureUser | null>(null)
   const data = React.useMemo(
     () => buildStoreDetailPageData(store, effectiveLocale),
     [effectiveLocale, store],
@@ -51,6 +57,35 @@ export function StoreDetailPageClient({
     [router, searchParams],
   )
 
+  React.useEffect(() => {
+    let cancelled = false
+
+    if (authStatus !== 'authenticated') {
+      setCurrentFeatureUser(null)
+      return
+    }
+
+    ;(async () => {
+      const featureUser = await getCurrentFeatureUserAction()
+      if (cancelled) return
+      setCurrentFeatureUser(featureUser)
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [authStatus])
+
+  const matchingModel = React.useMemo(
+    () =>
+      buildStoreDetailMatchingModel({
+        featureUser: currentFeatureUser,
+        isLoggedIn: authStatus === 'authenticated',
+        locale: effectiveLocale,
+        store,
+      }),
+    [authStatus, currentFeatureUser, effectiveLocale, store],
+  )
   return (
     <main className="dark min-h-screen bg-background text-[16px] leading-relaxed text-foreground [&_.text-muted-foreground]:text-foreground/78 [&_.text-xs]:text-[13px] [&_.text-sm]:text-[15px] [&_.text-base]:text-[17px] [&_.text-lg]:text-[18px]">
       <div className="relative">
@@ -130,7 +165,7 @@ export function StoreDetailPageClient({
             <TabsContent value="matching" className="mt-4">
               <StoreDetailMatchingTab
                 locale={effectiveLocale}
-                model={data.matching}
+                model={matchingModel}
               />
             </TabsContent>
           </Tabs>
