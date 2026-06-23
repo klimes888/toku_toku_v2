@@ -72,6 +72,7 @@ export function useMainContext() {
 interface MainContextProviderProps {
   children: React.ReactNode
   initialData: GetStoresResult
+  initialViewMode?: 'card' | 'map'
   locale: AppLocale
   setLocale: (locale: AppLocale) => void
 }
@@ -79,11 +80,14 @@ interface MainContextProviderProps {
 export function MainContextProvider({
   children,
   initialData,
+  initialViewMode = 'map',
   locale,
   setLocale,
 }: MainContextProviderProps) {
   // View & Display
-  const [viewMode, setViewMode] = React.useState<'card' | 'map'>('map')
+  const [viewMode, setViewMode] = React.useState<'card' | 'map'>(
+    initialViewMode,
+  )
   const [mobileFilterOpen, setMobileFilterOpen] = React.useState(false)
   const [panelCollapsed, setPanelCollapsed] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(false)

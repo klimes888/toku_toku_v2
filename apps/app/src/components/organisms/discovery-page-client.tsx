@@ -8,13 +8,6 @@ import { DiscoveryMapView } from '@/components/organisms/discovery-map-view'
 import { DiscoveryNav } from '@/components/organisms/discovery-nav'
 import { DiscoveryCardView } from '@/components/organisms/discovery-card-view'
 import { useI18n } from '@/i18n/i18nProvider'
-import {
-  DRINK_CATEGORIES,
-  PRICE_CATEGORIES,
-  STORE_CATEGORIES,
-  normalizeSpecials,
-  isFilterOption,
-} from '@/components/organisms/discovery-filter-data'
 import type { GetStoresResult } from '@/actions/main.actions'
 import { MainContextProvider, useMainContext } from '@/context/MainContext'
 
@@ -25,7 +18,6 @@ type DiscoveryPageClientProps = {
 function DiscoveryPageInner() {
   const router = useRouter()
   const pathname = usePathname()
-  const searchParams = useSearchParams()
   const { locale, setLocale } = useI18n()
 
   const {
@@ -48,8 +40,6 @@ function DiscoveryPageInner() {
     specials,
   } = useMainContext()
 
-  const initializedRef = React.useRef(false)
-
   const setQueryParam = (
     next: URLSearchParams,
     key: string,
@@ -59,53 +49,8 @@ function DiscoveryPageInner() {
     else next.set(key, value)
   }
 
-  // Initialize state from URL only once on mount
-  React.useEffect(() => {
-    if (initializedRef.current) return
-    initializedRef.current = true
-
-    const viewRaw = searchParams.get('view')
-    if (viewRaw === 'card' || viewRaw === 'map') {
-      setViewMode(viewRaw)
-    }
-
-    const q = searchParams.get('q') ?? ''
-    if (q) setQuery(q)
-
-    const sortRaw = searchParams.get('sort')
-    if (sortRaw) setSort(sortRaw)
-
-    const openRaw = searchParams.get('open') as any
-    if (openRaw === 'open' || openRaw === 'closed') {
-      setOpenState(openRaw)
-    }
-
-    const storeCat = searchParams.get('storeCategory')
-    if (isFilterOption(storeCat, STORE_CATEGORIES)) {
-      setStoreCategory(storeCat)
-    }
-
-    const drink = searchParams.get('drink')
-    if (isFilterOption(drink, DRINK_CATEGORIES)) {
-      setDrinkCategory(drink)
-    }
-
-    const price = searchParams.get('price')
-    if (isFilterOption(price, PRICE_CATEGORIES)) {
-      setPriceCategory(price)
-    }
-
-    const specialsStr = searchParams.get('special')
-    if (specialsStr) {
-      setSpecials(normalizeSpecials(specialsStr))
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   // Sync view / query / filters to URL
   React.useEffect(() => {
-    if (!initializedRef.current) return
-
     const timer = setTimeout(() => {
       const currentQs = window.location.search.startsWith('?')
         ? window.location.search.slice(1)
@@ -189,10 +134,15 @@ function DiscoveryPageInner() {
 
 export function DiscoveryPageClient({ initialData }: DiscoveryPageClientProps) {
   const { locale, setLocale } = useI18n()
+  const searchParams = useSearchParams()
+  const viewRaw = searchParams.get('view')
+  const initialViewMode: 'card' | 'map' =
+    viewRaw === 'card' || viewRaw === 'map' ? viewRaw : 'map'
 
   return (
     <MainContextProvider
       initialData={initialData}
+      initialViewMode={initialViewMode}
       locale={locale}
       setLocale={setLocale}
     >
