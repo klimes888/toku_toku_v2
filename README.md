@@ -34,13 +34,13 @@
 ===> db/categories_data.sql가 있으니 이걸로 삽입해도 좋음
    root> docker exec -i toku-toku-postgres psql -U postgres -d toku_toku < db/categories_data.sql 하거나 merge:ai-categories
 
-<!-- 2. pnpm start:categorize 매장과 카테고리 ai로 연결하기 어떤 매장인지..(지역명 카테고리도?)
-   ==> 매장, 메뉴 ai로 카테고리 연결 필요 및 메뉴 명 리라이트 작업 필요 -->
-  
-3. pnpm start:store-content 로 이름 번역, 설명 번역, 주소 번역, 설명 작성(리라이트), tag  이자카야 매장이 맞는지 여부 등 작성 (is_izakaya 여부로 하위 ai 작성 여부를 판단함)
+2. pnpm start:categorize 매장과 카테고리 ai로 연결하기 어떤 매장인지..(지역명 카테고리도?)
+   ==> (start:menu-content와 통합) 매장, 메뉴 ai로 카테고리 연결 필요 및 메뉴 명 리라이트 작업 필요
 
-4. pnpm start:menu-content 로 메뉴 리라이트 및 번역 시작 // start:categorize와 통합
-  ==> pnpm repair:menu-content 로 실패한 raw 항목이 있다면 json으로 변경한 뒤 스키마 수정 후 스크립트 실행
+<!-- 3. pnpm start:menu-content 로 메뉴 리라이트 및 번역 시작
+  ==> pnpm repair:menu-content 로 실패한 raw 항목이 있다면 json으로 변경한 뒤 스키마 수정 후 스크립트 실행 -->
+  
+4. pnpm start:store-content 로 이름 번역, 설명 번역, 주소 번역, 설명 작성(리라이트), tag  이자카야 매장이 맞는지 여부 등 작성 (is_izakaya 여부로 하위 ai 작성 여부를 판단함)
 
 5. pnpm start:input-data로 크롤링 데이터에서 ai 평가를 위해 데이터 추출 (apps/ai/inputs)
 6. pnpm start:snapshot-data ai에 넣을 최소 정보 추출

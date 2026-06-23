@@ -1,12 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Clock3,
-  Search,
-  Sparkles,
-  Tag,
-} from 'lucide-react'
+import { Clock3, Search, Sparkles, Tag } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -27,7 +22,6 @@ import {
   SPECIAL_FILTERS,
   STORE_CATEGORIES,
   type OpenState,
-  type SpecialKey,
 } from '@/components/organisms/discovery-filter-data'
 
 export type DiscoveryCardFiltersDraft = {
@@ -37,7 +31,7 @@ export type DiscoveryCardFiltersDraft = {
   drinkCategory: string
   priceCategory: string
   openState: OpenState
-  specials: SpecialKey[]
+  specials: string[]
 }
 
 type Props = {
@@ -48,7 +42,7 @@ type Props = {
 }
 
 const SPECIALS: Array<{
-  key: SpecialKey | 'openNow'
+  key: string
   label: string
   icon: React.ComponentType<{ className?: string }>
   tone?: 'primary' | 'secondary'
@@ -161,7 +155,7 @@ export function DiscoveryCardFilters({
                   const active =
                     s.key === 'openNow'
                       ? draft.openState === 'open'
-                      : draft.specials.includes(s.key as SpecialKey)
+                      : draft.specials.includes(s.key)
                   return (
                     <button
                       key={s.key}
@@ -176,7 +170,7 @@ export function DiscoveryCardFilters({
                           })
                           return
                         }
-                        const key = s.key as SpecialKey
+                        const key = s.key
                         onChange({
                           ...draft,
                           specials: draft.specials.includes(key)

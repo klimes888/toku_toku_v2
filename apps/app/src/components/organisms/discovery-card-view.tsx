@@ -4,10 +4,7 @@ import * as React from 'react'
 
 import type { AppLocale } from '@/i18n/locales'
 import { useMainContext } from '@/context/MainContext'
-import type {
-  OpenState,
-  SpecialKey,
-} from '@/components/organisms/discovery-filter-data'
+import type { OpenState } from '@/components/organisms/discovery-filter-data'
 import {
   DiscoveryCardFilters,
   type DiscoveryCardFiltersDraft,
@@ -29,7 +26,7 @@ function filterStores(
     drinkCategory: string
     priceCategory: string
     openState: OpenState
-    specials: SpecialKey[]
+    specials: string[]
   },
 ): StoreCard[] {
   const q = opts.query.trim().toLowerCase()
