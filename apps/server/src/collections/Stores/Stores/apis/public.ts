@@ -3,7 +3,12 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { FeatureUser } from '@/payload-types'
 
 import {
+  categories as categoriesTable,
+  feature_stores as featureStoresTable,
+  genres as genresTable,
+  store_opening_hours as storeOpeningHoursTable,
   stores as storesTable,
+  stores_rels as storesRelsTable,
 } from '@/payload-generated-schema'
 import { rewritePublicImageUrls } from '@/lib/public-image-url'
 import {
@@ -12,6 +17,78 @@ import {
   getFeatureUserMatchVector,
   rankStoresForMatchDiscovery,
 } from '../engines/match-vector'
+
+type SpecialFilterType = 'category' | 'feature'
+
+type SpecialFilterRule = {
+  featureKeys?: string[]
+  key: string
+  minScore: number
+  taxonomyTerms?: string[]
+  type: SpecialFilterType
+}
+
+const SPECIAL_FILTER_RULES: SpecialFilterRule[] = [
+  {
+    key: 'yatai',
+    minScore: 7,
+    type: 'category',
+    taxonomyTerms: ['yatai', '屋台', '포장마차'],
+  },
+  {
+    key: 'tachinomi',
+    minScore: 7,
+    type: 'category',
+    taxonomyTerms: ['tachinomi', '立ち飲み', 'standing bar'],
+  },
+  {
+    key: 'snack_bar',
+    minScore: 7,
+    type: 'category',
+    taxonomyTerms: ['snack_bar', 'snack bar', 'スナック', '스낵바'],
+  },
+  { key: 'hidden', minScore: 7, type: 'feature', featureKeys: ['mood:hidden'] },
+  {
+    key: 'low_price',
+    minScore: 7,
+    type: 'feature',
+    featureKeys: ['budget:low_price'],
+  },
+  { key: 'retro', minScore: 7, type: 'feature', featureKeys: ['mood:retro'] },
+  {
+    key: 'drink_alone',
+    minScore: 7,
+    type: 'feature',
+    featureKeys: ['purpose:drink_alone'],
+  },
+  {
+    key: 'meet_people:opposite_sex_talk',
+    minScore: 7,
+    type: 'feature',
+    featureKeys: ['purpose:meet_people', 'purpose:opposite_sex_talk'],
+  },
+]
+
+const SPECIAL_FILTER_RULE_BY_KEY = new Map(
+  SPECIAL_FILTER_RULES.map((rule) => [rule.key, rule]),
+)
+
+const STORE_CATEGORY_SEARCH_TERMS: Record<string, string[]> = {
+  전체: [],
+  이자카야: ['izakaya', '居酒屋', '이자카야'],
+  야키토리: ['yakitori', '焼き鳥', '야키토리'],
+  선술집: ['bar_pub', 'bar pub', 'bar-pub', 'bar', 'pub', '선술집'],
+  사케바: ['sake_izakaya', 'sake izakaya', '사케바'],
+}
+
+const DRINK_CATEGORY_SEARCH_TERMS: Record<string, string[]> = {
+  전체: [],
+  사케: ['rice_wine', 'sake', 'nihonshu', '日本酒', '사케'],
+  하이볼: ['highball', '하이볼', 'ハイボール'],
+  맥주: ['beer', '맥주', 'ビール'],
+  소주: ['asian_spirits', 'soju', 'shochu', '소주'],
+  와인: ['wine', '와인', 'ワイン'],
+}
 
 function readInt(value: string | null, fallback: number): number {
   if (!value) return fallback
@@ -24,14 +101,108 @@ function readString(value: string | null): string | null {
   return v ? v : null
 }
 
+function readFilterValue(value: string | null): string | null {
+  const v = readString(value)
+  return !v || v === '전체' ? null : v
+}
+
+function splitCsv(value: string | null): string[] {
+  if (!value) return []
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function buildTaxonomySearchClause(terms: string[]): ReturnType<typeof sql> {
+  const normalizedTerms = terms
+    .map((term) => term.trim().toLowerCase())
+    .filter(Boolean)
+
+  if (!normalizedTerms.length) return sql`false`
+
+  const clauses = normalizedTerms.map((term) => {
+    const pattern = `%${term}%`
+    return sql`exists (
+      select 1
+      from ${storesRelsTable}
+      left join ${categoriesTable} c on c.id = ${storesRelsTable.categoriesID}
+      left join ${genresTable} g on g.id = ${storesRelsTable.genresID}
+      where ${storesRelsTable.parent} = ${storesTable.id}
+        and (
+          (${storesRelsTable.categoriesID} is not null and (
+            lower(coalesce(c.slug, '')) like ${pattern}
+            or lower(coalesce(c.full_path, '')) like ${pattern}
+            or lower(coalesce(c.title ->> 'ko', '')) like ${pattern}
+            or lower(coalesce(c.title ->> 'ja', '')) like ${pattern}
+            or lower(coalesce(c.title ->> 'en', '')) like ${pattern}
+          ))
+          or
+          (${storesRelsTable.genresID} is not null and (
+            lower(coalesce(g.slug, '')) like ${pattern}
+            or lower(coalesce(g.title ->> 'ko', '')) like ${pattern}
+            or lower(coalesce(g.title ->> 'ja', '')) like ${pattern}
+            or lower(coalesce(g.title ->> 'en', '')) like ${pattern}
+          ))
+        )
+    )`
+  })
+
+  return clauses.length === 1
+    ? clauses[0]!
+    : clauses.reduce((left, right) => sql`${left} OR ${right}`)
+}
+
+function getTokyoDateParts() {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Tokyo',
+    hour: '2-digit',
+    hour12: false,
+    minute: '2-digit',
+    weekday: 'short',
+  }).formatToParts(new Date())
+
+  const hour = Number.parseInt(
+    parts.find((part) => part.type === 'hour')?.value ?? '0',
+    10,
+  )
+  const minute = Number.parseInt(
+    parts.find((part) => part.type === 'minute')?.value ?? '0',
+    10,
+  )
+  const weekday = parts.find((part) => part.type === 'weekday')?.value ?? 'Sun'
+
+  const dayOfWeekMap: Record<string, string> = {
+    Sun: '0',
+    Mon: '1',
+    Tue: '2',
+    Wed: '3',
+    Thu: '4',
+    Fri: '5',
+    Sat: '6',
+  }
+
+  return {
+    currentMinutes: hour * 60 + minute,
+    dayOfWeek: dayOfWeekMap[weekday] ?? '0',
+  }
+}
+
 function parseSort(sortRaw: string | null): {
   columnSql: ReturnType<typeof sql>
   directionSql: ReturnType<typeof sql>
 } {
   const normalized = sortRaw?.trim()
-  if (normalized === 'latest' || normalized === 'popular' || normalized === 'match') {
+  if (normalized === 'latest' || normalized === 'match') {
     return {
       columnSql: sql`${storesTable.updatedAt}`,
+      directionSql: sql.raw('desc'),
+    }
+  }
+
+  if (normalized === 'popular') {
+    return {
+      columnSql: sql`${storesTable.rating}`,
       directionSql: sql.raw('desc'),
     }
   }
@@ -55,16 +226,7 @@ function parseSort(sortRaw: string | null): {
   }
 }
 
-function toPayloadSort(sortRaw: string) {
-  if (sortRaw === 'latest' || sortRaw === 'popular' || sortRaw === 'match') {
-    return '-updatedAt'
-  }
-  return sortRaw
-}
-
-async function getCurrentFeatureUser(
-  req: Parameters<Endpoint['handler']>[0],
-) {
+async function getCurrentFeatureUser(req: Parameters<Endpoint['handler']>[0]) {
   if (req.user?.id == null) return null
 
   const profilesResult = await req.payload.find({
@@ -174,13 +336,202 @@ async function getSortedStoreIdsByMatch(args: {
   }
 }
 
-function buildSearchWhere(pattern: string) {
+function combineWithAnd(parts: ReturnType<typeof sql>[]) {
+  if (parts.length === 0) return sql`true`
+  return parts.reduce((left, right) => sql`${left} AND ${right}`)
+}
+
+function buildTaxonomyMatchClause(value: string): ReturnType<typeof sql> {
+  return buildTaxonomySearchClause([value])
+}
+
+function buildSearchWhere(search: string): ReturnType<typeof sql> {
+  const pattern = `%${search.toLowerCase()}%`
   return sql`(
-    (${storesTable.search_text} ->> 'ko') ILIKE ${pattern}
-    OR (${storesTable.search_text} ->> 'ja') ILIKE ${pattern}
-    OR (${storesTable.search_text} ->> 'en') ILIKE ${pattern}
-    OR ${storesTable.present_title} ILIKE ${pattern}
+    lower(coalesce(${storesTable.search_text} ->> 'ko', '')) like ${pattern}
+    OR lower(coalesce(${storesTable.search_text} ->> 'ja', '')) like ${pattern}
+    OR lower(coalesce(${storesTable.search_text} ->> 'en', '')) like ${pattern}
+    OR lower(coalesce(${storesTable.present_title}, '')) like ${pattern}
+    OR ${buildTaxonomyMatchClause(search)}
   )`
+}
+
+function buildPriceClause(priceCategory: string): ReturnType<typeof sql> {
+  const column = storesTable.avg_price
+  switch (priceCategory) {
+    case '0엔 ~ 1,000엔':
+      return sql`(${column} is not null and ${column} < 1000)`
+    case '1,000엔 ~ 3,000엔':
+      return sql`(${column} is not null and ${column} >= 1000 and ${column} < 3000)`
+    case '3,000엔 ~ 5,000엔':
+      return sql`(${column} is not null and ${column} >= 3000 and ${column} < 5000)`
+    case '5,000엔 ~ 10,000엔':
+      return sql`(${column} is not null and ${column} >= 5000 and ${column} < 10000)`
+    case '1만엔 ~ 5만엔':
+      return sql`(${column} is not null and ${column} >= 10000 and ${column} < 50000)`
+    case '5만엔 이상':
+      return sql`(${column} is not null and ${column} >= 50000)`
+    default:
+      return sql`true`
+  }
+}
+
+function buildOpenStateClause(openState: string): ReturnType<typeof sql> {
+  if (openState !== 'open' && openState !== 'closed') {
+    return sql`true`
+  }
+
+  const { currentMinutes, dayOfWeek } = getTokyoDateParts()
+
+  const openMinutes = sql`(
+    EXTRACT(HOUR FROM ${storeOpeningHoursTable.open_time} AT TIME ZONE 'Asia/Tokyo')::int * 60
+    + EXTRACT(MINUTE FROM ${storeOpeningHoursTable.open_time} AT TIME ZONE 'Asia/Tokyo')::int
+  )`
+  const closeMinutes = sql`(
+    EXTRACT(HOUR FROM ${storeOpeningHoursTable.close_time} AT TIME ZONE 'Asia/Tokyo')::int * 60
+    + EXTRACT(MINUTE FROM ${storeOpeningHoursTable.close_time} AT TIME ZONE 'Asia/Tokyo')::int
+  )`
+
+  const openNow = sql`exists (
+    select 1
+    from ${storeOpeningHoursTable}
+    where ${storeOpeningHoursTable.store} = ${storesTable.id}
+      and ${storeOpeningHoursTable.day_of_week} = ${dayOfWeek}
+      and coalesce(${storeOpeningHoursTable.closed}, false) = false
+      and ${storeOpeningHoursTable.open_time} is not null
+      and ${storeOpeningHoursTable.close_time} is not null
+      and (
+        (
+          ${closeMinutes} > ${openMinutes}
+          and ${currentMinutes} >= ${openMinutes}
+          and ${currentMinutes} < ${closeMinutes}
+        )
+        or
+        (
+          ${closeMinutes} <= ${openMinutes}
+          and (
+            ${currentMinutes} >= ${openMinutes}
+            or ${currentMinutes} < ${closeMinutes}
+          )
+        )
+      )
+  )`
+
+  return openState === 'open' ? openNow : sql`not (${openNow})`
+}
+
+function buildSpecialClause(key: string): ReturnType<typeof sql> | null {
+  const rule = SPECIAL_FILTER_RULE_BY_KEY.get(key)
+  if (!rule) return null
+
+  if (rule.type === 'category') {
+    return buildTaxonomySearchClause(rule.taxonomyTerms ?? [rule.key])
+  }
+
+  const threshold = Math.max(0, Math.min(1, rule.minScore / 10))
+  const featureKeys = rule.featureKeys ?? [rule.key]
+  const featureConditions = featureKeys.map(
+    (featureKey) =>
+      sql`coalesce((${featureStoresTable.match_vector} ->> ${featureKey})::numeric, 0) >= ${threshold}`,
+  )
+
+  return sql`exists (
+    select 1
+    from ${featureStoresTable}
+    where ${featureStoresTable.store} = ${storesTable.id}
+      and ${combineWithAnd(featureConditions)}
+  )`
+}
+
+function buildWhereClause(args: {
+  drinkCategory: string | null
+  openState: string
+  priceCategory: string
+  query: string | null
+  specials: string[]
+  storeCategory: string | null
+}) {
+  const clauses: ReturnType<typeof sql>[] = []
+
+  if (args.query) {
+    clauses.push(buildSearchWhere(args.query))
+  }
+
+  if (args.storeCategory) {
+    const clause = buildTaxonomySearchClause(
+      STORE_CATEGORY_SEARCH_TERMS[args.storeCategory] ?? [args.storeCategory],
+    )
+    if (clause) clauses.push(clause)
+  }
+
+  if (args.drinkCategory) {
+    const clause = buildTaxonomySearchClause(
+      DRINK_CATEGORY_SEARCH_TERMS[args.drinkCategory] ?? [args.drinkCategory],
+    )
+    if (clause) clauses.push(clause)
+  }
+
+  clauses.push(buildPriceClause(args.priceCategory))
+  clauses.push(buildOpenStateClause(args.openState))
+
+  for (const special of args.specials) {
+    const clause = buildSpecialClause(special)
+    if (clause) {
+      clauses.push(clause)
+    }
+  }
+
+  return combineWithAnd(clauses)
+}
+
+function hasActiveDiscoveryFilters(args: {
+  drinkCategory: string | null
+  openState: string
+  priceCategory: string
+  query: string | null
+  specials: string[]
+  storeCategory: string | null
+}) {
+  return Boolean(
+    args.query ||
+    args.storeCategory ||
+    args.drinkCategory ||
+    args.priceCategory !== '전체' ||
+    args.openState !== 'all' ||
+    args.specials.length > 0,
+  )
+}
+
+async function logSpecialFilterDiagnostics(args: {
+  db: any
+  specials: string[]
+}) {
+  for (const special of args.specials) {
+    const clause = buildSpecialClause(special)
+    if (!clause) {
+      console.info('[stores/public] special diagnostic skipped', { special })
+      continue
+    }
+
+    const countRows = await args.db.execute(
+      sql`SELECT COUNT(*)::int as count FROM ${storesTable} WHERE ${clause}`,
+    )
+    const sampleRows = await args.db.execute(
+      sql`SELECT ${storesTable.id} as id
+          FROM ${storesTable}
+          WHERE ${clause}
+          ORDER BY ${storesTable.updatedAt} DESC
+          LIMIT 5`,
+    )
+
+    console.info('[stores/public] special diagnostic', {
+      special,
+      count: Number(countRows?.rows?.[0]?.count ?? 0),
+      sampleIds: (sampleRows?.rows ?? [])
+        .map((row: any) => row?.id)
+        .filter((value: any) => typeof value === 'number' || typeof value === 'string'),
+    })
+  }
 }
 
 export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
@@ -193,21 +544,65 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const page = readInt(url.searchParams.get('page'), 1)
     const limit = readInt(url.searchParams.get('limit'), 20)
     const sort = readString(url.searchParams.get('sort')) ?? 'latest'
-    const search =
+    const query =
       readString(url.searchParams.get('search')) ??
       readString(url.searchParams.get('q'))
+    const storeCategory = readFilterValue(url.searchParams.get('storeCategory'))
+    const drinkCategory = readFilterValue(url.searchParams.get('drink'))
+    const priceCategory = readString(url.searchParams.get('price')) ?? '전체'
+    const openState = readString(url.searchParams.get('open')) ?? 'all'
+    const specials = splitCsv(readString(url.searchParams.get('special')))
     const isMatchSort = sort === 'match'
-    // No search: use Payload query directly (still overrideAccess=true).
-    if (!search && !isMatchSort) {
+    const hasFilters = hasActiveDiscoveryFilters({
+      drinkCategory,
+      openState,
+      priceCategory,
+      query,
+      specials,
+      storeCategory,
+    })
+
+    console.info('[stores/public] normalized filters', {
+      page,
+      limit,
+      sort,
+      query,
+      storeCategory,
+      drinkCategory,
+      priceCategory,
+      openState,
+      specials,
+      isMatchSort,
+      hasFilters,
+    })
+
+    if (!isMatchSort && !hasFilters) {
+      console.info('[stores/public] base fetch', {
+        page,
+        limit,
+        sort,
+        query,
+        storeCategory,
+        drinkCategory,
+        priceCategory,
+        openState,
+        specials,
+      })
       const result = await req.payload.find({
         collection: 'stores',
         page,
         limit,
-        sort: toPayloadSort(sort),
+        sort:
+          sort === 'popular'
+            ? '-rating'
+            : sort === 'latest'
+              ? '-updatedAt'
+              : sort,
         depth: 1,
         overrideAccess: true,
         req,
       })
+
       return Response.json(
         {
           ...result,
@@ -217,10 +612,16 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       )
     }
 
-    // Search / match sort: use raw SQL so match ordering can reorder ids in memory.
     const offset = (page - 1) * limit
     const { columnSql, directionSql } = parseSort(sort)
-    const whereSql = search ? buildSearchWhere(`%${search}%`) : sql`true`
+    const whereSql = buildWhereClause({
+      drinkCategory,
+      openState,
+      priceCategory,
+      query,
+      specials,
+      storeCategory,
+    })
 
     const db = req.payload.db?.drizzle
     if (!db) {
@@ -245,9 +646,29 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
           ORDER BY ${columnSql} ${directionSql}`,
     )
 
+    console.info('[stores/public] sql fetch', {
+      page,
+      limit,
+      sort,
+      query,
+      storeCategory,
+      drinkCategory,
+      priceCategory,
+      openState,
+      specials,
+      totalDocs,
+    })
+
+    if (specials.length > 0) {
+      await logSpecialFilterDiagnostics({ db, specials })
+    }
+
     const allIds = (idRows?.rows ?? [])
-      .map((r: any) => r?.id)
-      .filter((v: any) => typeof v === 'number' || typeof v === 'string')
+      .map((row: any) => row?.id)
+      .filter(
+        (value: any) => typeof value === 'number' || typeof value === 'string',
+      )
+
     const { ids: sortedIds, matchScoreById } = isMatchSort
       ? await getSortedStoreIdsByMatch({
           req,
@@ -257,6 +678,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
           ids: allIds,
           matchScoreById: new Map<string, number>(),
         }
+
     const ids = sortedIds.slice(offset, offset + limit)
     if (ids.length === 0) {
       return Response.json(
@@ -285,12 +707,16 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       overrideAccess: true,
       req,
     })
-    // Keep the same order as the raw SQL ID list.
+
     const order = new Map<string, number>()
-    ids.forEach((id: any, i: number) => order.set(String(id), i))
-    const docs = (docsResult.docs ?? []).slice().sort((a: any, b: any) => {
-      return (order.get(String(a.id)) ?? 0) - (order.get(String(b.id)) ?? 0)
-    })
+    ids.forEach((id: any, index: number) => order.set(String(id), index))
+    const docs = (docsResult.docs ?? [])
+      .slice()
+      .sort((left: any, right: any) => {
+        return (
+          (order.get(String(left.id)) ?? 0) - (order.get(String(right.id)) ?? 0)
+        )
+      })
     const docsWithMatch = docs.map((doc: any) => {
       const match_score = matchScoreById.get(String(doc.id))
       return match_score == null ? doc : { ...doc, match_score }
@@ -335,7 +761,6 @@ export const publicStoreByIdEndpoint: Omit<Endpoint, 'root'> = {
       })
       return Response.json(rewritePublicImageUrls(doc), { status: 200 })
     } catch (error) {
-      // Payload throws for not-found as well; treat as 404 for public API.
       return Response.json(
         {
           message: error instanceof Error ? error.message : 'Not found',

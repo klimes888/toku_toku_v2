@@ -8,55 +8,11 @@ import type {
 } from '@/components/organisms/discovery-filter-data'
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { GetStoresResult } from '@/actions/main.actions'
-import { getStores, searchStores } from '@/actions/main.actions'
+import { getStores } from '@/actions/main.actions'
 import { mapStoresToCards } from '@/lib/store-mapper'
 import type { Store } from '@/types/api'
 
 const PAGE_LIMIT = 20
-const MAX_FILTER_FETCH_PAGES = 10
-
-function filterCards(
-  cards: StoreCard[],
-  opts: {
-    query: string
-    storeCategory: string
-    drinkCategory: string
-    priceCategory: string
-    openState: OpenState
-    specials: SpecialKey[]
-  },
-): StoreCard[] {
-  const q = opts.query.trim().toLowerCase()
-  return cards.filter((s) => {
-    if (q) {
-      const hay = [
-        s.name.ko,
-        s.name.ja,
-        s.name.en,
-        s.tags.join(' '),
-        s.reason,
-        s.region,
-        s.area,
-      ]
-        .join(' ')
-        .toLowerCase()
-      if (!hay.includes(q)) return false
-    }
-    if (opts.storeCategory !== '전체' && s.storeCategory !== opts.storeCategory)
-      return false
-    if (opts.drinkCategory !== '전체' && s.drinkCategory !== opts.drinkCategory)
-      return false
-    if (opts.priceCategory !== '전체' && s.priceCategory !== opts.priceCategory)
-      return false
-    if (opts.openState !== 'all' && s.openState !== opts.openState) return false
-    if (
-      opts.specials.length &&
-      !opts.specials.every((k) => s.special.includes(k))
-    )
-      return false
-    return true
-  })
-}
 
 export interface MainContextValue {
   // View & Display
@@ -134,6 +90,7 @@ export function MainContextProvider({
 
   // Store Data
   const [storeDocs, setStoreDocs] = React.useState<Store[]>(initialData.docs)
+  const initialStoreDocsRef = React.useRef<Store[]>(initialData.docs)
   const [currentPage, setCurrentPage] = React.useState(initialData.currentPage)
   const [totalPages, setTotalPages] = React.useState(initialData.totalPages)
 
@@ -172,80 +129,50 @@ export function MainContextProvider({
     return mapStoresToCards(storeDocs, { locale })
   }, [storeDocs, locale])
 
-  const filterKey = React.useMemo(() => {
-    return [
-      openState,
-      storeCategory,
-      drinkCategory,
-      priceCategory,
-      specials.join(','),
-    ].join('|')
-  }, [openState, storeCategory, drinkCategory, priceCategory, specials])
-
-  const isFilterActive =
-    openState !== 'all' ||
+  const hasActiveFilters =
+    query.trim().length > 0 ||
     storeCategory !== '전체' ||
     drinkCategory !== '전체' ||
     priceCategory !== '전체' ||
+    openState !== 'all' ||
     specials.length > 0
 
-  // Load stores when query or page changes.
   React.useEffect(() => {
     const loadStores = async () => {
       setIsLoading(true)
       try {
-        let result: GetStoresResult
-        const q = query.trim()
+        console.info('[discovery] fetch start', {
+          currentPage,
+          sort,
+          query: query.trim(),
+          storeCategory,
+          drinkCategory,
+          priceCategory,
+          openState,
+          specials,
+        })
+        const result = await getStores(currentPage, PAGE_LIMIT, sort, {
+          drinkCategory,
+          openState,
+          priceCategory,
+          query: query.trim(),
+          specials,
+          storeCategory,
+        })
+        console.info('[discovery] fetch result', {
+          currentPage: result.currentPage,
+          totalDocs: result.totalDocs,
+          totalPages: result.totalPages,
+          hasNextPage: result.hasNextPage,
+          hasPrevPage: result.hasPrevPage,
+          docs: result.docs.length,
+          hasActiveFilters,
+        })
 
-        // If there is no text query but any filter is active, fetch a larger
-        // candidate set so the user can "search" with filters only.
-        if (!q && isFilterActive) {
-          const collected: Store[] = []
-          let pageToFetch = 1
-          let hasNext = true
-
-          while (
-            hasNext &&
-            pageToFetch <= MAX_FILTER_FETCH_PAGES &&
-            collected.length < currentPage * PAGE_LIMIT
-          ) {
-            const pageResult = await getStores(pageToFetch, PAGE_LIMIT, sort)
-            collected.push(...pageResult.docs)
-            hasNext = pageResult.hasNextPage
-            pageToFetch += 1
-          }
-
-          const collectedCards = mapStoresToCards(collected, { locale })
-          const filtered = filterCards(collectedCards, {
-            query: q,
-            storeCategory,
-            drinkCategory,
-            priceCategory,
-            openState,
-            specials,
-          })
-
-          const totalDocs = filtered.length
-          const totalPages = Math.max(1, Math.ceil(totalDocs / PAGE_LIMIT))
-          const start = (currentPage - 1) * PAGE_LIMIT
-          const pageCards = filtered.slice(start, start + PAGE_LIMIT)
-
-          const docsById = new Map<string, Store>()
-          for (const doc of collected) {
-            const key = doc?.id == null ? null : String(doc.id)
-            if (key) docsById.set(key, doc)
-          }
-          const pageDocs = pageCards
-            .map((card) => docsById.get(card.id))
-            .filter((doc): doc is Store => Boolean(doc))
-
-          setStoreDocs(pageDocs)
-          setTotalPages(totalPages)
+        if (result.docs.length === 0 && !hasActiveFilters && currentPage === 1) {
+          setStoreDocs(initialStoreDocsRef.current)
+          setTotalPages((prev) => prev || result.totalPages)
           return
-        } else if (q) {
-          result = await searchStores(q, currentPage, PAGE_LIMIT, sort)
-        } else {
-          result = await getStores(currentPage, PAGE_LIMIT, sort)
         }
         setStoreDocs(result.docs)
         setTotalPages(result.totalPages)
@@ -255,9 +182,18 @@ export function MainContextProvider({
     }
 
     loadStores()
-  }, [query, currentPage, sort, isFilterActive, filterKey])
+  }, [
+    query,
+    currentPage,
+    sort,
+    storeCategory,
+    drinkCategory,
+    priceCategory,
+    openState,
+    specials,
+    hasActiveFilters,
+  ])
 
-  // When query changes, jump back to page 1 (fetch will happen via effect above).
   React.useEffect(() => {
     if (currentPage !== 1) setCurrentPage(1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -274,6 +210,34 @@ export function MainContextProvider({
     priceCategory,
     openState,
     specials.join(','),
+  ])
+
+  React.useEffect(() => {
+    console.info('[discovery] state', {
+      currentPage,
+      totalPages,
+      query: query.trim(),
+      sort,
+      storeCategory,
+      drinkCategory,
+      priceCategory,
+      openState,
+      specials,
+      hasActiveFilters,
+      storeCount: storeDocs.length,
+    })
+  }, [
+    currentPage,
+    totalPages,
+    query,
+    sort,
+    storeCategory,
+    drinkCategory,
+    priceCategory,
+    openState,
+    specials,
+    hasActiveFilters,
+    storeDocs.length,
   ])
 
   const value: MainContextValue = {

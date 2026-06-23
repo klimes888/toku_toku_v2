@@ -98,7 +98,7 @@ function CopyButton({
       type="button"
       size="sm"
       variant="outline"
-      className={cn('h-8 rounded-xl px-2.5 text-xs', className)}
+      className={cn('h-8 rounded-xl px-2.5 text-sm', className)}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value)
@@ -130,7 +130,7 @@ function LinkRow({
           <span className="text-muted-foreground">{icon}</span>
           <span className="text-sm">{label}</span>
         </div>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           {msg('store.detail.info.none')}
         </span>
       </div>
@@ -199,7 +199,7 @@ export function StoreDetailInfoTab({
                   key={`${point}-${idx}`}
                   className="flex gap-2 rounded-xl border border-border bg-background/25 px-3 py-2.5"
                 >
-                  <span className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-foreground/80">
+                  <span className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-sm font-semibold text-foreground/80">
                     {idx + 1}
                   </span>
                   <span className="min-w-0 flex-1">{point}</span>
@@ -226,7 +226,7 @@ export function StoreDetailInfoTab({
             <div className="rounded-2xl border border-border bg-background/25 px-4 py-3">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground">
+                  <p className="text-sm font-semibold text-muted-foreground">
                     {msg('store.detail.info.todayHours')}
                   </p>
                   <p className="mt-1 text-[15px] font-semibold">
@@ -243,7 +243,7 @@ export function StoreDetailInfoTab({
             </div>
 
             <div className="rounded-2xl border border-border bg-background/25 px-4 py-3">
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-sm font-semibold text-muted-foreground">
                 {msg('store.detail.info.weeklyHours')}
               </p>
               <div className="mt-2 flex flex-col gap-1.5">
@@ -264,7 +264,7 @@ export function StoreDetailInfoTab({
                       </span>
                     </div>
                     {row.note ? (
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-sm text-muted-foreground">
                         {row.note}
                       </span>
                     ) : null}
@@ -297,7 +297,7 @@ export function StoreDetailInfoTab({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-8 rounded-xl px-2.5 text-xs"
+                className="h-8 rounded-xl px-2.5 text-sm"
                 disabled={!store.links.google}
               >
                 <a
@@ -331,7 +331,7 @@ export function StoreDetailInfoTab({
 
           <div className="flex flex-col gap-3">
             <div>
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-sm font-semibold text-muted-foreground">
                 {msg('store.detail.info.category')}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -347,7 +347,7 @@ export function StoreDetailInfoTab({
 
             <div className="flex flex-col gap-12 sm:flex-row sm:items-start">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">
+                <p className="text-sm font-semibold text-muted-foreground">
                   {msg('store.detail.info.averageBudget')}
                 </p>
                 <p className="mt-1 text-[15px] font-semibold">
@@ -355,7 +355,7 @@ export function StoreDetailInfoTab({
                 </p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">
+                <p className="text-sm font-semibold text-muted-foreground">
                   {msg('store.detail.info.openedDate')}
                 </p>
                 <p className="mt-1 text-[15px] font-semibold">
@@ -368,7 +368,7 @@ export function StoreDetailInfoTab({
 
             <div className="flex flex-wrap items-end gap-10">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">
+                <p className="text-sm font-semibold text-muted-foreground">
                   {msg('store.detail.info.phone')}
                 </p>
                 <p className="mt-1 text-[15px] font-semibold">
@@ -381,7 +381,7 @@ export function StoreDetailInfoTab({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-8 rounded-xl px-2.5 text-xs"
+                  className="h-8 rounded-xl px-2.5 text-sm"
                 >
                   <a href={`tel:${store.telephone}`}>
                     <Phone className="mr-1.5 h-3.5 w-3.5" />
@@ -438,7 +438,7 @@ export function StoreDetailInfoTab({
 
           <div className="flex flex-col gap-3">
             <div>
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-sm font-semibold text-muted-foreground">
                 {msg('store.detail.info.payments')}
               </p>
               <div className="mt-2 flex flex-col gap-2">
@@ -469,7 +469,7 @@ export function StoreDetailInfoTab({
             <Separator className="opacity-50" />
 
             <div>
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-sm font-semibold text-muted-foreground">
                 {msg('store.detail.info.seats')}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -486,7 +486,7 @@ export function StoreDetailInfoTab({
             <Separator className="opacity-50" />
 
             <div>
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-sm font-semibold text-muted-foreground">
                 {msg('store.detail.info.purposes')}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5 ">

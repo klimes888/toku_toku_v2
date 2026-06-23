@@ -21,6 +21,7 @@ import {
   PRICE_CATEGORIES,
   SPECIAL_FILTERS,
   STORE_CATEGORIES,
+  getSpecialFilterLabel,
   type OpenState,
 } from '@/components/organisms/discovery-filter-data'
 
@@ -70,7 +71,7 @@ function buildHumanSummary(opts: DiscoveryCardFiltersDraft) {
   if (opts.drinkCategory !== '전체') parts.push(opts.drinkCategory)
   if (opts.priceCategory !== '전체') parts.push(opts.priceCategory)
   if (opts.specials.length)
-    parts.push(opts.specials.map((s) => s.replaceAll('_', ' ')).join(' · '))
+    parts.push(opts.specials.map((s) => getSpecialFilterLabel(s)).join(' · '))
   return parts.length ? parts.join(' · ') : '전체 매장'
 }
 

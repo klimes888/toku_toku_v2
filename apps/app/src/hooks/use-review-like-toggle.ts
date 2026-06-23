@@ -24,8 +24,8 @@ function patchReviewLikeState(
   return changed ? next : reviews
 }
 
-function patchCachedReviewLikeState(
-  cache: Map<string, CacheEntry>,
+function patchCachedReviewLikeState<T extends CacheEntry>(
+  cache: Map<string, T>,
   reviewId: string,
   liked: boolean,
   likeCount: number,
@@ -36,7 +36,7 @@ function patchCachedReviewLikeState(
     cache.set(key, {
       ...value,
       docs: nextDocs,
-    } as T)
+    })
   })
 }
 

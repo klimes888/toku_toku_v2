@@ -5,6 +5,7 @@ import { mapStoresToCards } from '@/lib/store-mapper'
 import { DUMMY_STORES } from '@/lib/dummy-stores'
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { Store, PaginatedResponse } from '@/types/api'
+import type { OpenState } from '@/components/organisms/discovery-filter-data'
 
 export interface GetStoresResult {
   docs: Store[]
@@ -15,18 +16,60 @@ export interface GetStoresResult {
   hasPrevPage: boolean
 }
 
+export type StoreDiscoveryFilters = {
+  drinkCategory?: string | null
+  openState?: OpenState
+  priceCategory?: string | null
+  query?: string | null
+  specials?: string[]
+  storeCategory?: string | null
+}
+
+function appendIfPresent(
+  params: URLSearchParams,
+  key: string,
+  value?: string | null,
+) {
+  const text = value?.trim()
+  if (!text) return
+  params.set(key, text)
+}
+
+function buildStoreDiscoveryParams(
+  page: number,
+  limit: number,
+  sort: string,
+  filters?: StoreDiscoveryFilters,
+) {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+    sort,
+  })
+  appendIfPresent(params, 'search', filters?.query ?? null)
+  appendIfPresent(params, 'storeCategory', filters?.storeCategory ?? null)
+  appendIfPresent(params, 'drink', filters?.drinkCategory ?? null)
+  appendIfPresent(params, 'price', filters?.priceCategory ?? null)
+  appendIfPresent(params, 'open', filters?.openState ?? null)
+
+  if (filters?.specials?.length) {
+    params.set('special', filters.specials.join(','))
+  }
+
+  return params
+}
+
 export async function getStores(
   page: number = 1,
   limit: number = 20,
   sort: string = 'latest',
+  filters?: StoreDiscoveryFilters,
 ): Promise<GetStoresResult> {
   try {
-    const response = await fetchCMSApi(
-      `stores/public?page=${page}&limit=${limit}&sort=${encodeURIComponent(sort)}`,
-      {
-        method: 'GET',
-      },
-    )
+    const params = buildStoreDiscoveryParams(page, limit, sort, filters)
+    const response = await fetchCMSApi(`stores/public?${params.toString()}`, {
+      method: 'GET',
+    })
 
     if (!response.ok) {
       console.error('Failed to fetch stores:', response.statusText)
@@ -93,68 +136,10 @@ export async function searchStores(
   page: number = 1,
   limit: number = 20,
   sort: string = 'latest',
+  filters?: Omit<StoreDiscoveryFilters, 'query'>,
 ): Promise<GetStoresResult> {
-  try {
-    const params = new URLSearchParams({
-      search: query,
-      page: String(page),
-      limit: String(limit),
-      sort,
-    })
-
-    const response = await fetchCMSApi(`stores/public?${params.toString()}`, {
-      method: 'GET',
-    })
-
-    if (!response.ok) {
-      // Fallback to dummy data with filtering
-      const q = query.toLowerCase()
-      const filtered = DUMMY_STORES.filter((s) =>
-        [s.name.ko, s.name.ja, s.name.en, s.region, s.area, s.tags.join(' ')]
-          .join(' ')
-          .toLowerCase()
-          .includes(q),
-      )
-      const totalDocs = filtered.length
-      const totalPages = Math.ceil(totalDocs / limit)
-      return {
-        docs: [],
-        totalDocs,
-        totalPages,
-        currentPage: page,
-        hasNextPage: page < totalPages,
-        hasPrevPage: page > 1,
-      }
-    }
-
-    const data: PaginatedResponse<Store> = await response.json()
-    return {
-      docs: data.docs || [],
-      totalDocs: data.totalDocs || 0,
-      totalPages: data.totalPages || 0,
-      currentPage: data.page || page,
-      hasNextPage: data.hasNextPage || false,
-      hasPrevPage: data.hasPrevPage || false,
-    }
-  } catch (error) {
-    console.error('Error searching stores:', error)
-    // Fallback to dummy data with filtering
-    const q = query.toLowerCase()
-    const filtered = DUMMY_STORES.filter((s) =>
-      [s.name.ko, s.name.ja, s.name.en, s.region, s.area, s.tags.join(' ')]
-        .join(' ')
-        .toLowerCase()
-        .includes(q),
-    )
-    const totalDocs = filtered.length
-    const totalPages = Math.ceil(totalDocs / limit)
-    return {
-      docs: [],
-      totalDocs,
-      totalPages,
-      currentPage: page,
-      hasNextPage: page < totalPages,
-      hasPrevPage: page > 1,
-    }
-  }
+  return getStores(page, limit, sort, {
+    ...filters,
+    query,
+  })
 }

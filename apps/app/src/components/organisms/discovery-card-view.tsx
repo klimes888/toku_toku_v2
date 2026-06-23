@@ -4,61 +4,16 @@ import * as React from 'react'
 
 import type { AppLocale } from '@/i18n/locales'
 import { useMainContext } from '@/context/MainContext'
-import type { OpenState } from '@/components/organisms/discovery-filter-data'
 import {
   DiscoveryCardFilters,
   type DiscoveryCardFiltersDraft,
 } from '@/components/organisms/discovery-card-filters'
 import {
   DiscoveryCardList,
-  type StoreCard,
 } from '@/components/organisms/discovery-card-list'
 
 type DiscoveryCardViewProps = {
   locale: AppLocale
-}
-
-function filterStores(
-  stores: StoreCard[],
-  opts: {
-    query: string
-    storeCategory: string
-    drinkCategory: string
-    priceCategory: string
-    openState: OpenState
-    specials: string[]
-  },
-): StoreCard[] {
-  const q = opts.query.trim().toLowerCase()
-  return stores.filter((s) => {
-    if (q) {
-      const hay = [
-        s.name.ko,
-        s.name.ja,
-        s.name.en,
-        s.tags.join(' '),
-        s.reason,
-        s.region,
-        s.area,
-      ]
-        .join(' ')
-        .toLowerCase()
-      if (!hay.includes(q)) return false
-    }
-    if (opts.storeCategory !== '전체' && s.storeCategory !== opts.storeCategory)
-      return false
-    if (opts.drinkCategory !== '전체' && s.drinkCategory !== opts.drinkCategory)
-      return false
-    if (opts.priceCategory !== '전체' && s.priceCategory !== opts.priceCategory)
-      return false
-    if (opts.openState !== 'all' && s.openState !== opts.openState) return false
-    if (
-      opts.specials.length &&
-      !opts.specials.every((k) => s.special.includes(k))
-    )
-      return false
-    return true
-  })
 }
 
 export function DiscoveryCardView(props: DiscoveryCardViewProps) {
@@ -83,7 +38,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     openState,
     setOpenState,
     specials,
-    toggleSpecial,
+    setSpecials,
     resetFilters,
   } = useMainContext()
 
@@ -119,58 +74,20 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     specials.join(','),
   ])
 
-  const filtered = React.useMemo(() => {
-    return filterStores(stores, {
-      query,
-      storeCategory,
-      drinkCategory,
-      priceCategory,
-      openState,
-      specials,
-    })
-  }, [
-    stores,
-    query,
-    storeCategory,
-    drinkCategory,
-    priceCategory,
-    openState,
-    specials,
-  ])
-
-  // Reset page to 1 when main filters change (not when query changes as that's handled by parent)
-  React.useEffect(() => {
-    if (currentPage > 1) {
-      onPageChange(1)
-    }
-  }, [
-    storeCategory,
-    drinkCategory,
-    priceCategory,
-    openState,
-    specials.join(','),
-  ])
-
   const applyDraft = () => {
     // Apply to parent state (URL sync happens there).
+    console.info('[discovery] apply draft', draft)
     setQuery(draft.query)
     setSort(draft.sort)
     setStoreCategory(draft.storeCategory)
     setDrinkCategory(draft.drinkCategory)
     setPriceCategory(draft.priceCategory)
     setOpenState(draft.openState)
-
-    // parent uses toggle API, so diff and toggle.
-    const currentSet = new Set(specials)
-    const nextSet = new Set(draft.specials)
-    for (const key of new Set([...currentSet, ...nextSet])) {
-      const hasCurrent = currentSet.has(key)
-      const hasNext = nextSet.has(key)
-      if (hasCurrent !== hasNext) toggleSpecial(key)
-    }
+    setSpecials(draft.specials)
   }
 
   const resetAndApply = () => {
+    console.info('[discovery] reset filters')
     resetFilters()
     setDraft({
       query: '',
@@ -208,7 +125,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
         <DiscoveryCardList
           locale={locale}
           loading={isLoading}
-          stores={filtered as StoreCard[]}
+          stores={stores}
           page={currentPage}
           totalPages={totalPages}
           onChangePage={onPageChange}
