@@ -153,41 +153,6 @@ function buildTaxonomySearchClause(terms: string[]): ReturnType<typeof sql> {
     : clauses.reduce((left, right) => sql`${left} OR ${right}`)
 }
 
-function getTokyoDateParts() {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Tokyo',
-    hour: '2-digit',
-    hour12: false,
-    minute: '2-digit',
-    weekday: 'short',
-  }).formatToParts(new Date())
-
-  const hour = Number.parseInt(
-    parts.find((part) => part.type === 'hour')?.value ?? '0',
-    10,
-  )
-  const minute = Number.parseInt(
-    parts.find((part) => part.type === 'minute')?.value ?? '0',
-    10,
-  )
-  const weekday = parts.find((part) => part.type === 'weekday')?.value ?? 'Sun'
-
-  const dayOfWeekMap: Record<string, string> = {
-    Sun: '0',
-    Mon: '1',
-    Tue: '2',
-    Wed: '3',
-    Thu: '4',
-    Fri: '5',
-    Sat: '6',
-  }
-
-  return {
-    currentMinutes: hour * 60 + minute,
-    dayOfWeek: dayOfWeekMap[weekday] ?? '0',
-  }
-}
-
 function parseSort(sortRaw: string | null): {
   columnSql: ReturnType<typeof sql>
   directionSql: ReturnType<typeof sql>
@@ -376,50 +341,6 @@ function buildPriceClause(priceCategory: string): ReturnType<typeof sql> {
   }
 }
 
-function buildOpenStateClause(openState: string): ReturnType<typeof sql> {
-  if (openState !== 'open' && openState !== 'closed') {
-    return sql`true`
-  }
-
-  const { currentMinutes, dayOfWeek } = getTokyoDateParts()
-
-  const openMinutes = sql`(
-    EXTRACT(HOUR FROM ${storeOpeningHoursTable.open_time} AT TIME ZONE 'Asia/Tokyo')::int * 60
-    + EXTRACT(MINUTE FROM ${storeOpeningHoursTable.open_time} AT TIME ZONE 'Asia/Tokyo')::int
-  )`
-  const closeMinutes = sql`(
-    EXTRACT(HOUR FROM ${storeOpeningHoursTable.close_time} AT TIME ZONE 'Asia/Tokyo')::int * 60
-    + EXTRACT(MINUTE FROM ${storeOpeningHoursTable.close_time} AT TIME ZONE 'Asia/Tokyo')::int
-  )`
-
-  const openNow = sql`exists (
-    select 1
-    from ${storeOpeningHoursTable}
-    where ${storeOpeningHoursTable.store} = ${storesTable.id}
-      and ${storeOpeningHoursTable.day_of_week} = ${dayOfWeek}
-      and coalesce(${storeOpeningHoursTable.closed}, false) = false
-      and ${storeOpeningHoursTable.open_time} is not null
-      and ${storeOpeningHoursTable.close_time} is not null
-      and (
-        (
-          ${closeMinutes} > ${openMinutes}
-          and ${currentMinutes} >= ${openMinutes}
-          and ${currentMinutes} < ${closeMinutes}
-        )
-        or
-        (
-          ${closeMinutes} <= ${openMinutes}
-          and (
-            ${currentMinutes} >= ${openMinutes}
-            or ${currentMinutes} < ${closeMinutes}
-          )
-        )
-      )
-  )`
-
-  return openState === 'open' ? openNow : sql`not (${openNow})`
-}
-
 function buildSpecialClause(key: string): ReturnType<typeof sql> | null {
   const rule = SPECIAL_FILTER_RULE_BY_KEY.get(key)
   if (!rule) return null
@@ -472,7 +393,6 @@ function buildWhereClause(args: {
   }
 
   clauses.push(buildPriceClause(args.priceCategory))
-  clauses.push(buildOpenStateClause(args.openState))
 
   for (const special of args.specials) {
     const clause = buildSpecialClause(special)
@@ -502,6 +422,180 @@ function hasActiveDiscoveryFilters(args: {
   )
 }
 
+type StoreOpenState =
+  | 'open'
+  | 'closing_soon'
+  | 'opening_soon'
+  | 'break_time'
+  | 'closed'
+  | 'day_off'
+
+type StoreOpeningHourLike = {
+  closed?: boolean | null
+  close_time?: string | null
+  day_of_week?: string | number | null
+  open_time?: string | null
+  store?: number | { id?: number | string | null } | null
+}
+
+function getDayOfWeekIndex(dayOfWeek: string | number | undefined): number {
+  if (typeof dayOfWeek === 'number') return dayOfWeek
+  if (typeof dayOfWeek === 'string' && /^\d+$/.test(dayOfWeek)) {
+    const n = Number.parseInt(dayOfWeek, 10)
+    return Number.isFinite(n) ? n : -1
+  }
+  return -1
+}
+
+function getMinutesFromTimeText(value: string): number | null {
+  const parts = value.split(':')
+  if (parts.length < 2) return null
+
+  const hours = Number(parts[0])
+  const minutes = Number(parts[1])
+  if (
+    !Number.isFinite(hours) ||
+    !Number.isFinite(minutes) ||
+    Number.isNaN(hours) ||
+    Number.isNaN(minutes)
+  ) {
+    return null
+  }
+
+  return hours * 60 + minutes
+}
+
+function getTimeText(value: unknown): string {
+  if (!value) return ''
+
+  if (typeof value === 'string') {
+    if (/^\d{2}:\d{2}$/.test(value)) return value
+
+    const date = new Date(value)
+    if (!Number.isNaN(date.getTime())) {
+      return `${String(date.getUTCHours()).padStart(2, '0')}:${String(
+        date.getUTCMinutes(),
+      ).padStart(2, '0')}`
+    }
+  }
+
+  return ''
+}
+
+function getStoreId(value: StoreOpeningHourLike['store']): string | null {
+  if (typeof value === 'number' || typeof value === 'string') {
+    return String(value)
+  }
+  if (typeof value === 'object' && value && value.id != null) {
+    return String(value.id)
+  }
+  return null
+}
+
+function getOpeningRangeMinutes(
+  hour: StoreOpeningHourLike,
+): { open: number; close: number } | null {
+  if (!hour || typeof hour !== 'object' || hour.closed) return null
+
+  const openText = getTimeText(hour.open_time)
+  const closeText = getTimeText(hour.close_time)
+  const open = getMinutesFromTimeText(openText)
+  const close = getMinutesFromTimeText(closeText)
+  if (open == null || close == null) return null
+
+  return {
+    open,
+    close: close <= open ? close + 24 * 60 : close,
+  }
+}
+
+function getTodayOpeningRanges(
+  store_opening_hours: StoreOpeningHourLike[],
+  now: Date = new Date(),
+): Array<{ open: number; close: number }> {
+  if (!store_opening_hours.length) return []
+  const today = now.getDay()
+
+  return store_opening_hours
+    .filter(
+      (hour) =>
+        typeof hour === 'object' &&
+        getDayOfWeekIndex(hour?.day_of_week ?? undefined) === today,
+    )
+    .map(getOpeningRangeMinutes)
+    .filter((range): range is { open: number; close: number } => Boolean(range))
+    .sort((a, b) => a.open - b.open)
+}
+
+function hasTodayClosedRecord(
+  store_opening_hours: StoreOpeningHourLike[],
+  now: Date = new Date(),
+): boolean {
+  if (!store_opening_hours.length) return false
+  const today = now.getDay()
+
+  return store_opening_hours.some(
+    (hour) =>
+      typeof hour === 'object' &&
+      getDayOfWeekIndex(hour?.day_of_week ?? undefined) === today &&
+      Boolean(hour.closed),
+  )
+}
+
+function getOpenStateFromHours(
+  store_opening_hours: StoreOpeningHourLike[],
+): StoreOpenState {
+  const now = new Date()
+  const ranges = getTodayOpeningRanges(store_opening_hours, now)
+  if (ranges.length === 0) {
+    return hasTodayClosedRecord(store_opening_hours, now) ? 'day_off' : 'closed'
+  }
+
+  const currentMinutes = now.getHours() * 60 + now.getMinutes()
+
+  for (const range of ranges) {
+    const normalizedCurrent =
+      range.open >= 24 * 60 && currentMinutes < range.close % (24 * 60)
+        ? currentMinutes + 24 * 60
+        : currentMinutes
+
+    if (normalizedCurrent >= range.open && normalizedCurrent < range.close) {
+      const minutesUntilClose = range.close - normalizedCurrent
+      return minutesUntilClose <= 30 ? 'closing_soon' : 'open'
+    }
+  }
+
+  const nextRange = ranges.find((range) => currentMinutes < range.open)
+  if (nextRange) {
+    const minutesUntilOpen = nextRange.open - currentMinutes
+    if (minutesUntilOpen <= 30) return 'opening_soon'
+
+    const previousRange = [...ranges]
+      .reverse()
+      .find((range) => currentMinutes >= range.close)
+
+    if (previousRange) return 'break_time'
+    return 'closed'
+  }
+
+  return 'closed'
+}
+
+function isOpenFilterMatch(args: {
+  openState: string
+  storeId: string
+  hoursByStore: Map<string, StoreOpeningHourLike[]>
+}) {
+  const hours = args.hoursByStore.get(args.storeId) ?? []
+  const state = getOpenStateFromHours(hours)
+
+  if (args.openState === 'open') {
+    return hours.length === 0 || state === 'open' || state === 'closing_soon'
+  }
+
+  return state !== 'open'
+}
+
 async function logSpecialFilterDiagnostics(args: {
   db: any
   specials: string[]
@@ -509,7 +603,6 @@ async function logSpecialFilterDiagnostics(args: {
   for (const special of args.specials) {
     const clause = buildSpecialClause(special)
     if (!clause) {
-      console.info('[stores/public] special diagnostic skipped', { special })
       continue
     }
 
@@ -524,14 +617,71 @@ async function logSpecialFilterDiagnostics(args: {
           LIMIT 5`,
     )
 
-    console.info('[stores/public] special diagnostic', {
-      special,
-      count: Number(countRows?.rows?.[0]?.count ?? 0),
-      sampleIds: (sampleRows?.rows ?? [])
-        .map((row: any) => row?.id)
-        .filter((value: any) => typeof value === 'number' || typeof value === 'string'),
-    })
   }
+}
+
+async function loadOpeningHoursByStore(args: {
+  ids: Array<number | string>
+  req: Parameters<Endpoint['handler']>[0]
+}) {
+  if (args.ids.length === 0) return new Map<string, StoreOpeningHourLike[]>()
+
+  const db = args.req.payload.db?.drizzle
+  if (!db) return new Map<string, StoreOpeningHourLike[]>()
+
+  const storeIds = args.ids
+    .map((value) => Number(value))
+    .filter((value) => Number.isFinite(value))
+
+  if (!storeIds.length) return new Map<string, StoreOpeningHourLike[]>()
+
+  const result = await db.execute(
+    sql.raw(`
+    select
+      id,
+      store_id as store,
+      day_of_week,
+      open_time,
+      close_time,
+      closed
+    from store_opening_hours
+    where store_id in (${storeIds.join(',')})
+  `),
+  )
+
+  const hoursByStore = new Map<string, StoreOpeningHourLike[]>()
+  for (const row of result.rows ?? []) {
+    const storeId = getStoreId((row as any)?.store)
+    if (!storeId) continue
+    const list = hoursByStore.get(storeId) ?? []
+    list.push(row as StoreOpeningHourLike)
+    hoursByStore.set(storeId, list)
+  }
+
+  return hoursByStore
+}
+
+async function logOpenStateDiagnostics(args: {
+  ids: Array<number | string>
+  req: Parameters<Endpoint['handler']>[0]
+  openState: string
+}) {
+  if (args.openState !== 'open' && args.openState !== 'closed') return
+
+  if (args.ids.length === 0) {
+    return
+  }
+
+  const hoursByStore = await loadOpeningHoursByStore(args)
+
+  const matchedIds = args.ids.filter((id) => {
+    return isOpenFilterMatch({
+      openState: args.openState,
+      storeId: String(id),
+      hoursByStore,
+    })
+  })
+
 }
 
 export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
@@ -562,32 +712,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       storeCategory,
     })
 
-    console.info('[stores/public] normalized filters', {
-      page,
-      limit,
-      sort,
-      query,
-      storeCategory,
-      drinkCategory,
-      priceCategory,
-      openState,
-      specials,
-      isMatchSort,
-      hasFilters,
-    })
-
     if (!isMatchSort && !hasFilters) {
-      console.info('[stores/public] base fetch', {
-        page,
-        limit,
-        sort,
-        query,
-        storeCategory,
-        drinkCategory,
-        priceCategory,
-        openState,
-        specials,
-      })
       const result = await req.payload.find({
         collection: 'stores',
         page,
@@ -636,8 +761,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const countRows = await db.execute(
       sql`SELECT COUNT(*)::int as count FROM ${storesTable} WHERE ${whereSql}`,
     )
-    const totalDocs = Number(countRows?.rows?.[0]?.count ?? 0)
-    const totalPages = Math.max(1, Math.ceil(totalDocs / limit))
+    let totalDocs = Number(countRows?.rows?.[0]?.count ?? 0)
 
     const idRows = await db.execute(
       sql`SELECT ${storesTable.id} as id
@@ -645,19 +769,6 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
           WHERE ${whereSql}
           ORDER BY ${columnSql} ${directionSql}`,
     )
-
-    console.info('[stores/public] sql fetch', {
-      page,
-      limit,
-      sort,
-      query,
-      storeCategory,
-      drinkCategory,
-      priceCategory,
-      openState,
-      specials,
-      totalDocs,
-    })
 
     if (specials.length > 0) {
       await logSpecialFilterDiagnostics({ db, specials })
@@ -669,13 +780,31 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
         (value: any) => typeof value === 'number' || typeof value === 'string',
       )
 
+    let filteredIds = allIds
+    if (openState === 'open' || openState === 'closed') {
+      await logOpenStateDiagnostics({ req, ids: allIds, openState })
+      const hoursByStore = await loadOpeningHoursByStore({ ids: allIds, req })
+
+      filteredIds = allIds.filter((id) => {
+        return isOpenFilterMatch({
+          openState,
+          storeId: String(id),
+          hoursByStore,
+        })
+      })
+
+      totalDocs = filteredIds.length
+    }
+
+    const totalPages = Math.max(1, Math.ceil(totalDocs / limit))
+
     const { ids: sortedIds, matchScoreById } = isMatchSort
       ? await getSortedStoreIdsByMatch({
           req,
-          ids: allIds,
+          ids: filteredIds,
         })
       : {
-          ids: allIds,
+          ids: filteredIds,
           matchScoreById: new Map<string, number>(),
         }
 

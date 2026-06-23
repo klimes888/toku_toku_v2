@@ -390,9 +390,8 @@ function getStoreCategories(
   scope: CategoryScope = 'store',
 ): CardCategory[] {
   if (!categories || !Array.isArray(categories)) return []
-  // console.log('locale', locale)
-  console.log('categories', categories)
-  const test = categories
+
+  return categories
     .filter((category) => {
       if (!category || typeof category !== 'object') return false
       return getCategoryScope(category) === scope
@@ -404,8 +403,6 @@ function getStoreCategories(
       }
     })
     .filter((category) => category.id && category.title)
-  console.log('test -->', test)
-  return test
 }
 
 function getGenres(

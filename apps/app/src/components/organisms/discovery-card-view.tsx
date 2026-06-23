@@ -8,9 +8,7 @@ import {
   DiscoveryCardFilters,
   type DiscoveryCardFiltersDraft,
 } from '@/components/organisms/discovery-card-filters'
-import {
-  DiscoveryCardList,
-} from '@/components/organisms/discovery-card-list'
+import { DiscoveryCardList } from '@/components/organisms/discovery-card-list'
 
 type DiscoveryCardViewProps = {
   locale: AppLocale
