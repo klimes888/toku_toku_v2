@@ -5,9 +5,12 @@ import {
   Compass,
   Languages,
   MapPinned,
+  Moon,
   SlidersHorizontal,
+  Sun,
   UtensilsCrossed,
 } from 'lucide-react'
+import { useTheme } from 'next-themes'
 
 import type { AppLocale } from '@/i18n/locales'
 import { AppHeader } from '@/components/organisms/app-header'
@@ -39,6 +42,20 @@ export function DiscoveryHeader({
   onChangeLocale,
   onOpenMobileFilter,
 }: DiscoveryHeaderProps) {
+  const { resolvedTheme, theme, setTheme } = useTheme()
+  const [isMounted, setIsMounted] = React.useState(false)
+
+  React.useEffect(() => {
+    setIsMounted(true)
+  }, [])
+
+  const activeTheme = resolvedTheme ?? theme ?? 'system'
+  const isDark = activeTheme === 'dark'
+
+  const handleToggleTheme = () => {
+    setTheme(isDark ? 'light' : 'dark')
+  }
+
   return (
     <AppHeader
       variant="discovery"
@@ -79,6 +96,22 @@ export function DiscoveryHeader({
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="h-8 w-8"
+            onClick={handleToggleTheme}
+            aria-label="테마 전환"
+            disabled={!isMounted}
+          >
+            {isMounted && isDark ? (
+              <Moon className="h-4 w-4" />
+            ) : (
+              <Sun className="h-4 w-4" />
+            )}
+          </Button>
 
           <Tabs
             value={viewMode}

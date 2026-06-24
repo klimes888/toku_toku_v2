@@ -130,7 +130,7 @@ function DiscoveryPageInner() {
   ])
 
   return (
-    <main className="dark h-screen overflow-hidden bg-background text-foreground">
+    <main className="h-screen overflow-hidden bg-background text-foreground">
       <div className="relative h-full w-full">
         <DiscoveryHeader
           viewMode={viewMode}

@@ -17,9 +17,9 @@ type AppHeaderProps = {
 const variantClassName: Record<AppHeaderVariant, string> = {
   auth: 'relative z-10 w-full border-b border-border/70 bg-card/55 backdrop-blur-sm',
   discovery:
-    'absolute top-0 right-0 left-0 z-30 border-b border-border bg-[rgba(14,14,16,0.78)] backdrop-blur-sm',
+    'absolute top-0 right-0 left-0 z-30 border-b border-border bg-[color:var(--background)]/80 backdrop-blur-sm',
   store:
-    'sticky top-0 z-30 w-full border-b border-border bg-[rgba(14,14,16,0.78)] backdrop-blur-sm',
+    'sticky top-0 z-30 w-full border-b border-border bg-[color:var(--background)]/80 backdrop-blur-sm',
 }
 
 const variantContainerClassName: Record<AppHeaderVariant, string> = {
@@ -44,4 +44,3 @@ export function AppHeader({
     </header>
   )
 }
-

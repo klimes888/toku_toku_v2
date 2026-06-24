@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { ThemeProvider } from 'next-themes'
 
 import type { AppLocale } from '@/i18n/locales'
 import { I18nProvider } from '@/i18n/i18nProvider'
@@ -13,8 +14,15 @@ export type ProvidersProps = Readonly<{
 
 export function Providers({ initialLocale, children }: ProvidersProps) {
   return (
-    <I18nProvider initialLocale={initialLocale}>
-      <AuthProvider>{children}</AuthProvider>
-    </I18nProvider>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="dark"
+      enableSystem
+      disableTransitionOnChange
+    >
+      <I18nProvider initialLocale={initialLocale}>
+        <AuthProvider>{children}</AuthProvider>
+      </I18nProvider>
+    </ThemeProvider>
   )
 }
