@@ -10,6 +10,10 @@ import {
   type DiscoveryCardFiltersDraft,
 } from '@/components/organisms/discovery-card-filters'
 import { DiscoveryCardList } from '@/components/organisms/discovery-card-list'
+import {
+  getPriceLabelFromRange,
+  type PriceRange,
+} from '@/components/organisms/discovery-filter-data'
 
 type DiscoveryCardViewProps = {
   locale: AppLocale
@@ -35,6 +39,10 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     setDrinkCategory,
     priceCategory,
     setPriceCategory,
+    priceMin,
+    setPriceMin,
+    priceMax,
+    setPriceMax,
     openState,
     setOpenState,
     specials,
@@ -74,14 +82,20 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     specials.join(','),
   ])
 
-  const applyDraft = (nextPriceCategory?: string) => {
+  const applyDraft = (nextPriceRange?: PriceRange) => {
     // Apply to parent state (URL sync happens there).
     console.info('[discovery] apply draft', draft)
     setQuery(draft.query)
     setSort(draft.sort)
     setStoreCategory(draft.storeCategory)
     setDrinkCategory(draft.drinkCategory)
-    setPriceCategory(nextPriceCategory ?? draft.priceCategory)
+    if (nextPriceRange) {
+      setPriceMin(nextPriceRange[0])
+      setPriceMax(nextPriceRange[1])
+      setPriceCategory(getPriceLabelFromRange(nextPriceRange))
+    } else {
+      setPriceCategory(draft.priceCategory)
+    }
     setOpenState(draft.openState)
     setSpecials(draft.specials)
   }
@@ -95,6 +109,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
       storeCategory: '전체',
       drinkCategory: '전체',
       priceCategory: '전체',
+      // priceMin / priceMax are reset in main context
       openState: 'all',
       specials: [],
     })

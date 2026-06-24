@@ -341,6 +341,32 @@ function buildPriceClause(priceCategory: string): ReturnType<typeof sql> {
   }
 }
 
+function buildPriceRangeClause(args: {
+  priceMax: number | null
+  priceMin: number | null
+}): ReturnType<typeof sql> {
+  const column = storesTable.avg_price
+  const min = typeof args.priceMin === 'number' ? args.priceMin : null
+  const max = typeof args.priceMax === 'number' ? args.priceMax : null
+
+  if (min == null && max == null) return sql`true`
+
+  const normalizedMin = min != null ? Math.max(0, min) : null
+  const normalizedMax = max != null ? Math.max(0, max) : null
+
+  if (normalizedMin != null && normalizedMax != null) {
+    const lower = Math.min(normalizedMin, normalizedMax)
+    const upper = Math.max(normalizedMin, normalizedMax)
+    return sql`(${column} is not null and ${column} >= ${lower} and ${column} <= ${upper})`
+  }
+
+  if (normalizedMin != null) {
+    return sql`(${column} is not null and ${column} >= ${normalizedMin})`
+  }
+
+  return sql`(${column} is not null and ${column} <= ${normalizedMax})`
+}
+
 function buildSpecialClause(key: string): ReturnType<typeof sql> | null {
   const rule = SPECIAL_FILTER_RULE_BY_KEY.get(key)
   if (!rule) return null
@@ -367,7 +393,9 @@ function buildSpecialClause(key: string): ReturnType<typeof sql> | null {
 function buildWhereClause(args: {
   drinkCategory: string | null
   openState: string
+  priceMax: number | null
   priceCategory: string
+  priceMin: number | null
   query: string | null
   specials: string[]
   storeCategory: string | null
@@ -392,7 +420,16 @@ function buildWhereClause(args: {
     if (clause) clauses.push(clause)
   }
 
-  clauses.push(buildPriceClause(args.priceCategory))
+  if (args.priceMin != null || args.priceMax != null) {
+    clauses.push(
+      buildPriceRangeClause({
+        priceMin: args.priceMin,
+        priceMax: args.priceMax,
+      }),
+    )
+  } else if (args.priceCategory !== '전체') {
+    clauses.push(buildPriceClause(args.priceCategory))
+  }
 
   for (const special of args.specials) {
     const clause = buildSpecialClause(special)
@@ -407,7 +444,9 @@ function buildWhereClause(args: {
 function hasActiveDiscoveryFilters(args: {
   drinkCategory: string | null
   openState: string
+  priceMax: number | null
   priceCategory: string
+  priceMin: number | null
   query: string | null
   specials: string[]
   storeCategory: string | null
@@ -417,6 +456,8 @@ function hasActiveDiscoveryFilters(args: {
     args.storeCategory ||
     args.drinkCategory ||
     args.priceCategory !== '전체' ||
+    args.priceMin != null ||
+    args.priceMax != null ||
     args.openState !== 'all' ||
     args.specials.length > 0,
   )
@@ -700,13 +741,19 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const storeCategory = readFilterValue(url.searchParams.get('storeCategory'))
     const drinkCategory = readFilterValue(url.searchParams.get('drink'))
     const priceCategory = readString(url.searchParams.get('price')) ?? '전체'
+    const priceMinRaw = readString(url.searchParams.get('priceMin'))
+    const priceMaxRaw = readString(url.searchParams.get('priceMax'))
+    const priceMin = priceMinRaw != null ? Number(priceMinRaw) : null
+    const priceMax = priceMaxRaw != null ? Number(priceMaxRaw) : null
     const openState = readString(url.searchParams.get('open')) ?? 'all'
     const specials = splitCsv(readString(url.searchParams.get('special')))
     const isMatchSort = sort === 'match'
     const hasFilters = hasActiveDiscoveryFilters({
       drinkCategory,
       openState,
+      priceMax: Number.isFinite(priceMax ?? NaN) ? priceMax : null,
       priceCategory,
+      priceMin: Number.isFinite(priceMin ?? NaN) ? priceMin : null,
       query,
       specials,
       storeCategory,
@@ -742,7 +789,9 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const whereSql = buildWhereClause({
       drinkCategory,
       openState,
+      priceMax: Number.isFinite(priceMax ?? NaN) ? priceMax : null,
       priceCategory,
+      priceMin: Number.isFinite(priceMin ?? NaN) ? priceMin : null,
       query,
       specials,
       storeCategory,

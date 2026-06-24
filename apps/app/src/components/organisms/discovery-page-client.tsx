@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 
 import { DiscoveryHeader } from '@/components/organisms/discovery-header'
 import { DiscoveryMapView } from '@/components/organisms/discovery-map-view'
@@ -10,9 +10,22 @@ import { DiscoveryCardView } from '@/components/organisms/discovery-card-view'
 import { useI18n } from '@/i18n/i18nProvider'
 import type { GetStoresResult } from '@/actions/main.actions'
 import { MainContextProvider, useMainContext } from '@/context/MainContext'
+import type {
+  OpenState,
+  SpecialKey,
+} from '@/components/organisms/discovery-filter-data'
 
 type DiscoveryPageClientProps = {
   initialData: GetStoresResult
+  initialQuery?: string
+  initialSort?: string
+  initialStoreCategory?: string
+  initialDrinkCategory?: string
+  initialPriceCategory?: string
+  initialOpenState?: OpenState
+  initialSpecials?: SpecialKey[]
+  initialPriceMin?: number | null
+  initialPriceMax?: number | null
 }
 
 function DiscoveryPageInner() {
@@ -31,6 +44,8 @@ function DiscoveryPageInner() {
     setStoreCategory,
     setDrinkCategory,
     setPriceCategory,
+    priceMin,
+    priceMax,
     setOpenState,
     setSpecials,
     storeCategory,
@@ -77,6 +92,16 @@ function DiscoveryPageInner() {
         'price',
         priceCategory !== '전체' ? priceCategory : null,
       )
+      setQueryParam(
+        next,
+        'priceMin',
+        priceMin != null ? String(priceMin) : null,
+      )
+      setQueryParam(
+        next,
+        'priceMax',
+        priceMax != null ? String(priceMax) : null,
+      )
 
       setQueryParam(next, 'open', openState !== 'all' ? openState : null)
 
@@ -102,6 +127,8 @@ function DiscoveryPageInner() {
     storeCategory,
     drinkCategory,
     priceCategory,
+    priceMin,
+    priceMax,
     openState,
     specials.join(','),
     pathname,
@@ -132,17 +159,34 @@ function DiscoveryPageInner() {
   )
 }
 
-export function DiscoveryPageClient({ initialData }: DiscoveryPageClientProps) {
+export function DiscoveryPageClient({
+  initialData,
+  initialQuery = '',
+  initialSort = 'latest',
+  initialStoreCategory = '전체',
+  initialDrinkCategory = '전체',
+  initialPriceCategory = '전체',
+  initialViewMode = 'map',
+  initialPriceMin = null,
+  initialPriceMax = null,
+  initialOpenState = 'all',
+  initialSpecials = [],
+}: DiscoveryPageClientProps) {
   const { locale, setLocale } = useI18n()
-  const searchParams = useSearchParams()
-  const viewRaw = searchParams.get('view')
-  const initialViewMode: 'card' | 'map' =
-    viewRaw === 'card' || viewRaw === 'map' ? viewRaw : 'map'
 
   return (
     <MainContextProvider
       initialData={initialData}
+      initialQuery={initialQuery}
+      initialSort={initialSort}
+      initialStoreCategory={initialStoreCategory}
+      initialDrinkCategory={initialDrinkCategory}
+      initialPriceCategory={initialPriceCategory}
       initialViewMode={initialViewMode}
+      initialPriceMin={initialPriceMin}
+      initialPriceMax={initialPriceMax}
+      initialOpenState={initialOpenState}
+      initialSpecials={initialSpecials}
       locale={locale}
       setLocale={setLocale}
     >

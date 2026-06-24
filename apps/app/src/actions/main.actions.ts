@@ -19,6 +19,8 @@ export interface GetStoresResult {
 export type StoreDiscoveryFilters = {
   drinkCategory?: string | null
   openState?: OpenState
+  priceMax?: number | null
+  priceMin?: number | null
   priceCategory?: string | null
   query?: string | null
   specials?: string[]
@@ -50,6 +52,12 @@ function buildStoreDiscoveryParams(
   appendIfPresent(params, 'storeCategory', filters?.storeCategory ?? null)
   appendIfPresent(params, 'drink', filters?.drinkCategory ?? null)
   appendIfPresent(params, 'price', filters?.priceCategory ?? null)
+  if (filters?.priceMin != null) {
+    params.set('priceMin', String(filters.priceMin))
+  }
+  if (filters?.priceMax != null) {
+    params.set('priceMax', String(filters.priceMax))
+  }
   appendIfPresent(params, 'open', filters?.openState ?? null)
 
   if (filters?.specials?.length) {

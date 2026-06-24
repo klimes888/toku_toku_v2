@@ -48,6 +48,12 @@ export interface MainContextValue {
   priceCategory: string
   setPriceCategory: (category: string) => void
 
+  priceMin: number | null
+  setPriceMin: (value: number | null) => void
+
+  priceMax: number | null
+  setPriceMax: (value: number | null) => void
+
   openState: OpenState
   setOpenState: (state: OpenState) => void
 
@@ -72,7 +78,16 @@ export function useMainContext() {
 interface MainContextProviderProps {
   children: React.ReactNode
   initialData: GetStoresResult
+  initialQuery?: string
+  initialSort?: string
+  initialStoreCategory?: string
+  initialDrinkCategory?: string
+  initialPriceCategory?: string
   initialViewMode?: 'card' | 'map'
+  initialPriceMin?: number | null
+  initialPriceMax?: number | null
+  initialOpenState?: OpenState
+  initialSpecials?: SpecialKey[]
   locale: AppLocale
   setLocale: (locale: AppLocale) => void
 }
@@ -80,7 +95,16 @@ interface MainContextProviderProps {
 export function MainContextProvider({
   children,
   initialData,
+  initialQuery = '',
+  initialSort = 'latest',
+  initialStoreCategory = '전체',
+  initialDrinkCategory = '전체',
+  initialPriceCategory = '전체',
   initialViewMode = 'map',
+  initialPriceMin = null,
+  initialPriceMax = null,
+  initialOpenState = 'all',
+  initialSpecials = [],
   locale,
   setLocale,
 }: MainContextProviderProps) {
@@ -99,15 +123,17 @@ export function MainContextProvider({
   const [totalPages, setTotalPages] = React.useState(initialData.totalPages)
 
   // Search & Query
-  const [query, setQuery] = React.useState('')
-  const [sort, setSort] = React.useState('latest')
+  const [query, setQuery] = React.useState(initialQuery)
+  const [sort, setSort] = React.useState(initialSort)
 
   // Filters
-  const [storeCategory, setStoreCategory] = React.useState('전체')
-  const [drinkCategory, setDrinkCategory] = React.useState('전체')
-  const [priceCategory, setPriceCategory] = React.useState('전체')
-  const [openState, setOpenState] = React.useState<OpenState>('all')
-  const [specials, setSpecials] = React.useState<SpecialKey[]>([])
+  const [storeCategory, setStoreCategory] = React.useState(initialStoreCategory)
+  const [drinkCategory, setDrinkCategory] = React.useState(initialDrinkCategory)
+  const [priceCategory, setPriceCategory] = React.useState(initialPriceCategory)
+  const [priceMin, setPriceMin] = React.useState<number | null>(initialPriceMin)
+  const [priceMax, setPriceMax] = React.useState<number | null>(initialPriceMax)
+  const [openState, setOpenState] = React.useState<OpenState>(initialOpenState)
+  const [specials, setSpecials] = React.useState<SpecialKey[]>(initialSpecials)
 
   const resetFilters = React.useCallback(() => {
     setQuery('')
@@ -115,6 +141,8 @@ export function MainContextProvider({
     setStoreCategory('전체')
     setDrinkCategory('전체')
     setPriceCategory('전체')
+    setPriceMin(null)
+    setPriceMax(null)
     setOpenState('all')
     setSpecials([])
   }, [])
@@ -138,6 +166,8 @@ export function MainContextProvider({
     storeCategory !== '전체' ||
     drinkCategory !== '전체' ||
     priceCategory !== '전체' ||
+    priceMin != null ||
+    priceMax != null ||
     openState !== 'all' ||
     specials.length > 0
 
@@ -152,6 +182,8 @@ export function MainContextProvider({
           storeCategory,
           drinkCategory,
           priceCategory,
+          priceMin,
+          priceMax,
           openState,
           specials,
         })
@@ -159,6 +191,8 @@ export function MainContextProvider({
           drinkCategory,
           openState,
           priceCategory,
+          priceMin,
+          priceMax,
           query: query.trim(),
           specials,
           storeCategory,
@@ -193,6 +227,8 @@ export function MainContextProvider({
     storeCategory,
     drinkCategory,
     priceCategory,
+    priceMin,
+    priceMax,
     openState,
     specials,
     hasActiveFilters,
@@ -212,6 +248,8 @@ export function MainContextProvider({
     storeCategory,
     drinkCategory,
     priceCategory,
+    priceMin,
+    priceMax,
     openState,
     specials.join(','),
   ])
@@ -225,6 +263,8 @@ export function MainContextProvider({
       storeCategory,
       drinkCategory,
       priceCategory,
+      priceMin,
+      priceMax,
       openState,
       specials,
       hasActiveFilters,
@@ -268,6 +308,10 @@ export function MainContextProvider({
     setDrinkCategory,
     priceCategory,
     setPriceCategory,
+    priceMin,
+    setPriceMin,
+    priceMax,
+    setPriceMax,
     openState,
     setOpenState,
     specials,

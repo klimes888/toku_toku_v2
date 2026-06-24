@@ -18,7 +18,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  DEFAULT_PRICE_RANGE,
   PRICE_RANGE_MAX,
   SPECIAL_FILTERS,
   getPriceLabelFromRange,
@@ -41,7 +40,7 @@ export type DiscoveryCardFiltersDraft = {
 type Props = {
   draft: DiscoveryCardFiltersDraft
   onChange: (next: DiscoveryCardFiltersDraft) => void
-  onApply: (nextPriceCategory: string) => void
+  onApply: (nextPriceRange: PriceRange) => void
   onReset: () => void
 }
 
@@ -102,7 +101,7 @@ export function DiscoveryCardFilters({
           className="grid gap-3 md:grid-cols-[minmax(0,1fr)_140px_320px] md:items-center"
           onSubmit={(e) => {
             e.preventDefault()
-            onApply(getPriceLabelFromRange(priceRange))
+            onApply(priceRange)
           }}
         >
           <div className="relative">
@@ -222,7 +221,7 @@ export function DiscoveryCardFilters({
                   value={priceRange}
                   min={0}
                   max={PRICE_RANGE_MAX}
-                  step={500}
+                  step={1000}
                   onValueChange={(next) => {
                     const normalized: PriceRange = [
                       Math.min(next[0] ?? 0, next[1] ?? PRICE_RANGE_MAX),
