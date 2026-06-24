@@ -57,6 +57,8 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     storeCategory,
     drinkCategory,
     priceCategory,
+    priceMin,
+    priceMax,
     openState,
     specials,
   }))
@@ -68,6 +70,8 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
       storeCategory,
       drinkCategory,
       priceCategory,
+      priceMin,
+      priceMax,
       openState,
       specials,
     })
@@ -78,6 +82,8 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     storeCategory,
     drinkCategory,
     priceCategory,
+    priceMin,
+    priceMax,
     openState,
     specials.join(','),
   ])
@@ -109,7 +115,8 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
       storeCategory: '전체',
       drinkCategory: '전체',
       priceCategory: '전체',
-      // priceMin / priceMax are reset in main context
+      priceMin: null,
+      priceMax: null,
       openState: 'all',
       specials: [],
     })

@@ -21,7 +21,6 @@ import {
   PRICE_RANGE_MAX,
   SPECIAL_FILTERS,
   getPriceLabelFromRange,
-  getPriceRangeFromLabel,
   getSpecialFilterLabel,
   type OpenState,
   type PriceRange,
@@ -33,6 +32,8 @@ export type DiscoveryCardFiltersDraft = {
   storeCategory: string
   drinkCategory: string
   priceCategory: string
+  priceMin: number | null
+  priceMax: number | null
   openState: OpenState
   specials: string[]
 }
@@ -83,13 +84,14 @@ export function DiscoveryCardFilters({
   onApply,
   onReset,
 }: Props) {
-  const [priceRange, setPriceRange] = React.useState<PriceRange>(() =>
-    getPriceRangeFromLabel(draft.priceCategory),
-  )
+  const [priceRange, setPriceRange] = React.useState<PriceRange>(() => [
+    draft.priceMin ?? 0,
+    draft.priceMax ?? PRICE_RANGE_MAX,
+  ])
 
   React.useEffect(() => {
-    setPriceRange(getPriceRangeFromLabel(draft.priceCategory))
-  }, [draft.priceCategory])
+    setPriceRange([draft.priceMin ?? 0, draft.priceMax ?? PRICE_RANGE_MAX])
+  }, [draft.priceMin, draft.priceMax])
 
   const summary = buildHumanSummary(draft)
   const priceLabel = getPriceLabelFromRange(priceRange)
@@ -242,11 +244,13 @@ export function DiscoveryCardFilters({
               variant="outline"
               className="h-9 rounded-xl bg-card/35 px-3 text-xs"
               onClick={() => {
-                const next = DEFAULT_PRICE_RANGE
+                const next: PriceRange = [0, PRICE_RANGE_MAX]
                 setPriceRange(next)
                 onChange({
                   ...draft,
                   priceCategory: getPriceLabelFromRange(next),
+                  priceMin: next[0],
+                  priceMax: next[1],
                 })
               }}
             >
