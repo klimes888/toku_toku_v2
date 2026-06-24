@@ -26,16 +26,21 @@ export type StoreDiscoveryFilters = {
   storeCategory?: string | null
 }
 
-export class StoreDiscoveryFetchError extends Error {
-  status: number
-  details: string | null
+type StoreDiscoveryFetchErrorLike = Error & {
+  details?: string | null
+  status?: number
+}
 
-  constructor(message: string, status: number, details: string | null = null) {
-    super(message)
-    this.name = 'StoreDiscoveryFetchError'
-    this.status = status
-    this.details = details
-  }
+function createStoreDiscoveryFetchError(
+  message: string,
+  status: number,
+  details: string | null = null,
+): StoreDiscoveryFetchErrorLike {
+  const error = new Error(message) as StoreDiscoveryFetchErrorLike
+  error.name = 'StoreDiscoveryFetchError'
+  error.status = status
+  error.details = details
+  return error
 }
 
 function appendIfPresent(
@@ -113,7 +118,7 @@ export async function getStores(
 
     if (!response.ok) {
       const details = await readErrorDetails(response)
-      throw new StoreDiscoveryFetchError(
+      throw createStoreDiscoveryFetchError(
         details || `Failed to fetch stores (${response.status})`,
         response.status,
         details,
@@ -130,13 +135,13 @@ export async function getStores(
       hasPrevPage: data.hasPrevPage || false,
     }
   } catch (error) {
-    if (error instanceof StoreDiscoveryFetchError) {
+    if (error instanceof Error && error.name === 'StoreDiscoveryFetchError') {
       throw error
     }
 
     const message =
       error instanceof Error ? error.message : 'Unknown error fetching stores'
-    throw new StoreDiscoveryFetchError(message, 0)
+    throw createStoreDiscoveryFetchError(message, 0)
   }
 }
 

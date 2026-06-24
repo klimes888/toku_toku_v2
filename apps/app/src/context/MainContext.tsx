@@ -9,9 +9,21 @@ import type {
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { GetStoresResult } from '@/actions/main.actions'
 import { getStores } from '@/actions/main.actions'
-import { StoreDiscoveryFetchError } from '@/actions/main.actions'
 import { mapStoresToCards } from '@/lib/store-mapper'
 import type { Store } from '@/types/api'
+
+type StoreDiscoveryFetchErrorLike = Error & {
+  details?: string | null
+  status?: number
+}
+
+function isStoreDiscoveryFetchError(
+  error: unknown,
+): error is StoreDiscoveryFetchErrorLike {
+  return (
+    error instanceof Error && error.name === 'StoreDiscoveryFetchError'
+  )
+}
 
 const PAGE_LIMIT = 20
 
@@ -216,7 +228,7 @@ export function MainContextProvider({
         setStoreDocs(result.docs)
         setTotalPages(result.totalPages)
       } catch (error) {
-        if (error instanceof StoreDiscoveryFetchError) {
+        if (isStoreDiscoveryFetchError(error)) {
           console.error('[discovery] fetch failed', {
             status: error.status,
             message: error.message,
