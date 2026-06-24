@@ -9,6 +9,7 @@ import type {
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { GetStoresResult } from '@/actions/main.actions'
 import { getStores } from '@/actions/main.actions'
+import { StoreDiscoveryFetchError } from '@/actions/main.actions'
 import { mapStoresToCards } from '@/lib/store-mapper'
 import type { Store } from '@/types/api'
 
@@ -214,6 +215,18 @@ export function MainContextProvider({
         }
         setStoreDocs(result.docs)
         setTotalPages(result.totalPages)
+      } catch (error) {
+        if (error instanceof StoreDiscoveryFetchError) {
+          console.error('[discovery] fetch failed', {
+            status: error.status,
+            message: error.message,
+            details: error.details,
+          })
+        } else {
+          console.error('[discovery] fetch failed', error)
+        }
+        setStoreDocs([])
+        setTotalPages(0)
       } finally {
         setIsLoading(false)
       }

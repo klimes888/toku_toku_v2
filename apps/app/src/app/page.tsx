@@ -8,6 +8,15 @@ import {
 
 export const dynamic = 'force-dynamic'
 
+const EMPTY_INITIAL_DATA = {
+  docs: [],
+  totalDocs: 0,
+  totalPages: 0,
+  currentPage: 1,
+  hasNextPage: false,
+  hasPrevPage: false,
+}
+
 export default async function HomePage({
   searchParams,
 }: {
@@ -52,16 +61,21 @@ export default async function HomePage({
       ? resolvedSearchParams.special
       : null,
   ) as SpecialKey[]
-  const initialData = await getStores(1, 20, sort, {
-    query,
-    storeCategory,
-    drinkCategory,
-    priceCategory,
-    priceMin,
-    priceMax,
-    openState,
-    specials,
-  })
+  let initialData = EMPTY_INITIAL_DATA
+  try {
+    initialData = await getStores(1, 20, sort, {
+      query,
+      storeCategory,
+      drinkCategory,
+      priceCategory,
+      priceMin,
+      priceMax,
+      openState,
+      specials,
+    })
+  } catch (error) {
+    console.error('[discovery] initial fetch failed', error)
+  }
 
   return (
     <DiscoveryPageClient

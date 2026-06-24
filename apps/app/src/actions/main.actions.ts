@@ -26,6 +26,18 @@ export type StoreDiscoveryFilters = {
   storeCategory?: string | null
 }
 
+export class StoreDiscoveryFetchError extends Error {
+  status: number
+  details: string | null
+
+  constructor(message: string, status: number, details: string | null = null) {
+    super(message)
+    this.name = 'StoreDiscoveryFetchError'
+    this.status = status
+    this.details = details
+  }
+}
+
 function appendIfPresent(
   params: URLSearchParams,
   key: string,
@@ -66,22 +78,46 @@ function buildStoreDiscoveryParams(
   return params
 }
 
+async function readErrorDetails(response: Response): Promise<string | null> {
+  try {
+    const text = await response.text()
+    if (!text) return null
+
+    try {
+      const parsed = JSON.parse(text) as { message?: unknown }
+      if (typeof parsed?.message === 'string' && parsed.message.trim()) {
+        return parsed.message.trim()
+      }
+    } catch {
+      // Ignore JSON parse failures and fall back to raw text.
+    }
+
+    return text.trim() || null
+  } catch {
+    return null
+  }
+}
+
 export async function getStores(
   page: number = 1,
   limit: number = 20,
   sort: string = 'latest',
   filters?: StoreDiscoveryFilters,
 ): Promise<GetStoresResult> {
+  const params = buildStoreDiscoveryParams(page, limit, sort, filters)
+
   try {
-    const params = buildStoreDiscoveryParams(page, limit, sort, filters)
     const response = await fetchCMSApi(`stores/public?${params.toString()}`, {
       method: 'GET',
     })
 
     if (!response.ok) {
-      console.error('Failed to fetch stores:', response.statusText)
-      // NOTE: dummy cards are UI-only; no raw Store docs available.
-      return {}
+      const details = await readErrorDetails(response)
+      throw new StoreDiscoveryFetchError(
+        details || `Failed to fetch stores (${response.status})`,
+        response.status,
+        details,
+      )
     }
 
     const data: PaginatedResponse<Store> = await response.json()
@@ -94,9 +130,13 @@ export async function getStores(
       hasPrevPage: data.hasPrevPage || false,
     }
   } catch (error) {
-    console.error('Error fetching stores:', error)
-    // Fallback to dummy data
-    return {}
+    if (error instanceof StoreDiscoveryFetchError) {
+      throw error
+    }
+
+    const message =
+      error instanceof Error ? error.message : 'Unknown error fetching stores'
+    throw new StoreDiscoveryFetchError(message, 0)
   }
 }
 
@@ -124,7 +164,7 @@ export async function searchStores(
   limit: number = 20,
   sort: string = 'latest',
   filters?: Omit<StoreDiscoveryFilters, 'query'>,
-): Promise<GetStoresResult | boolean> {
+): Promise<GetStoresResult> {
   return getStores(page, limit, sort, {
     ...filters,
     query,
