@@ -2,14 +2,9 @@
   "extends": "../../packages/config/tsconfig/next.json",
   "compilerOptions": {
     "baseUrl": ".",
-    "ignoreDeprecations": "6.0",
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@/payload-types": [
-        "../server/src/payload-types.ts"
-      ]
+      "@/*": ["./src/*"],
+      "@/payload-types": ["../server/src/payload-types.ts"]
     },
     "noEmit": true,
     "jsx": "preserve"
@@ -21,7 +16,5 @@
     "src/**/*.d.ts",
     ".next/types/**/*.ts"
   ],
-  "exclude": [
-    "node_modules"
-  ]
+  "exclude": ["node_modules"]
 }

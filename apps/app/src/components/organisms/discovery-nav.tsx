@@ -19,9 +19,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import {
-  DRINK_CATEGORIES,
   PRICE_CATEGORIES,
-  STORE_CATEGORIES,
   type OpenState,
 } from '@/components/organisms/discovery-filter-data'
 import { useMainContext } from '@/context/MainContext'
@@ -122,18 +120,6 @@ export function DiscoveryNav() {
               />
             </div>
             <SelectField
-              label="가게 범주"
-              value={storeCategory}
-              options={STORE_CATEGORIES}
-              onChange={setStoreCategory}
-            />
-            <SelectField
-              label="술 범주"
-              value={drinkCategory}
-              options={DRINK_CATEGORIES}
-              onChange={setDrinkCategory}
-            />
-            <SelectField
               label="가격 범주"
               value={priceCategory}
               options={PRICE_CATEGORIES}
@@ -209,40 +195,17 @@ export function DiscoveryNav() {
               />
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <Select
-                value={storeCategory}
-                onValueChange={setStoreCategory}
-              >
+              <Select value={storeCategory} onValueChange={setStoreCategory}>
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  {STORE_CATEGORIES.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
               </Select>
-              <Select
-                value={drinkCategory}
-                onValueChange={setDrinkCategory}
-              >
+              <Select value={drinkCategory} onValueChange={setDrinkCategory}>
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  {DRINK_CATEGORIES.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
               </Select>
-              <Select
-                value={priceCategory}
-                onValueChange={setPriceCategory}
-              >
+              <Select value={priceCategory} onValueChange={setPriceCategory}>
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
@@ -280,7 +243,10 @@ export function DiscoveryNav() {
               </div>
             </div>
             <div className="flex gap-2">
-              <Button type="button" className="h-9 flex-1 rounded-lg bg-stone-900 text-sm text-white hover:bg-stone-800">
+              <Button
+                type="button"
+                className="h-9 flex-1 rounded-lg bg-stone-900 text-sm text-white hover:bg-stone-800"
+              >
                 검색
               </Button>
               <Button
