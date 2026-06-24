@@ -54,37 +54,6 @@ export type StoreCard = {
   coordinates: { lat: string; lng: string }
 }
 
-export const DUMMY_STORES: StoreCard[] = [
-  {
-    id: 'store_1',
-    name: { ko: '이자카야 토쿠', ja: '居酒屋トク', en: 'Izakaya Toku' },
-    region: '후쿠오카',
-    area: '하카타',
-    storeCategory: '이자카야',
-    drinkCategory: '사케',
-    imageSeed: 'TOKU',
-    openState: 'open',
-    openLabel: '영업중',
-    hasOpeningHours: true,
-    todayHours: '17:00 ~ 01:00',
-    lastOrder: '00:30',
-    categories: ['이자카야', '야키토리', '사케바'],
-    crowd: { label: '보통', level: 3 },
-    priceCategory: '3,000엔 ~ 5,000엔',
-    genres: ['이자카야'],
-    rating: 4.4,
-    solo: 4,
-    talk: 3,
-    local: 4,
-    tags: ['카운터석', '사케', '혼술 환영', '조도 낮음'],
-    special: ['hidden', 'retro'],
-    reason: {
-      ko: '카운터 중심이라 혼자 가도 자연스럽고, 하이볼 라인업이 좋아요.',
-    },
-    coordinates: { lat: '33.55434546710058', lng: '33.55434546710058' },
-  },
-]
-
 function t(locale: AppLocale, v: StoreCard['name']) {
   return v[locale] || v.ko || v.ja || v.en
 }
@@ -217,9 +186,9 @@ export function DiscoveryCardList({
                       ) : null}
                       <Badge
                         variant="outline"
-                        className="bg-background/50  text-white font-bold"
+                        className="bg-background/50  text-white font-bold text-sm"
                       >
-                        <Star className="mr-1 text-secondary" />
+                        <Star className="mr-1 text-secondary" size={16} />
                         {store.rating.toFixed(1)}
                       </Badge>
                     </div>
@@ -236,9 +205,9 @@ export function DiscoveryCardList({
                           <Badge
                             key={item.key}
                             variant="outline"
-                            className="flex items-center font-bold rounded-full bg-background/35 px-3 py-1 text-xs"
+                            className="flex items-center font-bold rounded-full bg-background/35 px-3 py-1 text-xs gap-1"
                           >
-                            <ThumbsUp className="text-secondary" />
+                            <ThumbsUp className="text-secondary" size={14} />
                             <span>{item.label}</span>
                           </Badge>
                         ))}

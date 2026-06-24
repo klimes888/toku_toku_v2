@@ -26,6 +26,7 @@ type DiscoveryPageClientProps = {
   initialSpecials?: SpecialKey[]
   initialPriceMin?: number | null
   initialPriceMax?: number | null
+  initialViewMode: 'card' | 'map'
 }
 
 function DiscoveryPageInner() {
@@ -38,16 +39,9 @@ function DiscoveryPageInner() {
     setViewMode,
     setMobileFilterOpen,
     query,
-    setQuery,
     sort,
-    setSort,
-    setStoreCategory,
-    setDrinkCategory,
-    setPriceCategory,
     priceMin,
     priceMax,
-    setOpenState,
-    setSpecials,
     storeCategory,
     drinkCategory,
     priceCategory,

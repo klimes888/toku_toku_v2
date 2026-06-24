@@ -19,7 +19,7 @@ export type PriceCategory = {
 
 export type PriceRange = [number, number]
 
-export const PRICE_RANGE_MAX = 50000
+export const PRICE_RANGE_MAX = 30000
 
 export const PRICE_CATEGORIES: PriceCategory[] = [
   { key: 'all', label: '전체', min: null, max: null },
@@ -34,15 +34,14 @@ export const PRICE_CATEGORIES: PriceCategory[] = [
   },
   {
     key: 'under_50000',
-    label: '1만엔 ~ 5만엔',
+    label: '1만엔 ~ 3만엔',
     min: 10000,
-    max: 50000,
+    max: 30000,
   },
-  { key: 'over_50000', label: '5만엔 이상', min: 50000, max: null },
+  { key: 'over_30000', label: '3만엔 이상', min: 30000, max: null },
 ]
 
-export const DEFAULT_PRICE_CATEGORY =
-  PRICE_CATEGORIES[0]?.label ?? '전체'
+export const DEFAULT_PRICE_CATEGORY = PRICE_CATEGORIES[0]?.label ?? '전체'
 
 export const DEFAULT_PRICE_RANGE: PriceRange = [0, PRICE_RANGE_MAX]
 
@@ -87,10 +86,7 @@ export function getPriceRangeFromLabel(label: string): PriceRange {
   const category = getPriceCategoryByLabel(label)
   if (!category || category.key === 'all') return DEFAULT_PRICE_RANGE
 
-  return [
-    category.min ?? 0,
-    category.max ?? PRICE_RANGE_MAX,
-  ] as PriceRange
+  return [category.min ?? 0, category.max ?? PRICE_RANGE_MAX] as PriceRange
 }
 
 export const SPECIAL_FILTERS: SpecialFilterRule[] = [

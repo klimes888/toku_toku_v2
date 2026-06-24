@@ -99,61 +99,63 @@ export function DiscoveryCardFilters({
   return (
     <Card className="bg-card/55 py-0 shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
       <CardContent className="p-4 md:p-5">
-        <form
-          className="grid gap-3 md:grid-cols-[minmax(0,1fr)_140px_320px] md:items-center"
-          onSubmit={(e) => {
-            e.preventDefault()
-            onApply(priceRange)
-          }}
-        >
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={draft.query}
-              onChange={(e) =>
-                onChange({ ...draft, query: e.currentTarget.value })
-              }
-              placeholder="매장명 · 분위기 · 태그 · 설명"
-              className="h-10 pl-8 text-sm"
-            />
-          </div>
-
-          <Select
-            value={draft.sort}
-            onValueChange={(value) => onChange({ ...draft, sort: value })}
+        <div className="flex flex-col gap-2">
+          <form
+            className="grid gap-2 md:grid-cols-[minmax(0,1fr)_140px_320px] md:items-center"
+            onSubmit={(e) => {
+              e.preventDefault()
+              onApply(priceRange)
+            }}
           >
-            <SelectTrigger className="h-10 text-sm">
-              <SelectValue placeholder="정렬" />
-            </SelectTrigger>
-            <SelectContent>
-              {SORT_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={draft.query}
+                onChange={(e) =>
+                  onChange({ ...draft, query: e.currentTarget.value })
+                }
+                placeholder="매장명 · 분위기 · 태그 · 설명"
+                className="h-10 pl-8 text-sm"
+              />
+            </div>
 
-          <div className="flex items-center justify-between gap-2 md:justify-end">
-            <Badge variant="outline" className="bg-background/40">
-              <Tag className="h-3.5 w-3.5 text-secondary" />
+            <Select
+              value={draft.sort}
+              onValueChange={(value) => onChange({ ...draft, sort: value })}
+            >
+              <SelectTrigger className="h-10 text-sm">
+                <SelectValue placeholder="정렬" />
+              </SelectTrigger>
+              <SelectContent>
+                {SORT_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <div className="flex items-center justify-between gap-2 md:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 rounded-xl bg-card/35 px-3 text-xs"
+                onClick={onReset}
+              >
+                초기화
+              </Button>
+              <Button type="submit" className="h-10 rounded-xl px-4 text-xs">
+                검색
+              </Button>
+            </div>
+          </form>
+          <span className="">
+            <Badge variant="outline" className="bg-background/40 py-1">
+              <Tag className="h-3.5 w-3.5 text-secondary mr-1" />
               {summary}
             </Badge>
-
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 rounded-xl bg-card/35 px-3 text-xs"
-              onClick={onReset}
-            >
-              초기화
-            </Button>
-            <Button type="submit" className="h-10 rounded-xl px-4 text-xs">
-              검색
-            </Button>
-          </div>
-        </form>
-
+          </span>
+        </div>
         <Separator className="my-4 opacity-60" />
 
         <div className="grid gap-3">
@@ -235,7 +237,7 @@ export function DiscoveryCardFilters({
                 />
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                   <span>0엔</span>
-                  <span>5만엔 이상</span>
+                  <span>3만엔 이상</span>
                 </div>
               </div>
               {/* <div className="flex justify-end">

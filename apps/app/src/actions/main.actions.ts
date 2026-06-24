@@ -2,7 +2,6 @@
 
 import { fetchCMSApi } from '@/lib/fetchApi'
 import { mapStoresToCards } from '@/lib/store-mapper'
-import { DUMMY_STORES } from '@/lib/dummy-stores'
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { Store, PaginatedResponse } from '@/types/api'
 import type { OpenState } from '@/components/organisms/discovery-filter-data'
@@ -81,18 +80,8 @@ export async function getStores(
 
     if (!response.ok) {
       console.error('Failed to fetch stores:', response.statusText)
-      // Fallback to dummy data
-      const totalDocs = DUMMY_STORES.length
-      const totalPages = Math.ceil(totalDocs / limit)
       // NOTE: dummy cards are UI-only; no raw Store docs available.
-      return {
-        docs: [],
-        totalDocs,
-        totalPages,
-        currentPage: page,
-        hasNextPage: page < totalPages,
-        hasPrevPage: page > 1,
-      }
+      return {}
     }
 
     const data: PaginatedResponse<Store> = await response.json()
@@ -107,17 +96,7 @@ export async function getStores(
   } catch (error) {
     console.error('Error fetching stores:', error)
     // Fallback to dummy data
-    const totalDocs = DUMMY_STORES.length
-    const totalPages = Math.ceil(totalDocs / limit)
-    // NOTE: dummy cards are UI-only; no raw Store docs available.
-    return {
-      docs: [],
-      totalDocs,
-      totalPages,
-      currentPage: page,
-      hasNextPage: page < totalPages,
-      hasPrevPage: page > 1,
-    }
+    return {}
   }
 }
 
@@ -145,7 +124,7 @@ export async function searchStores(
   limit: number = 20,
   sort: string = 'latest',
   filters?: Omit<StoreDiscoveryFilters, 'query'>,
-): Promise<GetStoresResult> {
+): Promise<GetStoresResult | boolean> {
   return getStores(page, limit, sort, {
     ...filters,
     query,
