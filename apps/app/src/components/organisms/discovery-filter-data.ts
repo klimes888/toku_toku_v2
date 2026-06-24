@@ -10,25 +10,88 @@ export type SpecialFilterRule = {
   featureKeys?: string[]
 }
 
-// export const DRINK_CATEGORIES = [
-//   '전체',
-//   '사케',
-//   '하이볼',
-//   '맥주',
-//   '소주',
-//   '와인',
-// ]
-export const PRICE_CATEGORIES = [
-  '전체',
-  '0엔 ~ 1,000엔',
-  '1,000엔 ~ 3,000엔',
-  '3,000엔 ~ 5,000엔',
-  '5,000엔 ~ 10,000엔',
-  '1만엔 ~ 5만엔',
-  '5만엔 이상',
+export type PriceCategory = {
+  key: string
+  label: string
+  max: number | null
+  min: number | null
+}
+
+export type PriceRange = [number, number]
+
+export const PRICE_RANGE_MAX = 50000
+
+export const PRICE_CATEGORIES: PriceCategory[] = [
+  { key: 'all', label: '전체', min: null, max: null },
+  { key: 'under_1000', label: '0엔 ~ 1,000엔', min: 0, max: 1000 },
+  { key: 'under_3000', label: '1,000엔 ~ 3,000엔', min: 1000, max: 3000 },
+  { key: 'under_5000', label: '3,000엔 ~ 5,000엔', min: 3000, max: 5000 },
+  {
+    key: 'under_10000',
+    label: '5,000엔 ~ 10,000엔',
+    min: 5000,
+    max: 10000,
+  },
+  {
+    key: 'under_50000',
+    label: '1만엔 ~ 5만엔',
+    min: 10000,
+    max: 50000,
+  },
+  { key: 'over_50000', label: '5만엔 이상', min: 50000, max: null },
 ]
 
-export const DEFAULT_PRICE_CATEGORY = PRICE_CATEGORIES[0] ?? '전체'
+export const DEFAULT_PRICE_CATEGORY =
+  PRICE_CATEGORIES[0]?.label ?? '전체'
+
+export const DEFAULT_PRICE_RANGE: PriceRange = [0, PRICE_RANGE_MAX]
+
+export function getPriceCategoryByLabel(label: string): PriceCategory | null {
+  return PRICE_CATEGORIES.find((item) => item.label === label) ?? null
+}
+
+export function getPriceCategoryByKey(key: string): PriceCategory | null {
+  return PRICE_CATEGORIES.find((item) => item.key === key) ?? null
+}
+
+function formatPrice(value: number): string {
+  return `${new Intl.NumberFormat('ko-KR').format(value)}엔`
+}
+
+export function getPriceLabelFromRange(range: PriceRange): string {
+  const [min, max] = range
+  const normalizedMin = Math.max(0, Math.min(min, PRICE_RANGE_MAX))
+  const normalizedMax = Math.max(normalizedMin, Math.min(max, PRICE_RANGE_MAX))
+
+  const preset =
+    PRICE_CATEGORIES.find(
+      (item) =>
+        (item.min ?? 0) === normalizedMin &&
+        (item.max ?? PRICE_RANGE_MAX) === normalizedMax,
+    ) ?? null
+
+  if (preset) return preset.label
+
+  if (normalizedMin <= 0 && normalizedMax >= PRICE_RANGE_MAX) {
+    return DEFAULT_PRICE_CATEGORY
+  }
+
+  if (normalizedMax >= PRICE_RANGE_MAX) {
+    return `${formatPrice(normalizedMin)} 이상`
+  }
+
+  return `${formatPrice(normalizedMin)} ~ ${formatPrice(normalizedMax)}`
+}
+
+export function getPriceRangeFromLabel(label: string): PriceRange {
+  const category = getPriceCategoryByLabel(label)
+  if (!category || category.key === 'all') return DEFAULT_PRICE_RANGE
+
+  return [
+    category.min ?? 0,
+    category.max ?? PRICE_RANGE_MAX,
+  ] as PriceRange
+}
 
 export const SPECIAL_FILTERS: SpecialFilterRule[] = [
   { key: 'yatai', label: '야타이', type: 'category', score: 7 },

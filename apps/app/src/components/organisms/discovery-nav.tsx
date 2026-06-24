@@ -122,7 +122,7 @@ export function DiscoveryNav() {
             <SelectField
               label="가격 범주"
               value={priceCategory}
-              options={PRICE_CATEGORIES}
+              options={PRICE_CATEGORIES.map((item) => item.label)}
               onChange={setPriceCategory}
             />
 
@@ -211,8 +211,8 @@ export function DiscoveryNav() {
                 </SelectTrigger>
                 <SelectContent>
                   {PRICE_CATEGORIES.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {option}
+                    <SelectItem key={option.key} value={option.label}>
+                      {option.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

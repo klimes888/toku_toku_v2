@@ -9,6 +9,8 @@ function Slider({
   className,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root>) {
+  const thumbCount = Array.isArray(props.value) && props.value.length > 0 ? props.value.length : 1
+
   return (
     <SliderPrimitive.Root
       data-slot="slider"
@@ -27,10 +29,13 @@ function Slider({
           className="bg-primary absolute h-full transition-[left,right,width] duration-200 ease-out"
         />
       </SliderPrimitive.Track>
-      <SliderPrimitive.Thumb
-        data-slot="slider-thumb"
-        className="border-primary bg-primary-foreground ring-primary/20 block size-4 rounded-full border shadow-sm ring-4 transition-[transform,colors] duration-200 ease-out will-change-transform focus-visible:outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px]"
-      />
+      {Array.from({ length: thumbCount }).map((_, index) => (
+        <SliderPrimitive.Thumb
+          key={index}
+          data-slot="slider-thumb"
+          className="border-primary bg-primary-foreground ring-primary/20 block size-4 rounded-full border shadow-sm ring-4 transition-[transform,colors] duration-200 ease-out will-change-transform focus-visible:outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+        />
+      ))}
     </SliderPrimitive.Root>
   )
 }

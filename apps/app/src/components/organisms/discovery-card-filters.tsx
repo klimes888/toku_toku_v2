@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import { Slider } from '@/components/ui/slider'
 import {
   Select,
   SelectContent,
@@ -17,10 +18,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  PRICE_CATEGORIES,
+  DEFAULT_PRICE_RANGE,
+  PRICE_RANGE_MAX,
   SPECIAL_FILTERS,
+  getPriceLabelFromRange,
+  getPriceRangeFromLabel,
   getSpecialFilterLabel,
   type OpenState,
+  type PriceRange,
 } from '@/components/organisms/discovery-filter-data'
 
 export type DiscoveryCardFiltersDraft = {
@@ -36,7 +41,7 @@ export type DiscoveryCardFiltersDraft = {
 type Props = {
   draft: DiscoveryCardFiltersDraft
   onChange: (next: DiscoveryCardFiltersDraft) => void
-  onApply: () => void
+  onApply: (nextPriceCategory: string) => void
   onReset: () => void
 }
 
@@ -79,7 +84,16 @@ export function DiscoveryCardFilters({
   onApply,
   onReset,
 }: Props) {
+  const [priceRange, setPriceRange] = React.useState<PriceRange>(() =>
+    getPriceRangeFromLabel(draft.priceCategory),
+  )
+
+  React.useEffect(() => {
+    setPriceRange(getPriceRangeFromLabel(draft.priceCategory))
+  }, [draft.priceCategory])
+
   const summary = buildHumanSummary(draft)
+  const priceLabel = getPriceLabelFromRange(priceRange)
 
   return (
     <Card className="bg-card/55 py-0 shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
@@ -88,7 +102,7 @@ export function DiscoveryCardFilters({
           className="grid gap-3 md:grid-cols-[minmax(0,1fr)_140px_320px] md:items-center"
           onSubmit={(e) => {
             e.preventDefault()
-            onApply()
+            onApply(getPriceLabelFromRange(priceRange))
           }}
         >
           <div className="relative">
@@ -190,22 +204,57 @@ export function DiscoveryCardFilters({
             </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-4">
-            <Select
-              value={draft.priceCategory}
-              onValueChange={(v) => onChange({ ...draft, priceCategory: v })}
+          <div className="grid grid-cols-3">
+            <div className="grid gap-2 rounded-2xl  bg-background/35 p-3 md:grid-cols-[1fr_auto] md:items-center">
+              <div className="grid gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    가격대 범위
+                  </span>
+                  <Badge
+                    variant="default"
+                    className="bg-card/60 px-2.5 py-1 text-[11px]"
+                  >
+                    {priceLabel}
+                  </Badge>
+                </div>
+                <Slider
+                  value={priceRange}
+                  min={0}
+                  max={PRICE_RANGE_MAX}
+                  step={500}
+                  onValueChange={(next) => {
+                    const normalized: PriceRange = [
+                      Math.min(next[0] ?? 0, next[1] ?? PRICE_RANGE_MAX),
+                      Math.max(next[0] ?? 0, next[1] ?? PRICE_RANGE_MAX),
+                    ]
+                    setPriceRange(normalized)
+                  }}
+                  className="py-1"
+                />
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span>0엔</span>
+                  <span>5만엔 이상</span>
+                </div>
+              </div>
+              {/* <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 rounded-xl bg-card/35 px-3 text-xs"
+              onClick={() => {
+                const next = DEFAULT_PRICE_RANGE
+                setPriceRange(next)
+                onChange({
+                  ...draft,
+                  priceCategory: getPriceLabelFromRange(next),
+                })
+              }}
             >
-              <SelectTrigger className="h-10 text-sm">
-                <SelectValue placeholder="가격대" />
-              </SelectTrigger>
-              <SelectContent>
-                {PRICE_CATEGORIES.map((o) => (
-                  <SelectItem key={o} value={o}>
-                    {o}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              전체
+            </Button>
+              </div> */}
+            </div>
           </div>
         </div>
       </CardContent>

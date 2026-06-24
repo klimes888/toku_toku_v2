@@ -74,14 +74,14 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     specials.join(','),
   ])
 
-  const applyDraft = () => {
+  const applyDraft = (nextPriceCategory?: string) => {
     // Apply to parent state (URL sync happens there).
     console.info('[discovery] apply draft', draft)
     setQuery(draft.query)
     setSort(draft.sort)
     setStoreCategory(draft.storeCategory)
     setDrinkCategory(draft.drinkCategory)
-    setPriceCategory(draft.priceCategory)
+    setPriceCategory(nextPriceCategory ?? draft.priceCategory)
     setOpenState(draft.openState)
     setSpecials(draft.specials)
   }
