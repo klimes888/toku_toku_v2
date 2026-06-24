@@ -114,6 +114,12 @@
     }
   }
   ,
+  "discovery": {
+    "cardView": {
+      "title": "What kind of place are you looking for today?",
+      "description": "Choose your purpose and mood first to find the right izakaya faster."
+    }
+  },
   "store": {
     "detail": {
       "tabs": {

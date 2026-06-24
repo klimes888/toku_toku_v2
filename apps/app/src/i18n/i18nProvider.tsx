@@ -44,8 +44,28 @@ function isLocale(value: string): value is Locale {
 }
 
 function setLocaleCookie(locale: Locale) {
-  // Keep a cookie so Middleware/SSR can pick up the same locale as the client.
-  document.cookie = `${STORAGE_KEY}=${encodeURIComponent(locale)}; Path=/; Max-Age=31536000; SameSite=Lax`
+  document.cookie = `toku-toku-locale=${encodeURIComponent(
+    locale,
+  )}; Path=/; Max-Age=31536000; SameSite=Lax`
+}
+
+function getHtmlLocale(): Locale | null {
+  if (typeof document === 'undefined') return null
+
+  const value = document.documentElement.lang.trim()
+  return isLocale(value) ? value : null
+}
+
+function getInitialLocale(initialLocale?: Locale): Locale {
+  if (typeof window !== 'undefined') {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved && isLocale(saved)) return saved
+  }
+
+  if (initialLocale) return initialLocale
+
+  const htmlLocale = getHtmlLocale()
+  return htmlLocale ?? defaultLocale
 }
 
 export function I18nProvider({
@@ -55,30 +75,26 @@ export function I18nProvider({
   children: ReactNode
   initialLocale?: Locale
 }) {
-  const [locale, setLocaleState] = useState<Locale>(
-    initialLocale ?? defaultLocale,
+  const [locale, setLocaleState] = useState<Locale>(() =>
+    getInitialLocale(initialLocale),
   )
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY)
-
-    const next =
-      saved && isLocale(saved)
-        ? saved
-        : (() => {
-            const browserLocale = navigator.language.toLowerCase()
-            if (browserLocale.startsWith('ja')) return 'ja'
-            if (browserLocale.startsWith('en')) return 'en'
-            return defaultLocale
-          })()
+    const next = saved && isLocale(saved) ? saved : locale
 
     localStorage.setItem(STORAGE_KEY, next)
+    document.documentElement.lang = next
     setLocaleCookie(next)
-    setLocaleState(next)
-  }, [])
+
+    if (next !== locale) {
+      setLocaleState(next)
+    }
+  }, [locale])
 
   const setLocale = (nextLocale: Locale) => {
     localStorage.setItem(STORAGE_KEY, nextLocale)
+    document.documentElement.lang = nextLocale
     setLocaleCookie(nextLocale)
     setLocaleState(nextLocale)
   }

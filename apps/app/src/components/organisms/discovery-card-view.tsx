@@ -3,6 +3,7 @@
 import * as React from 'react'
 
 import type { AppLocale } from '@/i18n/locales'
+import { useI18n } from '@/i18n/i18nProvider'
 import { useMainContext } from '@/context/MainContext'
 import {
   DiscoveryCardFilters,
@@ -16,6 +17,7 @@ type DiscoveryCardViewProps = {
 
 export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   const { locale } = props
+  const { t: msg } = useI18n()
 
   const {
     stores,
@@ -104,11 +106,10 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
         <div className="mb-4 flex flex-col gap-3">
           <div className="max-w-3xl">
             <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-              오늘은 어떤 술자리를 찾나요?
+              {msg('discovery.cardView.title')}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground md:text-base">
-              목적과 분위기를 먼저 고르면, 취향에 맞는 이자카야가 더 빠르게
-              보여요.
+              {msg('discovery.cardView.description')}
             </p>
           </div>
 

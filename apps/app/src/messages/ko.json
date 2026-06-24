@@ -114,6 +114,12 @@
     }
   }
   ,
+  "discovery": {
+    "cardView": {
+      "title": "오늘은 어떤 술자리를 찾나요?",
+      "description": "목적과 분위기를 먼저 고르면, 취향에 맞는 이자카야가 더 빠르게 보여요."
+    }
+  },
   "store": {
     "detail": {
       "tabs": {

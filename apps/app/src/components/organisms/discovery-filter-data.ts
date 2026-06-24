@@ -10,21 +10,14 @@ export type SpecialFilterRule = {
   featureKeys?: string[]
 }
 
-export const STORE_CATEGORIES = [
-  '전체',
-  '이자카야',
-  '야키토리',
-  '선술집',
-  '사케바',
-]
-export const DRINK_CATEGORIES = [
-  '전체',
-  '사케',
-  '하이볼',
-  '맥주',
-  '소주',
-  '와인',
-]
+// export const DRINK_CATEGORIES = [
+//   '전체',
+//   '사케',
+//   '하이볼',
+//   '맥주',
+//   '소주',
+//   '와인',
+// ]
 export const PRICE_CATEGORIES = [
   '전체',
   '0엔 ~ 1,000엔',
@@ -35,8 +28,6 @@ export const PRICE_CATEGORIES = [
   '5만엔 이상',
 ]
 
-export const DEFAULT_STORE_CATEGORY = STORE_CATEGORIES[0] ?? '전체'
-export const DEFAULT_DRINK_CATEGORY = DRINK_CATEGORIES[0] ?? '전체'
 export const DEFAULT_PRICE_CATEGORY = PRICE_CATEGORIES[0] ?? '전체'
 
 export const SPECIAL_FILTERS: SpecialFilterRule[] = [

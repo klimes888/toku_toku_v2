@@ -68,3 +68,6 @@ app/ai　에서 start:store-content와 start:eval-stores로 데이터 생성했�
 local storage는 minio를 이용함 (타베로그와 구글 이미지가 잘 저장되는지 확인)
 
 6. merge:ai-categorize로 각 지역, 매장, 메뉴 카테고리 업데이트 하기
+
+
+open AI batch 이용하기

@@ -17,10 +17,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  DRINK_CATEGORIES,
   PRICE_CATEGORIES,
   SPECIAL_FILTERS,
-  STORE_CATEGORIES,
   getSpecialFilterLabel,
   type OpenState,
 } from '@/components/organisms/discovery-filter-data'
@@ -82,7 +80,6 @@ export function DiscoveryCardFilters({
   onReset,
 }: Props) {
   const summary = buildHumanSummary(draft)
-  const [advancedOpen, setAdvancedOpen] = React.useState(false)
 
   return (
     <Card className="bg-card/55 py-0 shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
@@ -145,139 +142,71 @@ export function DiscoveryCardFilters({
         <Separator className="my-4 opacity-60" />
 
         <div className="grid gap-3">
-          <div className="flex w-full items-center justify-between pr-3">
-            <div className="grid gap-2">
-              <p className="text-xs font-semibold text-muted-foreground">
-                핵심 목적
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {SPECIALS.map((s) => {
-                  const Icon = s.icon
-                  const active =
-                    s.key === 'openNow'
-                      ? draft.openState === 'open'
-                      : draft.specials.includes(s.key)
-                  return (
-                    <button
-                      key={s.key}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        if (s.key === 'openNow') {
-                          onChange({
-                            ...draft,
-                            openState:
-                              draft.openState === 'open' ? 'all' : 'open',
-                          })
-                          return
-                        }
-                        const key = s.key
+          <div className="grid gap-2">
+            <p className="text-sm font-semibold text-muted-foreground">
+              목적에 맞게 필터링하기
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {SPECIALS.map((s) => {
+                const Icon = s.icon
+                const active =
+                  s.key === 'openNow'
+                    ? draft.openState === 'open'
+                    : draft.specials.includes(s.key)
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (s.key === 'openNow') {
                         onChange({
                           ...draft,
-                          specials: draft.specials.includes(key)
-                            ? draft.specials.filter((v) => v !== key)
-                            : [...draft.specials, key],
+                          openState:
+                            draft.openState === 'open' ? 'all' : 'open',
                         })
-                      }}
-                      className={cn(
-                        'inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition',
-                        active
-                          ? 'border-primary bg-primary text-primary-foreground shadow-[0_0_0_1px_var(--color-primary)]'
-                          : 'border-border bg-background/25 text-foreground hover:bg-card/55',
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
-                      {s.label}
-                    </button>
-                  )
-                })}
-              </div>
+                        return
+                      }
+                      const key = s.key
+                      onChange({
+                        ...draft,
+                        specials: draft.specials.includes(key)
+                          ? draft.specials.filter((v) => v !== key)
+                          : [...draft.specials, key],
+                      })
+                    }}
+                    className={cn(
+                      'inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition',
+                      active
+                        ? 'border-primary bg-primary text-primary-foreground shadow-[0_0_0_1px_var(--color-primary)]'
+                        : 'border-border bg-background/25 text-foreground hover:bg-card/55',
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {s.label}
+                  </button>
+                )
+              })}
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 rounded-xl bg-card/35 px-3 text-xs"
-              onClick={() => setAdvancedOpen((v) => !v)}
-            >
-              {advancedOpen ? '접기' : '펼치기'}
-            </Button>
           </div>
 
-          {advancedOpen ? (
-            <>
-              <div className="grid gap-3 md:grid-cols-4">
-                <Select
-                  value={draft.storeCategory}
-                  onValueChange={(v) =>
-                    onChange({ ...draft, storeCategory: v })
-                  }
-                >
-                  <SelectTrigger className="h-10 text-sm">
-                    <SelectValue placeholder="매장 카테고리" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STORE_CATEGORIES.map((o) => (
-                      <SelectItem key={o} value={o}>
-                        {o}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={draft.drinkCategory}
-                  onValueChange={(v) =>
-                    onChange({ ...draft, drinkCategory: v })
-                  }
-                >
-                  <SelectTrigger className="h-10 text-sm">
-                    <SelectValue placeholder="술 종류" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DRINK_CATEGORIES.map((o) => (
-                      <SelectItem key={o} value={o}>
-                        {o}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={draft.priceCategory}
-                  onValueChange={(v) =>
-                    onChange({ ...draft, priceCategory: v })
-                  }
-                >
-                  <SelectTrigger className="h-10 text-sm">
-                    <SelectValue placeholder="가격대" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRICE_CATEGORIES.map((o) => (
-                      <SelectItem key={o} value={o}>
-                        {o}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={draft.openState}
-                  onValueChange={(v) =>
-                    onChange({ ...draft, openState: v as OpenState })
-                  }
-                >
-                  <SelectTrigger className="h-10 text-sm">
-                    <SelectValue placeholder="영업 상태" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">전체</SelectItem>
-                    <SelectItem value="open">영업중</SelectItem>
-                    <SelectItem value="closed">영업종료/휴무 포함</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
-          ) : null}
+          <div className="grid gap-3 md:grid-cols-4">
+            <Select
+              value={draft.priceCategory}
+              onValueChange={(v) => onChange({ ...draft, priceCategory: v })}
+            >
+              <SelectTrigger className="h-10 text-sm">
+                <SelectValue placeholder="가격대" />
+              </SelectTrigger>
+              <SelectContent>
+                {PRICE_CATEGORIES.map((o) => (
+                  <SelectItem key={o} value={o}>
+                    {o}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </CardContent>
     </Card>

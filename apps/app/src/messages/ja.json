@@ -114,6 +114,12 @@
     }
   }
   ,
+  "discovery": {
+    "cardView": {
+      "title": "今日はどんな一杯を探しますか？",
+      "description": "目的や雰囲気を先に絞ると、好みに合う居酒屋がより早く見つかります。"
+    }
+  },
   "store": {
     "detail": {
       "tabs": {
