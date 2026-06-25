@@ -95,6 +95,27 @@
       "retry": "이메일 다시 입력하기",
       "help": "여전히 메일을 받지 못하면 잠시 후 다시 시도해 주세요."
     },
+    "signupSend": {
+      "brand": "Email Sent",
+      "title": "회원가입 인증 메일을 보냈어요.",
+      "subtitle": "{email}로 인증 링크를 전송했습니다. 메일함을 확인해 주세요.",
+      "fallbackEmail": "입력한 이메일",
+      "checkInbox": "메일이 보이지 않으면 스팸함/프로모션함도 확인해 주세요.",
+      "tokenNotice": "메일에는 본인 확인용 인증 토큰이 포함되며, 유효 시간 내에만 사용할 수 있습니다.",
+      "backToLogin": "로그인으로 이동",
+      "retry": "회원가입 다시 하기",
+      "help": "여전히 메일을 받지 못하면 잠시 후 다시 시도해 주세요."
+    },
+    "signupVerify": {
+      "brand": "Verification",
+      "title": "인증 토큰을 받았어요.",
+      "subtitle": "토큰 수신은 확인했지만, 실제 인증 성공/실패 처리는 다음 단계에서 연결할 예정입니다.",
+      "received": "토큰을 정상적으로 받았습니다.",
+      "pending": "현재는 인증 결과 판정 로직이 아직 연결되지 않았습니다.",
+      "tokenLabel": "받은 토큰",
+      "goLogin": "로그인으로 이동",
+      "help": "다음 단계에서 토큰 검증과 성공/실패 화면을 연결하겠습니다."
+    },
     "token": {
       "success": {
         "brand": "Verified",

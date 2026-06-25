@@ -128,6 +128,10 @@ export const COLLECTION_LABELS = {
     { ko: '역할', ja: 'ロール', en: 'Role' },
     { ko: '역할', ja: 'ロール', en: 'Roles' },
   ),
+  'signup-verification-tokens': createLabels(
+    { ko: '회원가입 인증 토큰', ja: '新規登録認証トークン', en: 'Signup Verification Token' },
+    { ko: '회원가입 인증 토큰', ja: '新規登録認証トークン', en: 'Signup Verification Tokens' },
+  ),
   seats: createLabels(
     { ko: '좌석', ja: '席', en: 'Seat' },
     { ko: '좌석', ja: '席', en: 'Seats' },

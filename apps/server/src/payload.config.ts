@@ -13,6 +13,7 @@ import {
   Users,
   StoreViewDailyEvents,
   FeatureUsers,
+  SignupVerificationTokens,
 } from '@/collections/Collections'
 import {
   RankingFactors,
@@ -53,6 +54,7 @@ import { s3Plugin } from './plugins/s3'
 import { recalculateFeatureUsersTask } from './jobs'
 import { ADMIN_GROUPS } from './collections/admin-groups'
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2'
+import type { SharpDependency } from 'payload'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -102,6 +104,7 @@ const Collections = [
   ReviewLikes,
   StoreLikes,
   FeatureUsers,
+  SignupVerificationTokens,
   StoreViewDailyEvents,
   Tags,
 ]
@@ -197,7 +200,7 @@ export default buildConfig({
     },
   }),
   graphQL: {},
-  sharp,
+  sharp: sharp as unknown as SharpDependency,
   secret: process.env.PAYLOAD_SECRET!,
   plugins: [...s3Plugin],
   typescript: {

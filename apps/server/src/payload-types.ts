@@ -98,6 +98,7 @@ export interface Config {
     'review-likes': ReviewLike;
     'store-likes': StoreLike;
     feature_users: FeatureUser;
+    'signup-verification-tokens': SignupVerificationToken;
     store_view_daily_events: StoreViewDailyEvent;
     tags: Tag;
     'payload-kv': PayloadKv;
@@ -160,6 +161,7 @@ export interface Config {
     'review-likes': ReviewLikesSelect<false> | ReviewLikesSelect<true>;
     'store-likes': StoreLikesSelect<false> | StoreLikesSelect<true>;
     feature_users: FeatureUsersSelect<false> | FeatureUsersSelect<true>;
+    'signup-verification-tokens': SignupVerificationTokensSelect<false> | SignupVerificationTokensSelect<true>;
     store_view_daily_events: StoreViewDailyEventsSelect<false> | StoreViewDailyEventsSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -423,8 +425,6 @@ export interface User {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
-  _verified?: boolean | null;
-  _verificationToken?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -1608,6 +1608,20 @@ export interface FeatureUser {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "signup-verification-tokens".
+ */
+export interface SignupVerificationToken {
+  id: number;
+  email: string;
+  user: number | User;
+  token: string;
+  expiresAt: string;
+  usedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_view_daily_events".
  */
 export interface StoreViewDailyEvent {
@@ -1882,6 +1896,10 @@ export interface PayloadLockedDocument {
         value: number | FeatureUser;
       } | null)
     | ({
+        relationTo: 'signup-verification-tokens';
+        value: number | SignupVerificationToken;
+      } | null)
+    | ({
         relationTo: 'store_view_daily_events';
         value: number | StoreViewDailyEvent;
       } | null)
@@ -2065,8 +2083,6 @@ export interface UsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
-  _verified?: T;
-  _verificationToken?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -2588,6 +2604,19 @@ export interface FeatureUsersSelect<T extends boolean = true> {
         id?: T;
       };
   last_calculated_at?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "signup-verification-tokens_select".
+ */
+export interface SignupVerificationTokensSelect<T extends boolean = true> {
+  email?: T;
+  user?: T;
+  token?: T;
+  expiresAt?: T;
+  usedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import {
@@ -16,6 +17,7 @@ import {
 import { Button } from '@/components/atoms/button'
 import { TextInput } from '@/components/atoms/text-input'
 import { FormField } from '@/components/molecules/form-field'
+import type { SignupActionResult } from '@/actions/signup.actions'
 
 export type SignupFormValues = {
   name: string
@@ -33,7 +35,9 @@ export type SignupPayload = {
 }
 
 export type SignupFormProps = {
-  onSubmitPayload?: (payload: SignupPayload) => Promise<void> | void
+  onSubmitPayload?: (
+    payload: SignupPayload,
+  ) => Promise<SignupActionResult> | SignupActionResult
 }
 
 function normalize(values: SignupFormValues): SignupPayload {
@@ -47,6 +51,7 @@ function normalize(values: SignupFormValues): SignupPayload {
 
 export function SignupForm({ onSubmitPayload }: SignupFormProps) {
   const t = useTranslations('auth.signup')
+  const router = useRouter()
   const {
     register,
     handleSubmit,
@@ -66,8 +71,12 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
 
     try {
       if (onSubmitPayload) {
-        await onSubmitPayload(payload)
+        const result = await onSubmitPayload(payload)
+        if (!result.ok) {
+          throw new Error(result.message)
+        }
         setSubmitMessage(t('demoSent'))
+        router.push(`/signup/send?email=${encodeURIComponent(result.email)}`)
         return
       }
 

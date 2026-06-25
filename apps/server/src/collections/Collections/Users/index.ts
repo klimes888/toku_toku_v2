@@ -8,10 +8,7 @@ import {
 } from '@/access/roles'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
-import {
-  buildVerificationEmailHTML,
-  buildVerificationEmailSubject,
-} from '@/lib/email/auth-verification'
+import { publicSignupEndpoint } from './apis/signup'
 
 export const Users: ExtendCollectType = {
   slug: 'users',
@@ -37,24 +34,13 @@ export const Users: ExtendCollectType = {
       requireEmail: false,
       requireUsername: true,
     },
-    verify: {
-      generateEmailHTML: ({ req, token, user }) =>
-        buildVerificationEmailHTML({
-          req,
-          token,
-          user: {
-            email: user.email,
-            username: user.username,
-          },
-        }),
-      generateEmailSubject: () => buildVerificationEmailSubject(),
-    },
     useAPIKey: false,
   },
   bootstrap: true,
   access: {
     admin: ({ req }) => canAccessAdminByAccountType(req),
   },
+  endpoints: [publicSignupEndpoint],
   fields: [
     {
       name: 'global_roles',

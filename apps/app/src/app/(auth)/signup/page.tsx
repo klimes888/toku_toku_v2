@@ -1,10 +1,11 @@
-import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 
 import { AuthShell } from '@/components/organisms/auth-shell'
 import { SignupForm } from '@/components/organisms/signup-form'
+import { signupAction } from '@/actions/signup.actions'
 
-export default function SignupPage() {
-  const t = useTranslations('auth.signup')
+export default async function SignupPage() {
+  const t = await getTranslations('auth.signup')
   return (
     <AuthShell
       brand={t('brand')}
@@ -12,7 +13,7 @@ export default function SignupPage() {
       subtitle={t('subtitle')}
       help={t('help')}
     >
-      <SignupForm />
+      <SignupForm onSubmitPayload={signupAction} />
     </AuthShell>
   )
 }

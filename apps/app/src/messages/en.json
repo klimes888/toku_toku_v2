@@ -95,6 +95,27 @@
       "retry": "Enter email again",
       "help": "If the email still doesn’t arrive, please try again shortly."
     },
+    "signupSend": {
+      "brand": "Email Sent",
+      "title": "Signup verification email sent.",
+      "subtitle": "We sent a verification link to {email}. Please check your inbox.",
+      "fallbackEmail": "the email you entered",
+      "checkInbox": "If you don’t see it, check your spam or promotions folder.",
+      "tokenNotice": "The message includes a verification token and can be used only within its validity window.",
+      "backToLogin": "Go to sign in",
+      "retry": "Sign up again",
+      "help": "If the email still doesn’t arrive, please try again shortly."
+    },
+    "signupVerify": {
+      "brand": "Verification",
+      "title": "We received your verification token.",
+      "subtitle": "Token receipt is confirmed, but the actual success/failure verification will be connected in the next step.",
+      "received": "The token was received successfully.",
+      "pending": "The verification result logic is not connected yet.",
+      "tokenLabel": "Received token",
+      "goLogin": "Go to sign in",
+      "help": "We’ll connect token verification and the success/failure screens next."
+    },
     "token": {
       "success": {
         "brand": "Verified",
