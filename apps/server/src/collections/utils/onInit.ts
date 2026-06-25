@@ -55,6 +55,7 @@ export default async function onInit(payload: Payload) {
         global_roles: ['system_owner'],
         account_status: 'active',
         membership_level: 'premium',
+        _verified: true,
       },
       draft: false,
       overrideAccess: true,

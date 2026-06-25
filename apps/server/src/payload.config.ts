@@ -107,6 +107,7 @@ const Collections = [
 ]
 
 export default buildConfig({
+  serverURL: process.env.NEXT_PUBLIC_SERVER_URL ?? 'http://localhost:8000',
   admin: {
     user: Users.slug,
     components: {
