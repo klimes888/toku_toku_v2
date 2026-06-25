@@ -112,8 +112,7 @@
         "goLogin": "로그인으로 이동"
       }
     }
-  }
-  ,
+  },
   "discovery": {
     "cardView": {
       "title": "오늘은 어떤 술자리를 찾나요?",
@@ -366,8 +365,7 @@
         "noGenderDataDesc": "표본 {sample}건 (권장 10건 이상)",
         "matchScore": "점수"
       }
-    }
-    ,
+    },
     "mapper": {
       "openState": {
         "open": "영업중",

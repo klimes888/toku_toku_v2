@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
+import Image from 'next/image'
 
 import { AuthHeader } from '@/components/organisms/auth-header'
 import { getMeAction } from '@/actions/auth.actions'
+import authBackground from '@/assets/auth_background.png'
 
 export default async function AuthLayout({
   children,
@@ -13,10 +15,18 @@ export default async function AuthLayout({
   // if (me.ok) redirect('/')
 
   return (
-    <main className="dark relative min-h-screen overflow-hidden bg-background text-foreground">
+    <main className="relative min-h-screen overflow-hidden bg-background text-foreground">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_16%_14%,color-mix(in_oklab,var(--secondary)_20%,transparent)_0%,transparent_42%),radial-gradient(circle_at_80%_18%,color-mix(in_oklab,var(--primary)_17%,transparent)_0%,transparent_38%),radial-gradient(circle_at_14%_88%,color-mix(in_oklab,var(--accent)_24%,transparent)_0%,transparent_36%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(249,233,213,0.024)_1px,transparent_1px),linear-gradient(90deg,rgba(249,233,213,0.024)_1px,transparent_1px)] bg-[size:84px_84px]" />
+        <Image
+          src={authBackground}
+          alt=""
+          fill
+          priority
+          className="object-cover object-center scale-105 blur-[2px] opacity-55 saturate-125"
+        />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(255,214,170,0.28)_0%,transparent_34%),radial-gradient(circle_at_78%_18%,rgba(255,122,89,0.22)_0%,transparent_32%),radial-gradient(circle_at_50%_82%,rgba(29,78,137,0.18)_0%,transparent_38%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(12,12,14,0.24)_0%,rgba(12,12,14,0.56)_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,248,243,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,248,243,0.035)_1px,transparent_1px)] bg-[size:92px_92px] mix-blend-overlay opacity-40" />
       </div>
       <div className="relative z-10 flex min-h-screen flex-col">
         <AuthHeader />
