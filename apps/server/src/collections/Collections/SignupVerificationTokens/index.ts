@@ -3,8 +3,8 @@ import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { ExtendCollectType } from '@/collections/shared'
 
 export const SignupVerificationTokens: ExtendCollectType = {
-  slug: 'signup-verification-tokens',
-  labels: COLLECTION_LABELS['signup-verification-tokens'],
+  slug: 'auth-tokens',
+  labels: COLLECTION_LABELS['auth-tokens'],
   access: {
     read: () => false,
     create: () => false,
@@ -18,6 +18,25 @@ export const SignupVerificationTokens: ExtendCollectType = {
   },
   endpoints: [],
   fields: [
+    {
+      name: 'type',
+      type: 'select',
+      required: true,
+      index: true,
+      options: [
+        { label: 'OTP', value: 'otp' },
+        { label: 'Email Verification', value: 'email_verification' },
+        { label: 'Password Reset', value: 'password_reset' },
+        { label: 'Login', value: 'login' },
+        { label: 'Other', value: 'other' },
+      ],
+    },
+    {
+      name: 'purpose',
+      type: 'textarea',
+      required: true,
+      index: true,
+    },
     {
       name: 'email',
       type: 'email',

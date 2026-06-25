@@ -115,8 +115,10 @@ export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
           : Number(createdProfile.id)
 
       const createdToken = await req.payload.create({
-        collection: 'signup-verification-tokens',
+        collection: 'auth-tokens',
         data: {
+          type: 'email_verification',
+          purpose: 'signup_verification',
           email,
           user: createdUserId,
           token,
@@ -167,7 +169,7 @@ export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
     } catch (error) {
       if (createdTokenId != null) {
         await req.payload.delete({
-          collection: 'signup-verification-tokens',
+          collection: 'auth-tokens',
           id: createdTokenId,
           overrideAccess: true,
           req,

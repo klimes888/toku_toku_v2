@@ -14,7 +14,7 @@ export const registeredCollectionSlugs = [
   'images',
   'profiles',
   'staff-profiles',
-  'signup-verification-tokens',
+  'auth-tokens',
   'menu-groups',
   'menus',
   'store_price_range',
@@ -248,14 +248,14 @@ export const collectionPolicyRegistry: Record<
     ],
     exclusionReason: 'relation-derived-scope',
   },
-  'signup-verification-tokens': {
+  'auth-tokens': {
     scope: 'shared',
     tenantWrapper: 'exclude',
     publicReadIntent: 'none',
     sensitivity: 'sensitive',
     permissionPolicy: 'required',
     fieldRestriction: 'required',
-    notes: ['Signup verification token store used for public registration flow.'],
+    notes: ['Reusable auth token store for OTP, email verification, reset, and login flows.'],
     exclusionReason: 'system-internal',
   },
   'menu-groups': {

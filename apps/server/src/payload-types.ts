@@ -98,7 +98,7 @@ export interface Config {
     'review-likes': ReviewLike;
     'store-likes': StoreLike;
     feature_users: FeatureUser;
-    'signup-verification-tokens': SignupVerificationToken;
+    'auth-tokens': AuthToken;
     store_view_daily_events: StoreViewDailyEvent;
     tags: Tag;
     'payload-kv': PayloadKv;
@@ -161,7 +161,7 @@ export interface Config {
     'review-likes': ReviewLikesSelect<false> | ReviewLikesSelect<true>;
     'store-likes': StoreLikesSelect<false> | StoreLikesSelect<true>;
     feature_users: FeatureUsersSelect<false> | FeatureUsersSelect<true>;
-    'signup-verification-tokens': SignupVerificationTokensSelect<false> | SignupVerificationTokensSelect<true>;
+    'auth-tokens': AuthTokensSelect<false> | AuthTokensSelect<true>;
     store_view_daily_events: StoreViewDailyEventsSelect<false> | StoreViewDailyEventsSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -1608,10 +1608,15 @@ export interface FeatureUser {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "signup-verification-tokens".
+ * via the `definition` "auth-tokens".
  */
-export interface SignupVerificationToken {
+export interface AuthToken {
   id: number;
+  type: 'otp' | 'email_verification' | 'password_reset' | 'login' | 'other';
+  /**
+   * 토큰이 사용되는 목적을 사람이 읽을 수 있게 적습니다.
+   */
+  purpose: string;
   email: string;
   user: number | User;
   token: string;
@@ -1896,8 +1901,8 @@ export interface PayloadLockedDocument {
         value: number | FeatureUser;
       } | null)
     | ({
-        relationTo: 'signup-verification-tokens';
-        value: number | SignupVerificationToken;
+        relationTo: 'auth-tokens';
+        value: number | AuthToken;
       } | null)
     | ({
         relationTo: 'store_view_daily_events';
@@ -2609,9 +2614,11 @@ export interface FeatureUsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "signup-verification-tokens_select".
+ * via the `definition` "auth-tokens_select".
  */
-export interface SignupVerificationTokensSelect<T extends boolean = true> {
+export interface AuthTokensSelect<T extends boolean = true> {
+  type?: T;
+  purpose?: T;
   email?: T;
   user?: T;
   token?: T;
