@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import type { Endpoint } from 'payload'
 import { generatePayloadCookie, getFieldsToSign, jwtSign } from 'payload'
@@ -28,13 +29,13 @@ function isTruthy(value: unknown): boolean {
   return value === true || value === 'true' || value === 1 || value === '1'
 }
 
-function buildUsername(email: string): string {
-  return email.toLowerCase()
-}
-
 function readTokenFromRequest(req: Request): string {
   const url = new URL(req.url)
   return url.searchParams.get('token')?.trim() || ''
+}
+
+function buildRandomNickname(): string {
+  return randomBytes(6).toString('hex')
 }
 
 export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
@@ -71,15 +72,24 @@ export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
       overrideAccess: true,
       req,
       where: {
-        email: {
-          equals: email,
-        },
+        or: [
+          {
+            email: {
+              equals: email,
+            },
+          },
+          {
+            username: {
+              equals: name,
+            },
+          },
+        ],
       },
     })
 
     if (existingUser.docs.length > 0) {
       return Response.json(
-        { message: '이미 가입된 이메일입니다.' },
+        { message: '이미 가입 된 계정입니다.' },
         { status: 409 },
       )
     }
@@ -94,7 +104,7 @@ export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
       const createdUser = await req.payload.create({
         collection: 'users',
         data: {
-          username: buildUsername(email),
+          username: name,
           email,
           password,
           account_type: 'consumer',
@@ -113,7 +123,7 @@ export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
         collection: 'profiles',
         data: {
           user: createdUserId,
-          nickname: name,
+          nickname: buildRandomNickname(),
         },
         draft: false,
         overrideAccess: true,

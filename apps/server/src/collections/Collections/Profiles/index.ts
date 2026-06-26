@@ -44,6 +44,8 @@ export const Profiles: ExtendCollectType = {
         ko: '닉네임',
       },
       type: 'text',
+      required: true,
+      unique: true,
     },
     {
       name: 'occupation',

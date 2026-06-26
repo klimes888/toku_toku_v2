@@ -59,7 +59,13 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
     setError,
     watch,
   } = useForm<SignupFormValues>({
-    defaultValues: { name: '', email: '', password: '', passwordConfirm: '', agree: false },
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      passwordConfirm: '',
+      agree: false,
+    },
     mode: 'onSubmit',
   })
   const [submitMessage, setSubmitMessage] = React.useState<string | null>(null)
@@ -184,7 +190,8 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
               className="pl-11"
               {...register('passwordConfirm', {
                 required: t('passwordConfirmRequired'),
-                validate: (value) => value === watch('password') || t('passwordConfirmInvalid'),
+                validate: (value) =>
+                  value === watch('password') || t('passwordConfirmInvalid'),
               })}
             />
           </div>
@@ -206,7 +213,9 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
           </span>
         </label>
         {errors.agree?.message ? (
-          <p className="-mt-2 text-xs leading-5 text-destructive">{errors.agree.message}</p>
+          <p className="-mt-2 text-xs leading-5 text-destructive">
+            {errors.agree.message}
+          </p>
         ) : null}
       </div>
 
@@ -234,7 +243,10 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
 
       <p className="text-center text-sm text-muted-foreground">
         {t('alreadyMember')}{' '}
-        <Link href="/login" className="font-semibold text-foreground underline underline-offset-4">
+        <Link
+          href="/login"
+          className="font-semibold text-foreground underline underline-offset-4"
+        >
           {t('login')}
         </Link>
       </p>

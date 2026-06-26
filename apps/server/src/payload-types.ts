@@ -827,7 +827,7 @@ export interface Profile {
   id: number;
   user: number | User;
   thumbnail?: (number | null) | Image;
-  nickname?: string | null;
+  nickname: string;
   occupation?: ('office' | 'student' | 'search') | null;
   gender?: ('male' | 'female' | 'other') | null;
   age?: number | null;
