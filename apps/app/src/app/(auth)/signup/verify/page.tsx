@@ -4,23 +4,24 @@ import { AuthShell } from '@/components/organisms/auth-shell'
 import { SignupVerifyClient } from '@/components/organisms/signup-verify-client'
 
 type SignupVerifyPageProps = {
-  searchParams?: {
+  searchParams?: Promise<{
     token?: string
-  }
+  }>
 }
 
 export default async function SignupVerifyPage({
   searchParams,
 }: SignupVerifyPageProps) {
   const t = await getTranslations('auth.signupVerify')
-  const token = searchParams?.token?.trim() || ''
+  const resolvedSearchParams = searchParams ? await searchParams : undefined
+  const token = resolvedSearchParams?.token?.trim() || ''
 
   return (
     <AuthShell
       brand={t('brand')}
-      title={t('title')}
-      subtitle={t('subtitle')}
-      help={t('help')}
+      title={t('loadingTitle')}
+      subtitle={t('loadingSubtitle')}
+      help={t('loadingNote')}
     >
       <SignupVerifyClient token={token} />
     </AuthShell>
