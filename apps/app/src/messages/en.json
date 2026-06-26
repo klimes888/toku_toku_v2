@@ -36,10 +36,10 @@
       "brand": "Toku Toku",
       "title": "Ready to get warm izakaya picks?",
       "subtitle": "Create your account and start exploring based on your taste.",
-      "nameLabel": "Name",
-      "namePlaceholder": "Enter your name",
-      "nameRequired": "Please enter your name.",
-      "nameMin": "Please enter at least 2 characters.",
+      "idLabel": "Name",
+      "idPlaceholder": "Enter your name",
+      "idRequired": "Please enter your name.",
+      "idMin": "Please enter at least 2 characters.",
       "emailLabel": "Email",
       "emailPlaceholder": "Enter your email",
       "emailHint": "e.g. hello@toku-toku.app",
@@ -155,8 +155,7 @@
         "goLogin": "Go to sign in"
       }
     }
-  }
-  ,
+  },
   "discovery": {
     "cardView": {
       "title": "What kind of place are you looking for today?",
@@ -409,8 +408,7 @@
         "noGenderDataDesc": "Sample {sample} (10+ recommended)",
         "matchScore": "Score"
       }
-    }
-    ,
+    },
     "mapper": {
       "openState": {
         "open": "Open now",

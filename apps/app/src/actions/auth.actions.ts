@@ -3,6 +3,12 @@
 import { cookies } from 'next/headers'
 import { z } from 'zod'
 
+import {
+  ERROR_CODES,
+  getErrorMeta,
+  resolveErrorCode,
+  type ErrorCode,
+} from '@repo/shared/errors'
 import { fetchCMSApi } from '@/lib/fetchApi'
 
 export type LoginActionInput = {
@@ -13,7 +19,7 @@ export type LoginActionInput = {
 
 export type AuthActionResult =
   | { ok: true }
-  | { ok: false; error: string; fieldErrors?: Record<string, string[]> }
+  | { ok: false; error: string; code?: ErrorCode; fieldErrors?: Record<string, string[]> }
 
 const loginSchema = z.object({
   // UI field is `email`, but server supports both email and username.
@@ -130,6 +136,13 @@ function extractPayloadErrorMessage(body: any): string | null {
   return firstMsg || msg
 }
 
+function extractPayloadErrorCode(body: any): ErrorCode | undefined {
+  const code = typeof body?.code === 'string' ? body.code : null
+  return code && resolveErrorCode({ code }) !== ERROR_CODES.UNKNOWN
+    ? (code as ErrorCode)
+    : undefined
+}
+
 export async function loginAction(
   input: LoginActionInput,
 ): Promise<AuthActionResult> {
@@ -138,6 +151,7 @@ export async function loginAction(
     return {
       ok: false,
       error: firstErrorMessage(parsed.error),
+      code: ERROR_CODES.VALIDATION_FAILED,
       fieldErrors: toFieldErrors(parsed.error),
     }
   }
@@ -170,12 +184,17 @@ export async function loginAction(
 
   if (!res.ok) {
     const body = await safeReadJSON(res)
+    const code =
+      extractPayloadErrorCode(body) ??
+      (res.status === 401 ? ERROR_CODES.AUTH_LOGIN_FAILED : resolveErrorCode({ status: res.status, message: extractPayloadErrorMessage(body) }))
+    const meta = getErrorMeta(code)
     const message =
       extractPayloadErrorMessage(body) ||
+      meta.description ||
       (res.status === 401
         ? '이메일/아이디 또는 비밀번호가 올바르지 않습니다.'
         : `로그인에 실패했습니다. (${res.status})`)
-    return { ok: false, error: message }
+    return { ok: false, error: message, code }
   }
 
   return { ok: true }
@@ -204,17 +223,22 @@ export async function logoutAction(): Promise<AuthActionResult> {
 
   if (!res.ok) {
     const body = await safeReadJSON(res)
+    const code =
+      extractPayloadErrorCode(body) ??
+      (res.status === 401 ? ERROR_CODES.AUTH_LOGOUT_FAILED : resolveErrorCode({ status: res.status, message: extractPayloadErrorMessage(body) }))
+    const meta = getErrorMeta(code)
     const message =
       extractPayloadErrorMessage(body) ||
+      meta.description ||
       `로그아웃에 실패했습니다. (${res.status})`
-    return { ok: false, error: message }
+    return { ok: false, error: message, code }
   }
   return { ok: true }
 }
 
 export type MeResult =
   | { ok: true; user: unknown }
-  | { ok: false; error?: string }
+  | { ok: false; error?: string; code?: ErrorCode }
 
 export async function getMeAction(): Promise<MeResult> {
   let res: Response
@@ -235,8 +259,16 @@ export async function getMeAction(): Promise<MeResult> {
   const setCookieHeaders = extractSetCookieHeaders(res)
   if (setCookieHeaders.length) await applySetCookiesToResponse(setCookieHeaders)
 
-  if (!res.ok) return { ok: false }
   const body = await safeReadJSON(res)
+  const code =
+    extractPayloadErrorCode(body) ??
+    (res.status === 401
+      ? ERROR_CODES.AUTH_ME_FAILED
+      : resolveErrorCode({ status: res.status, message: extractPayloadErrorMessage(body) }))
+
+  if (!res.ok) {
+    return { ok: false, code }
+  }
   const user = body?.user
 
   if (!user || typeof user !== 'object') {

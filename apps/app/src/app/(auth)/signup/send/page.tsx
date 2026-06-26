@@ -13,6 +13,7 @@ export default async function SignupSendPage({
 }: SignupSendPageProps) {
   const t = await getTranslations('auth.signupSend')
   const email = searchParams?.email?.trim() || ''
+  console.log('email', email)
 
   return (
     <>

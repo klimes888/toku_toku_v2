@@ -3,6 +3,12 @@
 import { cookies } from 'next/headers'
 import { z } from 'zod'
 
+import {
+  ERROR_CODES,
+  getErrorMeta,
+  resolveErrorCode,
+  type ErrorCode,
+} from '@repo/shared/errors'
 import { fetchCMSApi } from '@/lib/fetchApi'
 
 const signupSchema = z.object({
@@ -23,6 +29,7 @@ export type SignupActionResult =
   | {
       ok: false
       message: string
+      code?: ErrorCode
     }
 
 export type SignupVerifyActionResult =
@@ -33,23 +40,32 @@ export type SignupVerifyActionResult =
   | {
       ok: false
       message: string
+      code?: ErrorCode
     }
 
-async function readErrorMessage(response: Response): Promise<string | null> {
+async function readErrorPayload(
+  response: Response,
+): Promise<{ message: string | null; code?: ErrorCode } | null> {
   try {
     const text = await response.text()
     if (!text) return null
 
     try {
-      const parsed = JSON.parse(text) as { message?: unknown }
-      if (typeof parsed.message === 'string' && parsed.message.trim()) {
-        return parsed.message.trim()
-      }
+      const parsed = JSON.parse(text) as { code?: unknown; message?: unknown }
+      const message =
+        typeof parsed.message === 'string' && parsed.message.trim()
+          ? parsed.message.trim()
+          : null
+      const code =
+        typeof parsed.code === 'string'
+          ? resolveErrorCode({ code: parsed.code })
+          : undefined
+      return { message, code }
     } catch {
       //
     }
 
-    return text.trim() || null
+    return { message: text.trim() || null }
   } catch {
     return null
   }
@@ -152,11 +168,18 @@ export async function signupAction(
     })
 
     if (!response.ok) {
+      const errorPayload = await readErrorPayload(response)
+      const code =
+        errorPayload?.code ??
+        resolveErrorCode({ status: response.status, message: errorPayload?.message })
+      const meta = getErrorMeta(code)
       return {
         ok: false,
         message:
-          (await readErrorMessage(response)) ??
+          errorPayload?.message ??
+          meta.description ??
           '회원가입 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+        code,
       }
     }
 
@@ -176,6 +199,7 @@ export async function signupAction(
         error instanceof Error
           ? error.message
           : '회원가입 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+      code: resolveErrorCode({ status: 500 }),
     }
   }
 }
@@ -189,6 +213,7 @@ export async function verifySignupTokenAction(
     return {
       ok: false,
       message: '토큰이 필요합니다.',
+      code: ERROR_CODES.SIGNUP_TOKEN_REQUIRED,
     }
   }
 
@@ -198,11 +223,18 @@ export async function verifySignupTokenAction(
     })
 
     if (!response.ok) {
+      const errorPayload = await readErrorPayload(response)
+      const code =
+        errorPayload?.code ??
+        resolveErrorCode({ status: response.status, message: errorPayload?.message })
+      const meta = getErrorMeta(code)
       return {
         ok: false,
         message:
-          (await readErrorMessage(response)) ??
+          errorPayload?.message ??
+          meta.description ??
           '토큰 인증에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+        code,
       }
     }
 
@@ -226,6 +258,7 @@ export async function verifySignupTokenAction(
         error instanceof Error
           ? error.message
           : '토큰 인증에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+      code: resolveErrorCode({ status: 500 }),
     }
   }
 }

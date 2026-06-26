@@ -14,3 +14,9 @@ export type ErrorMeta = {
   messageKey: string
   description?: string
 }
+
+export type ErrorPayload = {
+  code: ErrorCode
+  message: string
+  meta: ErrorMeta
+}

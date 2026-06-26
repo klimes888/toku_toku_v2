@@ -20,7 +20,7 @@ import { FormField } from '@/components/molecules/form-field'
 import type { SignupActionResult } from '@/actions/signup.actions'
 
 export type SignupFormValues = {
-  name: string
+  id: string
   email: string
   password: string
   passwordConfirm: string
@@ -28,7 +28,7 @@ export type SignupFormValues = {
 }
 
 export type SignupPayload = {
-  name: string
+  id: string
   email: string
   password: string
   agree: boolean
@@ -42,7 +42,7 @@ export type SignupFormProps = {
 
 function normalize(values: SignupFormValues): SignupPayload {
   return {
-    name: values.name.trim(),
+    id: values.id.trim(),
     email: values.email.trim().toLowerCase(),
     password: values.password,
     agree: Boolean(values.agree),
@@ -60,7 +60,7 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
     watch,
   } = useForm<SignupFormValues>({
     defaultValues: {
-      name: '',
+      id: '',
       email: '',
       password: '',
       passwordConfirm: '',
@@ -101,21 +101,21 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
     <form onSubmit={onSubmit} className="grid gap-6">
       <div className="grid gap-4">
         <FormField
-          label={t('nameLabel')}
-          htmlFor="signup-name"
-          error={errors.name?.message}
+          label={t('idLabel')}
+          htmlFor="signup-id"
+          error={errors.id?.message}
         >
           <div className="relative">
             <UserRound className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <TextInput
-              id="signup-name"
-              autoComplete="name"
-              placeholder={t('namePlaceholder')}
-              invalid={Boolean(errors.name)}
+              id="signup-id"
+              autoComplete="id"
+              placeholder={t('idPlaceholder')}
+              invalid={Boolean(errors.id)}
               className="pl-11"
-              {...register('name', {
-                required: t('nameRequired'),
-                minLength: { value: 2, message: t('nameMin') },
+              {...register('id', {
+                required: t('idRequired'),
+                minLength: { value: 2, message: t('idMin') },
               })}
             />
           </div>

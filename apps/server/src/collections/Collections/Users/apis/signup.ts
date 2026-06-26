@@ -8,6 +8,11 @@ import {
   buildSignupVerificationEmailHTML,
   buildSignupVerificationEmailSubject,
 } from '@/lib/email/signup-verification'
+import {
+  ERROR_CODES,
+  createErrorPayload,
+  resolveErrorCode,
+} from '@repo/shared/errors'
 
 type SignupBody = {
   agree?: boolean
@@ -38,29 +43,39 @@ function buildRandomNickname(): string {
   return randomBytes(6).toString('hex')
 }
 
+function jsonError(
+  code: (typeof ERROR_CODES)[keyof typeof ERROR_CODES],
+  status: number,
+  message?: string,
+) {
+  return Response.json(createErrorPayload(code, message), { status })
+}
+
 export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
   path: '/signup',
   method: 'post',
   handler: async (req) => {
-    const body = (await (req as Request).json().catch(() => null)) as
-      | SignupBody
-      | null
+    const body = (await (req as Request)
+      .json()
+      .catch(() => null)) as SignupBody | null
     const name = readText(body?.name)
     const email = readText(body?.email).toLowerCase()
     const password = readText(body?.password)
     const agree = isTruthy(body?.agree)
 
     if (!name || !email || !password) {
-      return Response.json(
-        { message: '이름, 이메일, 비밀번호를 입력해 주세요.' },
-        { status: 400 },
+      return jsonError(
+        ERROR_CODES.VALIDATION_FAILED,
+        400,
+        '아이디, 이메일, 비밀번호를 입력해 주세요.',
       )
     }
 
     if (!agree) {
-      return Response.json(
-        { message: '이용약관 및 개인정보 처리방침에 동의해 주세요.' },
-        { status: 400 },
+      return jsonError(
+        ERROR_CODES.SIGNUP_TERMS_REQUIRED,
+        400,
+        '이용약관 및 개인정보 처리방침에 동의해 주세요.',
       )
     }
 
@@ -88,10 +103,14 @@ export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
     })
 
     if (existingUser.docs.length > 0) {
-      return Response.json(
-        { message: '이미 가입 된 계정입니다.' },
-        { status: 409 },
-      )
+      const existing = existingUser.docs[0] as
+        | { email?: string; username?: string }
+        | undefined
+      const conflictCode =
+        existing?.username === name
+          ? ERROR_CODES.SIGNUP_USERNAME_CONFLICT
+          : ERROR_CODES.SIGNUP_EMAIL_CONFLICT
+      return jsonError(conflictCode, 409, '이미 가입 된 계정입니다.')
     }
 
     let createdUserId: number | null = null
@@ -117,7 +136,9 @@ export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
       })
 
       createdUserId =
-        typeof createdUser.id === 'number' ? createdUser.id : Number(createdUser.id)
+        typeof createdUser.id === 'number'
+          ? createdUser.id
+          : Number(createdUser.id)
 
       const createdProfile = await req.payload.create({
         collection: 'profiles',
@@ -155,16 +176,22 @@ export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
           ? createdToken.id
           : Number(createdToken.id)
 
-      const sendEmail = (req.payload as {
-        sendEmail?: (args: {
-          html?: string
-          subject: string
-          to: string
-        }) => Promise<void>
-      }).sendEmail
+      const sendEmail = (
+        req.payload as {
+          sendEmail?: (args: {
+            html?: string
+            subject: string
+            to: string
+          }) => Promise<void>
+        }
+      ).sendEmail
 
       if (!sendEmail) {
-        throw new Error('메일 전송 기능을 사용할 수 없습니다.')
+        return jsonError(
+          ERROR_CODES.SIGNUP_EMAIL_SEND_FAILED,
+          500,
+          '메일 전송 기능을 사용할 수 없습니다.',
+        )
       }
 
       await sendEmail({
@@ -189,38 +216,46 @@ export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
       )
     } catch (error) {
       if (createdTokenId != null) {
-        await req.payload.delete({
-          collection: 'auth-tokens',
-          id: createdTokenId,
-          overrideAccess: true,
-          req,
-        }).catch(() => undefined)
+        await req.payload
+          .delete({
+            collection: 'auth-tokens',
+            id: createdTokenId,
+            overrideAccess: true,
+            req,
+          })
+          .catch(() => undefined)
       }
       if (createdProfileId != null) {
-        await req.payload.delete({
-          collection: 'profiles',
-          id: createdProfileId,
-          overrideAccess: true,
-          req,
-        }).catch(() => undefined)
+        await req.payload
+          .delete({
+            collection: 'profiles',
+            id: createdProfileId,
+            overrideAccess: true,
+            req,
+          })
+          .catch(() => undefined)
       }
       if (createdUserId != null) {
-        await req.payload.delete({
-          collection: 'users',
-          id: createdUserId,
-          overrideAccess: true,
-          req,
-        }).catch(() => undefined)
+        await req.payload
+          .delete({
+            collection: 'users',
+            id: createdUserId,
+            overrideAccess: true,
+            req,
+          })
+          .catch(() => undefined)
       }
 
-      return Response.json(
-        {
-          message:
-            error instanceof Error
-              ? error.message
-              : '회원가입 요청 처리에 실패했습니다.',
-        },
-        { status: 500 },
+      const code = resolveErrorCode({
+        message: error instanceof Error ? error.message : null,
+        status: 500,
+      })
+      return jsonError(
+        code === ERROR_CODES.UNKNOWN ? ERROR_CODES.INTERNAL_SERVER_ERROR : code,
+        500,
+        error instanceof Error
+          ? error.message
+          : '회원가입 요청 처리에 실패했습니다.',
       )
     }
   },
@@ -233,9 +268,10 @@ export const publicSignupVerifyEndpoint: Omit<Endpoint, 'root'> = {
     const token = readTokenFromRequest(req as Request)
 
     if (!token) {
-      return Response.json(
-        { message: '토큰이 필요합니다.' },
-        { status: 400 },
+      return jsonError(
+        ERROR_CODES.SIGNUP_TOKEN_REQUIRED,
+        400,
+        '토큰이 필요합니다.',
       )
     }
 
@@ -272,23 +308,26 @@ export const publicSignupVerifyEndpoint: Omit<Endpoint, 'root'> = {
     const authToken = tokenResult.docs[0]
 
     if (!authToken) {
-      return Response.json(
-        { message: '유효하지 않은 토큰입니다.' },
-        { status: 404 },
+      return jsonError(
+        ERROR_CODES.SIGNUP_TOKEN_INVALID,
+        404,
+        '유효하지 않은 토큰입니다.',
       )
     }
 
     if (authToken.usedAt) {
-      return Response.json(
-        { message: '이미 사용된 토큰입니다.' },
-        { status: 409 },
+      return jsonError(
+        ERROR_CODES.SIGNUP_TOKEN_USED,
+        409,
+        '이미 사용된 토큰입니다.',
       )
     }
 
     if (new Date(authToken.expiresAt).getTime() < Date.now()) {
-      return Response.json(
-        { message: '토큰이 만료되었습니다.' },
-        { status: 410 },
+      return jsonError(
+        ERROR_CODES.SIGNUP_TOKEN_EXPIRED,
+        410,
+        '토큰이 만료되었습니다.',
       )
     }
 
@@ -317,9 +356,10 @@ export const publicSignupVerifyEndpoint: Omit<Endpoint, 'root'> = {
     })
 
     if (!user) {
-      return Response.json(
-        { message: '사용자를 찾을 수 없습니다.' },
-        { status: 404 },
+      return jsonError(
+        ERROR_CODES.SIGNUP_USER_NOT_FOUND,
+        404,
+        '사용자를 찾을 수 없습니다.',
       )
     }
 
@@ -356,7 +396,7 @@ export const publicSignupVerifyEndpoint: Omit<Endpoint, 'root'> = {
       email: user.email ?? authToken.email,
       sid: sessionId,
       user: {
-        ...((user as unknown) as Record<string, unknown>),
+        ...(user as unknown as Record<string, unknown>),
         collection: 'users',
         _sid: sessionId,
       } as never,

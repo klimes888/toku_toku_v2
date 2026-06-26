@@ -36,10 +36,10 @@
       "brand": "Toku Toku",
       "title": "あたたかいおすすめを受け取る準備をしましょう。",
       "subtitle": "アカウントを作成して、好みに合う居酒屋探しを始めましょう。",
-      "nameLabel": "名前",
-      "namePlaceholder": "名前を入力してください",
-      "nameRequired": "名前を入力してください。",
-      "nameMin": "2文字以上で入力してください。",
+      "idLabel": "名前",
+      "idPlaceholder": "名前を入力してください",
+      "idRequired": "名前を入力してください。",
+      "idMin": "2文字以上で入力してください。",
       "emailLabel": "メールアドレス",
       "emailPlaceholder": "メールアドレスを入力してください",
       "emailHint": "例: hello@toku-toku.app",
@@ -155,8 +155,7 @@
         "goLogin": "ログインへ"
       }
     }
-  }
-  ,
+  },
   "discovery": {
     "cardView": {
       "title": "今日はどんな一杯を探しますか？",
@@ -409,8 +408,7 @@
         "noGenderDataDesc": "サンプル {sample}件（10件以上推奨）",
         "matchScore": "スコア"
       }
-    }
-    ,
+    },
     "mapper": {
       "openState": {
         "open": "営業中",

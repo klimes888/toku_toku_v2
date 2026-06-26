@@ -30,6 +30,7 @@
     "@payloadcms/storage-s3": "3.79.0",
     "@payloadcms/ui": "3.79.0",
     "@repo/database": "workspace:*",
+    "@repo/shared": "workspace:*",
     "@repo/types": "workspace:*",
     "@repo/utils": "workspace:*",
     "cross-env": "^10.1.0",
