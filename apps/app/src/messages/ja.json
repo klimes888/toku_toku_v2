@@ -108,13 +108,36 @@
     },
     "signupVerify": {
       "brand": "Verification",
-      "title": "認証トークンを受け取りました。",
-      "subtitle": "トークンの受信は確認できましたが、成功/失敗の判定は次の段階でつなぎます。",
-      "received": "トークンを正常に受信しました。",
-      "pending": "認証結果の判定ロジックはまだ接続されていません。",
-      "tokenLabel": "受信したトークン",
-      "goLogin": "ログインへ",
-      "help": "次の段階でトークン検証と成功/失敗画面をつなぎます。"
+      "loadingTitle": "認証を確認しています。",
+      "loadingSubtitle": "トークンの有効性を確認中です。",
+      "loadingNote": "少々お待ちください。",
+      "successTitle": "認証に成功しました。",
+      "successWithEmail": "{email} の認証が完了しました。",
+      "success": "トークンが正常に確認されました。",
+      "successNote": "このままログインできます。",
+      "failTitle": "認証に失敗しました。",
+      "fail": "トークンの確認に失敗しました。",
+      "failNote": "リンクの期限切れ、または無効な可能性があります。",
+      "subtitle": "新規登録トークンを確認しています。",
+      "help": "結果に応じてすぐ次の画面へ移動します。"
+    },
+    "signupVerifySuccess": {
+      "brand": "Verified",
+      "title": "新規登録の認証が完了しました。",
+      "subtitle": "メール認証が正常に処理されました。",
+      "check": "アカウント認証が完了しました。",
+      "note": "3秒後にログイン画面へ移動します。",
+      "countdown": "まもなくログイン画面へ移動します。",
+      "goLogin": "ログインへ"
+    },
+    "signupVerifyFail": {
+      "brand": "Verification Failed",
+      "title": "新規登録の認証に失敗しました。",
+      "subtitle": "トークンが期限切れ、または無効の可能性があります。",
+      "check": "トークンを確認できませんでした。",
+      "note": "3秒後にログイン画面へ移動します。",
+      "countdown": "まもなくログイン画面へ移動します。",
+      "goLogin": "ログインへ"
     },
     "token": {
       "success": {

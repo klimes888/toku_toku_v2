@@ -14,6 +14,11 @@ type SignupBody = {
   password?: string
 }
 
+type SignupVerifyResult = {
+  email: string
+  ok: true
+}
+
 function readText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
@@ -24,6 +29,11 @@ function isTruthy(value: unknown): boolean {
 
 function buildUsername(email: string): string {
   return email.toLowerCase()
+}
+
+function readTokenFromRequest(req: Request): string {
+  const url = new URL(req.url)
+  return url.searchParams.get('token')?.trim() || ''
 }
 
 export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
@@ -202,5 +212,92 @@ export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
         { status: 500 },
       )
     }
+  },
+}
+
+export const publicSignupVerifyEndpoint: Omit<Endpoint, 'root'> = {
+  path: '/signup/verify',
+  method: 'get',
+  handler: async (req) => {
+    const token = readTokenFromRequest(req as Request)
+
+    if (!token) {
+      return Response.json(
+        { message: '토큰이 필요합니다.' },
+        { status: 400 },
+      )
+    }
+
+    const now = new Date().toISOString()
+
+    const tokenResult = await req.payload.find({
+      collection: 'auth-tokens',
+      depth: 0,
+      limit: 1,
+      pagination: false,
+      overrideAccess: true,
+      req,
+      where: {
+        and: [
+          {
+            token: {
+              equals: token,
+            },
+          },
+          {
+            type: {
+              equals: 'email_verification',
+            },
+          },
+          {
+            purpose: {
+              equals: 'signup_verification',
+            },
+          },
+        ],
+      },
+    })
+
+    const authToken = tokenResult.docs[0]
+
+    if (!authToken) {
+      return Response.json(
+        { message: '유효하지 않은 토큰입니다.' },
+        { status: 404 },
+      )
+    }
+
+    if (authToken.usedAt) {
+      return Response.json(
+        { message: '이미 사용된 토큰입니다.' },
+        { status: 409 },
+      )
+    }
+
+    if (new Date(authToken.expiresAt).getTime() < Date.now()) {
+      return Response.json(
+        { message: '토큰이 만료되었습니다.' },
+        { status: 410 },
+      )
+    }
+
+    await req.payload.update({
+      collection: 'auth-tokens',
+      id: authToken.id,
+      data: {
+        usedAt: now,
+      },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+
+    return Response.json<SignupVerifyResult>(
+      {
+        ok: true,
+        email: authToken.email,
+      },
+      { status: 200 },
+    )
   },
 }

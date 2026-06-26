@@ -6,13 +6,12 @@ export const SignupVerificationTokens: ExtendCollectType = {
   slug: 'auth-tokens',
   labels: COLLECTION_LABELS['auth-tokens'],
   access: {
-    read: () => false,
+    read: () => true,
     create: () => false,
     update: () => false,
     delete: () => false,
   },
   admin: {
-    hidden: true,
     group: ADMIN_GROUPS.ACCESS,
     useAsTitle: 'email',
   },

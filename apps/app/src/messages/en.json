@@ -108,13 +108,36 @@
     },
     "signupVerify": {
       "brand": "Verification",
-      "title": "We received your verification token.",
-      "subtitle": "Token receipt is confirmed, but the actual success/failure verification will be connected in the next step.",
-      "received": "The token was received successfully.",
-      "pending": "The verification result logic is not connected yet.",
-      "tokenLabel": "Received token",
-      "goLogin": "Go to sign in",
-      "help": "We’ll connect token verification and the success/failure screens next."
+      "loadingTitle": "Checking verification.",
+      "loadingSubtitle": "We are validating your token.",
+      "loadingNote": "Please wait a moment.",
+      "successTitle": "Verification succeeded.",
+      "successWithEmail": "{email} has been verified.",
+      "success": "The token was verified successfully.",
+      "successNote": "You can sign in now.",
+      "failTitle": "Verification failed.",
+      "fail": "Token verification failed.",
+      "failNote": "The link may be expired or invalid.",
+      "subtitle": "We are checking your signup token.",
+      "help": "You will be redirected based on the result shortly."
+    },
+    "signupVerifySuccess": {
+      "brand": "Verified",
+      "title": "Signup verification complete.",
+      "subtitle": "Email verification finished successfully.",
+      "check": "Your account is verified.",
+      "note": "You will be sent to sign in in 3 seconds.",
+      "countdown": "You will be redirected to sign in shortly.",
+      "goLogin": "Go to sign in"
+    },
+    "signupVerifyFail": {
+      "brand": "Verification Failed",
+      "title": "Signup verification failed.",
+      "subtitle": "The token may be expired or invalid.",
+      "check": "We could not verify the token.",
+      "note": "You will be sent to sign in in 3 seconds.",
+      "countdown": "You will be redirected to sign in shortly.",
+      "goLogin": "Go to sign in"
     },
     "token": {
       "success": {

@@ -24,6 +24,16 @@ export type SignupActionResult =
       message: string
     }
 
+export type SignupVerifyActionResult =
+  | {
+      ok: true
+      email: string
+    }
+  | {
+      ok: false
+      message: string
+    }
+
 async function readErrorMessage(response: Response): Promise<string | null> {
   try {
     const text = await response.text()
@@ -90,6 +100,51 @@ export async function signupAction(
         error instanceof Error
           ? error.message
           : '회원가입 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+    }
+  }
+}
+
+export async function verifySignupTokenAction(
+  token: string,
+): Promise<SignupVerifyActionResult> {
+  const cleanedToken = token.trim()
+
+  if (!cleanedToken) {
+    return {
+      ok: false,
+      message: '토큰이 필요합니다.',
+    }
+  }
+
+  try {
+    const response = await fetchCMSApi(`users/signup/verify?token=${encodeURIComponent(cleanedToken)}`, {
+      method: 'GET',
+    })
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        message:
+          (await readErrorMessage(response)) ??
+          '토큰 인증에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+      }
+    }
+
+    const data = (await response.json().catch(() => null)) as
+      | { email?: string }
+      | null
+
+    return {
+      ok: true,
+      email: data?.email ?? '',
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof Error
+          ? error.message
+          : '토큰 인증에 실패했습니다. 잠시 후 다시 시도해 주세요.',
     }
   }
 }

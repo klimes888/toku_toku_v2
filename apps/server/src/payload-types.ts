@@ -1613,9 +1613,6 @@ export interface FeatureUser {
 export interface AuthToken {
   id: number;
   type: 'otp' | 'email_verification' | 'password_reset' | 'login' | 'other';
-  /**
-   * 토큰이 사용되는 목적을 사람이 읽을 수 있게 적습니다.
-   */
   purpose: string;
   email: string;
   user: number | User;

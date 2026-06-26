@@ -8,7 +8,7 @@ import {
 } from '@/access/roles'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
-import { publicSignupEndpoint } from './apis/signup'
+import { publicSignupEndpoint, publicSignupVerifyEndpoint } from './apis/signup'
 
 export const Users: ExtendCollectType = {
   slug: 'users',
@@ -40,7 +40,7 @@ export const Users: ExtendCollectType = {
   access: {
     admin: ({ req }) => canAccessAdminByAccountType(req),
   },
-  endpoints: [publicSignupEndpoint],
+  endpoints: [publicSignupEndpoint, publicSignupVerifyEndpoint],
   fields: [
     {
       name: 'global_roles',

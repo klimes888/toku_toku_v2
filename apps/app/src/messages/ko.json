@@ -108,13 +108,37 @@
     },
     "signupVerify": {
       "brand": "Verification",
-      "title": "인증 토큰을 받았어요.",
-      "subtitle": "토큰 수신은 확인했지만, 실제 인증 성공/실패 처리는 다음 단계에서 연결할 예정입니다.",
-      "received": "토큰을 정상적으로 받았습니다.",
-      "pending": "현재는 인증 결과 판정 로직이 아직 연결되지 않았습니다.",
-      "tokenLabel": "받은 토큰",
-      "goLogin": "로그인으로 이동",
-      "help": "다음 단계에서 토큰 검증과 성공/실패 화면을 연결하겠습니다."
+      "loadingTitle": "인증을 확인하는 중이에요.",
+      "loadingSubtitle": "토큰 유효성을 확인하고 있습니다.",
+      "loadingNote": "잠시만 기다려 주세요.",
+      "successTitle": "인증에 성공했어요.",
+      "successWithEmail": "{email} 인증이 완료되었습니다.",
+      "success": "토큰이 정상적으로 확인되었습니다.",
+      "successNote": "이제 로그인할 수 있습니다.",
+      "failTitle": "인증에 실패했어요.",
+      "fail": "토큰 확인에 실패했습니다.",
+      "failNote": "링크가 만료되었거나 잘못되었을 수 있습니다.",
+      "brand": "Verification",
+      "subtitle": "회원가입 토큰을 확인하고 있어요.",
+      "help": "잠시 후 결과에 따라 다음 화면으로 이동합니다."
+    },
+    "signupVerifySuccess": {
+      "brand": "Verified",
+      "title": "회원가입 인증이 완료되었어요.",
+      "subtitle": "이메일 확인이 정상적으로 처리되었습니다.",
+      "check": "계정 인증이 완료되었습니다.",
+      "note": "3초 뒤 로그인 페이지로 이동합니다.",
+      "countdown": "곧 로그인 페이지로 자동 이동합니다.",
+      "goLogin": "로그인으로 이동"
+    },
+    "signupVerifyFail": {
+      "brand": "Verification Failed",
+      "title": "회원가입 인증에 실패했어요.",
+      "subtitle": "토큰이 만료되었거나 잘못되었을 수 있습니다.",
+      "check": "토큰을 확인할 수 없습니다.",
+      "note": "3초 뒤 로그인 페이지로 이동합니다.",
+      "countdown": "곧 로그인 페이지로 자동 이동합니다.",
+      "goLogin": "로그인으로 이동"
     },
     "token": {
       "success": {
