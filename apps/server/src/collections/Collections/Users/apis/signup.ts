@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import type { Endpoint } from 'payload'
+import { generatePayloadCookie, getFieldsToSign, jwtSign } from 'payload'
 
 import {
   buildSignupVerificationEmailHTML,
@@ -228,7 +229,7 @@ export const publicSignupVerifyEndpoint: Omit<Endpoint, 'root'> = {
       )
     }
 
-    const now = new Date().toISOString()
+    const verifiedAt = new Date().toISOString()
 
     const tokenResult = await req.payload.find({
       collection: 'auth-tokens',
@@ -285,19 +286,93 @@ export const publicSignupVerifyEndpoint: Omit<Endpoint, 'root'> = {
       collection: 'auth-tokens',
       id: authToken.id,
       data: {
-        usedAt: now,
+        usedAt: verifiedAt,
       },
       depth: 0,
       overrideAccess: true,
       req,
     })
 
-    return Response.json<SignupVerifyResult>(
+    const userId =
+      typeof authToken.user === 'object' && authToken.user !== null
+        ? authToken.user.id
+        : authToken.user
+
+    const user = await req.payload.findByID({
+      collection: 'users',
+      id: userId,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+
+    if (!user) {
+      return Response.json(
+        { message: '사용자를 찾을 수 없습니다.' },
+        { status: 404 },
+      )
+    }
+
+    const collectionConfig = req.payload.collections.users.config
+    const now = new Date()
+    const sessionId = randomUUID()
+    const sessionExpirationMs = collectionConfig.auth.tokenExpiration * 1000
+    const sessionExpiresAt = new Date(now.getTime() + sessionExpirationMs)
+    const currentSessions = Array.isArray(user.sessions) ? user.sessions : []
+    const nextSessions = [
+      ...currentSessions.filter(
+        (session) => new Date(session.expiresAt).getTime() > now.getTime(),
+      ),
+      {
+        id: sessionId,
+        createdAt: now.toISOString(),
+        expiresAt: sessionExpiresAt.toISOString(),
+      },
+    ]
+
+    await req.payload.update({
+      collection: 'users',
+      id: user.id,
+      data: {
+        sessions: nextSessions,
+      },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+
+    const tokenFields = getFieldsToSign({
+      collectionConfig,
+      email: user.email ?? authToken.email,
+      sid: sessionId,
+      user: {
+        ...((user as unknown) as Record<string, unknown>),
+        collection: 'users',
+        _sid: sessionId,
+      } as never,
+    })
+    const { token: sessionToken } = await jwtSign({
+      fieldsToSign: tokenFields,
+      secret: req.payload.secret,
+      tokenExpiration: collectionConfig.auth.tokenExpiration,
+    })
+    const cookie = generatePayloadCookie({
+      collectionAuthConfig: collectionConfig.auth,
+      cookiePrefix: req.payload.config.cookiePrefix,
+      token: sessionToken,
+    })
+
+    return Response.json(
       {
         ok: true,
         email: authToken.email,
       },
-      { status: 200 },
+      {
+        status: 200,
+        headers: new Headers({
+          'Set-Cookie': cookie,
+        }),
+      },
     )
   },
 }

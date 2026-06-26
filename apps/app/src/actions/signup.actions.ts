@@ -1,5 +1,6 @@
 'use server'
 
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 import { fetchCMSApi } from '@/lib/fetchApi'
@@ -51,6 +52,81 @@ async function readErrorMessage(response: Response): Promise<string | null> {
     return text.trim() || null
   } catch {
     return null
+  }
+}
+
+function extractSetCookieHeaders(res: Response): string[] {
+  const anyHeaders = res.headers as any
+  const getSetCookie = anyHeaders?.getSetCookie
+  if (typeof getSetCookie === 'function') return getSetCookie.call(res.headers)
+  const single = res.headers.get('set-cookie')
+  return single ? [single] : []
+}
+
+function parseSetCookie(header: string): {
+  name: string
+  value: string
+  attrs: Record<string, string | true>
+} | null {
+  const parts = header
+    .split(';')
+    .map((p) => p.trim())
+    .filter(Boolean)
+  const [nameValue, ...attrParts] = parts
+  if (!nameValue) return null
+  const eq = nameValue.indexOf('=')
+  if (eq <= 0) return null
+  const name = nameValue.slice(0, eq).trim()
+  const value = nameValue.slice(eq + 1)
+  const attrs: Record<string, string | true> = {}
+  for (const raw of attrParts) {
+    const i = raw.indexOf('=')
+    if (i === -1) {
+      attrs[raw.toLowerCase()] = true
+    } else {
+      const k = raw.slice(0, i).trim().toLowerCase()
+      const v = raw.slice(i + 1).trim()
+      attrs[k] = v
+    }
+  }
+  return { name, value, attrs }
+}
+
+async function applySetCookiesToResponse(setCookieHeaders: string[]): Promise<void> {
+  const store = (await cookies()) as any
+  for (const header of setCookieHeaders) {
+    const parsed = parseSetCookie(header)
+    if (!parsed) continue
+    const attrs = parsed.attrs
+
+    const sameSiteRaw = attrs['samesite']
+    const sameSite =
+      typeof sameSiteRaw === 'string'
+        ? sameSiteRaw.toLowerCase() === 'strict'
+          ? 'strict'
+          : sameSiteRaw.toLowerCase() === 'none'
+            ? 'none'
+            : 'lax'
+        : undefined
+
+    const maxAgeRaw = attrs['max-age']
+    const maxAge =
+      typeof maxAgeRaw === 'string' && /^\d+$/.test(maxAgeRaw)
+        ? Number.parseInt(maxAgeRaw, 10)
+        : undefined
+
+    const expiresRaw = attrs['expires']
+    const expires = typeof expiresRaw === 'string' ? new Date(expiresRaw) : undefined
+
+    store.set(parsed.name, parsed.value, {
+      httpOnly: Boolean(attrs['httponly']),
+      secure: Boolean(attrs['secure']),
+      sameSite,
+      path: typeof attrs['path'] === 'string' ? attrs['path'] : '/',
+      domain: typeof attrs['domain'] === 'string' ? attrs['domain'] : undefined,
+      maxAge,
+      expires,
+    })
   }
 }
 
@@ -133,6 +209,11 @@ export async function verifySignupTokenAction(
     const data = (await response.json().catch(() => null)) as
       | { email?: string }
       | null
+
+    const setCookieHeaders = extractSetCookieHeaders(response)
+    if (setCookieHeaders.length) {
+      await applySetCookiesToResponse(setCookieHeaders)
+    }
 
     return {
       ok: true,

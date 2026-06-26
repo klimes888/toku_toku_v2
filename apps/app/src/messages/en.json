@@ -96,15 +96,14 @@
       "help": "If the email still doesn’t arrive, please try again shortly."
     },
     "signupSend": {
-      "brand": "Email Sent",
+      "brand": "Waiting",
       "title": "Signup verification email sent.",
-      "subtitle": "We sent a verification link to {email}. Please check your inbox.",
+      "subtitle": "We sent a verification link to {email}. Please check your inbox and complete verification.",
       "fallbackEmail": "the email you entered",
       "checkInbox": "If you don’t see it, check your spam or promotions folder.",
-      "tokenNotice": "The message includes a verification token and can be used only within its validity window.",
-      "backToLogin": "Go to sign in",
+      "tokenNotice": "The verification token is valid for 30 minutes. Please verify from the email before it expires.",
       "retry": "Sign up again",
-      "help": "If the email still doesn’t arrive, please try again shortly."
+      "help": "You will not be switched into a signed-in state until verification is complete."
     },
     "signupVerify": {
       "brand": "Verification",
