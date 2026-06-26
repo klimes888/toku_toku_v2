@@ -10,6 +10,8 @@ import { CircleAlert, KeyRound, Mail, Send } from 'lucide-react'
 import { Button } from '@/components/atoms/button'
 import { TextInput } from '@/components/atoms/text-input'
 import { FormField } from '@/components/molecules/form-field'
+import { forgotPasswordAction } from '@/actions/forgot-password.actions'
+import { getLocalizedErrorMessage } from '@/lib/error-message'
 
 type ForgotPasswordFormValues = {
   email: string
@@ -17,6 +19,7 @@ type ForgotPasswordFormValues = {
 
 export function ForgotPasswordForm() {
   const t = useTranslations('auth.forgotPassword')
+  const tErrors = useTranslations()
   const router = useRouter()
   const {
     register,
@@ -34,9 +37,15 @@ export function ForgotPasswordForm() {
     const email = values.email.trim().toLowerCase()
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 500))
-      setSubmitMessage(t('demoMode', { email }))
-      router.push('/forgot-password/send')
+      const result = await forgotPasswordAction({ email })
+      if (!result.ok) {
+        const localizedMessage =
+          getLocalizedErrorMessage(tErrors, result.code, result.message) ??
+          result.message
+        throw new Error(localizedMessage)
+      }
+      setSubmitMessage(t('demoSent', { email: result.email }))
+      router.push(`/forgot-password/send?email=${encodeURIComponent(result.email)}`)
     } catch (error) {
       setError('root', {
         type: 'server',
