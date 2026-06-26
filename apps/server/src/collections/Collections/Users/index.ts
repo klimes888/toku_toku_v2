@@ -17,7 +17,11 @@ import {
   publicForgotPasswordResetEndpoint,
   publicForgotPasswordVerifyEndpoint,
 } from './apis/forgot-password'
-import { publicLoginEndpoint } from './apis/login'
+import {
+  publicGoogleCallbackEndpoint,
+  publicGoogleStartEndpoint,
+  publicLoginEndpoint,
+} from './apis/login'
 import { normalizeAuthFieldsHook } from './hooks/normalize-auth-fields'
 
 export const Users: ExtendCollectType = {
@@ -57,6 +61,8 @@ export const Users: ExtendCollectType = {
     publicSignupEndpoint,
     publicSignupVerifyEndpoint,
     publicLoginEndpoint,
+    publicGoogleStartEndpoint,
+    publicGoogleCallbackEndpoint,
     publicForgotPasswordEndpoint,
     publicForgotPasswordVerifyEndpoint,
     publicForgotPasswordResetEndpoint,

@@ -41,6 +41,10 @@ function normalize(values: LoginFormValues): LoginPayload {
 export function LoginForm({ onSubmitPayload }: LoginFormProps) {
   const t = useTranslations('auth.login')
   const tErrors = useTranslations()
+  const googleLoginUrl = React.useMemo(() => {
+    const base = process.env.NEXT_PUBLIC_SERVER_URL?.trim().replace(/\/$/, '')
+    return `${base ?? ''}/api/users/google/start?returnTo=/`
+  }, [])
   const {
     register,
     handleSubmit,
@@ -163,7 +167,13 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
           <LogIn className="h-4 w-4" />
           {isSubmitting ? t('submitting') : t('submit')}
         </Button>
-        <Button type="button" variant="outline">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            window.location.href = googleLoginUrl
+          }}
+        >
           {t('continueWithGoogle')}
         </Button>
       </div>
