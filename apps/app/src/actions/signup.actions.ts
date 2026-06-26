@@ -108,7 +108,9 @@ function parseSetCookie(header: string): {
   return { name, value, attrs }
 }
 
-async function applySetCookiesToResponse(setCookieHeaders: string[]): Promise<void> {
+async function applySetCookiesToResponse(
+  setCookieHeaders: string[],
+): Promise<void> {
   const store = (await cookies()) as any
   for (const header of setCookieHeaders) {
     const parsed = parseSetCookie(header)
@@ -132,7 +134,8 @@ async function applySetCookiesToResponse(setCookieHeaders: string[]): Promise<vo
         : undefined
 
     const expiresRaw = attrs['expires']
-    const expires = typeof expiresRaw === 'string' ? new Date(expiresRaw) : undefined
+    const expires =
+      typeof expiresRaw === 'string' ? new Date(expiresRaw) : undefined
 
     store.set(parsed.name, parsed.value, {
       httpOnly: Boolean(attrs['httponly']),
@@ -171,7 +174,10 @@ export async function signupAction(
       const errorPayload = await readErrorPayload(response)
       const code =
         errorPayload?.code ??
-        resolveErrorCode({ status: response.status, message: errorPayload?.message })
+        resolveErrorCode({
+          status: response.status,
+          message: errorPayload?.message,
+        })
       const meta = getErrorMeta(code)
       return {
         ok: false,
@@ -183,14 +189,16 @@ export async function signupAction(
       }
     }
 
-    const data = (await response.json().catch(() => null)) as
-      | { email?: string; expiresAt?: string }
-      | null
+    const data = (await response.json().catch(() => null)) as {
+      email?: string
+      expiresAt?: string
+    } | null
 
     return {
       ok: true,
       email: data?.email ?? parsed.data.email,
-      expiresAt: data?.expiresAt ?? new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+      expiresAt:
+        data?.expiresAt ?? new Date(Date.now() + 30 * 60 * 1000).toISOString(),
     }
   } catch (error) {
     return {
@@ -199,7 +207,7 @@ export async function signupAction(
         error instanceof Error
           ? error.message
           : '회원가입 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.',
-      code: resolveErrorCode({ status: 500 }),
+      code: ERROR_CODES.INTERNAL_SERVER_ERROR,
     }
   }
 }
@@ -218,15 +226,21 @@ export async function verifySignupTokenAction(
   }
 
   try {
-    const response = await fetchCMSApi(`users/signup/verify?token=${encodeURIComponent(cleanedToken)}`, {
-      method: 'GET',
-    })
+    const response = await fetchCMSApi(
+      `users/signup/verify?token=${encodeURIComponent(cleanedToken)}`,
+      {
+        method: 'GET',
+      },
+    )
 
     if (!response.ok) {
       const errorPayload = await readErrorPayload(response)
       const code =
         errorPayload?.code ??
-        resolveErrorCode({ status: response.status, message: errorPayload?.message })
+        resolveErrorCode({
+          status: response.status,
+          message: errorPayload?.message,
+        })
       const meta = getErrorMeta(code)
       return {
         ok: false,
@@ -238,9 +252,9 @@ export async function verifySignupTokenAction(
       }
     }
 
-    const data = (await response.json().catch(() => null)) as
-      | { email?: string }
-      | null
+    const data = (await response.json().catch(() => null)) as {
+      email?: string
+    } | null
 
     const setCookieHeaders = extractSetCookieHeaders(response)
     if (setCookieHeaders.length) {
@@ -258,7 +272,7 @@ export async function verifySignupTokenAction(
         error instanceof Error
           ? error.message
           : '토큰 인증에 실패했습니다. 잠시 후 다시 시도해 주세요.',
-      code: resolveErrorCode({ status: 500 }),
+      code: ERROR_CODES.INTERNAL_SERVER_ERROR,
     }
   }
 }

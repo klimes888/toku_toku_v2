@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 
 import { getMeAction, loginAction, logoutAction } from '@/actions/auth.actions'
 import type { LoginActionInput } from '@/actions/auth.actions'
+import type { ErrorCode } from '@repo/shared/errors'
 
 export type AuthUser = {
   id?: string
@@ -21,7 +22,7 @@ export type AuthContextValue = {
     input: LoginActionInput,
   ) => Promise<
     | { ok: true }
-    | { ok: false; error: string; fieldErrors?: Record<string, string[]> }
+    | { ok: false; error: string; code?: ErrorCode; fieldErrors?: Record<string, string[]> }
   >
   logout: () => Promise<{ ok: true } | { ok: false; error: string }>
 }

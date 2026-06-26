@@ -9,6 +9,8 @@ import { CircleAlert, LockKeyhole, LogIn, Mail, Sparkles } from 'lucide-react'
 import { Button } from '@/components/atoms/button'
 import { TextInput } from '@/components/atoms/text-input'
 import { FormField } from '@/components/molecules/form-field'
+import { getLocalizedErrorMessage } from '@/lib/error-message'
+import type { AuthActionResult } from '@/actions/auth.actions'
 
 export type LoginFormValues = {
   email: string
@@ -23,7 +25,9 @@ export type LoginPayload = {
 }
 
 export type LoginFormProps = {
-  onSubmitPayload?: (payload: LoginPayload) => Promise<void> | void
+  onSubmitPayload?: (
+    payload: LoginPayload,
+  ) => Promise<AuthActionResult> | AuthActionResult | void
 }
 
 function normalize(values: LoginFormValues): LoginPayload {
@@ -36,6 +40,7 @@ function normalize(values: LoginFormValues): LoginPayload {
 
 export function LoginForm({ onSubmitPayload }: LoginFormProps) {
   const t = useTranslations('auth.login')
+  const tErrors = useTranslations()
   const {
     register,
     handleSubmit,
@@ -54,7 +59,13 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
 
     try {
       if (onSubmitPayload) {
-        await onSubmitPayload(payload)
+        const result = await onSubmitPayload(payload)
+        if (result && typeof result === 'object' && 'ok' in result && !result.ok) {
+          const localizedMessage =
+            getLocalizedErrorMessage(tErrors, result.code, result.error) ??
+            result.error
+          throw new Error(localizedMessage)
+        }
         return
       }
 

@@ -176,6 +176,7 @@ export async function loginAction(
         error instanceof Error
           ? `서버에 연결할 수 없습니다: ${error.message}`
           : '서버에 연결할 수 없습니다.',
+      code: ERROR_CODES.INTERNAL_SERVER_ERROR,
     }
   }
 
@@ -216,6 +217,7 @@ export async function logoutAction(): Promise<AuthActionResult> {
         error instanceof Error
           ? `서버에 연결할 수 없습니다: ${error.message}`
           : '서버에 연결할 수 없습니다.',
+      code: ERROR_CODES.INTERNAL_SERVER_ERROR,
     }
   }
   const setCookieHeaders = extractSetCookieHeaders(res)
@@ -254,6 +256,7 @@ export async function getMeAction(): Promise<MeResult> {
         error instanceof Error
           ? `서버에 연결할 수 없습니다: ${error.message}`
           : '서버에 연결할 수 없습니다.',
+      code: ERROR_CODES.INTERNAL_SERVER_ERROR,
     }
   }
   const setCookieHeaders = extractSetCookieHeaders(res)

@@ -14,8 +14,9 @@ export function LoginClient() {
     <LoginForm
       onSubmitPayload={async (payload: LoginPayload) => {
         const result = await login(payload)
-        if (!result.ok) throw new Error(result.error)
+        if (!result.ok) return result
         router.replace('/')
+        return result
       }}
     />
   )

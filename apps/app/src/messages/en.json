@@ -1,4 +1,32 @@
 {
+  "errors": {
+    "unknown": "An unknown error occurred.",
+    "validationFailed": "Please check your input and try again.",
+    "unauthorized": "You need to sign in.",
+    "forbidden": "You do not have permission to do that.",
+    "notFound": "We could not find the requested item.",
+    "conflict": "A record in the same state already exists.",
+    "rateLimited": "Too many requests. Please try again later.",
+    "internalServerError": "Something went wrong on the server.",
+    "authLoginFailed": "Sign-in failed. Please check your email or password.",
+    "authLogoutFailed": "Sign-out failed. Please try again later.",
+    "authMeFailed": "We could not load your signed-in state.",
+    "signupEmailConflict": "That email is already registered.",
+    "signupUsernameConflict": "That account is already registered.",
+    "signupTermsRequired": "You need to agree to the Terms and Privacy Policy.",
+    "signupTokenRequired": "A token is required.",
+    "signupTokenInvalid": "The token is invalid.",
+    "signupTokenExpired": "The token has expired.",
+    "signupTokenUsed": "The token has already been used.",
+    "signupUserNotFound": "We could not find the user.",
+    "signupEmailSendFailed": "We could not send the verification email.",
+    "reviewUnauthorized": "You need to sign in to write a review.",
+    "reviewProfileNotFound": "We could not find a profile for this review.",
+    "reviewNotFound": "We could not find the review.",
+    "reviewImageInvalid": "The image information is invalid.",
+    "reviewImageUploadFailed": "Failed to upload the review image.",
+    "reviewActionFailed": "Failed to process the review."
+  },
   "auth": {
     "common": {
       "login": "Sign in",

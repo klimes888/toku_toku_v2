@@ -17,10 +17,11 @@ import {
 import { Button } from '@/components/atoms/button'
 import { TextInput } from '@/components/atoms/text-input'
 import { FormField } from '@/components/molecules/form-field'
+import { getLocalizedErrorMessage } from '@/lib/error-message'
 import type { SignupActionResult } from '@/actions/signup.actions'
 
 export type SignupFormValues = {
-  id: string
+  name: string
   email: string
   password: string
   passwordConfirm: string
@@ -28,7 +29,7 @@ export type SignupFormValues = {
 }
 
 export type SignupPayload = {
-  id: string
+  name: string
   email: string
   password: string
   agree: boolean
@@ -42,7 +43,7 @@ export type SignupFormProps = {
 
 function normalize(values: SignupFormValues): SignupPayload {
   return {
-    id: values.id.trim(),
+    name: values.name.trim(),
     email: values.email.trim().toLowerCase(),
     password: values.password,
     agree: Boolean(values.agree),
@@ -51,6 +52,7 @@ function normalize(values: SignupFormValues): SignupPayload {
 
 export function SignupForm({ onSubmitPayload }: SignupFormProps) {
   const t = useTranslations('auth.signup')
+  const tErrors = useTranslations()
   const router = useRouter()
   const {
     register,
@@ -60,7 +62,7 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
     watch,
   } = useForm<SignupFormValues>({
     defaultValues: {
-      id: '',
+      name: '',
       email: '',
       password: '',
       passwordConfirm: '',
@@ -79,7 +81,10 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
       if (onSubmitPayload) {
         const result = await onSubmitPayload(payload)
         if (!result.ok) {
-          throw new Error(result.message)
+          const localizedMessage =
+            getLocalizedErrorMessage(tErrors, result.code, result.message) ??
+            result.message
+          throw new Error(localizedMessage)
         }
         setSubmitMessage(t('demoSent'))
         router.push(`/signup/send?email=${encodeURIComponent(result.email)}`)
@@ -102,18 +107,18 @@ export function SignupForm({ onSubmitPayload }: SignupFormProps) {
       <div className="grid gap-4">
         <FormField
           label={t('idLabel')}
-          htmlFor="signup-id"
-          error={errors.id?.message}
+          htmlFor="signup-name"
+          error={errors.name?.message}
         >
           <div className="relative">
             <UserRound className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <TextInput
-              id="signup-id"
-              autoComplete="id"
+              id="signup-name"
+              autoComplete="name"
               placeholder={t('idPlaceholder')}
-              invalid={Boolean(errors.id)}
+              invalid={Boolean(errors.name)}
               className="pl-11"
-              {...register('id', {
+              {...register('name', {
                 required: t('idRequired'),
                 minLength: { value: 2, message: t('idMin') },
               })}

@@ -1,4 +1,32 @@
 {
+  "errors": {
+    "unknown": "不明なエラーが発生しました。",
+    "validationFailed": "入力内容を確認してください。",
+    "unauthorized": "ログインが必要です。",
+    "forbidden": "この操作を行う権限がありません。",
+    "notFound": "対象が見つかりませんでした。",
+    "conflict": "同じ状態のデータがすでに存在します。",
+    "rateLimited": "リクエストが多すぎます。しばらくしてから再試行してください。",
+    "internalServerError": "サーバーでエラーが発生しました。",
+    "authLoginFailed": "ログインに失敗しました。メールアドレスまたはパスワードをご確認ください。",
+    "authLogoutFailed": "ログアウトに失敗しました。しばらくしてから再試行してください。",
+    "authMeFailed": "ログイン状態を取得できませんでした。",
+    "signupEmailConflict": "そのメールアドレスはすでに登録されています。",
+    "signupUsernameConflict": "そのアカウントはすでに登録されています。",
+    "signupTermsRequired": "利用規約とプライバシーポリシーへの同意が必要です。",
+    "signupTokenRequired": "トークンが必要です。",
+    "signupTokenInvalid": "トークンが無効です。",
+    "signupTokenExpired": "トークンの有効期限が切れています。",
+    "signupTokenUsed": "そのトークンはすでに使用されています。",
+    "signupUserNotFound": "ユーザーが見つかりませんでした。",
+    "signupEmailSendFailed": "認証メールを送信できませんでした。",
+    "reviewUnauthorized": "レビューを書くにはログインが必要です。",
+    "reviewProfileNotFound": "このレビュー用のプロフィールが見つかりませんでした。",
+    "reviewNotFound": "レビューが見つかりませんでした。",
+    "reviewImageInvalid": "画像情報が正しくありません。",
+    "reviewImageUploadFailed": "レビュー画像のアップロードに失敗しました。",
+    "reviewActionFailed": "レビューの処理に失敗しました。"
+  },
   "auth": {
     "common": {
       "login": "ログイン",
