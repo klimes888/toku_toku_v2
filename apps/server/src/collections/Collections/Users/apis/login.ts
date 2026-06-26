@@ -1,16 +1,9 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 
 import type { Endpoint, PayloadRequest } from 'payload'
-import {
-  generatePayloadCookie,
-  getFieldsToSign,
-  jwtSign,
-} from 'payload'
+import { generatePayloadCookie, getFieldsToSign, jwtSign } from 'payload'
 
-import {
-  createErrorPayload,
-  ERROR_CODES,
-} from '@repo/shared/errors'
+import { createErrorPayload, ERROR_CODES } from '@repo/shared/errors'
 
 function readText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
@@ -48,16 +41,29 @@ const GOOGLE_VERIFIER_COOKIE = 'google_oauth_verifier'
 const GOOGLE_RETURN_TO_COOKIE = 'google_oauth_return_to'
 
 function getAppURL(): string {
-  const configured =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:4000'
+  const configured = process.env.APP_URL?.trim() || 'http://localhost:4000'
   return configured.replace(/\/$/, '')
 }
 
 function getServerURL(req: PayloadRequest): string {
-  return (
-    process.env.NEXT_PUBLIC_SERVER_URL?.trim() ||
-    new URL(req.url).origin
-  ).replace(/\/$/, '')
+  const configured = process.env.SERVER_URL?.trim()
+  if (configured) return configured.replace(/\/$/, '')
+
+  const origin = typeof req.origin === 'string' && req.origin ? req.origin : ''
+  if (origin) return origin.replace(/\/$/, '')
+
+  return 'http://localhost:8000'
+}
+
+function getRequestURL(req: PayloadRequest): URL {
+  if (typeof req.href === 'string' && req.href) {
+    return new URL(req.href)
+  }
+
+  const origin = getServerURL(req)
+  const pathname = typeof req.pathname === 'string' ? req.pathname : ''
+  const search = typeof req.search === 'string' ? req.search : ''
+  return new URL(`${origin}${pathname}${search}`)
 }
 
 function base64UrlEncode(buffer: Buffer): string {
@@ -102,7 +108,8 @@ function buildCookie(
   ]
   if (options?.httpOnly ?? true) parts.push('HttpOnly')
   if (process.env.NODE_ENV === 'production') parts.push('Secure')
-  if (typeof options?.maxAge === 'number') parts.push(`Max-Age=${options.maxAge}`)
+  if (typeof options?.maxAge === 'number')
+    parts.push(`Max-Age=${options.maxAge}`)
   return parts.join('; ')
 }
 
@@ -152,12 +159,14 @@ function getSessionCookie(
   ]
 
   return (async () => {
+    const userId = Number(user.id)
+
     await req.payload.update({
       collection: 'users',
-      id: user.id,
+      id: userId,
       data: {
         sessions: nextSessions,
-      },
+      } as any,
       depth: 0,
       overrideAccess: true,
       req,
@@ -210,7 +219,9 @@ function buildGoogleAuthURL(args: {
   return url
 }
 
-async function fetchGoogleUserInfo(accessToken: string): Promise<GoogleOAuthUser> {
+async function fetchGoogleUserInfo(
+  accessToken: string,
+): Promise<GoogleOAuthUser> {
   const res = await fetch(GOOGLE_USERINFO_URL, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -246,7 +257,10 @@ async function findFirstUserByWhere(req: PayloadRequest, where: any) {
     | undefined
 }
 
-async function ensureProfileExists(req: PayloadRequest, userId: number): Promise<void> {
+async function ensureProfileExists(
+  req: PayloadRequest,
+  userId: number,
+): Promise<void> {
   const profileResult = await req.payload.find({
     collection: 'profiles',
     depth: 0,
@@ -275,7 +289,11 @@ async function ensureProfileExists(req: PayloadRequest, userId: number): Promise
   })
 }
 
-async function linkGoogleAccount(req: PayloadRequest, user: any, google: GoogleOAuthUser) {
+async function linkGoogleAccount(
+  req: PayloadRequest,
+  user: any,
+  google: GoogleOAuthUser,
+) {
   const googleSub = readText(google.sub)
   const googleEmail = readText(google.email).toLowerCase()
   if (!googleSub || !googleEmail) {
@@ -307,7 +325,10 @@ async function linkGoogleAccount(req: PayloadRequest, user: any, google: GoogleO
   }
 }
 
-async function createGoogleAccount(req: PayloadRequest, google: GoogleOAuthUser) {
+async function createGoogleAccount(
+  req: PayloadRequest,
+  google: GoogleOAuthUser,
+) {
   const googleSub = readText(google.sub)
   const googleEmail = readText(google.email).toLowerCase()
   if (!googleSub || !googleEmail) {
@@ -350,9 +371,9 @@ export const publicLoginEndpoint: Omit<Endpoint, 'root'> = {
   path: '/public/login',
   method: 'post',
   handler: async (req) => {
-    const body = (await (req as any).json().catch(() => null)) as
-      | LoginBody
-      | null
+    const body = (await (req as any)
+      .json()
+      .catch(() => null)) as LoginBody | null
     const identifier = readText(body?.email || body?.username)
     const password = readText(body?.password)
 
@@ -419,7 +440,7 @@ export const publicGoogleStartEndpoint: Omit<Endpoint, 'root'> = {
   path: '/google/start',
   method: 'get',
   handler: async (req) => {
-    const requestURL = new URL(req.url)
+    const requestURL = getRequestURL(req)
     const returnTo = normalizeReturnTo(requestURL.searchParams.get('returnTo'))
     const clientId = process.env.GOOGLE_CLIENT_ID?.trim()
     const redirectUri =
@@ -430,7 +451,7 @@ export const publicGoogleStartEndpoint: Omit<Endpoint, 'root'> = {
       return jsonError(
         ERROR_CODES.VALIDATION_FAILED,
         500,
-        'Google 로그인 설정이 아직 준비되지 않았습니다.',
+        'Google 로그인 설정이 아직 준비되지 않았습니다',
       )
     }
 
@@ -471,7 +492,7 @@ export const publicGoogleCallbackEndpoint: Omit<Endpoint, 'root'> = {
   path: '/google/callback',
   method: 'get',
   handler: async (req) => {
-    const requestURL = new URL(req.url)
+    const requestURL = getRequestURL(req)
     const cookieHeader = req.headers.get('cookie')
     const cookies = parseCookies(cookieHeader)
     const expectedState = cookies[GOOGLE_STATE_COOKIE]
@@ -487,7 +508,13 @@ export const publicGoogleCallbackEndpoint: Omit<Endpoint, 'root'> = {
       )
     }
 
-    if (!code || !state || !expectedState || state !== expectedState || !verifier) {
+    if (
+      !code ||
+      !state ||
+      !expectedState ||
+      state !== expectedState ||
+      !verifier
+    ) {
       return redirectWithCookieCleanup(`${getAppURL()}/login?google=state`)
     }
 

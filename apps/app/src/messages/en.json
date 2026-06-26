@@ -65,6 +65,7 @@
       "signup": "Sign up",
       "demoSent": "Request sent. Please wait a moment.",
       "demoMode": "Demo: signing in as {email}",
+      "googleLoginFailed": "Google sign-in failed. Please try again.",
       "genericError": "Sign-in failed. Please try again later.",
       "help": "Having trouble signing in? Try again later or contact your admin."
     },

@@ -6,6 +6,7 @@ import { ThemeProvider } from 'next-themes'
 import type { AppLocale } from '@/i18n/locales'
 import { I18nProvider } from '@/i18n/i18nProvider'
 import { AuthProvider } from '@/context/AuthContext'
+import { Toaster } from '@/components/ui/sonner'
 
 export type ProvidersProps = Readonly<{
   initialLocale?: AppLocale
@@ -22,6 +23,7 @@ export function Providers({ initialLocale, children }: ProvidersProps) {
     >
       <I18nProvider initialLocale={initialLocale}>
         <AuthProvider>{children}</AuthProvider>
+        <Toaster />
       </I18nProvider>
     </ThemeProvider>
   )

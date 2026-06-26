@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useForm } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { CircleAlert, LockKeyhole, LogIn, Mail, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/atoms/button'
 import { TextInput } from '@/components/atoms/text-input'
@@ -28,6 +29,8 @@ export type LoginFormProps = {
   onSubmitPayload?: (
     payload: LoginPayload,
   ) => Promise<AuthActionResult> | AuthActionResult | void
+  googleLoginHref?: string
+  googleLoginError?: string | null
 }
 
 function normalize(values: LoginFormValues): LoginPayload {
@@ -38,24 +41,28 @@ function normalize(values: LoginFormValues): LoginPayload {
   }
 }
 
-export function LoginForm({ onSubmitPayload }: LoginFormProps) {
+export function LoginForm({
+  onSubmitPayload,
+  googleLoginHref,
+  googleLoginError,
+}: LoginFormProps) {
   const t = useTranslations('auth.login')
   const tErrors = useTranslations()
-  const googleLoginUrl = React.useMemo(() => {
-    const base = process.env.NEXT_PUBLIC_SERVER_URL?.trim().replace(/\/$/, '')
-    return `${base ?? ''}/api/users/google/start?returnTo=/`
-  }, [])
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-    setError,
   } = useForm<LoginFormValues>({
     defaultValues: { email: '', password: '', remember: true },
     mode: 'onSubmit',
   })
 
   const [submitMessage, setSubmitMessage] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (!googleLoginError) return
+    toast.error(t('googleLoginFailed'))
+  }, [googleLoginError, t])
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitMessage(null)
@@ -77,10 +84,7 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
       await new Promise((resolve) => setTimeout(resolve, 450))
       setSubmitMessage(t('demoMode', { email: payload.email }))
     } catch (error) {
-      setError('root', {
-        type: 'server',
-        message: error instanceof Error ? error.message : t('genericError'),
-      })
+      toast.error(error instanceof Error ? error.message : t('genericError'))
     }
   })
 
@@ -171,7 +175,13 @@ export function LoginForm({ onSubmitPayload }: LoginFormProps) {
           type="button"
           variant="outline"
           onClick={() => {
-            window.location.href = googleLoginUrl
+            window.location.href =
+              googleLoginHref ??
+              (() => {
+                const base =
+                  process.env.NEXT_PUBLIC_SERVER_URL?.trim().replace(/\/$/, '')
+                return `${base ?? ''}/api/users/google/start?returnTo=/`
+              })()
           }}
         >
           {t('continueWithGoogle')}
