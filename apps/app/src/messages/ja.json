@@ -11,6 +11,7 @@
     "authLoginFailed": "ログインに失敗しました。メールアドレスまたはパスワードをご確認ください。",
     "authLogoutFailed": "ログアウトに失敗しました。しばらくしてから再試行してください。",
     "authMeFailed": "ログイン状態を取得できませんでした。",
+    "authGoogleAccountExists": "Googleアカウントがすでに存在します。",
     "signupEmailConflict": "そのメールアドレスはすでに登録されています。",
     "signupUsernameConflict": "そのアカウントはすでに登録されています。",
     "signupTermsRequired": "利用規約とプライバシーポリシーへの同意が必要です。",

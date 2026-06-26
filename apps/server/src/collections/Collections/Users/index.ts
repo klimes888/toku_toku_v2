@@ -17,6 +17,8 @@ import {
   publicForgotPasswordResetEndpoint,
   publicForgotPasswordVerifyEndpoint,
 } from './apis/forgot-password'
+import { publicLoginEndpoint } from './apis/login'
+import { normalizeAuthFieldsHook } from './hooks/normalize-auth-fields'
 
 export const Users: ExtendCollectType = {
   slug: 'users',
@@ -45,17 +47,62 @@ export const Users: ExtendCollectType = {
     useAPIKey: false,
   },
   bootstrap: true,
+  hooks: {
+    beforeChange: [normalizeAuthFieldsHook],
+  },
   access: {
     admin: ({ req }) => canAccessAdminByAccountType(req),
   },
   endpoints: [
     publicSignupEndpoint,
     publicSignupVerifyEndpoint,
+    publicLoginEndpoint,
     publicForgotPasswordEndpoint,
     publicForgotPasswordVerifyEndpoint,
     publicForgotPasswordResetEndpoint,
   ],
   fields: [
+    {
+      name: 'auth_provider',
+      type: 'select',
+      defaultValue: 'local',
+      options: [
+        { label: 'Local', value: 'local' },
+        { label: 'Google', value: 'google' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description:
+          '계정의 주 인증 방식을 표시합니다. 기본값은 일반 로그인이고, Google 계정이 연결되면 Google 정보가 함께 저장됩니다.',
+      },
+    },
+    {
+      name: 'google_sub',
+      type: 'text',
+      unique: true,
+      admin: {
+        position: 'sidebar',
+        description: 'Google OAuth의 고유 사용자 식별자입니다.',
+      },
+    },
+    {
+      name: 'google_email',
+      type: 'email',
+      admin: {
+        position: 'sidebar',
+        description: 'Google 계정의 이메일 주소입니다.',
+      },
+    },
+    {
+      name: 'email_verified',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+        description:
+          '이메일 인증 완료 여부입니다. Google 인증으로 연결된 계정은 true로 저장됩니다.',
+      },
+    },
     {
       name: 'global_roles',
       type: 'select',

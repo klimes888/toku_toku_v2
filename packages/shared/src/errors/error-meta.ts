@@ -90,6 +90,14 @@ export const ERROR_META: Record<ErrorCode, ErrorMeta> = {
     messageKey: 'errors.authMeFailed',
     description: 'Authenticated user could not be resolved.',
   },
+  [ERROR_CODES.AUTH_GOOGLE_ACCOUNT_EXISTS]: {
+    code: ERROR_CODES.AUTH_GOOGLE_ACCOUNT_EXISTS,
+    category: 'auth',
+    severity: 'warning',
+    httpStatus: 409,
+    messageKey: 'errors.authGoogleAccountExists',
+    description: 'Google-linked account already exists.',
+  },
   [ERROR_CODES.SIGNUP_EMAIL_CONFLICT]: {
     code: ERROR_CODES.SIGNUP_EMAIL_CONFLICT,
     category: 'validation',

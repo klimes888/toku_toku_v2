@@ -394,6 +394,22 @@ export interface AccessGrant {
 export interface User {
   id: number;
   /**
+   * 계정의 주 인증 방식을 표시합니다. 기본값은 일반 로그인이고, Google 계정이 연결되면 Google 정보가 함께 저장됩니다.
+   */
+  auth_provider?: ('local' | 'google') | null;
+  /**
+   * Google OAuth의 고유 사용자 식별자입니다.
+   */
+  google_sub?: string | null;
+  /**
+   * Google 계정의 이메일 주소입니다.
+   */
+  google_email?: string | null;
+  /**
+   * 이메일 인증 완료 여부입니다. Google 인증으로 연결된 계정은 true로 저장됩니다.
+   */
+  email_verified?: boolean | null;
+  /**
    * 서비스 전체 운영 권한입니다. 플랫폼 전체를 관리하는 상위 관리자에게만 사용합니다.
    */
   global_roles?: ('system_owner' | 'system_admin' | 'system_operator')[] | null;
@@ -2072,6 +2088,10 @@ export interface StoresSelect<T extends boolean = true> {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  auth_provider?: T;
+  google_sub?: T;
+  google_email?: T;
+  email_verified?: T;
   global_roles?: T;
   account_type?: T;
   account_status?: T;

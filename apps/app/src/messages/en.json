@@ -11,6 +11,7 @@
     "authLoginFailed": "Sign-in failed. Please check your email or password.",
     "authLogoutFailed": "Sign-out failed. Please try again later.",
     "authMeFailed": "We could not load your signed-in state.",
+    "authGoogleAccountExists": "A Google account already exists.",
     "signupEmailConflict": "That email is already registered.",
     "signupUsernameConflict": "That account is already registered.",
     "signupTermsRequired": "You need to agree to the Terms and Privacy Policy.",

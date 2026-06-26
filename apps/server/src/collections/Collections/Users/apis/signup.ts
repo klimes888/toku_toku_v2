@@ -126,6 +126,8 @@ export const publicSignupEndpoint: Omit<Endpoint, 'root'> = {
           username: name,
           email,
           password,
+          auth_provider: 'local',
+          email_verified: false,
           account_type: 'consumer',
           account_status: 'active',
           membership_level: 'member',

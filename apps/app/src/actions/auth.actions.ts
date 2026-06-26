@@ -163,7 +163,7 @@ export async function loginAction(
 
   let res: Response
   try {
-    res = await fetchCMSApi(`/users/login`, {
+    res = await fetchCMSApi(`/users/public/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(loginBody),
