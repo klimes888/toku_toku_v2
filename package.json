@@ -6,7 +6,7 @@
     "node": ">=20.9.0"
   },
   "scripts": {
-    "dev": "turbo run dev --parallel --filter=@repo/app --filter=@repo/server --filter=@repo/types --filter=@repo/ui --filter=@repo/utils --filter=@repo/database",
+    "dev": "turbo run dev --parallel --filter=@repo/app --filter=@repo/server --filter=@repo/types --filter=@repo/ui --filter=@repo/utils --filter=@repo/database --filter=@repo/shared",
     "dev:ai": "turbo run dev --parallel --filter=@repo/ai --filter=@repo/ai-worker",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -40,7 +40,7 @@
     "inspect:menu-content": "pnpm --filter @toku/ai run inspect:menu-content",
     "repair:menu-content": "pnpm --filter @toku/ai run repair:menu-content",
     "lint": "turbo run lint",
-    "postinstall": "turbo run build --filter=@repo/types --filter=@repo/ui --filter=@repo/database --filter=@repo/utils --filter=@repo/ai"
+    "postinstall": "turbo run build --filter=@repo/types --filter=@repo/ui --filter=@repo/database --filter=@repo/utils --filter=@repo/ai --filter=@repo/shared"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "latest",
