@@ -6,6 +6,7 @@ import type {
   OpenState,
   SpecialKey,
 } from '@/components/organisms/discovery-filter-data'
+import { getPriceLabelFromRange, type PriceRange } from '@/components/organisms/discovery-filter-data'
 import type { StoreCard } from '@/components/organisms/discovery-card-list'
 import type { GetStoresResult } from '@/actions/main.actions'
 import { getStores } from '@/actions/main.actions'
@@ -47,34 +48,47 @@ export interface MainContextValue {
 
   // Search & Query
   query: string
-  setQuery: (query: string) => void
   sort: string
-  setSort: (sort: string) => void
 
   // Filters
   storeCategory: string
-  setStoreCategory: (category: string) => void
 
   drinkCategory: string
-  setDrinkCategory: (category: string) => void
 
   priceCategory: string
-  setPriceCategory: (category: string) => void
 
   priceMin: number | null
-  setPriceMin: (value: number | null) => void
 
   priceMax: number | null
-  setPriceMax: (value: number | null) => void
 
   openState: OpenState
-  setOpenState: (state: OpenState) => void
 
   specials: SpecialKey[]
-  setSpecials: (specials: SpecialKey[]) => void
-  toggleSpecial: (key: SpecialKey) => void
+
+  // Draft Filters
+  draftQuery: string
+  setDraftQuery: (query: string) => void
+  draftSort: string
+  setDraftSort: (sort: string) => void
+  draftStoreCategory: string
+  setDraftStoreCategory: (category: string) => void
+  draftDrinkCategory: string
+  setDraftDrinkCategory: (category: string) => void
+  draftPriceCategory: string
+  setDraftPriceCategory: (category: string) => void
+  draftPriceMin: number | null
+  setDraftPriceMin: (value: number | null) => void
+  draftPriceMax: number | null
+  setDraftPriceMax: (value: number | null) => void
+  draftOpenState: OpenState
+  setDraftOpenState: (state: OpenState) => void
+  draftSpecials: SpecialKey[]
+  setDraftSpecials: (specials: SpecialKey[]) => void
+  toggleDraftSpecial: (key: SpecialKey) => void
+  setDraftPriceRange: (range: PriceRange) => void
 
   // Actions
+  applyFilters: () => void
   resetFilters: () => void
 }
 
@@ -135,18 +149,42 @@ export function MainContextProvider({
   const [currentPage, setCurrentPage] = React.useState(initialData.currentPage)
   const [totalPages, setTotalPages] = React.useState(initialData.totalPages)
 
-  // Search & Query
+  // Applied Search & Query
   const [query, setQuery] = React.useState(initialQuery)
   const [sort, setSort] = React.useState(initialSort)
-
-  // Filters
-  const [storeCategory, setStoreCategory] = React.useState(initialStoreCategory)
-  const [drinkCategory, setDrinkCategory] = React.useState(initialDrinkCategory)
-  const [priceCategory, setPriceCategory] = React.useState(initialPriceCategory)
+  const [storeCategory, setStoreCategory] =
+    React.useState(initialStoreCategory)
+  const [drinkCategory, setDrinkCategory] =
+    React.useState(initialDrinkCategory)
+  const [priceCategory, setPriceCategory] =
+    React.useState(initialPriceCategory)
   const [priceMin, setPriceMin] = React.useState<number | null>(initialPriceMin)
   const [priceMax, setPriceMax] = React.useState<number | null>(initialPriceMax)
   const [openState, setOpenState] = React.useState<OpenState>(initialOpenState)
   const [specials, setSpecials] = React.useState<SpecialKey[]>(initialSpecials)
+
+  // Draft Filters
+  const [draftQuery, setDraftQuery] = React.useState(initialQuery)
+  const [draftSort, setDraftSort] = React.useState(initialSort)
+  const [draftStoreCategory, setDraftStoreCategory] = React.useState(
+    initialStoreCategory,
+  )
+  const [draftDrinkCategory, setDraftDrinkCategory] = React.useState(
+    initialDrinkCategory,
+  )
+  const [draftPriceCategory, setDraftPriceCategory] = React.useState(
+    initialPriceCategory,
+  )
+  const [draftPriceMin, setDraftPriceMin] = React.useState<number | null>(
+    initialPriceMin,
+  )
+  const [draftPriceMax, setDraftPriceMax] = React.useState<number | null>(
+    initialPriceMax,
+  )
+  const [draftOpenState, setDraftOpenState] =
+    React.useState<OpenState>(initialOpenState)
+  const [draftSpecials, setDraftSpecials] =
+    React.useState<SpecialKey[]>(initialSpecials)
 
   const resetFilters = React.useCallback(() => {
     setQuery('')
@@ -158,13 +196,51 @@ export function MainContextProvider({
     setPriceMax(null)
     setOpenState('all')
     setSpecials([])
+    setDraftQuery('')
+    setDraftSort('latest')
+    setDraftStoreCategory('전체')
+    setDraftDrinkCategory('전체')
+    setDraftPriceCategory('전체')
+    setDraftPriceMin(null)
+    setDraftPriceMax(null)
+    setDraftOpenState('all')
+    setDraftSpecials([])
   }, [])
 
-  const toggleSpecial = React.useCallback((key: SpecialKey) => {
-    setSpecials((prev) =>
+  const toggleDraftSpecial = React.useCallback((key: SpecialKey) => {
+    setDraftSpecials((prev) =>
       prev.includes(key) ? prev.filter((v) => v !== key) : [...prev, key],
     )
   }, [])
+
+  const setDraftPriceRange = React.useCallback((range: PriceRange) => {
+    const [min, max] = range
+    setDraftPriceMin(min)
+    setDraftPriceMax(max)
+    setDraftPriceCategory(getPriceLabelFromRange(range))
+  }, [])
+
+  const applyFilters = React.useCallback(() => {
+    setQuery(draftQuery)
+    setSort(draftSort)
+    setStoreCategory(draftStoreCategory)
+    setDrinkCategory(draftDrinkCategory)
+    setPriceCategory(draftPriceCategory)
+    setPriceMin(draftPriceMin)
+    setPriceMax(draftPriceMax)
+    setOpenState(draftOpenState)
+    setSpecials(draftSpecials)
+  }, [
+    draftQuery,
+    draftSort,
+    draftStoreCategory,
+    draftDrinkCategory,
+    draftPriceCategory,
+    draftPriceMin,
+    draftPriceMax,
+    draftOpenState,
+    draftSpecials,
+  ])
 
   const onPageChange = React.useCallback((page: number) => {
     setCurrentPage(page)
@@ -324,24 +400,35 @@ export function MainContextProvider({
     totalPages,
     onPageChange,
     query,
-    setQuery,
     sort,
-    setSort,
     storeCategory,
-    setStoreCategory,
     drinkCategory,
-    setDrinkCategory,
     priceCategory,
-    setPriceCategory,
     priceMin,
-    setPriceMin,
     priceMax,
-    setPriceMax,
     openState,
-    setOpenState,
     specials,
-    setSpecials,
-    toggleSpecial,
+    draftQuery,
+    setDraftQuery,
+    draftSort,
+    setDraftSort,
+    draftStoreCategory,
+    setDraftStoreCategory,
+    draftDrinkCategory,
+    setDraftDrinkCategory,
+    draftPriceCategory,
+    setDraftPriceCategory,
+    draftPriceMin,
+    setDraftPriceMin,
+    draftPriceMax,
+    setDraftPriceMax,
+    draftOpenState,
+    setDraftOpenState,
+    draftSpecials,
+    setDraftSpecials,
+    toggleDraftSpecial,
+    setDraftPriceRange,
+    applyFilters,
     resetFilters,
   }
 

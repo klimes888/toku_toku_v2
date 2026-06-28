@@ -118,11 +118,11 @@ export function DiscoveryHeader({
             onValueChange={(v) => onChangeViewMode(v as ViewMode)}
           >
             <TabsList className="h-10">
-              <TabsTrigger value="card" className="gap-1.5 px-2 text-xs">
+              <TabsTrigger value="card" className="gap-1.5 py-2 px-2 text-xs">
                 <Compass className="h-4 w-4" />
                 직접 찾기
               </TabsTrigger>
-              <TabsTrigger value="map" className="gap-1.5 px-2 text-xs">
+              <TabsTrigger value="map" className="gap-1.5 px-2 py-2 text-xs">
                 <MapPinned className="h-4 w-4" />
                 지도 보기
               </TabsTrigger>

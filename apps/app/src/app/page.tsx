@@ -5,10 +5,11 @@ import {
   type OpenState,
   type SpecialKey,
 } from '@/components/organisms/discovery-filter-data'
+import type { GetStoresResult } from '@/actions/main.actions'
 
 export const dynamic = 'force-dynamic'
 
-const EMPTY_INITIAL_DATA = {
+const EMPTY_INITIAL_DATA: GetStoresResult = {
   docs: [],
   totalDocs: 0,
   totalPages: 0,

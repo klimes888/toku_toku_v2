@@ -139,7 +139,6 @@ function DiscoveryPageInner() {
           onChangeLocale={setLocale}
           onOpenMobileFilter={() => setMobileFilterOpen(true)}
         />
-
         {viewMode === 'map' ? (
           <>
             <DiscoveryMapView locale={locale} />
