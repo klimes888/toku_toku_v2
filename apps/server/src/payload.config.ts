@@ -11,7 +11,8 @@ import {
   Profiles,
   StaffProfiles,
   Users,
-  StoreViewDailyEvents,
+  StoreViewEvents,
+  StoreViewStats,
   FeatureUsers,
   SignupVerificationTokens,
 } from '@/collections/Collections'
@@ -105,7 +106,8 @@ const Collections = [
   StoreLikes,
   FeatureUsers,
   SignupVerificationTokens,
-  StoreViewDailyEvents,
+  StoreViewEvents,
+  StoreViewStats,
   Tags,
 ]
 

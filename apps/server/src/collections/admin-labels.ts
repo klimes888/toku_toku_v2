@@ -44,17 +44,17 @@ export const COLLECTION_LABELS = {
       en: 'User Behavior Events',
     },
   ),
-  store_view_daily_events: createLabels(
+  store_view_events: createLabels(
+    { ko: '매장 조회 이벤트', ja: '店舗閲覧イベント', en: 'Store View Event' },
     {
-      ko: '유저 읽기 이벤트',
-      ja: 'ユーザー読みイベント',
-      en: 'User View Event',
+      ko: '매장 조회 이벤트',
+      ja: '店舗閲覧イベント',
+      en: 'Store View Events',
     },
-    {
-      ko: '유저 읽기 이벤트',
-      ja: 'ユーザー読みイベント',
-      en: 'User View Events',
-    },
+  ),
+  store_view_stats: createLabels(
+    { ko: '매장 조회 통계', ja: '店舗閲覧統計', en: 'Store View Stat' },
+    { ko: '매장 조회 통계', ja: '店舗閲覧統計', en: 'Store View Stats' },
   ),
   feature_tags: createLabels(
     { ko: '피처 태그', ja: '特徴タグ', en: 'Feature Tag' },

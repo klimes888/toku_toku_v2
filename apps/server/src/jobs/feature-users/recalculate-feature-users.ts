@@ -10,7 +10,7 @@ type ProfileDoc = {
   id: Id
 }
 
-type StoreViewDailyEventDoc = {
+type StoreViewEventDoc = {
   id?: Id
   profile?: Id | { id?: Id | null } | null
   is_used_calc?: boolean | null
@@ -35,7 +35,7 @@ type RecalculateFeatureUsersTaskIO = {
     updated: number
     skipped: number
     failed: number
-    usedStoreViewDailyEventCount: number
+    usedStoreViewEventCount: number
     summary: string
     failureDetails: Array<{
       profileId: Id
@@ -70,7 +70,7 @@ const outputSchema: Field[] = [
   { name: 'updated', type: 'number', required: true },
   { name: 'skipped', type: 'number', required: true },
   { name: 'failed', type: 'number', required: true },
-  { name: 'usedStoreViewDailyEventCount', type: 'number', required: true },
+  { name: 'usedStoreViewEventCount', type: 'number', required: true },
   { name: 'summary', type: 'text', required: true },
   {
     name: 'failureDetails',
@@ -104,7 +104,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
       let updated = 0
       let failed = 0
       let skipped = 0
-      let usedStoreViewDailyEventCount = 0
+      let usedStoreViewEventCount = 0
       const failureDetails: Array<{ profileId: Id; message: string }> = []
       const startedAt = Date.now()
 
@@ -144,7 +144,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
         }
 
         const unusedEventsResult = await req.payload.find({
-          collection: 'store_view_daily_events',
+          collection: 'store_view_events',
           where: {
             or: [
               { is_used_calc: { equals: false } },
@@ -164,7 +164,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
 
         if (unusedEvents.length === 0) {
           req.payload.logger.info({
-            msg: '[recalculateFeatureUsers] skipped batch because no unused store_view_daily_events were found',
+            msg: '[recalculateFeatureUsers] skipped batch because no unused store_view_events were found',
           })
           return { docs: [] }
         }
@@ -190,7 +190,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
 
         if (candidateProfileIds.size === 0) {
           req.payload.logger.info({
-            msg: '[recalculateFeatureUsers] skipped batch because no usable profile ids were found in store_view_daily_events',
+            msg: '[recalculateFeatureUsers] skipped batch because no usable profile ids were found in store_view_events',
           })
           return { docs: [] }
         }
@@ -314,17 +314,17 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
             })
           }
 
-          const usedEventIds = result.used_store_view_daily_event_ids.filter(
+          const usedEventIds = result.used_store_view_event_ids.filter(
             (value): value is Id => value != null,
           )
-          usedStoreViewDailyEventCount += usedEventIds.length
+          usedStoreViewEventCount += usedEventIds.length
 
           if (usedEventIds.length > 0) {
             await Promise.all(
               usedEventIds.map((eventId) =>
                 req.payload.update({
                   id: eventId,
-                  collection: 'store_view_daily_events',
+                  collection: 'store_view_events',
                   data: {
                     is_used_calc: true,
                   },
@@ -340,7 +340,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
             msg: '[recalculateFeatureUsers] updated feature_user',
             profileId: profile.id,
             featureScoreCount: result.feature_scores.length,
-            usedStoreViewDailyEventCount: usedEventIds.length,
+            usedStoreViewEventCount: usedEventIds.length,
             status: result.status,
           })
         } catch (error) {
@@ -360,7 +360,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
       }
 
       const durationMs = Date.now() - startedAt
-      const summary = `target=${targetCount}, processed=${processed}, updated=${updated}, skipped=${skipped}, failed=${failed}, usedStoreViewDailyEvents=${usedStoreViewDailyEventCount}, durationMs=${durationMs}`
+      const summary = `target=${targetCount}, processed=${processed}, updated=${updated}, skipped=${skipped}, failed=${failed}, usedStoreViewEvents=${usedStoreViewEventCount}, durationMs=${durationMs}`
 
       req.payload.logger.info({
         msg: '[recalculateFeatureUsers] finished',
@@ -369,7 +369,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
         updated,
         skipped,
         failed,
-        usedStoreViewDailyEventCount,
+        usedStoreViewEventCount,
         durationMs,
       })
 
@@ -380,7 +380,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
           updated,
           skipped,
           failed,
-          usedStoreViewDailyEventCount,
+          usedStoreViewEventCount,
           summary,
           failureDetails: failureDetails.slice(0, 50),
         },

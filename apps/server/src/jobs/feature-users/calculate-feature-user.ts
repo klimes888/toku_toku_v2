@@ -45,7 +45,7 @@ type ReviewLikeDoc = JsonRecord & {
   reviews?: Id | JsonRecord | null
 }
 
-type StoreViewDailyEventDoc = JsonRecord & {
+type StoreViewEventDoc = JsonRecord & {
   action_metrics?: JsonRecord | null
   id?: Id
   is_used_calc?: boolean | null
@@ -90,7 +90,7 @@ export type FeatureUserCalculationResult = {
     value: string
   }>
   summary: { en: string; ja: string; ko: string }
-  used_store_view_daily_event_ids: Id[]
+  used_store_view_event_ids: Id[]
   weak_preferences: Array<{
     label: { en: string; ja: string; ko: string }
     reason: string
@@ -106,7 +106,7 @@ const SOURCE_WEIGHTS = {
   review_likes: 0.2,
   reviews: 0.3,
   store_likes: 0.45,
-  store_view_daily_events: 0.25,
+  store_view_events: 0.25,
 } as const
 
 const SOURCE_CONFIDENCE = {
@@ -114,7 +114,7 @@ const SOURCE_CONFIDENCE = {
   review_likes: 0.35,
   reviews: 0.55,
   store_likes: 0.8,
-  store_view_daily_events: 0.45,
+  store_view_events: 0.45,
 } as const
 
 const REVIEW_RATING_WEIGHTS = {
@@ -147,7 +147,7 @@ const CALCULATION_LIMITS = {
   review_likes: 40,
   reviews: 30,
   store_likes: 40,
-  store_view_daily_events: 50,
+  store_view_events: 50,
 } as const
 
 const TYPE_BONUS = {
@@ -509,15 +509,15 @@ export async function calculateFeatureUser(args: {
         storeLikeCount: 0,
         usedStoreViewEventCount: 0,
       }),
-      used_store_view_daily_event_ids: [],
+      used_store_view_event_ids: [],
       weak_preferences: [],
       status: 'draft',
     }
   }
 
-  const pendingStoreViewEvents = await fetchDocs<StoreViewDailyEventDoc>(req, {
-    collection: 'store_view_daily_events',
-    limit: CALCULATION_LIMITS.store_view_daily_events,
+  const pendingStoreViewEvents = await fetchDocs<StoreViewEventDoc>(req, {
+    collection: 'store_view_events',
+    limit: CALCULATION_LIMITS.store_view_events,
     where: {
       and: [
         { profile: { equals: profileId } },
@@ -539,7 +539,7 @@ export async function calculateFeatureUser(args: {
       match_vector: {},
       preference_completeness: 0,
       should_update: false,
-      skip_reason: 'No unused store_view_daily_events found.',
+      skip_reason: 'No unused store_view_events found.',
       strong_preferences: [],
       summary: buildSummary({
         active: false,
@@ -548,7 +548,7 @@ export async function calculateFeatureUser(args: {
         storeLikeCount: 0,
         usedStoreViewEventCount: 0,
       }),
-      used_store_view_daily_event_ids: [],
+      used_store_view_event_ids: [],
       weak_preferences: [],
       status: 'draft',
     }
@@ -723,11 +723,11 @@ export async function calculateFeatureUser(args: {
     if (intentScore <= 0) continue
 
     mergeVectorIntoContributions(contributions, storeVector, {
-      confidence: SOURCE_CONFIDENCE.store_view_daily_events,
+      confidence: SOURCE_CONFIDENCE.store_view_events,
       intensity: intentScore,
       negative: false,
       reason: 'store view action metrics',
-      source: 'store_view_daily_events',
+      source: 'store_view_events',
     })
   }
 
@@ -834,7 +834,7 @@ export async function calculateFeatureUser(args: {
         storeLikeCount,
         usedStoreViewEventCount,
       }),
-      used_store_view_daily_event_ids: pendingStoreViewEvents
+      used_store_view_event_ids: pendingStoreViewEvents
         .map((item) => item.id)
         .filter((value): value is Id => value != null),
       weak_preferences: [],
@@ -899,7 +899,7 @@ export async function calculateFeatureUser(args: {
       storeLikeCount,
       usedStoreViewEventCount,
     }),
-    used_store_view_daily_event_ids: pendingStoreViewEvents
+    used_store_view_event_ids: pendingStoreViewEvents
       .map((item) => item.id)
       .filter((value): value is Id => value != null),
     weak_preferences,

@@ -99,7 +99,9 @@ export interface Config {
     'store-likes': StoreLike;
     feature_users: FeatureUser;
     'auth-tokens': AuthToken;
+    store_view_events: StoreViewEvent;
     store_view_daily_events: StoreViewDailyEvent;
+    store_view_stats: StoreViewStat;
     tags: Tag;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -162,7 +164,9 @@ export interface Config {
     'store-likes': StoreLikesSelect<false> | StoreLikesSelect<true>;
     feature_users: FeatureUsersSelect<false> | FeatureUsersSelect<true>;
     'auth-tokens': AuthTokensSelect<false> | AuthTokensSelect<true>;
+    store_view_events: StoreViewEventsSelect<false> | StoreViewEventsSelect<true>;
     store_view_daily_events: StoreViewDailyEventsSelect<false> | StoreViewDailyEventsSelect<true>;
+    store_view_stats: StoreViewStatsSelect<false> | StoreViewStatsSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -1640,6 +1644,50 @@ export interface AuthToken {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_view_events".
+ */
+export interface StoreViewEvent {
+  id: number;
+  profile?: (number | null) | Profile;
+  session_id: string;
+  store: number | Store;
+  /**
+   * 익명/로그인 세션 식별자
+   */
+  event_type:
+    | 'store_open'
+    | 'detail_open'
+    | 'menu_open'
+    | 'review_open'
+    | 'photo_open'
+    | 'map_open'
+    | 'external_link_open'
+    | 'call_tap'
+    | 'review_write_open';
+  tab?:
+    | 'details'
+    | 'menu'
+    | 'review'
+    | 'photo'
+    | 'map'
+    | null;
+  dwell_seconds?: number | null;
+  is_anonymous?: boolean | null;
+  occurred_at: string;
+  metadata?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_view_daily_events".
  */
 export interface StoreViewDailyEvent {
@@ -1653,6 +1701,57 @@ export interface StoreViewDailyEvent {
   is_used_calc?: boolean | null;
   event_date: string;
   action_metrics?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_view_stats".
+ */
+export interface StoreViewStat {
+  id: number;
+  store: number | Store;
+  /**
+   * 집계 기준 일자
+   */
+  stat_date: string;
+  /**
+   * 해당 일자의 전체 조회 수
+   */
+  view_count: number;
+  /**
+   * 해당 일자의 고유 세션/프로필 기준 조회 수
+   */
+  unique_view_count: number;
+  /**
+   * 메뉴, 리뷰, 사진, 지도 등 상세 탭 상호작용 수
+   */
+  engagement_count: number;
+  detail_open_count: number;
+  menu_open_count: number;
+  review_open_count: number;
+  photo_open_count: number;
+  map_open_count: number;
+  /**
+   * 해당 일자의 평균 체류 시간(초)
+   */
+  avg_dwell_seconds: number;
+  /**
+   * 가장 마지막으로 조회된 시각
+   */
+  last_viewed_at?: string | null;
+  /**
+   * 후속 확장을 위한 추가 통계 정보
+   */
+  metadata?:
     | {
         [k: string]: unknown;
       }
@@ -1920,6 +2019,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'store_view_daily_events';
         value: number | StoreViewDailyEvent;
+      } | null)
+    | ({
+        relationTo: 'store_view_stats';
+        value: number | StoreViewStat;
       } | null)
     | ({
         relationTo: 'tags';
@@ -2646,6 +2749,23 @@ export interface AuthTokensSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_view_events_select".
+ */
+export interface StoreViewEventsSelect<T extends boolean = true> {
+  profile?: T;
+  session_id?: T;
+  store?: T;
+  event_type?: T;
+  tab?: T;
+  dwell_seconds?: T;
+  is_anonymous?: T;
+  occurred_at?: T;
+  metadata?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_view_daily_events_select".
  */
 export interface StoreViewDailyEventsSelect<T extends boolean = true> {
@@ -2655,6 +2775,27 @@ export interface StoreViewDailyEventsSelect<T extends boolean = true> {
   is_used_calc?: T;
   event_date?: T;
   action_metrics?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_view_stats_select".
+ */
+export interface StoreViewStatsSelect<T extends boolean = true> {
+  store?: T;
+  stat_date?: T;
+  view_count?: T;
+  unique_view_count?: T;
+  engagement_count?: T;
+  detail_open_count?: T;
+  menu_open_count?: T;
+  review_open_count?: T;
+  photo_open_count?: T;
+  map_open_count?: T;
+  avg_dwell_seconds?: T;
+  last_viewed_at?: T;
+  metadata?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2795,7 +2936,7 @@ export interface TaskRecalculateFeatureUsers {
     updated: number;
     skipped: number;
     failed: number;
-    usedStoreViewDailyEventCount: number;
+    usedStoreViewEventCount: number;
     summary: string;
     failureDetails?:
       | {
