@@ -12,6 +12,7 @@ import {
   publicStoreReviewsEndpoint,
   publicStoreToggleReviewLikeEndpoint,
 } from './reviews'
+import { publicStoreViewEventsEndpoint } from './view-events'
 
 export const storeEndpoints: Omit<Endpoint, 'root'>[] = [
   publicStoresListEndpoint,
@@ -22,4 +23,5 @@ export const storeEndpoints: Omit<Endpoint, 'root'>[] = [
   publicStoreCreateReviewImageCompleteEndpoint,
   publicStoreToggleReviewLikeEndpoint,
   publicStoreDeleteReviewEndpoint,
+  publicStoreViewEventsEndpoint,
 ]
