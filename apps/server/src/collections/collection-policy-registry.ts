@@ -33,7 +33,8 @@ export const registeredCollectionSlugs = [
   'review-likes',
   'store-likes',
   'tags',
-  'store_view_stats',
+  'store_view_daily_stats',
+  'store_view_totals',
 ] as const
 
 export type RegisteredCollectionSlug =
@@ -404,14 +405,24 @@ export const collectionPolicyRegistry: Record<
     notes: ['Store view event log keyed by profile/session/store; not tenant-owned.'],
     exclusionReason: 'global-user-data',
   },
-  store_view_stats: {
+  store_view_daily_stats: {
     scope: 'shared',
     tenantWrapper: 'exclude',
     publicReadIntent: 'none',
     sensitivity: 'internal',
     permissionPolicy: 'required',
     fieldRestriction: 'candidate',
-    notes: ['Store-level view rollups for popularity and analytics; not tenant-owned.'],
+    notes: ['Daily store view rollups for popularity and analytics; not tenant-owned.'],
+    exclusionReason: 'global-user-data',
+  },
+  store_view_totals: {
+    scope: 'shared',
+    tenantWrapper: 'exclude',
+    publicReadIntent: 'none',
+    sensitivity: 'internal',
+    permissionPolicy: 'required',
+    fieldRestriction: 'candidate',
+    notes: ['Cumulative store view rollups for popularity and analytics; not tenant-owned.'],
     exclusionReason: 'global-user-data',
   },
   'review-likes': {

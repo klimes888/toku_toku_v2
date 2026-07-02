@@ -100,8 +100,8 @@ export interface Config {
     feature_users: FeatureUser;
     'auth-tokens': AuthToken;
     store_view_events: StoreViewEvent;
-    store_view_daily_events: StoreViewDailyEvent;
-    store_view_stats: StoreViewStat;
+    store_view_daily_stats: StoreViewDailyStat;
+    store_view_totals: StoreViewTotal;
     tags: Tag;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -165,8 +165,8 @@ export interface Config {
     feature_users: FeatureUsersSelect<false> | FeatureUsersSelect<true>;
     'auth-tokens': AuthTokensSelect<false> | AuthTokensSelect<true>;
     store_view_events: StoreViewEventsSelect<false> | StoreViewEventsSelect<true>;
-    store_view_daily_events: StoreViewDailyEventsSelect<false> | StoreViewDailyEventsSelect<true>;
-    store_view_stats: StoreViewStatsSelect<false> | StoreViewStatsSelect<true>;
+    store_view_daily_stats: StoreViewDailyStatsSelect<false> | StoreViewDailyStatsSelect<true>;
+    store_view_totals: StoreViewTotalsSelect<false> | StoreViewTotalsSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -1649,11 +1649,11 @@ export interface AuthToken {
 export interface StoreViewEvent {
   id: number;
   profile?: (number | null) | Profile;
-  session_id: string;
-  store: number | Store;
   /**
    * 익명/로그인 세션 식별자
    */
+  session_id: string;
+  store: number | Store;
   event_type:
     | 'store_open'
     | 'detail_open'
@@ -1664,16 +1664,25 @@ export interface StoreViewEvent {
     | 'external_link_open'
     | 'call_tap'
     | 'review_write_open';
-  tab?:
-    | 'details'
-    | 'menu'
-    | 'review'
-    | 'photo'
-    | 'map'
-    | null;
+  /**
+   * 이벤트가 발생한 화면 탭
+   */
+  tab?: ('details' | 'menu' | 'review' | 'photo' | 'map') | null;
+  /**
+   * 이벤트 시점의 체류 시간
+   */
   dwell_seconds?: number | null;
+  /**
+   * 비로그인 상태에서 발생한 이벤트인지 여부
+   */
   is_anonymous?: boolean | null;
+  /**
+   * 실제 행동 발생 시각
+   */
   occurred_at: string;
+  /**
+   * 추가 분석용 원시 메타데이터
+   */
   metadata?:
     | {
         [k: string]: unknown;
@@ -1688,35 +1697,9 @@ export interface StoreViewEvent {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "store_view_daily_events".
+ * via the `definition` "store_view_daily_stats".
  */
-export interface StoreViewDailyEvent {
-  id: number;
-  profile?: (number | null) | Profile;
-  session_id: string;
-  store: number | Store;
-  /**
-   * feature_users 재계산에 이미 사용했는지 여부
-   */
-  is_used_calc?: boolean | null;
-  event_date: string;
-  action_metrics?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "store_view_stats".
- */
-export interface StoreViewStat {
+export interface StoreViewDailyStat {
   id: number;
   store: number | Store;
   /**
@@ -1750,6 +1733,40 @@ export interface StoreViewStat {
   last_viewed_at?: string | null;
   /**
    * 후속 확장을 위한 추가 통계 정보
+   */
+  metadata?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_view_totals".
+ */
+export interface StoreViewTotal {
+  id: number;
+  store: number | Store;
+  /**
+   * 마지막으로 일일 집계를 반영한 날짜
+   */
+  last_aggregated_date?: string | null;
+  total_view_count: number;
+  total_unique_view_count: number;
+  total_engagement_count: number;
+  recent_7d_view_count: number;
+  recent_30d_view_count: number;
+  recent_7d_engagement_count: number;
+  recent_30d_engagement_count: number;
+  last_viewed_at?: string | null;
+  /**
+   * 누적 집계 부가 정보
    */
   metadata?:
     | {
@@ -2017,12 +2034,16 @@ export interface PayloadLockedDocument {
         value: number | AuthToken;
       } | null)
     | ({
-        relationTo: 'store_view_daily_events';
-        value: number | StoreViewDailyEvent;
+        relationTo: 'store_view_events';
+        value: number | StoreViewEvent;
       } | null)
     | ({
-        relationTo: 'store_view_stats';
-        value: number | StoreViewStat;
+        relationTo: 'store_view_daily_stats';
+        value: number | StoreViewDailyStat;
+      } | null)
+    | ({
+        relationTo: 'store_view_totals';
+        value: number | StoreViewTotal;
       } | null)
     | ({
         relationTo: 'tags';
@@ -2766,23 +2787,9 @@ export interface StoreViewEventsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "store_view_daily_events_select".
+ * via the `definition` "store_view_daily_stats_select".
  */
-export interface StoreViewDailyEventsSelect<T extends boolean = true> {
-  profile?: T;
-  session_id?: T;
-  store?: T;
-  is_used_calc?: T;
-  event_date?: T;
-  action_metrics?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "store_view_stats_select".
- */
-export interface StoreViewStatsSelect<T extends boolean = true> {
+export interface StoreViewDailyStatsSelect<T extends boolean = true> {
   store?: T;
   stat_date?: T;
   view_count?: T;
@@ -2794,6 +2801,25 @@ export interface StoreViewStatsSelect<T extends boolean = true> {
   photo_open_count?: T;
   map_open_count?: T;
   avg_dwell_seconds?: T;
+  last_viewed_at?: T;
+  metadata?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_view_totals_select".
+ */
+export interface StoreViewTotalsSelect<T extends boolean = true> {
+  store?: T;
+  last_aggregated_date?: T;
+  total_view_count?: T;
+  total_unique_view_count?: T;
+  total_engagement_count?: T;
+  recent_7d_view_count?: T;
+  recent_30d_view_count?: T;
+  recent_7d_engagement_count?: T;
+  recent_30d_engagement_count?: T;
   last_viewed_at?: T;
   metadata?: T;
   updatedAt?: T;

@@ -52,9 +52,13 @@ export const COLLECTION_LABELS = {
       en: 'Store View Events',
     },
   ),
-  store_view_stats: createLabels(
-    { ko: '매장 조회 통계', ja: '店舗閲覧統計', en: 'Store View Stat' },
-    { ko: '매장 조회 통계', ja: '店舗閲覧統計', en: 'Store View Stats' },
+  store_view_daily_stats: createLabels(
+    { ko: '매장 일일 조회', ja: '店舗日次閲覧', en: 'Store View Daily Stat' },
+    { ko: '매장 일일 조회', ja: '店舗日次閲覧', en: 'Store View Daily Stats' },
+  ),
+  store_view_totals: createLabels(
+    { ko: '매장 누적 조회', ja: '店舗累計閲覧', en: 'Store View Total' },
+    { ko: '매장 누적 조회', ja: '店舗累計閲覧', en: 'Store View Totals' },
   ),
   feature_tags: createLabels(
     { ko: '피처 태그', ja: '特徴タグ', en: 'Feature Tag' },
