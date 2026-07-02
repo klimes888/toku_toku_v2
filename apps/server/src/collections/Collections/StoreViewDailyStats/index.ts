@@ -15,6 +15,7 @@ export const StoreViewDailyStats: ExtendCollectType = {
       'view_count',
       'unique_view_count',
       'engagement_count',
+      'is_reflected_in_totals',
       'updatedAt',
     ],
   },
@@ -38,7 +39,7 @@ export const StoreViewDailyStats: ExtendCollectType = {
       required: true,
       index: true,
       admin: {
-        description: '집계 기준 일자',
+        description: '집계 기준 일자. 예: "2026-06-16T00:00:00.000Z"',
       },
     },
     {
@@ -48,7 +49,7 @@ export const StoreViewDailyStats: ExtendCollectType = {
       min: 0,
       defaultValue: 0,
       admin: {
-        description: '해당 일자의 전체 조회 수',
+        description: '해당 일자의 전체 조회 수. 예: 154',
       },
     },
     {
@@ -58,7 +59,7 @@ export const StoreViewDailyStats: ExtendCollectType = {
       min: 0,
       defaultValue: 0,
       admin: {
-        description: '해당 일자의 고유 세션/프로필 기준 조회 수',
+        description: '해당 일자의 고유 세션/프로필 기준 조회 수. 예: 83',
       },
     },
     {
@@ -68,7 +69,7 @@ export const StoreViewDailyStats: ExtendCollectType = {
       min: 0,
       defaultValue: 0,
       admin: {
-        description: '메뉴, 리뷰, 사진, 지도 등 상세 탭 상호작용 수',
+        description: '메뉴, 리뷰, 사진, 지도 등 상세 탭 상호작용 수. 예: 42',
       },
     },
     {
@@ -77,6 +78,9 @@ export const StoreViewDailyStats: ExtendCollectType = {
       required: true,
       min: 0,
       defaultValue: 0,
+      admin: {
+        description: '상세 탭 클릭 수. 예: 18',
+      },
     },
     {
       name: 'menu_open_count',
@@ -84,6 +88,9 @@ export const StoreViewDailyStats: ExtendCollectType = {
       required: true,
       min: 0,
       defaultValue: 0,
+      admin: {
+        description: '메뉴 탭 클릭 수. 예: 11',
+      },
     },
     {
       name: 'review_open_count',
@@ -91,6 +98,9 @@ export const StoreViewDailyStats: ExtendCollectType = {
       required: true,
       min: 0,
       defaultValue: 0,
+      admin: {
+        description: '리뷰 탭 클릭 수. 예: 6',
+      },
     },
     {
       name: 'photo_open_count',
@@ -98,6 +108,9 @@ export const StoreViewDailyStats: ExtendCollectType = {
       required: true,
       min: 0,
       defaultValue: 0,
+      admin: {
+        description: '사진 탭 클릭 수. 예: 4',
+      },
     },
     {
       name: 'map_open_count',
@@ -105,6 +118,9 @@ export const StoreViewDailyStats: ExtendCollectType = {
       required: true,
       min: 0,
       defaultValue: 0,
+      admin: {
+        description: '지도 탭 클릭 수. 예: 3',
+      },
     },
     {
       name: 'avg_dwell_seconds',
@@ -113,7 +129,7 @@ export const StoreViewDailyStats: ExtendCollectType = {
       min: 0,
       defaultValue: 0,
       admin: {
-        description: '해당 일자의 평균 체류 시간(초)',
+        description: '해당 일자의 평균 체류 시간(초). 예: 27.4',
       },
     },
     {
@@ -121,7 +137,7 @@ export const StoreViewDailyStats: ExtendCollectType = {
       type: 'date',
       index: true,
       admin: {
-        description: '가장 마지막으로 조회된 시각',
+        description: '가장 마지막으로 조회된 시각. 예: "2026-06-16T11:19:43.000Z"',
       },
     },
     {
@@ -129,7 +145,16 @@ export const StoreViewDailyStats: ExtendCollectType = {
       type: 'json',
       defaultValue: {},
       admin: {
-        description: '후속 확장을 위한 추가 통계 정보',
+        description: '후속 확장을 위한 추가 통계 정보. 예: { source_count: 12, notes: "recomputed" }',
+      },
+    },
+    {
+      name: 'is_reflected_in_totals',
+      type: 'checkbox',
+      required: true,
+      defaultValue: false,
+      admin: {
+        description: '이 일별 집계가 누적 총합에 반영되었는지 여부. 예: false',
       },
     },
   ],

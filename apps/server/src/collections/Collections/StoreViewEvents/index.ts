@@ -7,18 +7,30 @@ export const StoreViewEvents: ExtendCollectType = {
   slug: 'store_view_events',
   labels: COLLECTION_LABELS.store_view_events,
   admin: {
-    useAsTitle: 'id',
+    useAsTitle: 'visit_id',
     group: ADMIN_GROUPS.INTELLIGENCE,
     defaultColumns: [
+      'visit_id',
       'profile',
       'session_id',
       'store',
-      'event_type',
-      'occurred_at',
+      'visit_started_at',
+      'last_active_at',
+      'dwell_seconds',
       'updatedAt',
     ],
   },
   fields: [
+    {
+      name: 'visit_id',
+      type: 'text',
+      required: true,
+      unique: true,
+      index: true,
+      admin: {
+        description: '세션 단위 방문 식별자. 예: "visit_01JABC..."',
+      },
+    },
     {
       name: 'profile',
       type: 'relationship',
@@ -31,7 +43,7 @@ export const StoreViewEvents: ExtendCollectType = {
       required: true,
       index: true,
       admin: {
-        description: '익명/로그인 세션 식별자',
+        description: '익명/로그인 세션 식별자. 예: "session_abc123"',
       },
     },
     {
@@ -42,60 +54,88 @@ export const StoreViewEvents: ExtendCollectType = {
       index: true,
     },
     {
-      name: 'event_type',
-      type: 'select',
+      name: 'visit_started_at',
+      type: 'date',
       required: true,
       index: true,
-      options: [
-        { label: 'Store Open', value: 'store_open' },
-        { label: 'Detail Open', value: 'detail_open' },
-        { label: 'Menu Open', value: 'menu_open' },
-        { label: 'Review Open', value: 'review_open' },
-        { label: 'Photo Open', value: 'photo_open' },
-        { label: 'Map Open', value: 'map_open' },
-        { label: 'External Link Open', value: 'external_link_open' },
-        { label: 'Call Tap', value: 'call_tap' },
-        { label: 'Review Write Open', value: 'review_write_open' },
-      ],
+      admin: {
+        description: '방문이 시작된 시각. 예: "2026-06-16T11:19:29.000Z"',
+      },
     },
     {
-      name: 'tab',
-      type: 'select',
-      options: [
-        { label: 'details', value: 'details' },
-        { label: 'menu', value: 'menu' },
-        { label: 'review', value: 'review' },
-        { label: 'photo', value: 'photo' },
-        { label: 'map', value: 'map' },
-      ],
+      name: 'last_active_at',
+      type: 'date',
+      required: true,
+      index: true,
       admin: {
-        description: '이벤트가 발생한 화면 탭',
+        description: '마지막 활동 시각. 예: "2026-06-16T11:19:43.000Z"',
       },
     },
     {
       name: 'dwell_seconds',
       type: 'number',
+      required: true,
       min: 0,
       defaultValue: 0,
       admin: {
-        description: '이벤트 시점의 체류 시간',
+        description: '누적 체류 시간(초). 예: 27',
       },
     },
     {
-      name: 'is_anonymous',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        description: '비로그인 상태에서 발생한 이벤트인지 여부',
-      },
-    },
-    {
-      name: 'occurred_at',
-      type: 'date',
+      name: 'flush_count',
+      type: 'number',
       required: true,
-      index: true,
+      min: 0,
+      defaultValue: 0,
       admin: {
-        description: '실제 행동 발생 시각',
+        description: '프론트 flush 누적 횟수. 예: 9',
+      },
+    },
+    {
+      name: 'last_visibility_state',
+      type: 'select',
+      options: [
+        { label: 'visible', value: 'visible' },
+        { label: 'hidden', value: 'hidden' },
+        { label: 'blurred', value: 'blurred' },
+      ],
+      admin: {
+        description: '마지막으로 관찰된 페이지 가시성 상태. 예: "visible"',
+      },
+    },
+    {
+      name: 'tab_interactions',
+      type: 'json',
+      defaultValue: {
+        details: [],
+        menu: [],
+        review: [],
+        photo: [],
+        map: [],
+      },
+      admin: {
+        description:
+          '탭별 클릭 시각 배열. 예: { details: ["2026-06-16T11:19:29.000Z"], menu: [] }',
+      },
+    },
+    {
+      name: 'content_interactions',
+      type: 'json',
+      defaultValue: {
+        call_tap: [],
+        external_link_open: [],
+        review_write_open: [],
+        store_open: [],
+        review_like: [],
+        review_open: [],
+        menu_detail_view: [],
+        menu_like: [],
+        photo_open: [],
+        map_open: [],
+      },
+      admin: {
+        description:
+          '콘텐츠 및 CTA 행동의 시각/메타 배열. 예: { review_like: [{ review_id: "19", occurred_at: "2026-06-16T11:19:43.000Z" }], menu_detail_view: [{ title: "onigiri", category: "food/japanese/boiled-hotpot", occurred_at: "2026-06-16T11:19:29.000Z" }] }',
       },
     },
     {
@@ -103,22 +143,23 @@ export const StoreViewEvents: ExtendCollectType = {
       type: 'json',
       defaultValue: {},
       admin: {
-        description: '추가 분석용 원시 메타데이터',
+        description: '추가 분석용 원시 메타데이터. 예: { source: "details", referrer: "map" }',
       },
     },
   ],
   indexes: [
     {
-      fields: ['session_id', 'store', 'occurred_at'],
+      fields: ['visit_id'],
+      unique: true,
     },
     {
-      fields: ['profile', 'store', 'occurred_at'],
+      fields: ['session_id', 'store', 'visit_started_at'],
     },
     {
-      fields: ['store', 'event_type', 'occurred_at'],
+      fields: ['profile', 'store', 'visit_started_at'],
     },
     {
-      fields: ['store', 'occurred_at'],
+      fields: ['store', 'last_active_at'],
     },
   ],
 }
