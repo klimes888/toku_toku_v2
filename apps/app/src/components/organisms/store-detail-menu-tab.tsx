@@ -6,6 +6,7 @@ import { Sparkles, Tags } from 'lucide-react'
 import type { AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
 import { getStoreMenuDataById } from '@/actions/store.actions'
+import type { StoreViewTrackerContentType } from '@/hooks/use-store-view-event-tracker'
 import { cn } from '@/lib/utils'
 import type { StoreDetailMenuData } from '@/lib/store-detail-menu-mapper'
 import { Badge } from '@/components/ui/badge'
@@ -111,9 +112,14 @@ function EmptyState({
 export function StoreDetailMenuTab({
   storeId,
   locale,
+  onTrackContentInteraction,
 }: {
   storeId: string
   locale: AppLocale
+  onTrackContentInteraction?: (
+    type: StoreViewTrackerContentType,
+    payload?: Record<string, unknown>,
+  ) => void
 }) {
   const { t: msg } = useI18n()
   const [menuData, setMenuData] = React.useState<StoreDetailMenuData | null>(
@@ -126,6 +132,19 @@ export function StoreDetailMenuTab({
   const [filter, setFilter] = React.useState<FilterKey>('all')
   const [selectedMenu, setSelectedMenu] =
     React.useState<StoreMenuItemModel | null>(null)
+
+  const handleOpenMenu = React.useCallback(
+    (item: StoreMenuItemModel) => {
+      setSelectedMenu(item)
+      onTrackContentInteraction?.('menu_detail_view', {
+        categories: item.categories,
+        menu_id: item.id,
+        menu_title: t(locale, item.title),
+        menu_type: item.type,
+      })
+    },
+    [locale, onTrackContentInteraction],
+  )
 
   React.useEffect(() => {
     let cancelled = false
@@ -280,7 +299,7 @@ export function StoreDetailMenuTab({
                   key={item.id}
                   locale={locale}
                   item={item}
-                  onOpen={setSelectedMenu}
+                  onOpen={handleOpenMenu}
                 />
               ))}
             </div>
@@ -312,7 +331,7 @@ export function StoreDetailMenuTab({
                   key={item.id}
                   locale={locale}
                   item={item}
-                  onOpen={setSelectedMenu}
+                  onOpen={handleOpenMenu}
                 />
               ))}
             </div>
@@ -462,7 +481,7 @@ export function StoreDetailMenuTab({
                       key={item.id}
                       locale={locale}
                       item={item}
-                      onOpen={setSelectedMenu}
+                      onOpen={handleOpenMenu}
                     />
                   ))}
                 </div>
@@ -496,7 +515,7 @@ export function StoreDetailMenuTab({
                     key={item.id}
                     locale={locale}
                     item={item}
-                    onOpen={setSelectedMenu}
+                    onOpen={handleOpenMenu}
                   />
                 ))}
               </div>

@@ -8,6 +8,7 @@ import { useI18n } from '@/i18n/i18nProvider'
 import { useAuthContext } from '@/context/AuthContext'
 import {
   useStoreViewEventTracker,
+  type StoreViewTrackerContentType,
   type StoreViewTrackerTab,
 } from '@/hooks/use-store-view-event-tracker'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -111,6 +112,13 @@ export function StoreDetailPageClient({
     tracker.recordTabInteraction(trackerTab)
   }, [activeTab, tracker.recordTabInteraction])
 
+  const handleTrackContentInteraction = React.useCallback(
+    (type: StoreViewTrackerContentType, payload?: Record<string, unknown>) => {
+      tracker.recordContentInteraction(type, payload)
+    },
+    [tracker.recordContentInteraction],
+  )
+
   return (
     <main className="dark min-h-screen bg-background text-[16px] leading-relaxed text-foreground [&_.text-muted-foreground]:text-foreground/78 [&_.text-xs]:text-[13px] [&_.text-sm]:text-[15px] [&_.text-base]:text-[17px] [&_.text-lg]:text-[18px]">
       <div className="relative">
@@ -159,13 +167,18 @@ export function StoreDetailPageClient({
             </div>
 
             <TabsContent value="details" className="mt-4">
-              <StoreDetailInfoTab locale={effectiveLocale} store={data.info} />
+              <StoreDetailInfoTab
+                locale={effectiveLocale}
+                store={data.info}
+                onTrackContentInteraction={handleTrackContentInteraction}
+              />
             </TabsContent>
 
             <TabsContent value="menu" className="mt-4">
               <StoreDetailMenuTab
                 storeId={data.store.id}
                 locale={effectiveLocale}
+                onTrackContentInteraction={handleTrackContentInteraction}
               />
             </TabsContent>
 
@@ -175,6 +188,7 @@ export function StoreDetailPageClient({
                 initialReviews={data.reviews}
                 reviewRatingSnapshot={data.store.review_rating_snapshot}
                 pageSize={5}
+                onTrackContentInteraction={handleTrackContentInteraction}
               />
             </TabsContent>
 
@@ -184,6 +198,7 @@ export function StoreDetailPageClient({
                 storeId={data.store.id}
                 photos={data.photos}
                 pageSize={12}
+                onTrackContentInteraction={handleTrackContentInteraction}
               />
             </TabsContent>
 

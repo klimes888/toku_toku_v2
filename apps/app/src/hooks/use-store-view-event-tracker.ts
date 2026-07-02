@@ -2,6 +2,8 @@
 
 import * as React from 'react'
 
+import { recordStoreViewEventAction } from '@/actions/store-view.actions'
+
 export type StoreViewTrackerTab = 'details' | 'menu' | 'review' | 'photo' | 'map'
 
 export type StoreViewTrackerContentType =
@@ -143,28 +145,21 @@ export function useStoreViewEventTracker(input: {
         return
       }
 
-      const base = process.env.NEXT_PUBLIC_SERVER_URL?.replace(/\/$/, '')
-      if (!base || !snapshotRef.current) return
+      if (!snapshotRef.current) return
 
       isFlushingRef.current = true
       const payload = snapshotRef.current
 
       try {
-        const response = await fetch(
-          `${base}/api/stores/public/${encodeURIComponent(input.storeId)}/view-events`,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(payload),
-            credentials: 'include',
-            keepalive: options?.keepalive,
-          },
-        )
+        const result = await recordStoreViewEventAction({
+          ...payload,
+          storeId: input.storeId,
+        })
 
-        if (response.ok) {
+        if (result.ok) {
           dirtyRef.current = false
+        } else if (!options?.keepalive) {
+          hasQueuedFlushRef.current = true
         }
       } catch {
         hasQueuedFlushRef.current = true

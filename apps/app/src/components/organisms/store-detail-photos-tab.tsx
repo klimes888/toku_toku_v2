@@ -13,6 +13,7 @@ import type { AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
 import { getStoreReviewsById } from '@/actions/review.actions'
 import { getStoreMenuDataById } from '@/actions/store.actions'
+import type { StoreViewTrackerContentType } from '@/hooks/use-store-view-event-tracker'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -284,11 +285,16 @@ export function StoreDetailPhotosTab({
   storeId,
   photos,
   pageSize = 12,
+  onTrackContentInteraction,
 }: {
   locale: AppLocale
   storeId: string
   photos: PhotoItem[]
   pageSize?: number
+  onTrackContentInteraction?: (
+    type: StoreViewTrackerContentType,
+    payload?: Record<string, unknown>,
+  ) => void
 }) {
   const { t: msg } = useI18n()
   const [filter, setFilter] = React.useState<PhotoFilter>('all')
@@ -431,6 +437,15 @@ export function StoreDetailPhotosTab({
   const pageItems = filtered.slice(start, start + pageSize)
 
   const openLightbox = (globalIndex: number) => {
+    const item = filtered[globalIndex]
+    if (item) {
+      onTrackContentInteraction?.('photo_open', {
+        category: item.category,
+        photo_id: item.id,
+        source: item.source,
+        source_type: item.sourceType,
+      })
+    }
     setLightboxIndex(globalIndex)
     setLightboxOpen(true)
   }

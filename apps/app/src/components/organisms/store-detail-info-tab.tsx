@@ -18,6 +18,7 @@ import {
 
 import type { AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
+import type { StoreViewTrackerContentType } from '@/hooks/use-store-view-event-tracker'
 import { cn } from '@/lib/utils'
 import type { StoreHeaderModel } from '@/components/organisms/store-detail-header'
 import { StoreLocationMap } from '@/components/organisms/store-location-map'
@@ -117,10 +118,12 @@ function LinkRow({
   icon,
   label,
   href,
+  onClick,
 }: {
   icon: React.ReactNode
   label: string
   href?: string
+  onClick?: () => void
 }) {
   const { t: msg } = useI18n()
   if (!href) {
@@ -142,6 +145,7 @@ function LinkRow({
       href={href}
       target="_blank"
       rel="noreferrer"
+      onClick={onClick}
       className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background/25 px-3 py-2 transition hover:bg-card/40"
     >
       <div className="flex min-w-0 items-center gap-2 text-sm">
@@ -156,9 +160,14 @@ function LinkRow({
 export function StoreDetailInfoTab({
   locale,
   store,
+  onTrackContentInteraction,
 }: {
   locale: AppLocale
   store: StoreDetailInfoModel
+  onTrackContentInteraction?: (
+    type: StoreViewTrackerContentType,
+    payload?: Record<string, unknown>,
+  ) => void
 }) {
   const { t: msg } = useI18n()
   const intro = t(locale, store.descript)
@@ -304,6 +313,12 @@ export function StoreDetailInfoTab({
                   href={store.links.google || '#'}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={() =>
+                    onTrackContentInteraction?.('map_open', {
+                      href: store.links.google,
+                      source: 'location-card',
+                    })
+                  }
                 >
                   {msg('store.detail.info.mapButton')}
                   <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
@@ -383,7 +398,15 @@ export function StoreDetailInfoTab({
                   variant="outline"
                   className="h-8 rounded-xl px-2.5 text-sm"
                 >
-                  <a href={`tel:${store.telephone}`}>
+                  <a
+                    href={`tel:${store.telephone}`}
+                    onClick={() =>
+                      onTrackContentInteraction?.('call_tap', {
+                        phone: store.telephone,
+                        source: 'basic-info',
+                      })
+                    }
+                  >
                     <Phone className="mr-1.5 h-3.5 w-3.5" />
                     {msg('store.detail.info.call')}
                   </a>
@@ -407,21 +430,49 @@ export function StoreDetailInfoTab({
               icon={<Globe className="h-4 w-4" />}
               label={msg('store.detail.info.homepage')}
               href={store.links.website}
+              onClick={() =>
+                onTrackContentInteraction?.('external_link_open', {
+                  href: store.links.website,
+                  source: 'official-links',
+                  target: 'website',
+                })
+              }
             />
             <LinkRow
               icon={<AtSign className="h-4 w-4" />}
               label={msg('store.detail.info.instagram')}
               href={store.links.instagram}
+              onClick={() =>
+                onTrackContentInteraction?.('external_link_open', {
+                  href: store.links.instagram,
+                  source: 'official-links',
+                  target: 'instagram',
+                })
+              }
             />
             <LinkRow
               icon={<MapPin className="h-4 w-4" />}
               label={msg('store.detail.info.googleMaps')}
               href={store.links.google}
+              onClick={() =>
+                onTrackContentInteraction?.('external_link_open', {
+                  href: store.links.google,
+                  source: 'official-links',
+                  target: 'google_maps',
+                })
+              }
             />
             <LinkRow
               icon={<CalendarDays className="h-4 w-4" />}
               label={msg('store.detail.info.tabelog')}
               href={store.links.tabelog}
+              onClick={() =>
+                onTrackContentInteraction?.('external_link_open', {
+                  href: store.links.tabelog,
+                  source: 'official-links',
+                  target: 'tabelog',
+                })
+              }
             />
           </div>
         </CardContent>

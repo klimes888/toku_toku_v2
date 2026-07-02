@@ -20,6 +20,7 @@ import {
 
 import { useI18n } from '@/i18n/i18nProvider'
 import { useAuthContext } from '@/context/AuthContext'
+import type { StoreViewTrackerContentType } from '@/hooks/use-store-view-event-tracker'
 import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -523,11 +524,16 @@ export function StoreDetailReviewsTab({
   initialReviews,
   reviewRatingSnapshot,
   pageSize = 20,
+  onTrackContentInteraction,
 }: {
   storeId: string
   initialReviews: StoreReviewModel[]
   reviewRatingSnapshot?: ReviewRatingSnapshot
   pageSize?: number
+  onTrackContentInteraction?: (
+    type: StoreViewTrackerContentType,
+    payload?: Record<string, unknown>,
+  ) => void
 }) {
   const { t: msg } = useI18n()
   const router = useRouter()
@@ -711,6 +717,7 @@ export function StoreDetailReviewsTab({
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const hasTrackedWriteOpenRef = React.useRef(false)
 
   React.useEffect(() => {
     return () => {
@@ -967,7 +974,22 @@ export function StoreDetailReviewsTab({
                     size="sm"
                     variant="outline"
                     className="ml-auto h-8 rounded-full px-3 text-xs bg-card/35"
-                    onClick={() => setFormOpen((v) => !v)}
+                    onClick={() =>
+                      setFormOpen((prev) => {
+                        const next = !prev
+                        if (
+                          next &&
+                          !reviewWriteLocked &&
+                          !hasTrackedWriteOpenRef.current
+                        ) {
+                          hasTrackedWriteOpenRef.current = true
+                          onTrackContentInteraction?.('review_write_open', {
+                            source: 'toggle-button',
+                          })
+                        }
+                        return next
+                      })
+                    }
                     disabled={reviewWriteLocked || pageTransitionLoading}
                   >
                     {formOpen
@@ -1006,7 +1028,21 @@ export function StoreDetailReviewsTab({
                 ) : null}
 
                 {formOpen ? (
-                  <div className="mt-4 flex flex-col gap-3">
+                  <div
+                    className="mt-4 flex flex-col gap-3"
+                    onFocusCapture={() => {
+                      if (
+                        reviewWriteLocked ||
+                        hasTrackedWriteOpenRef.current
+                      ) {
+                        return
+                      }
+                      hasTrackedWriteOpenRef.current = true
+                      onTrackContentInteraction?.('review_write_open', {
+                        source: 'form-focus',
+                      })
+                    }}
+                  >
                     <div className="grid gap-3 sm:grid-cols-2">
                       <RatingPicker
                         label={msg('store.detail.reviews.drink')}
