@@ -2,8 +2,6 @@
 
 import * as React from 'react'
 
-import { recordStoreViewEventAction } from '@/actions/store-view.actions'
-
 export type StoreViewTrackerTab = 'details' | 'menu' | 'review' | 'photo' | 'map'
 
 export type StoreViewTrackerContentType =
@@ -37,6 +35,20 @@ type StoreViewSnapshot = {
   visit_started_at: string
 }
 
+type StoreViewEventRequestInput = {
+  content_interactions: Record<string, unknown>
+  dwell_seconds: number
+  flush_count: number
+  last_active_at: string
+  last_visibility_state: 'visible' | 'hidden' | 'blurred'
+  metadata: Record<string, unknown>
+  session_id: string
+  storeId: string
+  tab_interactions: Record<string, unknown>
+  visit_id: string
+  visit_started_at: string
+}
+
 const SESSION_STORAGE_KEY = 'store-view-session-id'
 const DEFAULT_FLUSH_INTERVAL_MS = 3000
 const DEFAULT_MAX_DWELL_SECONDS = 15 * 60
@@ -51,6 +63,47 @@ function createVisitId() {
     return crypto.randomUUID()
   }
   return `visit_${Date.now()}`
+}
+
+async function recordStoreViewEventRequest(
+  input: StoreViewEventRequestInput,
+  options?: { keepalive?: boolean },
+) {
+  const base = process.env.NEXT_PUBLIC_SERVER_URL?.trim().replace(/\/$/, '')
+  if (!base) {
+    throw new Error('NEXT_PUBLIC_SERVER_URL is not set')
+  }
+
+  const response = await fetch(
+    `${base}/api/stores/public/${encodeURIComponent(input.storeId)}/view-events`,
+    {
+      body: JSON.stringify({
+        content_interactions: input.content_interactions,
+        dwell_seconds: input.dwell_seconds,
+        flush_count: input.flush_count,
+        last_active_at: input.last_active_at,
+        last_visibility_state: input.last_visibility_state,
+        metadata: input.metadata,
+        session_id: input.session_id,
+        tab_interactions: input.tab_interactions,
+        visit_id: input.visit_id,
+        visit_started_at: input.visit_started_at,
+      }),
+      cache: 'no-store',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      keepalive: options?.keepalive === true,
+      method: 'POST',
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error('매장 조회 이벤트 저장에 실패했습니다.')
+  }
+
+  return response
 }
 
 function getSessionId() {
@@ -151,15 +204,13 @@ export function useStoreViewEventTracker(input: {
       const payload = snapshotRef.current
 
       try {
-        const result = await recordStoreViewEventAction({
+        const result = await recordStoreViewEventRequest({
           ...payload,
           storeId: input.storeId,
-        })
+        }, options)
 
-        if (result.ok) {
+        if (result) {
           dirtyRef.current = false
-        } else if (!options?.keepalive) {
-          hasQueuedFlushRef.current = true
         }
       } catch {
         hasQueuedFlushRef.current = true

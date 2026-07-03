@@ -59,17 +59,25 @@ export const StoreViewEvents: ExtendCollectType = {
       required: true,
       index: true,
       admin: {
+        date: {
+          pickerAppearance: 'dayAndTime',
+          displayFormat: 'yyyy年MM月dd日 HH:mm',
+        },
         description: '방문이 시작된 시각. 예: "2026-06-16T11:19:29.000Z"',
       },
     },
     {
       name: 'last_active_at',
       type: 'date',
-      required: true,
-      index: true,
       admin: {
+        date: {
+          pickerAppearance: 'dayAndTime',
+          displayFormat: 'yyyy年MM月dd日 HH:mm',
+        },
         description: '마지막 활동 시각. 예: "2026-06-16T11:19:43.000Z"',
       },
+      required: true,
+      index: true,
     },
     {
       name: 'dwell_seconds',
@@ -143,7 +151,8 @@ export const StoreViewEvents: ExtendCollectType = {
       type: 'json',
       defaultValue: {},
       admin: {
-        description: '추가 분석용 원시 메타데이터. 예: { source: "details", referrer: "map" }',
+        description:
+          '추가 분석용 원시 메타데이터. 예: { source: "details", referrer: "map" }',
       },
     },
   ],

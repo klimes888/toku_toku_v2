@@ -1648,40 +1648,62 @@ export interface AuthToken {
  */
 export interface StoreViewEvent {
   id: number;
+  /**
+   * 세션 단위 방문 식별자. 예: "visit_01JABC..."
+   */
+  visit_id: string;
   profile?: (number | null) | Profile;
   /**
-   * 익명/로그인 세션 식별자
+   * 익명/로그인 세션 식별자. 예: "session_abc123"
    */
   session_id: string;
   store: number | Store;
-  event_type:
-    | 'store_open'
-    | 'detail_open'
-    | 'menu_open'
-    | 'review_open'
-    | 'photo_open'
-    | 'map_open'
-    | 'external_link_open'
-    | 'call_tap'
-    | 'review_write_open';
   /**
-   * 이벤트가 발생한 화면 탭
+   * 방문이 시작된 시각. 예: "2026-06-16T11:19:29.000Z"
    */
-  tab?: ('details' | 'menu' | 'review' | 'photo' | 'map') | null;
+  visit_started_at: string;
   /**
-   * 이벤트 시점의 체류 시간
+   * 마지막 활동 시각. 예: "2026-06-16T11:19:43.000Z"
    */
-  dwell_seconds?: number | null;
+  last_active_at: string;
   /**
-   * 비로그인 상태에서 발생한 이벤트인지 여부
+   * 누적 체류 시간(초). 예: 27
    */
-  is_anonymous?: boolean | null;
+  dwell_seconds: number;
   /**
-   * 실제 행동 발생 시각
+   * 프론트 flush 누적 횟수. 예: 9
    */
-  occurred_at: string;
+  flush_count: number;
   /**
-   * 추가 분석용 원시 메타데이터
+   * 마지막으로 관찰된 페이지 가시성 상태. 예: "visible"
+   */
+  last_visibility_state?: ('visible' | 'hidden' | 'blurred') | null;
+  /**
+   * 탭별 클릭 시각 배열. 예: { details: ["2026-06-16T11:19:29.000Z"], menu: [] }
+   */
+  tab_interactions?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * 콘텐츠 및 CTA 행동의 시각/메타 배열. 예: { review_like: [{ review_id: "19", occurred_at: "2026-06-16T11:19:43.000Z" }], menu_detail_view: [{ title: "onigiri", category: "food/japanese/boiled-hotpot", occurred_at: "2026-06-16T11:19:29.000Z" }] }
+   */
+  content_interactions?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * 추가 분석용 원시 메타데이터. 예: { source: "details", referrer: "map" }
    */
   metadata?:
     | {
@@ -1703,36 +1725,51 @@ export interface StoreViewDailyStat {
   id: number;
   store: number | Store;
   /**
-   * 집계 기준 일자
+   * 집계 기준 일자. 예: "2026-06-16T00:00:00.000Z"
    */
   stat_date: string;
   /**
-   * 해당 일자의 전체 조회 수
+   * 해당 일자의 전체 조회 수. 예: 154
    */
   view_count: number;
   /**
-   * 해당 일자의 고유 세션/프로필 기준 조회 수
+   * 해당 일자의 고유 세션/프로필 기준 조회 수. 예: 83
    */
   unique_view_count: number;
   /**
-   * 메뉴, 리뷰, 사진, 지도 등 상세 탭 상호작용 수
+   * 메뉴, 리뷰, 사진, 지도 등 상세 탭 상호작용 수. 예: 42
    */
   engagement_count: number;
+  /**
+   * 상세 탭 클릭 수. 예: 18
+   */
   detail_open_count: number;
+  /**
+   * 메뉴 탭 클릭 수. 예: 11
+   */
   menu_open_count: number;
+  /**
+   * 리뷰 탭 클릭 수. 예: 6
+   */
   review_open_count: number;
+  /**
+   * 사진 탭 클릭 수. 예: 4
+   */
   photo_open_count: number;
+  /**
+   * 지도 탭 클릭 수. 예: 3
+   */
   map_open_count: number;
   /**
-   * 해당 일자의 평균 체류 시간(초)
+   * 해당 일자의 평균 체류 시간(초). 예: 27.4
    */
   avg_dwell_seconds: number;
   /**
-   * 가장 마지막으로 조회된 시각
+   * 가장 마지막으로 조회된 시각. 예: "2026-06-16T11:19:43.000Z"
    */
   last_viewed_at?: string | null;
   /**
-   * 후속 확장을 위한 추가 통계 정보
+   * 후속 확장을 위한 추가 통계 정보. 예: { source_count: 12, notes: "recomputed" }
    */
   metadata?:
     | {
@@ -1743,6 +1780,10 @@ export interface StoreViewDailyStat {
     | number
     | boolean
     | null;
+  /**
+   * 이 일별 집계가 누적 총합에 반영되었는지 여부. 예: false
+   */
+  is_reflected_in_totals: boolean;
   updatedAt: string;
   createdAt: string;
 }
@@ -2773,14 +2814,17 @@ export interface AuthTokensSelect<T extends boolean = true> {
  * via the `definition` "store_view_events_select".
  */
 export interface StoreViewEventsSelect<T extends boolean = true> {
+  visit_id?: T;
   profile?: T;
   session_id?: T;
   store?: T;
-  event_type?: T;
-  tab?: T;
+  visit_started_at?: T;
+  last_active_at?: T;
   dwell_seconds?: T;
-  is_anonymous?: T;
-  occurred_at?: T;
+  flush_count?: T;
+  last_visibility_state?: T;
+  tab_interactions?: T;
+  content_interactions?: T;
   metadata?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2803,6 +2847,7 @@ export interface StoreViewDailyStatsSelect<T extends boolean = true> {
   avg_dwell_seconds?: T;
   last_viewed_at?: T;
   metadata?: T;
+  is_reflected_in_totals?: T;
   updatedAt?: T;
   createdAt?: T;
 }
