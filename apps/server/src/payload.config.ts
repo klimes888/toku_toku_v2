@@ -53,7 +53,10 @@ import { Tenants } from '@/collections/System/Tenants'
 import onInit from './collections/utils/onInit'
 import { createTenantCollection } from './collections/shared'
 import { s3Plugin } from './plugins/s3'
-import { recalculateFeatureUsersTask } from './jobs'
+import {
+  aggregateStoreViewDailyStatsTask,
+  recalculateFeatureUsersTask,
+} from './jobs'
 import { ADMIN_GROUPS } from './collections/admin-groups'
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2'
 import type { SharpDependency } from 'payload'
@@ -130,7 +133,7 @@ export default buildConfig({
     },
   },
   jobs: {
-    tasks: [recalculateFeatureUsersTask],
+    tasks: [recalculateFeatureUsersTask, aggregateStoreViewDailyStatsTask],
     deleteJobOnComplete: false,
     access: {
       run: ({ req }): boolean => {
@@ -152,6 +155,11 @@ export default buildConfig({
             cron: '* * * * *',
             queue: 'feature-users',
             limit: 5,
+          },
+          {
+            cron: '* * * * *',
+            queue: 'store-view-stats',
+            limit: 2,
           },
         ]
       : [

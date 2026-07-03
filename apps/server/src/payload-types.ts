@@ -192,6 +192,7 @@ export interface Config {
   jobs: {
     tasks: {
       recalculateFeatureUsers: TaskRecalculateFeatureUsers;
+      aggregateStoreViewDailyStats: TaskAggregateStoreViewDailyStats;
       inline: {
         input: unknown;
         output: unknown;
@@ -1974,7 +1975,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'recalculateFeatureUsers';
+        taskSlug: 'inline' | 'recalculateFeatureUsers' | 'aggregateStoreViewDailyStats';
         taskID: string;
         input?:
           | {
@@ -2007,7 +2008,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'recalculateFeatureUsers') | null;
+  taskSlug?: ('inline' | 'recalculateFeatureUsers' | 'aggregateStoreViewDailyStats') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -3120,6 +3121,33 @@ export interface TaskRecalculateFeatureUsers {
           message: string;
         }[]
       | null;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskAggregateStoreViewDailyStats".
+ */
+export interface TaskAggregateStoreViewDailyStats {
+  input: {
+    /**
+     * 집계 대상 일자. YYYY-MM-DD 형식. 비우면 타임존 기준 어제를 집계
+     */
+    statDate?: string | null;
+    bucketBasis?: ('last_active_at' | 'visit_started_at') | null;
+    timezone?: string | null;
+    uniqueKeyStrategy?: ('profile_or_session' | 'session_only' | 'profile_only' | 'visit_id') | null;
+  };
+  output: {
+    statDate: string;
+    bucketBasis: string;
+    timezone: string;
+    uniqueKeyStrategy: string;
+    scannedEventCount: number;
+    aggregatedStoreCount: number;
+    created: number;
+    updated: number;
+    deleted: number;
+    summary: string;
   };
 }
 /**
