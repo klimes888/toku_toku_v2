@@ -21,11 +21,8 @@ apps/server/src/collections/Stores/Stores/index.ts
 rating: rating과 Rating Summaries의 tabelog, google의 평균값
 
 apps/server/src/collections/Stores/Reviews/index.ts
-reviewCount: reviewCount & ratings 값을 이용하되 기본 0.2, 그러나 ratings의 평균값에 따라 다름
+reviewCount: reviewCount & ratings 값을 이용하되 기본 0.2, 그러나 ratings의 평균값에 따라 다름 낮을 수록 기본 점수에서 차감 (count랑 ratings값이 많다고 엄청 유리해지는 것을 방지)
 
-storeLikes: 0.15
-
-reviewLikes _ 0.10 +
-views _ 0.12 +
-recentActivity _ 0.10 제거
-popularTimes _ 0.05 제거
+StoreViewDailyStats 를 매일 생성 하려고 한다. 배치를 돌릴 것이다. 물론 apps/server/
+src/collections/Collections/StoreViewTotals/index.ts 도 함께 업데이트 해서 누적시킬 것
+이다.

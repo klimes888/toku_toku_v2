@@ -15,6 +15,7 @@ export const StoreViewDailyStats: ExtendCollectType = {
       'view_count',
       'unique_view_count',
       'engagement_count',
+      'avg_dwell_seconds',
       'is_reflected_in_totals',
       'updatedAt',
     ],
@@ -73,6 +74,36 @@ export const StoreViewDailyStats: ExtendCollectType = {
       },
     },
     {
+      name: 'call_tap_count',
+      type: 'number',
+      required: true,
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        description: '전화 버튼 탭 수. 예: 3',
+      },
+    },
+    {
+      name: 'external_link_open_count',
+      type: 'number',
+      required: true,
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        description: '외부 링크 열기 수. 예: 5',
+      },
+    },
+    {
+      name: 'review_write_open_count',
+      type: 'number',
+      required: true,
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        description: '리뷰 작성 화면 진입 수. 예: 2',
+      },
+    },
+    {
       name: 'detail_open_count',
       type: 'number',
       required: true,
@@ -123,6 +154,66 @@ export const StoreViewDailyStats: ExtendCollectType = {
       },
     },
     {
+      name: 'review_content_open_count',
+      type: 'number',
+      required: true,
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        description: '리뷰 상세/콘텐츠 열기 수. 예: 8',
+      },
+    },
+    {
+      name: 'review_like_count',
+      type: 'number',
+      required: true,
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        description: '리뷰 좋아요 수. 예: 4',
+      },
+    },
+    {
+      name: 'menu_detail_view_count',
+      type: 'number',
+      required: true,
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        description: '메뉴 상세 보기 수. 예: 21',
+      },
+    },
+    {
+      name: 'menu_like_count',
+      type: 'number',
+      required: true,
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        description: '메뉴 좋아요 수. 예: 6',
+      },
+    },
+    {
+      name: 'photo_content_open_count',
+      type: 'number',
+      required: true,
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        description: '사진 상세/뷰어 열기 수. 예: 9',
+      },
+    },
+    {
+      name: 'map_content_open_count',
+      type: 'number',
+      required: true,
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        description: '지도 상세/외부 지도 진입 수. 예: 5',
+      },
+    },
+    {
       name: 'avg_dwell_seconds',
       type: 'number',
       required: true,
@@ -133,11 +224,59 @@ export const StoreViewDailyStats: ExtendCollectType = {
       },
     },
     {
+      name: 'max_dwell_seconds',
+      type: 'number',
+      required: true,
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        description: '해당 일자의 최대 체류 시간(초). 예: 142',
+      },
+    },
+    {
       name: 'last_viewed_at',
       type: 'date',
       index: true,
       admin: {
         description: '가장 마지막으로 조회된 시각. 예: "2026-06-16T11:19:43.000Z"',
+      },
+    },
+    {
+      name: 'unique_key_strategy',
+      type: 'select',
+      required: true,
+      defaultValue: 'profile_or_session',
+      options: [
+        { label: 'profile_or_session', value: 'profile_or_session' },
+        { label: 'session_only', value: 'session_only' },
+        { label: 'profile_only', value: 'profile_only' },
+        { label: 'visit_id', value: 'visit_id' },
+      ],
+      admin: {
+        description:
+          '고유 조회 수 계산 기준. 예: 로그인 사용자는 profile, 익명은 session_id를 쓰는 경우 profile_or_session',
+      },
+    },
+    {
+      name: 'stat_bucket_timezone',
+      type: 'text',
+      required: true,
+      defaultValue: 'Asia/Tokyo',
+      admin: {
+        description: '일별 버킷을 나눈 타임존. 예: "Asia/Tokyo"',
+      },
+    },
+    {
+      name: 'stat_bucket_basis',
+      type: 'select',
+      required: true,
+      defaultValue: 'last_active_at',
+      options: [
+        { label: 'visit_started_at', value: 'visit_started_at' },
+        { label: 'last_active_at', value: 'last_active_at' },
+      ],
+      admin: {
+        description: '일별 버킷 기준 시각. 예: "last_active_at"',
       },
     },
     {
@@ -168,6 +307,12 @@ export const StoreViewDailyStats: ExtendCollectType = {
     },
     {
       fields: ['stat_date', 'view_count'],
+    },
+    {
+      fields: ['stat_date', 'unique_view_count'],
+    },
+    {
+      fields: ['stat_date', 'engagement_count'],
     },
   ],
   timestamps: true,

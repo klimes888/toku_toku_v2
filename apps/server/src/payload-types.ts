@@ -1741,6 +1741,18 @@ export interface StoreViewDailyStat {
    */
   engagement_count: number;
   /**
+   * 전화 버튼 탭 수. 예: 3
+   */
+  call_tap_count: number;
+  /**
+   * 외부 링크 열기 수. 예: 5
+   */
+  external_link_open_count: number;
+  /**
+   * 리뷰 작성 화면 진입 수. 예: 2
+   */
+  review_write_open_count: number;
+  /**
    * 상세 탭 클릭 수. 예: 18
    */
   detail_open_count: number;
@@ -1761,13 +1773,53 @@ export interface StoreViewDailyStat {
    */
   map_open_count: number;
   /**
+   * 리뷰 상세/콘텐츠 열기 수. 예: 8
+   */
+  review_content_open_count: number;
+  /**
+   * 리뷰 좋아요 수. 예: 4
+   */
+  review_like_count: number;
+  /**
+   * 메뉴 상세 보기 수. 예: 21
+   */
+  menu_detail_view_count: number;
+  /**
+   * 메뉴 좋아요 수. 예: 6
+   */
+  menu_like_count: number;
+  /**
+   * 사진 상세/뷰어 열기 수. 예: 9
+   */
+  photo_content_open_count: number;
+  /**
+   * 지도 상세/외부 지도 진입 수. 예: 5
+   */
+  map_content_open_count: number;
+  /**
    * 해당 일자의 평균 체류 시간(초). 예: 27.4
    */
   avg_dwell_seconds: number;
   /**
+   * 해당 일자의 최대 체류 시간(초). 예: 142
+   */
+  max_dwell_seconds: number;
+  /**
    * 가장 마지막으로 조회된 시각. 예: "2026-06-16T11:19:43.000Z"
    */
   last_viewed_at?: string | null;
+  /**
+   * 고유 조회 수 계산 기준. 예: 로그인 사용자는 profile, 익명은 session_id를 쓰는 경우 profile_or_session
+   */
+  unique_key_strategy: 'profile_or_session' | 'session_only' | 'profile_only' | 'visit_id';
+  /**
+   * 일별 버킷을 나눈 타임존. 예: "Asia/Tokyo"
+   */
+  stat_bucket_timezone: string;
+  /**
+   * 일별 버킷 기준 시각. 예: "last_active_at"
+   */
+  stat_bucket_basis: 'visit_started_at' | 'last_active_at';
   /**
    * 후속 확장을 위한 추가 통계 정보. 예: { source_count: 12, notes: "recomputed" }
    */
@@ -1801,8 +1853,20 @@ export interface StoreViewTotal {
   total_view_count: number;
   total_unique_view_count: number;
   total_engagement_count: number;
+  /**
+   * 전체 기간 평균 체류 시간(초)
+   */
+  total_avg_dwell_seconds: number;
   recent_7d_view_count: number;
+  /**
+   * 최근 7일 고유 조회 수
+   */
+  recent_7d_unique_view_count: number;
   recent_30d_view_count: number;
+  /**
+   * 최근 30일 고유 조회 수
+   */
+  recent_30d_unique_view_count: number;
   recent_7d_engagement_count: number;
   recent_30d_engagement_count: number;
   last_viewed_at?: string | null;
@@ -1818,6 +1882,26 @@ export interface StoreViewTotal {
     | number
     | boolean
     | null;
+  /**
+   * 최근 7일 평균 체류 시간(초)
+   */
+  recent_7d_avg_dwell_seconds: number;
+  /**
+   * 최근 30일 평균 체류 시간(초)
+   */
+  recent_30d_avg_dwell_seconds: number;
+  /**
+   * 최근 7일 조회 대비 참여율. 예: 0.42
+   */
+  recent_7d_engagement_rate: number;
+  /**
+   * 최근 30일 조회 대비 참여율. 예: 0.31
+   */
+  recent_30d_engagement_rate: number;
+  /**
+   * 인기 매장 정렬용 종합 점수
+   */
+  popularity_score: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -2839,13 +2923,26 @@ export interface StoreViewDailyStatsSelect<T extends boolean = true> {
   view_count?: T;
   unique_view_count?: T;
   engagement_count?: T;
+  call_tap_count?: T;
+  external_link_open_count?: T;
+  review_write_open_count?: T;
   detail_open_count?: T;
   menu_open_count?: T;
   review_open_count?: T;
   photo_open_count?: T;
   map_open_count?: T;
+  review_content_open_count?: T;
+  review_like_count?: T;
+  menu_detail_view_count?: T;
+  menu_like_count?: T;
+  photo_content_open_count?: T;
+  map_content_open_count?: T;
   avg_dwell_seconds?: T;
+  max_dwell_seconds?: T;
   last_viewed_at?: T;
+  unique_key_strategy?: T;
+  stat_bucket_timezone?: T;
+  stat_bucket_basis?: T;
   metadata?: T;
   is_reflected_in_totals?: T;
   updatedAt?: T;
@@ -2861,12 +2958,20 @@ export interface StoreViewTotalsSelect<T extends boolean = true> {
   total_view_count?: T;
   total_unique_view_count?: T;
   total_engagement_count?: T;
+  total_avg_dwell_seconds?: T;
   recent_7d_view_count?: T;
+  recent_7d_unique_view_count?: T;
   recent_30d_view_count?: T;
+  recent_30d_unique_view_count?: T;
   recent_7d_engagement_count?: T;
   recent_30d_engagement_count?: T;
   last_viewed_at?: T;
   metadata?: T;
+  recent_7d_avg_dwell_seconds?: T;
+  recent_30d_avg_dwell_seconds?: T;
+  recent_7d_engagement_rate?: T;
+  recent_30d_engagement_rate?: T;
+  popularity_score?: T;
   updatedAt?: T;
   createdAt?: T;
 }
