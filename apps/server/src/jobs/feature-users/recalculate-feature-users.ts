@@ -155,7 +155,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
           depth: 0,
           overrideAccess: true,
           pagination: false,
-          sort: '-event_date',
+          sort: '-last_active_at',
         })
 
         const unusedEvents = (unusedEventsResult.docs ?? []).filter(

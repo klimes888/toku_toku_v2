@@ -100,6 +100,15 @@ export const StoreViewEvents: ExtendCollectType = {
       },
     },
     {
+      name: 'is_used_calc',
+      type: 'checkbox',
+      required: true,
+      defaultValue: false,
+      admin: {
+        description: 'feature-user 계산에 이미 반영된 이벤트인지 여부',
+      },
+    },
+    {
       name: 'last_visibility_state',
       type: 'select',
       options: [
@@ -169,6 +178,9 @@ export const StoreViewEvents: ExtendCollectType = {
     },
     {
       fields: ['store', 'last_active_at'],
+    },
+    {
+      fields: ['profile', 'is_used_calc', 'last_active_at'],
     },
   ],
 }

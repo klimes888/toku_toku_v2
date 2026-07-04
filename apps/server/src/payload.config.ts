@@ -67,6 +67,7 @@ const dirname = path.dirname(filename)
 const sesClient = new SESv2Client({ region: process.env.AWS_REGION })
 
 const IS_DEV = process.env.NODE_ENV === 'development'
+const JOB_RUNNER_BEARER_TOKEN = process.env.PAYLOAD_CRON_SECRET?.trim() || ''
 
 const smtpSetting = {
   host: process.env.SMTP_HOST!,
@@ -137,16 +138,26 @@ export default buildConfig({
     deleteJobOnComplete: false,
     access: {
       run: ({ req }): boolean => {
-        // Allow logged in users to execute this endpoint (default)
-        const payload = req.payload
-        payload.logger.info(
-          `Running job with user: ${JSON.stringify(req.user)}`,
-        )
-        if (req.user) {
-          return true
-        } else return false
-        // const authHeader = req.headers.get('authorization')
-        // return authHeader === `Bearer ${process.env.PAYLOAD_CRON_SECRET}`
+        const authHeader = req.headers.get('authorization')?.trim() || ''
+        const expected = JOB_RUNNER_BEARER_TOKEN
+
+        if (!expected) {
+          req.payload.logger.warn({
+            msg: '[jobs.access.run] denied because PAYLOAD_CRON_SECRET is not set',
+          })
+          return false
+        }
+
+        const allowed = authHeader === `Bearer ${expected}`
+
+        if (!allowed) {
+          req.payload.logger.warn({
+            msg: '[jobs.access.run] denied because bearer token did not match',
+            hasAuthorizationHeader: Boolean(authHeader),
+          })
+        }
+
+        return allowed
       },
     },
     autoRun: IS_DEV

@@ -1676,6 +1676,10 @@ export interface StoreViewEvent {
    */
   flush_count: number;
   /**
+   * feature-user 계산에 이미 반영된 이벤트인지 여부
+   */
+  is_used_calc: boolean;
+  /**
    * 마지막으로 관찰된 페이지 가시성 상태. 예: "visible"
    */
   last_visibility_state?: ('visible' | 'hidden' | 'blurred') | null;
@@ -2907,6 +2911,7 @@ export interface StoreViewEventsSelect<T extends boolean = true> {
   last_active_at?: T;
   dwell_seconds?: T;
   flush_count?: T;
+  is_used_calc?: T;
   last_visibility_state?: T;
   tab_interactions?: T;
   content_interactions?: T;
