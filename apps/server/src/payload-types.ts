@@ -3152,6 +3152,9 @@ export interface TaskAggregateStoreViewDailyStats {
     created: number;
     updated: number;
     deleted: number;
+    totalsCreated: number;
+    totalsUpdated: number;
+    totalsDeleted: number;
     summary: string;
   };
 }

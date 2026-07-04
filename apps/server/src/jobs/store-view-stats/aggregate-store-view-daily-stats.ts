@@ -1,5 +1,9 @@
 import type { Field, TaskConfig } from 'payload'
-import type { StoreViewDailyStat, StoreViewEvent } from '@/payload-types'
+import type {
+  StoreViewDailyStat,
+  StoreViewEvent,
+  StoreViewTotal,
+} from '@/payload-types'
 
 type Id = number | string
 
@@ -12,6 +16,17 @@ type UniqueKeyStrategy =
 type StatBucketBasis = 'visit_started_at' | 'last_active_at'
 
 type StoreViewDailyStatDoc = {
+  id?: Id
+  avg_dwell_seconds?: number | null
+  engagement_count?: number | null
+  last_viewed_at?: string | null
+  store?: Id | { id?: Id | null } | null
+  stat_date?: string | null
+  unique_view_count?: number | null
+  view_count?: number | null
+}
+
+type StoreViewTotalDoc = {
   id?: Id
   store?: Id | { id?: Id | null } | null
 }
@@ -48,6 +63,9 @@ type AggregateStoreViewDailyStatsTaskIO = {
     created: number
     updated: number
     deleted: number
+    totalsCreated: number
+    totalsUpdated: number
+    totalsDeleted: number
     summary: string
   }
 }
@@ -129,6 +147,9 @@ const outputSchema: Field[] = [
   { name: 'created', type: 'number', required: true },
   { name: 'updated', type: 'number', required: true },
   { name: 'deleted', type: 'number', required: true },
+  { name: 'totalsCreated', type: 'number', required: true },
+  { name: 'totalsUpdated', type: 'number', required: true },
+  { name: 'totalsDeleted', type: 'number', required: true },
   { name: 'summary', type: 'text', required: true },
 ]
 
@@ -186,6 +207,20 @@ function getPreviousDateKey(timezone: string) {
   return todayUtc.toISOString().slice(0, 10)
 }
 
+function addDays(dateKey: string, days: number) {
+  const date = new Date(`${dateKey}T00:00:00.000Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+function roundToTwo(value: number) {
+  return Number(value.toFixed(2))
+}
+
+function roundToFour(value: number) {
+  return Number(value.toFixed(4))
+}
+
 function createEmptyAggregate(): DailyAggregate {
   return {
     callTapCount: 0,
@@ -209,6 +244,23 @@ function createEmptyAggregate(): DailyAggregate {
     uniqueViewKeys: new Set<string>(),
     viewCount: 0,
   }
+}
+
+function computePopularityScore(args: {
+  recent30dUniqueViewCount: number
+  recent7dAvgDwellSeconds: number
+  recent7dEngagementCount: number
+  recent7dEngagementRate: number
+  recent7dUniqueViewCount: number
+}) {
+  const dwellComponent = Math.min(args.recent7dAvgDwellSeconds, 300) * 0.08
+  return roundToTwo(
+    args.recent7dUniqueViewCount * 1 +
+      args.recent30dUniqueViewCount * 0.15 +
+      args.recent7dEngagementCount * 0.35 +
+      args.recent7dEngagementRate * 25 +
+      dwellComponent,
+  )
 }
 
 function resolveUniqueViewKey(
@@ -349,6 +401,211 @@ async function loadTargetEvents(args: {
   return events
 }
 
+async function loadStoreDailyStats(args: {
+  req: JobReq
+  storeId: number
+}): Promise<StoreViewDailyStatDoc[]> {
+  const docs: StoreViewDailyStatDoc[] = []
+  let page = 1
+
+  while (true) {
+    const result = await args.req.payload.find({
+      collection: 'store_view_daily_stats',
+      depth: 0,
+      limit: EVENT_PAGE_SIZE,
+      overrideAccess: true,
+      page,
+      pagination: true,
+      sort: 'stat_date',
+      where: {
+        store: {
+          equals: args.storeId,
+        },
+      },
+    })
+
+    docs.push(...((result.docs ?? []) as StoreViewDailyStatDoc[]))
+
+    if (!result.hasNextPage) break
+    page += 1
+  }
+
+  return docs
+}
+
+async function loadExistingStoreViewTotal(args: {
+  req: JobReq
+  storeId: number
+}): Promise<StoreViewTotalDoc | null> {
+  const result = await args.req.payload.find({
+    collection: 'store_view_totals',
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+    pagination: false,
+    where: {
+      store: {
+        equals: args.storeId,
+      },
+    },
+  })
+
+  return ((result.docs ?? [])[0] as StoreViewTotalDoc | undefined) ?? null
+}
+
+async function syncStoreViewTotal(args: {
+  asOfDate: string
+  req: JobReq
+  storeId: number
+}): Promise<'created' | 'updated' | 'deleted' | 'unchanged'> {
+  const dailyStats = await loadStoreDailyStats({
+    req: args.req,
+    storeId: args.storeId,
+  })
+  const existingTotal = await loadExistingStoreViewTotal({
+    req: args.req,
+    storeId: args.storeId,
+  })
+
+  const eligibleStats = dailyStats.filter((stat) => {
+    const statDate = readText(stat.stat_date).slice(0, 10)
+    return Boolean(statDate) && statDate <= args.asOfDate
+  })
+
+  if (eligibleStats.length === 0) {
+    if (existingTotal?.id == null) return 'unchanged'
+
+    await args.req.payload.delete({
+      collection: 'store_view_totals',
+      id: existingTotal.id,
+      depth: 0,
+      overrideAccess: true,
+    })
+    return 'deleted'
+  }
+
+  const window7Start = addDays(args.asOfDate, -6)
+  const window30Start = addDays(args.asOfDate, -29)
+
+  let totalViewCount = 0
+  let totalUniqueViewCount = 0
+  let totalEngagementCount = 0
+  let totalDwellWeightedSum = 0
+  let recent7dViewCount = 0
+  let recent7dUniqueViewCount = 0
+  let recent7dEngagementCount = 0
+  let recent7dDwellWeightedSum = 0
+  let recent30dViewCount = 0
+  let recent30dUniqueViewCount = 0
+  let recent30dEngagementCount = 0
+  let recent30dDwellWeightedSum = 0
+  let lastViewedAt: string | null = null
+
+  for (const stat of eligibleStats) {
+    const statDate = readText(stat.stat_date).slice(0, 10)
+    const viewCount = Math.max(0, readNumber(stat.view_count))
+    const uniqueViewCount = Math.max(0, readNumber(stat.unique_view_count))
+    const engagementCount = Math.max(0, readNumber(stat.engagement_count))
+    const avgDwellSeconds = Math.max(0, readNumber(stat.avg_dwell_seconds))
+    const dwellWeighted = avgDwellSeconds * viewCount
+    const statLastViewedAt = readText(stat.last_viewed_at)
+
+    totalViewCount += viewCount
+    totalUniqueViewCount += uniqueViewCount
+    totalEngagementCount += engagementCount
+    totalDwellWeightedSum += dwellWeighted
+
+    if (!lastViewedAt || (statLastViewedAt && statLastViewedAt > lastViewedAt)) {
+      lastViewedAt = statLastViewedAt || lastViewedAt
+    }
+
+    if (statDate >= window7Start) {
+      recent7dViewCount += viewCount
+      recent7dUniqueViewCount += uniqueViewCount
+      recent7dEngagementCount += engagementCount
+      recent7dDwellWeightedSum += dwellWeighted
+    }
+
+    if (statDate >= window30Start) {
+      recent30dViewCount += viewCount
+      recent30dUniqueViewCount += uniqueViewCount
+      recent30dEngagementCount += engagementCount
+      recent30dDwellWeightedSum += dwellWeighted
+    }
+  }
+
+  const totalAvgDwellSeconds =
+    totalViewCount > 0 ? roundToTwo(totalDwellWeightedSum / totalViewCount) : 0
+  const recent7dAvgDwellSeconds =
+    recent7dViewCount > 0
+      ? roundToTwo(recent7dDwellWeightedSum / recent7dViewCount)
+      : 0
+  const recent30dAvgDwellSeconds =
+    recent30dViewCount > 0
+      ? roundToTwo(recent30dDwellWeightedSum / recent30dViewCount)
+      : 0
+  const recent7dEngagementRate =
+    recent7dViewCount > 0
+      ? roundToFour(recent7dEngagementCount / recent7dViewCount)
+      : 0
+  const recent30dEngagementRate =
+    recent30dViewCount > 0
+      ? roundToFour(recent30dEngagementCount / recent30dViewCount)
+      : 0
+
+  const payload: Partial<StoreViewTotal> = {
+    store: args.storeId,
+    last_aggregated_date: new Date(`${args.asOfDate}T00:00:00.000Z`).toISOString(),
+    total_view_count: totalViewCount,
+    total_unique_view_count: totalUniqueViewCount,
+    total_engagement_count: totalEngagementCount,
+    total_avg_dwell_seconds: totalAvgDwellSeconds,
+    recent_7d_view_count: recent7dViewCount,
+    recent_7d_unique_view_count: recent7dUniqueViewCount,
+    recent_30d_view_count: recent30dViewCount,
+    recent_30d_unique_view_count: recent30dUniqueViewCount,
+    recent_7d_engagement_count: recent7dEngagementCount,
+    recent_30d_engagement_count: recent30dEngagementCount,
+    recent_7d_avg_dwell_seconds: recent7dAvgDwellSeconds,
+    recent_30d_avg_dwell_seconds: recent30dAvgDwellSeconds,
+    recent_7d_engagement_rate: recent7dEngagementRate,
+    recent_30d_engagement_rate: recent30dEngagementRate,
+    popularity_score: computePopularityScore({
+      recent30dUniqueViewCount,
+      recent7dAvgDwellSeconds,
+      recent7dEngagementCount,
+      recent7dEngagementRate,
+      recent7dUniqueViewCount,
+    }),
+    last_viewed_at: lastViewedAt || undefined,
+    metadata: {
+      as_of_date: args.asOfDate,
+      source: 'aggregateStoreViewDailyStats',
+      recent_7d_window_start: window7Start,
+      recent_30d_window_start: window30Start,
+    },
+  }
+
+  if (existingTotal?.id != null) {
+    await args.req.payload.update({
+      collection: 'store_view_totals',
+      id: existingTotal.id,
+      depth: 0,
+      overrideAccess: true,
+      data: payload,
+    })
+    return 'updated'
+  }
+
+  await args.req.payload.create({
+    collection: 'store_view_totals',
+    depth: 0,
+    overrideAccess: true,
+    data: payload,
+  })
+  return 'created'
+}
+
 export const aggregateStoreViewDailyStatsTask: TaskConfig<AggregateStoreViewDailyStatsTaskIO> =
   {
     slug: 'aggregateStoreViewDailyStats',
@@ -437,7 +694,11 @@ export const aggregateStoreViewDailyStatsTask: TaskConfig<AggregateStoreViewDail
       let created = 0
       let updated = 0
       let deleted = 0
+      let totalsCreated = 0
+      let totalsUpdated = 0
+      let totalsDeleted = 0
       const statDateIso = new Date(`${statDate}T00:00:00.000Z`).toISOString()
+      const affectedStoreIds = new Set<number>()
 
       for (const [storeId, aggregate] of byStore.entries()) {
         const numericStoreId = Number(storeId)
@@ -479,7 +740,7 @@ export const aggregateStoreViewDailyStatsTask: TaskConfig<AggregateStoreViewDail
             scanned_event_count: aggregate.viewCount,
             unique_key_strategy: uniqueKeyStrategy,
           },
-          is_reflected_in_totals: false,
+          is_reflected_in_totals: true,
         }
 
         const existing = existingByStoreId.get(storeId)
@@ -492,6 +753,7 @@ export const aggregateStoreViewDailyStatsTask: TaskConfig<AggregateStoreViewDail
             data: payload,
           })
           updated += 1
+          affectedStoreIds.add(numericStoreId)
           continue
         }
 
@@ -502,6 +764,7 @@ export const aggregateStoreViewDailyStatsTask: TaskConfig<AggregateStoreViewDail
           data: payload,
         })
         created += 1
+        affectedStoreIds.add(numericStoreId)
       }
 
       for (const existing of existingStats) {
@@ -517,9 +780,25 @@ export const aggregateStoreViewDailyStatsTask: TaskConfig<AggregateStoreViewDail
           overrideAccess: true,
         })
         deleted += 1
+        const numericStoreId = Number(storeId)
+        if (Number.isFinite(numericStoreId)) {
+          affectedStoreIds.add(numericStoreId)
+        }
       }
 
-      const summary = `Aggregated ${byStore.size} stores from ${events.length} store_view_events for ${statDate}. Created ${created}, updated ${updated}, deleted ${deleted}.`
+      for (const storeId of affectedStoreIds) {
+        const result = await syncStoreViewTotal({
+          asOfDate: statDate,
+          req: request,
+          storeId,
+        })
+
+        if (result === 'created') totalsCreated += 1
+        if (result === 'updated') totalsUpdated += 1
+        if (result === 'deleted') totalsDeleted += 1
+      }
+
+      const summary = `Aggregated ${byStore.size} stores from ${events.length} store_view_events for ${statDate}. Daily stats created ${created}, updated ${updated}, deleted ${deleted}. Totals created ${totalsCreated}, updated ${totalsUpdated}, deleted ${totalsDeleted}.`
 
       request.payload.logger.info({
         msg: '[aggregateStoreViewDailyStats] finished',
@@ -529,6 +808,9 @@ export const aggregateStoreViewDailyStatsTask: TaskConfig<AggregateStoreViewDail
         created,
         updated,
         deleted,
+        totalsCreated,
+        totalsUpdated,
+        totalsDeleted,
       })
 
       return {
@@ -542,6 +824,9 @@ export const aggregateStoreViewDailyStatsTask: TaskConfig<AggregateStoreViewDail
           created,
           updated,
           deleted,
+          totalsCreated,
+          totalsUpdated,
+          totalsDeleted,
           summary,
         },
         state: 'succeeded',
