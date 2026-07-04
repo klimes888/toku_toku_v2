@@ -7,6 +7,21 @@ type Id = number | string
 
 type JsonRecord = Record<string, unknown>
 
+const FEATURE_SCORE_TYPES = [
+  'drink',
+  'purpose',
+  'store_type',
+  'mood',
+  'age_group',
+  'budget',
+  'nationality',
+  'gender_group',
+  'companions',
+  'food',
+] as const
+
+type FeatureScoreType = (typeof FEATURE_SCORE_TYPES)[number]
+
 type FeatureTagDoc = JsonRecord & {
   confidence_score?: number | null
   negative_score?: number | null
@@ -61,7 +76,7 @@ type FeatureContribution = {
   scoreSum: number
   scoreTotal: number
   sources: Set<string>
-  type: string
+  type: FeatureScoreType
   value: string
   weightSum: number
 }
@@ -74,7 +89,7 @@ export type FeatureUserCalculationResult = {
     reason: string
     score: number
     source: string
-    type: string
+    type: FeatureScoreType
     value: string
     weight: number
   }>
@@ -86,7 +101,7 @@ export type FeatureUserCalculationResult = {
   strong_preferences: Array<{
     label: { en: string; ja: string; ko: string }
     score: number
-    type: string
+    type: FeatureScoreType
     value: string
   }>
   summary: { en: string; ja: string; ko: string }
@@ -95,7 +110,7 @@ export type FeatureUserCalculationResult = {
     label: { en: string; ja: string; ko: string }
     reason: string
     score: number
-    type: string
+    type: FeatureScoreType
     value: string
   }>
   status: 'active' | 'draft' | 'needs_update'
@@ -224,6 +239,13 @@ function asString(value: unknown, fallback = '') {
   return typeof value === 'string' ? value : fallback
 }
 
+function asFeatureScoreType(value: unknown): FeatureScoreType | null {
+  const normalized = asString(value).toLowerCase()
+  return FEATURE_SCORE_TYPES.includes(normalized as FeatureScoreType)
+    ? (normalized as FeatureScoreType)
+    : null
+}
+
 function getReason(value: unknown, fallback: string) {
   const text = asString(value, '').trim()
   return text || fallback
@@ -235,7 +257,7 @@ function createContribution(args: {
   reason: string
   score: number
   source: string
-  type: string
+  type: FeatureScoreType
   value: string
   weight: number
 }) {
@@ -355,7 +377,7 @@ function finalizeContributions(
     )
 }
 
-function buildLabel(type: string, value: string) {
+function buildLabel(type: FeatureScoreType, value: string) {
   const label = value.replaceAll('_', ' ')
   return {
     en: label,
@@ -416,7 +438,8 @@ function mergeVectorIntoContributions(
 
   for (const [key, value] of Object.entries(vector)) {
     const normalizedKey = key.toLowerCase()
-    const [type, valueName] = normalizedKey.split(':', 2)
+    const [rawType, valueName] = normalizedKey.split(':', 2)
+    const type = asFeatureScoreType(rawType)
     if (!type || !valueName) continue
 
     const typeBonus = TYPE_BONUS[type as keyof typeof TYPE_BONUS] ?? 1
@@ -646,7 +669,7 @@ export async function calculateFeatureUser(args: {
     const target = parseFeatureTagTarget(tag.target)
     if (!target) continue
 
-    const type = asString(tag.type).toLowerCase()
+    const type = asFeatureScoreType(tag.type)
     const value = asString(tag.value).toLowerCase()
     if (!type || !value) continue
 
@@ -681,7 +704,7 @@ export async function calculateFeatureUser(args: {
   const contributions = new Map<string, FeatureContribution>()
 
   for (const tag of profileFeatureTags) {
-    const type = asString(tag.type).toLowerCase()
+    const type = asFeatureScoreType(tag.type)
     const value = asString(tag.value).toLowerCase()
     if (!type || !value) continue
 

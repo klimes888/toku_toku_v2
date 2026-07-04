@@ -21,6 +21,8 @@ type FeatureUserDoc = {
   status?: 'active' | 'draft' | 'needs_update' | null
 }
 
+type FeatureUserUpsertData = Omit<FeatureUser, 'id' | 'createdAt' | 'updatedAt'>
+
 const STORE_VIEW_DAILY_EVENT_BATCH_LIMIT = 50
 
 type RecalculateFeatureUsersTaskIO = {
@@ -278,7 +280,7 @@ export const recalculateFeatureUsersTask: TaskConfig<RecalculateFeatureUsersTask
               ? result.match_vector
               : buildMatchVectorFromFeatureScores(result.feature_scores ?? [])
 
-          const featureUserData: FeatureUser = {
+          const featureUserData: FeatureUserUpsertData = {
             profile: profile.id,
             status: result.status,
             preference_completeness: result.preference_completeness,
