@@ -74,7 +74,10 @@ export const publicStoreViewEventsEndpoint: Omit<Endpoint, 'root'> = {
   handler: async (req) => {
     const storeId = parseStoreId(String(req.routeParams?.id))
     if (storeId == null) {
-      return Response.json({ message: '유효한 매장 ID가 아닙니다.' }, { status: 400 })
+      return Response.json(
+        { message: '유효한 매장 ID가 아닙니다.' },
+        { status: 400 },
+      )
     }
 
     const store = await req.payload
@@ -88,12 +91,15 @@ export const publicStoreViewEventsEndpoint: Omit<Endpoint, 'root'> = {
       .catch(() => null)
 
     if (!store) {
-      return Response.json({ message: '매장을 찾을 수 없습니다.' }, { status: 404 })
+      return Response.json(
+        { message: '매장을 찾을 수 없습니다.' },
+        { status: 404 },
+      )
     }
 
-    const body = ((await req.json().catch(() => null)) ?? null) as
-      | StoreViewEventsBody
-      | null
+    const body = ((typeof req.json === 'function'
+      ? await req.json().catch(() => null)
+      : null) ?? null) as StoreViewEventsBody | null
 
     const visitId = readText(body?.visit_id)
     const sessionId = readText(body?.session_id)
@@ -181,6 +187,7 @@ export const publicStoreViewEventsEndpoint: Omit<Endpoint, 'root'> = {
       collection: 'store_view_events',
       depth: 0,
       overrideAccess: true,
+      draft: false,
       req,
       data: {
         ...(profileId != null ? { profile: profileId } : {}),
@@ -201,7 +208,7 @@ export const publicStoreViewEventsEndpoint: Omit<Endpoint, 'root'> = {
         content_interactions: contentInteractions,
         metadata,
       },
-    })
+    } as any)
 
     return Response.json({ id: created.id, visit_id: visitId, ok: true })
   },

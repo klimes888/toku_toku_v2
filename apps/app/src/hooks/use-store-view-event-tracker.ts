@@ -69,13 +69,8 @@ async function recordStoreViewEventRequest(
   input: StoreViewEventRequestInput,
   options?: { keepalive?: boolean },
 ) {
-  const base = process.env.NEXT_PUBLIC_SERVER_URL?.trim().replace(/\/$/, '')
-  if (!base) {
-    throw new Error('NEXT_PUBLIC_SERVER_URL is not set')
-  }
-
   const response = await fetch(
-    `${base}/api/stores/public/${encodeURIComponent(input.storeId)}/view-events`,
+    `/api/stores/public/${encodeURIComponent(input.storeId)}/view-events`,
     {
       body: JSON.stringify({
         content_interactions: input.content_interactions,
@@ -90,7 +85,7 @@ async function recordStoreViewEventRequest(
         visit_started_at: input.visit_started_at,
       }),
       cache: 'no-store',
-      credentials: 'include',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
       },
@@ -213,7 +208,8 @@ export function useStoreViewEventTracker(input: {
           dirtyRef.current = false
         }
       } catch {
-        hasQueuedFlushRef.current = true
+        // Keep the snapshot dirty and let the next scheduled flush retry.
+        // Avoid immediate recursive retry loops when the request is rejected.
       } finally {
         isFlushingRef.current = false
         if (hasQueuedFlushRef.current) {

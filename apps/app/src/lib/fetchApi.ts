@@ -4,9 +4,16 @@ import { cookies } from 'next/headers'
 
 import { TOKEN_COOKIE_NAME } from '../const'
 
+function findAuthTokenCookie(
+  cookieStore: Awaited<ReturnType<typeof cookies>>,
+): { name: string; value: string } | null {
+  const exact = cookieStore.get(TOKEN_COOKIE_NAME)?.value
+  return exact ? { name: TOKEN_COOKIE_NAME, value: exact } : null
+}
+
 export const fetchWithToken = async (url: string, options?: RequestInit) => {
   const cookieStore = await cookies()
-  const token = cookieStore.get(TOKEN_COOKIE_NAME)?.value
+  const authCookie = findAuthTokenCookie(cookieStore)
   const tenantSlug = process.env.NEXT_PUBLIC_TENANT_SLUG
 
   const headers = new Headers(options?.headers)
@@ -23,9 +30,9 @@ export const fetchWithToken = async (url: string, options?: RequestInit) => {
     headers.set('x-tenant-slug', tenantSlug)
   }
 
-  if (token) {
-    headers.set('Authorization', `JWT ${token}`)
-    headers.set('Cookie', `${TOKEN_COOKIE_NAME}=${token}`)
+  if (authCookie?.value) {
+    headers.set('Authorization', `JWT ${authCookie.value}`)
+    headers.set('Cookie', `${authCookie.name}=${authCookie.value}`)
   }
 
   return fetch(url, {
