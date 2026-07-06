@@ -76,6 +76,7 @@ export interface Config {
     reviews: Review;
     ranking_segments: RankingSegment;
     store_rankings: StoreRanking;
+    popularity_analytics: PopularityAnalytic;
     'popular-times': PopularTime;
     images: Image;
     profiles: Profile;
@@ -139,6 +140,7 @@ export interface Config {
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     ranking_segments: RankingSegmentsSelect<false> | RankingSegmentsSelect<true>;
     store_rankings: StoreRankingsSelect<false> | StoreRankingsSelect<true>;
+    popularity_analytics: PopularityAnalyticsSelect<false> | PopularityAnalyticsSelect<true>;
     'popular-times': PopularTimesSelect<false> | PopularTimesSelect<true>;
     images: ImagesSelect<false> | ImagesSelect<true>;
     profiles: ProfilesSelect<false> | ProfilesSelect<true>;
@@ -1342,6 +1344,76 @@ export interface StoreRanking {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "popularity_analytics".
+ */
+export interface PopularityAnalytic {
+  id: number;
+  /**
+   * Tenant ownership boundary for this document.
+   */
+  tenant_id: string;
+  store: number | Store;
+  quantitative_scores:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  quantitative_total: number;
+  qualitative_analysis:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  qualitative_total: number;
+  /**
+   * Score breakdown by segments: global, female_20s, male_40s, party_group
+   */
+  segment_scores:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Data completeness, confidence, notes, model info
+   */
+  meta:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * When the popularity analysis was calculated
+   */
+  calculated_at: string;
+  /**
+   * When this record was merged into the database
+   */
+  merged_at?: string | null;
+  /**
+   * Whether this analysis is used for rankings
+   */
+  is_published?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * 직원과 관리자 정보를 관리하는 인사 프로필입니다. 로그인 계정, 소속 브랜드, 주 매장, 인사 메모를 함께 관리합니다.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2028,6 +2100,10 @@ export interface PayloadLockedDocument {
         value: number | StoreRanking;
       } | null)
     | ({
+        relationTo: 'popularity_analytics';
+        value: number | PopularityAnalytic;
+      } | null)
+    | ({
         relationTo: 'popular-times';
         value: number | PopularTime;
       } | null)
@@ -2369,6 +2445,25 @@ export interface StoreRankingsSelect<T extends boolean = true> {
   rank?: T;
   calculated_at?: T;
   meta?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "popularity_analytics_select".
+ */
+export interface PopularityAnalyticsSelect<T extends boolean = true> {
+  tenant_id?: T;
+  store?: T;
+  quantitative_scores?: T;
+  quantitative_total?: T;
+  qualitative_analysis?: T;
+  qualitative_total?: T;
+  segment_scores?: T;
+  meta?: T;
+  calculated_at?: T;
+  merged_at?: T;
+  is_published?: T;
   updatedAt?: T;
   createdAt?: T;
 }

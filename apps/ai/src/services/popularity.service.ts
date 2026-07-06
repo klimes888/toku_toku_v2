@@ -425,29 +425,46 @@ export class PopularityService {
     }
   }
 
+  private smartSampleReviews(reviewTexts: string[], ratings?: Array<{ type?: string; ratings?: number }>): string[] {
+    // 별점 분포 파악 (있으면 사용)
+    const ratingCounts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
+
+    // 실제 리뷰 텍스트에서 평가 점수 추출은 복잡하므로, 다양성을 위해 균등 샘플링
+    if (reviewTexts.length <= 5) {
+      return reviewTexts
+    }
+
+    // 상위 5개 리뷰 (최근/좋아요 많음) + 임의 샘플
+    const step = Math.max(1, Math.floor(reviewTexts.length / 5))
+    const sampled: string[] = []
+
+    // 처음부터 시작해서 균등하게 분포
+    for (let i = 0; i < reviewTexts.length && sampled.length < 5; i += step) {
+      const review = reviewTexts[i]
+      if (review) {
+        sampled.push(review)
+      }
+    }
+
+    return sampled.slice(0, 5)
+  }
+
   private async analyzeSentimentWithLLM(
     reviewTexts: string[],
   ): Promise<{ themes: string[]; positiveRatios: number[]; negativeRatios: number[] }> {
     try {
-      const sampleSize = Math.min(10, reviewTexts.length)
-      const sampledReviews = reviewTexts.slice(0, sampleSize)
+      const sampledReviews = this.smartSampleReviews(reviewTexts)
 
-      const prompt = `以下のGoogle Mapsレビューから、主なテーマ（特徴）と感情を分析してください。
+      // 프롬프트 최적화: 불필요한 설명 제거, 짧은 형식
+      const reviewList = sampledReviews
+        .map((r) => r.substring(0, 150)) // 리뷰 길이 제한 (150자)
+        .join('\n---\n')
 
-レビュー:
-${sampledReviews.map((r, i) => `${i + 1}. ${r}`).join('\n\n')}
+      const prompt = `Analyze ${sampledReviews.length} reviews:
+${reviewList}
 
-以下のJSON形式で返してください:
-{
-  "themes": ["テーマ1", "テーマ2", "テーマ3"],
-  "overall_sentiment": "positive" | "neutral" | "negative",
-  "sentiment_explanation": "短い説明"
-}
-
-テーマは最大5個で、レビューから繰り返し現れる特徴や品質についてのみ記載してください。`
-
-      console.log('[popularity] calling LLM for sentiment analysis...')
-      const startTime = Date.now()
+Return ONLY valid JSON (no markdown, no explanation):
+{"themes":["theme1","theme2"],"sentiment":"positive"}`
 
       const content = await this.llmClient.createChatCompletion({
         model: 'gpt-3.5-turbo',
@@ -459,29 +476,27 @@ ${sampledReviews.map((r, i) => `${i + 1}. ${r}`).join('\n\n')}
         ],
       })
 
-      const elapsed = Date.now() - startTime
-      console.log(`[popularity] LLM sentiment analysis completed in ${elapsed}ms`)
-
       const jsonMatch = content.match(/\{[\s\S]*\}/)
       if (!jsonMatch) {
+        console.warn('[popularity] No JSON found in LLM response')
         return { themes: [], positiveRatios: [], negativeRatios: [] }
       }
 
       const parsed = JSON.parse(jsonMatch[0]) as {
         themes?: string[]
-        overall_sentiment?: string
+        sentiment?: string
       }
 
-      const themes = Array.isArray(parsed.themes) ? parsed.themes.slice(0, 5) : []
+      const themes = Array.isArray(parsed.themes) ? parsed.themes.slice(0, 3) : []
       const sentimentMap: Record<string, number[]> = {
         positive: [0.8],
         neutral: [0.5],
         negative: [0.2],
       }
 
-      const sentimentRatios = sentimentMap[parsed.overall_sentiment || 'neutral'] || [0.5]
-      const positiveRatios = parsed.overall_sentiment === 'positive' ? sentimentRatios : []
-      const negativeRatios = parsed.overall_sentiment === 'negative' ? sentimentRatios : []
+      const sentimentRatios = sentimentMap[parsed.sentiment || 'neutral'] || [0.5]
+      const positiveRatios = parsed.sentiment === 'positive' ? sentimentRatios : []
+      const negativeRatios = parsed.sentiment === 'negative' ? sentimentRatios : []
 
       return {
         themes,

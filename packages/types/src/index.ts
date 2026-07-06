@@ -79,3 +79,91 @@ export interface StoreAttributeAnalysis {
   confidence: number
   summary: string
 }
+
+// === Popularity AI Output Types ===
+
+export interface TabelogRatings {
+  total: number
+  food: number
+  service: number
+  mood: number
+  drink: number
+  cost_performance: number
+  weighted_avg: number
+}
+
+export interface GoogleReviewStats {
+  count: number
+  average_rating: number
+  rating_distribution: Record<string, number>
+  confidence: number
+}
+
+export interface PopularTimesStats {
+  peak_hour: number
+  peak_congestion: number
+  average_congestion: number
+  weekday_avg: number
+  weekend_avg: number
+  has_data: boolean
+}
+
+export interface MenuDiversityStats {
+  menu_count: number
+  menu_group_count: number
+  signature_menu_count: number
+  price_range: { min: number; max: number; avg: number }
+  diversity_score: number
+}
+
+export interface OtherFactors {
+  payment_methods: number
+  operating_hours_consistency: number
+  has_social_media: boolean
+}
+
+export interface QuantitativeScores {
+  tabelog_ratings: TabelogRatings
+  google_reviews: GoogleReviewStats
+  popular_times: PopularTimesStats
+  menu_diversity: MenuDiversityStats
+  other_factors: OtherFactors
+}
+
+export interface QualitativeAnalysis {
+  ai_enabled: boolean
+  review_sentiment?: {
+    positive_ratio: number
+    negative_ratio: number
+    key_themes: string[]
+  }
+  recency_score: number
+  credibility: number
+}
+
+export interface SegmentScore {
+  score: number
+  rank?: number | null
+  factors?: Record<string, unknown>
+}
+
+export interface PopularityOutput {
+  store_ref: {
+    store_dir_name: string
+    tabelog_store_id: string | null
+  }
+  generated_at: string
+  model_name: string
+  quantitative_scores: QuantitativeScores
+  quantitative_total: number
+  qualitative_analysis: QualitativeAnalysis
+  qualitative_total: number
+  segment_scores: Record<string, SegmentScore>
+  meta: {
+    input_sources: Record<string, string>
+    calculation_breakdown: Record<string, number>
+    data_completeness: Record<string, unknown>
+    confidence_score: number
+    notes: string
+  }
+}

@@ -20,6 +20,7 @@ import {
 import {
   RankingSegments,
   StoreRankings,
+  PopularityAnalytics,
 } from '@/collections/Popularity'
 import {
   MenuGroups,
@@ -86,6 +87,7 @@ const Collections = [
   Reviews,
   RankingSegments,
   StoreRankings,
+  PopularityAnalytics,
   PopularTimes,
   Images,
   Profiles,

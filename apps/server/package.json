@@ -19,6 +19,7 @@
     "merge:ai-feature": "tsx src/scripts/merge-ai-feature.ts",
     "merge:ai-categories": "tsx src/scripts/merge-ai-categories.ts",
     "merge:ai-categorize": "tsx src/scripts/merge-ai-categorize.ts",
+    "merge:ai-popularity": "tsx src/scripts/merge-ai-popularity.ts",
     "reset:store-view-events-used-calc": "tsx src/scripts/reset-store-view-events-used-calc.ts"
   },
   "dependencies": {
