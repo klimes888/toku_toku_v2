@@ -191,6 +191,7 @@ export interface Config {
     tasks: {
       recalculateFeatureUsers: TaskRecalculateFeatureUsers;
       aggregateStoreViewDailyStats: TaskAggregateStoreViewDailyStats;
+      calculatePopularityRankings: TaskCalculatePopularityRankings;
       inline: {
         input: unknown;
         output: unknown;
@@ -2007,7 +2008,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'recalculateFeatureUsers' | 'aggregateStoreViewDailyStats';
+        taskSlug: 'inline' | 'recalculateFeatureUsers' | 'aggregateStoreViewDailyStats' | 'calculatePopularityRankings';
         taskID: string;
         input?:
           | {
@@ -2040,7 +2041,9 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'recalculateFeatureUsers' | 'aggregateStoreViewDailyStats') | null;
+  taskSlug?:
+    | ('inline' | 'recalculateFeatureUsers' | 'aggregateStoreViewDailyStats' | 'calculatePopularityRankings')
+    | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -3171,6 +3174,29 @@ export interface TaskAggregateStoreViewDailyStats {
     totalsCreated: number;
     totalsUpdated: number;
     totalsDeleted: number;
+    summary: string;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCalculatePopularityRankings".
+ */
+export interface TaskCalculatePopularityRankings {
+  input: {
+    /**
+     * AI 점수 가중치 (0.0 ~ 1.0). 나머지 (1 - aiWeight)가 유저 행동 점수 비중. 기본값: 0.9
+     */
+    aiWeight?: number | null;
+    /**
+     * 유저 행동 점수 산출에 참고할 최근 일수. 기본값: 30
+     */
+    lookbackDays?: number | null;
+  };
+  output: {
+    aiWeight: number;
+    lookbackDays: number;
+    segmentsProcessed: number;
+    rankingsUpserted: number;
     summary: string;
   };
 }

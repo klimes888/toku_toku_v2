@@ -12,7 +12,7 @@
 10. 환경 별 스토리지에 직접 upload하는 스크립트 만들기
 11. 환경 별 db에 직접 upsert하는 crawler and ai outputs 스크립트 만들기
 
-- Popularity
+12. JOB 시간대 제대로 설정하기
 
 ## 인기 평가
 

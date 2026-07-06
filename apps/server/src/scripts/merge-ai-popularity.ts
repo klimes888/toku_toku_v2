@@ -99,7 +99,7 @@ async function mergePopularityAnalytics(
     details: [],
   }
 
-  const storeCache = new Map<string, string>()
+  const storeCache = new Map<string, { id: string; tenantId: string }>()
 
   for (const output of outputs) {
     const dirName = output.store_ref.store_dir_name
@@ -108,7 +108,7 @@ async function mergePopularityAnalytics(
 
     try {
       // Store 매칭
-      let storeInfo = storeCache.get(tabelogIdStr) as { id: string; tenantId: string } | undefined
+      let storeInfo = tabelogIdStr ? storeCache.get(tabelogIdStr) : undefined
       if (!storeInfo && tabelogIdStr) {
         const found = await findStoreByTabelogId(payload, tabelogIdStr)
         if (!found) {
@@ -311,7 +311,7 @@ async function findLatestOutputDirectory(): Promise<string> {
     throw new Error(`No popularity output directories found in ${popularityOutputRoot}`)
   }
 
-  return path.join(popularityOutputRoot, timestampDirs[0].name)
+  return path.join(popularityOutputRoot, timestampDirs[0]!.name)
 }
 
 async function main() {
@@ -325,9 +325,9 @@ async function main() {
 
   const args = process.argv.slice(2)
   let outputRoot = args[0]
-  const publishRankings = args[1] === '--publish-rankings' || args[0] === '--publish-rankings'
+  const shouldPublishRankings = args[1] === '--publish-rankings' || args[0] === '--publish-rankings'
   const tenantIdArg = args.find((arg) => arg.startsWith('--tenant-id='))
-  const tenantId = tenantIdArg ? tenantIdArg.split('=')[1] : 'default'
+  const tenantId = tenantIdArg ? (tenantIdArg.split('=')[1] ?? 'default') : 'default'
 
   if (!outputRoot) {
     console.log('[merge-ai-popularity] no output-root specified, finding latest...')
@@ -337,7 +337,7 @@ async function main() {
 
   console.log('[merge-ai-popularity] started', {
     outputRoot,
-    publishRankings,
+    publishRankings: shouldPublishRankings,
     tenantId,
   })
 
@@ -370,7 +370,7 @@ async function main() {
     })
 
     // Step 3: Rankings 발행 (선택)
-    if (publishRankings) {
+    if (shouldPublishRankings) {
       console.log('[merge-ai-popularity] publishing rankings...')
       const publishResult = await publishRankings(payload, tenantId)
 

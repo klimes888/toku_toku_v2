@@ -54,6 +54,7 @@ import { createTenantCollection } from './collections/shared'
 import { s3Plugin } from './plugins/s3'
 import {
   aggregateStoreViewDailyStatsTask,
+  calculatePopularityRankingsTask,
   recalculateFeatureUsersTask,
 } from './jobs'
 import { ADMIN_GROUPS } from './collections/admin-groups'
@@ -132,7 +133,7 @@ export default buildConfig({
     },
   },
   jobs: {
-    tasks: [recalculateFeatureUsersTask, aggregateStoreViewDailyStatsTask],
+    tasks: [recalculateFeatureUsersTask, aggregateStoreViewDailyStatsTask, calculatePopularityRankingsTask],
     deleteJobOnComplete: false,
     access: {
       run: ({ req }): boolean => {
@@ -169,6 +170,11 @@ export default buildConfig({
             cron: '* * * * *',
             queue: 'store-view-stats',
             limit: 2,
+          },
+          {
+            cron: '* * * * *',
+            queue: 'popularity-rankings',
+            limit: 1,
           },
         ]
       : [
