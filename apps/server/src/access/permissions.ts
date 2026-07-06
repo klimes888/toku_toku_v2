@@ -16,8 +16,6 @@ export const PERMISSION_RESOURCES = [
   'reviews',
   'ranking_segments',
   'store_rankings',
-  'ranking_factors',
-  'store_ranking_factors',
   'popular-times',
   'images',
   'profiles',

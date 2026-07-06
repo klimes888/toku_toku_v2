@@ -76,8 +76,6 @@ export interface Config {
     reviews: Review;
     ranking_segments: RankingSegment;
     store_rankings: StoreRanking;
-    ranking_factors: RankingFactor;
-    store_ranking_factors: StoreRankingFactor;
     'popular-times': PopularTime;
     images: Image;
     profiles: Profile;
@@ -141,8 +139,6 @@ export interface Config {
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     ranking_segments: RankingSegmentsSelect<false> | RankingSegmentsSelect<true>;
     store_rankings: StoreRankingsSelect<false> | StoreRankingsSelect<true>;
-    ranking_factors: RankingFactorsSelect<false> | RankingFactorsSelect<true>;
-    store_ranking_factors: StoreRankingFactorsSelect<false> | StoreRankingFactorsSelect<true>;
     'popular-times': PopularTimesSelect<false> | PopularTimesSelect<true>;
     images: ImagesSelect<false> | ImagesSelect<true>;
     profiles: ProfilesSelect<false> | ProfilesSelect<true>;
@@ -1330,6 +1326,9 @@ export interface StoreRanking {
   score: number;
   rank: number;
   calculated_at?: string | null;
+  /**
+   * AI or batch job that produced this ranking can store a short rationale, score breakdown, and source summary here.
+   */
   meta?:
     | {
         [k: string]: unknown;
@@ -1339,49 +1338,6 @@ export interface StoreRanking {
     | number
     | boolean
     | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ranking_factors".
- */
-export interface RankingFactor {
-  id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
-  name: string;
-  label:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  description?: string | null;
-  is_active?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "store_ranking_factors".
- */
-export interface StoreRankingFactor {
-  id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
-  ranking: number | StoreRanking;
-  factor: number | RankingFactor;
-  score: number;
-  weight?: number | null;
-  raw_value?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2072,14 +2028,6 @@ export interface PayloadLockedDocument {
         value: number | StoreRanking;
       } | null)
     | ({
-        relationTo: 'ranking_factors';
-        value: number | RankingFactor;
-      } | null)
-    | ({
-        relationTo: 'store_ranking_factors';
-        value: number | StoreRankingFactor;
-      } | null)
-    | ({
         relationTo: 'popular-times';
         value: number | PopularTime;
       } | null)
@@ -2421,33 +2369,6 @@ export interface StoreRankingsSelect<T extends boolean = true> {
   rank?: T;
   calculated_at?: T;
   meta?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ranking_factors_select".
- */
-export interface RankingFactorsSelect<T extends boolean = true> {
-  tenant_id?: T;
-  name?: T;
-  label?: T;
-  description?: T;
-  is_active?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "store_ranking_factors_select".
- */
-export interface StoreRankingFactorsSelect<T extends boolean = true> {
-  tenant_id?: T;
-  ranking?: T;
-  factor?: T;
-  score?: T;
-  weight?: T;
-  raw_value?: T;
   updatedAt?: T;
   createdAt?: T;
 }

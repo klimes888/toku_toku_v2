@@ -96,7 +96,7 @@ describe('policy helpers', () => {
       requiresPolicy: true,
       isPolicyEnabled: false,
     })
-    expect(getPermissionPolicyHelperStatus('ranking_factors')).toEqual({
+    expect(getPermissionPolicyHelperStatus('ranking_segments')).toEqual({
       need: 'candidate',
       requiresPolicy: true,
       isPolicyEnabled: false,

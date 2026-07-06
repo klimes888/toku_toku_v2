@@ -18,9 +18,7 @@ import {
   SignupVerificationTokens,
 } from '@/collections/Collections'
 import {
-  RankingFactors,
   RankingSegments,
-  StoreRankingFactors,
   StoreRankings,
 } from '@/collections/Popularity'
 import {
@@ -88,8 +86,6 @@ const Collections = [
   Reviews,
   RankingSegments,
   StoreRankings,
-  RankingFactors,
-  StoreRankingFactors,
   PopularTimes,
   Images,
   Profiles,

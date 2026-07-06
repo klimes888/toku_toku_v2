@@ -57,6 +57,10 @@ export const StoreRankings: ExtendCollectType = {
     {
       name: 'meta',
       type: 'json',
+      admin: {
+        description:
+          'AI or batch job that produced this ranking can store a short rationale, score breakdown, and source summary here.',
+      },
     },
   ],
 }
