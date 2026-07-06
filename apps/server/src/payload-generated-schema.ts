@@ -80,6 +80,10 @@ export const enum_users_global_roles = pgEnum('enum_users_global_roles', [
   'system_admin',
   'system_operator',
 ])
+export const enum_users_auth_provider = pgEnum('enum_users_auth_provider', [
+  'local',
+  'google',
+])
 export const enum_users_account_type = pgEnum('enum_users_account_type', [
   'system',
   'staff',
@@ -99,6 +103,14 @@ export const enum_reviews_status = pgEnum('enum_reviews_status', [
   'published',
   'pending',
   'hidden',
+  'deleted',
+])
+export const enum_reviews_reason = pgEnum('enum_reviews_reason', [
+  'none',
+  'user',
+  'store',
+  'system',
+  'report',
 ])
 export const enum_ranking_segments_type = pgEnum('enum_ranking_segments_type', [
   'gender',
@@ -123,6 +135,7 @@ export const enum_images_source_type = pgEnum('enum_images_source_type', [
 export const enum_images_status = pgEnum('enum_images_status', [
   'public',
   'private',
+  'hidden',
 ])
 export const enum_profiles_occupation = pgEnum('enum_profiles_occupation', [
   'office',
@@ -172,6 +185,7 @@ export const enum_menus_type = pgEnum('enum_menus_type', [
   'food',
   'party',
   'drink',
+  'info',
 ])
 export const enum_store_opening_hours_day_of_week = pgEnum(
   'enum_store_opening_hours_day_of_week',
@@ -263,9 +277,28 @@ export const enum_feature_users_status = pgEnum('enum_feature_users_status', [
   'active',
   'needs_update',
 ])
+export const enum_auth_tokens_type = pgEnum('enum_auth_tokens_type', [
+  'otp',
+  'email_verification',
+  'password_reset',
+  'login',
+  'other',
+])
+export const enum_store_view_events_last_visibility_state = pgEnum(
+  'enum_store_view_events_last_visibility_state',
+  ['visible', 'hidden', 'blurred'],
+)
+export const enum_store_view_daily_stats_unique_key_strategy = pgEnum(
+  'enum_store_view_daily_stats_unique_key_strategy',
+  ['profile_or_session', 'session_only', 'profile_only', 'visit_id'],
+)
+export const enum_store_view_daily_stats_stat_bucket_basis = pgEnum(
+  'enum_store_view_daily_stats_stat_bucket_basis',
+  ['visit_started_at', 'last_active_at'],
+)
 export const enum_payload_jobs_log_task_slug = pgEnum(
   'enum_payload_jobs_log_task_slug',
-  ['inline', 'recalculateFeatureUsers'],
+  ['inline', 'recalculateFeatureUsers', 'aggregateStoreViewDailyStats'],
 )
 export const enum_payload_jobs_log_state = pgEnum(
   'enum_payload_jobs_log_state',
@@ -273,7 +306,7 @@ export const enum_payload_jobs_log_state = pgEnum(
 )
 export const enum_payload_jobs_task_slug = pgEnum(
   'enum_payload_jobs_task_slug',
-  ['inline', 'recalculateFeatureUsers'],
+  ['inline', 'recalculateFeatureUsers', 'aggregateStoreViewDailyStats'],
 )
 
 export const permissions = pgTable(
@@ -510,12 +543,16 @@ export const stores = pgTable(
     summary: jsonb('summary')
       .notNull()
       .default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+    notice: jsonb('notice')
+      .notNull()
+      .default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
     address: jsonb('address')
       .notNull()
       .default(
         sql`'{"en":{"street_address":"","address_locality":"","address_region":"","postal_code":"","address_country":""},"ja":{"street_address":"","address_locality":"","address_region":"","postal_code":"","address_country":""},"ko":{"street_address":"","address_locality":"","address_region":"","postal_code":"","address_country":""}}'::jsonb`,
       ),
     lat: varchar('lat').notNull(),
+    is_closed: boolean('is_closed'),
     lng: varchar('lng').notNull(),
     price_avg: varchar('price_avg'),
     avg_price: numeric('avg_price', { mode: 'number' }),
@@ -527,8 +564,10 @@ export const stores = pgTable(
       withTimezone: true,
       precision: 3,
     }),
+    review_rating_snapshot: jsonb('review_rating_snapshot'),
     rating: numeric('rating', { mode: 'number' }).default(0),
     sns: jsonb('sns').default(sql`'{"instagram":""}'::jsonb`),
+    is_izakaya: boolean('is_izakaya').default(false),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
       withTimezone: true,
@@ -564,16 +603,9 @@ export const stores_rels = pgTable(
     genresID: integer('genres_id'),
     imagesID: integer('images_id'),
     categoriesID: integer('categories_id'),
+    'location-categoriesID': integer('location_categories_id'),
     paymentsID: integer('payments_id'),
-    store_opening_hoursID: integer('store_opening_hours_id'),
-    store_special_hoursID: integer('store_special_hours_id'),
-    store_price_rangeID: integer('store_price_range_id'),
-    ratingsID: integer('ratings_id'),
-    'menu-groupsID': integer('menu_groups_id'),
-    menusID: integer('menus_id'),
     tagsID: integer('tags_id'),
-    seatsID: integer('seats_id'),
-    'popular-timesID': integer('popular_times_id'),
   },
   (columns) => [
     index('stores_rels_order_idx').on(columns.order),
@@ -582,22 +614,11 @@ export const stores_rels = pgTable(
     index('stores_rels_genres_id_idx').on(columns.genresID),
     index('stores_rels_images_id_idx').on(columns.imagesID),
     index('stores_rels_categories_id_idx').on(columns.categoriesID),
+    index('stores_rels_location_categories_id_idx').on(
+      columns['location-categoriesID'],
+    ),
     index('stores_rels_payments_id_idx').on(columns.paymentsID),
-    index('stores_rels_store_opening_hours_id_idx').on(
-      columns.store_opening_hoursID,
-    ),
-    index('stores_rels_store_special_hours_id_idx').on(
-      columns.store_special_hoursID,
-    ),
-    index('stores_rels_store_price_range_id_idx').on(
-      columns.store_price_rangeID,
-    ),
-    index('stores_rels_ratings_id_idx').on(columns.ratingsID),
-    index('stores_rels_menu_groups_id_idx').on(columns['menu-groupsID']),
-    index('stores_rels_menus_id_idx').on(columns.menusID),
     index('stores_rels_tags_id_idx').on(columns.tagsID),
-    index('stores_rels_seats_id_idx').on(columns.seatsID),
-    index('stores_rels_popular_times_id_idx').on(columns['popular-timesID']),
     foreignKey({
       columns: [columns['parent']],
       foreignColumns: [stores.id],
@@ -619,54 +640,19 @@ export const stores_rels = pgTable(
       name: 'stores_rels_categories_fk',
     }).onDelete('cascade'),
     foreignKey({
+      columns: [columns['location-categoriesID']],
+      foreignColumns: [location_categories.id],
+      name: 'stores_rels_location_categories_fk',
+    }).onDelete('cascade'),
+    foreignKey({
       columns: [columns['paymentsID']],
       foreignColumns: [payments.id],
       name: 'stores_rels_payments_fk',
     }).onDelete('cascade'),
     foreignKey({
-      columns: [columns['store_opening_hoursID']],
-      foreignColumns: [store_opening_hours.id],
-      name: 'stores_rels_store_opening_hours_fk',
-    }).onDelete('cascade'),
-    foreignKey({
-      columns: [columns['store_special_hoursID']],
-      foreignColumns: [store_special_hours.id],
-      name: 'stores_rels_store_special_hours_fk',
-    }).onDelete('cascade'),
-    foreignKey({
-      columns: [columns['store_price_rangeID']],
-      foreignColumns: [store_price_range.id],
-      name: 'stores_rels_store_price_range_fk',
-    }).onDelete('cascade'),
-    foreignKey({
-      columns: [columns['ratingsID']],
-      foreignColumns: [ratings.id],
-      name: 'stores_rels_ratings_fk',
-    }).onDelete('cascade'),
-    foreignKey({
-      columns: [columns['menu-groupsID']],
-      foreignColumns: [menu_groups.id],
-      name: 'stores_rels_menu_groups_fk',
-    }).onDelete('cascade'),
-    foreignKey({
-      columns: [columns['menusID']],
-      foreignColumns: [menus.id],
-      name: 'stores_rels_menus_fk',
-    }).onDelete('cascade'),
-    foreignKey({
       columns: [columns['tagsID']],
       foreignColumns: [tags.id],
       name: 'stores_rels_tags_fk',
-    }).onDelete('cascade'),
-    foreignKey({
-      columns: [columns['seatsID']],
-      foreignColumns: [seats.id],
-      name: 'stores_rels_seats_fk',
-    }).onDelete('cascade'),
-    foreignKey({
-      columns: [columns['popular-timesID']],
-      foreignColumns: [popular_times.id],
-      name: 'stores_rels_popular_times_fk',
     }).onDelete('cascade'),
   ],
 )
@@ -722,6 +708,10 @@ export const users = pgTable(
   'users',
   {
     id: serial('id').primaryKey(),
+    auth_provider: enum_users_auth_provider('auth_provider').default('local'),
+    google_sub: varchar('google_sub'),
+    google_email: varchar('google_email'),
+    email_verified: boolean('email_verified').default(false),
     account_type: enum_users_account_type('account_type')
       .notNull()
       .default('consumer'),
@@ -763,6 +753,7 @@ export const users = pgTable(
     }),
   },
   (columns) => [
+    uniqueIndex('users_google_sub_idx').on(columns.google_sub),
     index('users_updated_at_idx').on(columns.updatedAt),
     index('users_created_at_idx').on(columns.createdAt),
     uniqueIndex('users_email_idx').on(columns.email),
@@ -798,6 +789,7 @@ export const reviews = pgTable(
     }),
     like_count: numeric('like_count', { mode: 'number' }).default(0),
     status: enum_reviews_status('status').default('published'),
+    reason: enum_reviews_reason('reason').default('none'),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
       withTimezone: true,
@@ -933,17 +925,37 @@ export const store_rankings = pgTable(
   ],
 )
 
-export const ranking_factors = pgTable(
-  'ranking_factors',
+export const popularity_analytics = pgTable(
+  'popularity_analytics',
   {
     id: serial('id').primaryKey(),
     tenant_id: varchar('tenant_id').notNull(),
-    name: varchar('name').notNull(),
-    label: jsonb('label')
+    store: integer('store_id')
       .notNull()
-      .default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
-    description: varchar('description'),
-    is_active: boolean('is_active').default(true),
+      .references(() => stores.id, {
+        onDelete: 'set null',
+      }),
+    quantitative_scores: jsonb('quantitative_scores').notNull(),
+    quantitative_total: numeric('quantitative_total', {
+      mode: 'number',
+    }).notNull(),
+    qualitative_analysis: jsonb('qualitative_analysis').notNull(),
+    qualitative_total: numeric('qualitative_total', {
+      mode: 'number',
+    }).notNull(),
+    segment_scores: jsonb('segment_scores').notNull(),
+    meta: jsonb('meta').notNull(),
+    calculated_at: timestamp('calculated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }).notNull(),
+    merged_at: timestamp('merged_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    is_published: boolean('is_published').default(false),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
       withTimezone: true,
@@ -960,53 +972,21 @@ export const ranking_factors = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('ranking_factors_tenant_id_idx').on(columns.tenant_id),
-    index('ranking_factors_updated_at_idx').on(columns.updatedAt),
-    index('ranking_factors_created_at_idx').on(columns.createdAt),
-    uniqueIndex('tenant_id_name_1_idx').on(columns.tenant_id, columns.name),
-  ],
-)
-
-export const store_ranking_factors = pgTable(
-  'store_ranking_factors',
-  {
-    id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
-    ranking: integer('ranking_id')
-      .notNull()
-      .references(() => store_rankings.id, {
-        onDelete: 'set null',
-      }),
-    factor: integer('factor_id')
-      .notNull()
-      .references(() => ranking_factors.id, {
-        onDelete: 'set null',
-      }),
-    score: numeric('score', { mode: 'number' }).notNull(),
-    weight: numeric('weight', { mode: 'number' }),
-    raw_value: numeric('raw_value', { mode: 'number' }),
-    updatedAt: timestamp('updated_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp('created_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-  },
-  (columns) => [
-    index('store_ranking_factors_tenant_id_idx').on(columns.tenant_id),
-    index('store_ranking_factors_ranking_idx').on(columns.ranking),
-    index('store_ranking_factors_factor_idx').on(columns.factor),
-    index('store_ranking_factors_updated_at_idx').on(columns.updatedAt),
-    index('store_ranking_factors_created_at_idx').on(columns.createdAt),
-    uniqueIndex('ranking_factor_idx').on(columns.ranking, columns.factor),
+    index('popularity_analytics_tenant_id_idx').on(columns.tenant_id),
+    index('popularity_analytics_store_idx').on(columns.store),
+    index('popularity_analytics_calculated_at_idx').on(columns.calculated_at),
+    index('popularity_analytics_is_published_idx').on(columns.is_published),
+    index('popularity_analytics_updated_at_idx').on(columns.updatedAt),
+    index('popularity_analytics_created_at_idx').on(columns.createdAt),
+    uniqueIndex('store_calculated_at_idx').on(
+      columns.store,
+      columns.calculated_at,
+    ),
+    index('calculated_at_is_published_idx').on(
+      columns.calculated_at,
+      columns.is_published,
+    ),
+    index('store_is_published_idx').on(columns.store, columns.is_published),
   ],
 )
 
@@ -1198,7 +1178,7 @@ export const profiles = pgTable(
     thumbnail: integer('thumbnail_id').references(() => images.id, {
       onDelete: 'set null',
     }),
-    nickname: varchar('nickname'),
+    nickname: varchar('nickname').notNull(),
     occupation: enum_profiles_occupation('occupation'),
     gender: enum_profiles_gender('gender'),
     age: numeric('age', { mode: 'number' }),
@@ -1233,6 +1213,7 @@ export const profiles = pgTable(
   (columns) => [
     uniqueIndex('profiles_user_idx').on(columns.user),
     index('profiles_thumbnail_idx').on(columns.thumbnail),
+    uniqueIndex('profiles_nickname_idx').on(columns.nickname),
     index('profiles_updated_at_idx').on(columns.updatedAt),
     index('profiles_created_at_idx').on(columns.createdAt),
   ],
@@ -1526,14 +1507,10 @@ export const payments = pgTable(
   'payments',
   {
     id: serial('id').primaryKey(),
+    code: varchar('code'),
     type: varchar('type').notNull(),
     descript: varchar('descript'),
     value: varchar('value').notNull(),
-    store: integer('store_id')
-      .notNull()
-      .references(() => stores.id, {
-        onDelete: 'set null',
-      }),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
       withTimezone: true,
@@ -1551,7 +1528,6 @@ export const payments = pgTable(
   },
   (columns) => [
     index('payments_value_idx').on(columns.value),
-    index('payments_store_idx').on(columns.store),
     index('payments_updated_at_idx').on(columns.updatedAt),
     index('payments_created_at_idx').on(columns.createdAt),
   ],
@@ -2240,28 +2216,29 @@ export const feature_users = pgTable(
   ],
 )
 
-export const store_view_daily_events = pgTable(
-  'store_view_daily_events',
+export const auth_tokens = pgTable(
+  'auth_tokens',
   {
     id: serial('id').primaryKey(),
-    profile: integer('profile_id').references(() => profiles.id, {
-      onDelete: 'set null',
-    }),
-    session_id: varchar('session_id').notNull(),
-    store: integer('store_id')
+    type: enum_auth_tokens_type('type').notNull(),
+    purpose: varchar('purpose').notNull(),
+    email: varchar('email').notNull(),
+    user: integer('user_id')
       .notNull()
-      .references(() => stores.id, {
+      .references(() => users.id, {
         onDelete: 'set null',
       }),
-    is_used_calc: boolean('is_used_calc').default(false),
-    event_date: timestamp('event_date', {
+    token: varchar('token').notNull(),
+    expiresAt: timestamp('expires_at', {
       mode: 'string',
       withTimezone: true,
       precision: 3,
     }).notNull(),
-    action_metrics: jsonb('action_metrics').default(
-      sql`'{"map_open":{"count":0,"triggered_at":[]},"call_tap":{"count":0,"triggered_at":[]},"official_link_open":{"count":0,"triggered_at":[]},"instagram_open":{"count":0,"triggered_at":[]},"google_open":{"count":0,"triggered_at":[]},"tabelog_open":{"count":0,"triggered_at":[]},"menu_modal_open":{"count":0,"triggered_at":[]},"photo_open":{"count":0,"triggered_at":[]},"review_write_open":{"count":0,"triggered_at":[]}}'::jsonb`,
-    ),
+    usedAt: timestamp('used_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
       withTimezone: true,
@@ -2278,23 +2255,366 @@ export const store_view_daily_events = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('store_view_daily_events_profile_idx').on(columns.profile),
-    index('store_view_daily_events_session_id_idx').on(columns.session_id),
-    index('store_view_daily_events_store_idx').on(columns.store),
-    index('store_view_daily_events_event_date_idx').on(columns.event_date),
-    index('store_view_daily_events_updated_at_idx').on(columns.updatedAt),
-    index('store_view_daily_events_created_at_idx').on(columns.createdAt),
-    uniqueIndex('session_id_store_event_date_idx').on(
+    index('auth_tokens_type_idx').on(columns.type),
+    index('auth_tokens_purpose_idx').on(columns.purpose),
+    index('auth_tokens_email_idx').on(columns.email),
+    index('auth_tokens_user_idx').on(columns.user),
+    uniqueIndex('auth_tokens_token_idx').on(columns.token),
+    index('auth_tokens_expires_at_idx').on(columns.expiresAt),
+    index('auth_tokens_used_at_idx').on(columns.usedAt),
+    index('auth_tokens_updated_at_idx').on(columns.updatedAt),
+    index('auth_tokens_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const store_view_events = pgTable(
+  'store_view_events',
+  {
+    id: serial('id').primaryKey(),
+    visit_id: varchar('visit_id').notNull(),
+    profile: integer('profile_id').references(() => profiles.id, {
+      onDelete: 'set null',
+    }),
+    session_id: varchar('session_id').notNull(),
+    store: integer('store_id')
+      .notNull()
+      .references(() => stores.id, {
+        onDelete: 'set null',
+      }),
+    visit_started_at: timestamp('visit_started_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }).notNull(),
+    last_active_at: timestamp('last_active_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }).notNull(),
+    dwell_seconds: numeric('dwell_seconds', { mode: 'number' })
+      .notNull()
+      .default(0),
+    flush_count: numeric('flush_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    is_used_calc: boolean('is_used_calc').notNull().default(false),
+    last_visibility_state: enum_store_view_events_last_visibility_state(
+      'last_visibility_state',
+    ),
+    tab_interactions: jsonb('tab_interactions').default(
+      sql`'{"details":[],"menu":[],"review":[],"photo":[],"map":[]}'::jsonb`,
+    ),
+    content_interactions: jsonb('content_interactions').default(
+      sql`'{"call_tap":[],"external_link_open":[],"review_write_open":[],"store_open":[],"review_like":[],"review_open":[],"menu_detail_view":[],"menu_like":[],"photo_open":[],"map_open":[]}'::jsonb`,
+    ),
+    metadata: jsonb('metadata').default(sql`'{}'::jsonb`),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    uniqueIndex('store_view_events_visit_id_idx').on(columns.visit_id),
+    index('store_view_events_profile_idx').on(columns.profile),
+    index('store_view_events_session_id_idx').on(columns.session_id),
+    index('store_view_events_store_idx').on(columns.store),
+    index('store_view_events_visit_started_at_idx').on(
+      columns.visit_started_at,
+    ),
+    index('store_view_events_last_active_at_idx').on(columns.last_active_at),
+    index('store_view_events_updated_at_idx').on(columns.updatedAt),
+    index('store_view_events_created_at_idx').on(columns.createdAt),
+    uniqueIndex('visit_id_idx').on(columns.visit_id),
+    index('session_id_store_visit_started_at_idx').on(
       columns.session_id,
       columns.store,
-      columns.event_date,
+      columns.visit_started_at,
     ),
-    index('profile_store_event_date_idx').on(
+    index('profile_store_visit_started_at_idx').on(
       columns.profile,
       columns.store,
-      columns.event_date,
+      columns.visit_started_at,
     ),
-    index('store_event_date_idx').on(columns.store, columns.event_date),
+    index('store_last_active_at_idx').on(columns.store, columns.last_active_at),
+    index('profile_is_used_calc_last_active_at_idx').on(
+      columns.profile,
+      columns.is_used_calc,
+      columns.last_active_at,
+    ),
+  ],
+)
+
+export const store_view_daily_stats = pgTable(
+  'store_view_daily_stats',
+  {
+    id: serial('id').primaryKey(),
+    store: integer('store_id')
+      .notNull()
+      .references(() => stores.id, {
+        onDelete: 'set null',
+      }),
+    stat_date: timestamp('stat_date', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }).notNull(),
+    view_count: numeric('view_count', { mode: 'number' }).notNull().default(0),
+    unique_view_count: numeric('unique_view_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    engagement_count: numeric('engagement_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    call_tap_count: numeric('call_tap_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    external_link_open_count: numeric('external_link_open_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    review_write_open_count: numeric('review_write_open_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    detail_open_count: numeric('detail_open_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    menu_open_count: numeric('menu_open_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    review_open_count: numeric('review_open_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    photo_open_count: numeric('photo_open_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    map_open_count: numeric('map_open_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    review_content_open_count: numeric('review_content_open_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    review_like_count: numeric('review_like_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    menu_detail_view_count: numeric('menu_detail_view_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    menu_like_count: numeric('menu_like_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    photo_content_open_count: numeric('photo_content_open_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    map_content_open_count: numeric('map_content_open_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    avg_dwell_seconds: numeric('avg_dwell_seconds', { mode: 'number' })
+      .notNull()
+      .default(0),
+    max_dwell_seconds: numeric('max_dwell_seconds', { mode: 'number' })
+      .notNull()
+      .default(0),
+    last_viewed_at: timestamp('last_viewed_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    unique_key_strategy: enum_store_view_daily_stats_unique_key_strategy(
+      'unique_key_strategy',
+    )
+      .notNull()
+      .default('profile_or_session'),
+    stat_bucket_timezone: varchar('stat_bucket_timezone')
+      .notNull()
+      .default('Asia/Tokyo'),
+    stat_bucket_basis: enum_store_view_daily_stats_stat_bucket_basis(
+      'stat_bucket_basis',
+    )
+      .notNull()
+      .default('last_active_at'),
+    metadata: jsonb('metadata').default(sql`'{}'::jsonb`),
+    is_reflected_in_totals: boolean('is_reflected_in_totals')
+      .notNull()
+      .default(false),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('store_view_daily_stats_store_idx').on(columns.store),
+    index('store_view_daily_stats_stat_date_idx').on(columns.stat_date),
+    index('store_view_daily_stats_last_viewed_at_idx').on(
+      columns.last_viewed_at,
+    ),
+    index('store_view_daily_stats_updated_at_idx').on(columns.updatedAt),
+    index('store_view_daily_stats_created_at_idx').on(columns.createdAt),
+    uniqueIndex('store_stat_date_idx').on(columns.store, columns.stat_date),
+    index('store_updatedAt_idx').on(columns.store, columns.updatedAt),
+    index('stat_date_view_count_idx').on(columns.stat_date, columns.view_count),
+    index('stat_date_unique_view_count_idx').on(
+      columns.stat_date,
+      columns.unique_view_count,
+    ),
+    index('stat_date_engagement_count_idx').on(
+      columns.stat_date,
+      columns.engagement_count,
+    ),
+  ],
+)
+
+export const store_view_totals = pgTable(
+  'store_view_totals',
+  {
+    id: serial('id').primaryKey(),
+    store: integer('store_id')
+      .notNull()
+      .references(() => stores.id, {
+        onDelete: 'set null',
+      }),
+    last_aggregated_date: timestamp('last_aggregated_date', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    total_view_count: numeric('total_view_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    total_unique_view_count: numeric('total_unique_view_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    total_engagement_count: numeric('total_engagement_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    total_avg_dwell_seconds: numeric('total_avg_dwell_seconds', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    recent_7d_view_count: numeric('recent_7d_view_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    recent_7d_unique_view_count: numeric('recent_7d_unique_view_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    recent_30d_view_count: numeric('recent_30d_view_count', { mode: 'number' })
+      .notNull()
+      .default(0),
+    recent_30d_unique_view_count: numeric('recent_30d_unique_view_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    recent_7d_engagement_count: numeric('recent_7d_engagement_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    recent_30d_engagement_count: numeric('recent_30d_engagement_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    last_viewed_at: timestamp('last_viewed_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    metadata: jsonb('metadata').default(sql`'{}'::jsonb`),
+    recent_7d_avg_dwell_seconds: numeric('recent_7d_avg_dwell_seconds', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    recent_30d_avg_dwell_seconds: numeric('recent_30d_avg_dwell_seconds', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    recent_7d_engagement_rate: numeric('recent_7d_engagement_rate', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    recent_30d_engagement_rate: numeric('recent_30d_engagement_rate', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    popularity_score: numeric('popularity_score', { mode: 'number' })
+      .notNull()
+      .default(0),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    uniqueIndex('store_view_totals_store_idx').on(columns.store),
+    index('store_view_totals_last_aggregated_date_idx').on(
+      columns.last_aggregated_date,
+    ),
+    index('store_view_totals_last_viewed_at_idx').on(columns.last_viewed_at),
+    index('store_view_totals_popularity_score_idx').on(
+      columns.popularity_score,
+    ),
+    index('store_view_totals_updated_at_idx').on(columns.updatedAt),
+    index('store_view_totals_created_at_idx').on(columns.createdAt),
+    uniqueIndex('store_idx').on(columns.store),
+    index('total_view_count_idx').on(columns.total_view_count),
+    index('updatedAt_idx').on(columns.updatedAt),
+    index('recent_7d_view_count_idx').on(columns.recent_7d_view_count),
+    index('recent_7d_unique_view_count_idx').on(
+      columns.recent_7d_unique_view_count,
+    ),
+    index('popularity_score_idx').on(columns.popularity_score),
   ],
 )
 
@@ -2302,7 +2622,6 @@ export const tags = pgTable(
   'tags',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     present_title: varchar('present_title').notNull(),
     title: jsonb('title')
       .notNull()
@@ -2324,7 +2643,6 @@ export const tags = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('tags_tenant_id_idx').on(columns.tenant_id),
     uniqueIndex('tags_slug_idx').on(columns.slug),
     index('tags_updated_at_idx').on(columns.updatedAt),
     index('tags_created_at_idx').on(columns.createdAt),
@@ -2468,8 +2786,7 @@ export const payload_locked_documents_rels = pgTable(
     reviewsID: integer('reviews_id'),
     ranking_segmentsID: integer('ranking_segments_id'),
     store_rankingsID: integer('store_rankings_id'),
-    ranking_factorsID: integer('ranking_factors_id'),
-    store_ranking_factorsID: integer('store_ranking_factors_id'),
+    popularity_analyticsID: integer('popularity_analytics_id'),
     'popular-timesID': integer('popular_times_id'),
     imagesID: integer('images_id'),
     profilesID: integer('profiles_id'),
@@ -2490,7 +2807,10 @@ export const payload_locked_documents_rels = pgTable(
     'review-likesID': integer('review_likes_id'),
     'store-likesID': integer('store_likes_id'),
     feature_usersID: integer('feature_users_id'),
-    store_view_daily_eventsID: integer('store_view_daily_events_id'),
+    'auth-tokensID': integer('auth_tokens_id'),
+    store_view_eventsID: integer('store_view_events_id'),
+    store_view_daily_statsID: integer('store_view_daily_stats_id'),
+    store_view_totalsID: integer('store_view_totals_id'),
     tagsID: integer('tags_id'),
   },
   (columns) => [
@@ -2514,11 +2834,8 @@ export const payload_locked_documents_rels = pgTable(
     index('payload_locked_documents_rels_store_rankings_id_idx').on(
       columns.store_rankingsID,
     ),
-    index('payload_locked_documents_rels_ranking_factors_id_idx').on(
-      columns.ranking_factorsID,
-    ),
-    index('payload_locked_documents_rels_store_ranking_factors_id_idx').on(
-      columns.store_ranking_factorsID,
+    index('payload_locked_documents_rels_popularity_analytics_id_idx').on(
+      columns.popularity_analyticsID,
     ),
     index('payload_locked_documents_rels_popular_times_id_idx').on(
       columns['popular-timesID'],
@@ -2570,8 +2887,17 @@ export const payload_locked_documents_rels = pgTable(
     index('payload_locked_documents_rels_feature_users_id_idx').on(
       columns.feature_usersID,
     ),
-    index('payload_locked_documents_rels_store_view_daily_events_id_idx').on(
-      columns.store_view_daily_eventsID,
+    index('payload_locked_documents_rels_auth_tokens_id_idx').on(
+      columns['auth-tokensID'],
+    ),
+    index('payload_locked_documents_rels_store_view_events_id_idx').on(
+      columns.store_view_eventsID,
+    ),
+    index('payload_locked_documents_rels_store_view_daily_stats_id_idx').on(
+      columns.store_view_daily_statsID,
+    ),
+    index('payload_locked_documents_rels_store_view_totals_id_idx').on(
+      columns.store_view_totalsID,
     ),
     index('payload_locked_documents_rels_tags_id_idx').on(columns.tagsID),
     foreignKey({
@@ -2625,14 +2951,9 @@ export const payload_locked_documents_rels = pgTable(
       name: 'payload_locked_documents_rels_store_rankings_fk',
     }).onDelete('cascade'),
     foreignKey({
-      columns: [columns['ranking_factorsID']],
-      foreignColumns: [ranking_factors.id],
-      name: 'payload_locked_documents_rels_ranking_factors_fk',
-    }).onDelete('cascade'),
-    foreignKey({
-      columns: [columns['store_ranking_factorsID']],
-      foreignColumns: [store_ranking_factors.id],
-      name: 'payload_locked_documents_rels_store_ranking_factors_fk',
+      columns: [columns['popularity_analyticsID']],
+      foreignColumns: [popularity_analytics.id],
+      name: 'payload_locked_documents_rels_popularity_analytics_fk',
     }).onDelete('cascade'),
     foreignKey({
       columns: [columns['popular-timesID']],
@@ -2735,9 +3056,24 @@ export const payload_locked_documents_rels = pgTable(
       name: 'payload_locked_documents_rels_feature_users_fk',
     }).onDelete('cascade'),
     foreignKey({
-      columns: [columns['store_view_daily_eventsID']],
-      foreignColumns: [store_view_daily_events.id],
-      name: 'payload_locked_documents_rels_store_view_daily_events_fk',
+      columns: [columns['auth-tokensID']],
+      foreignColumns: [auth_tokens.id],
+      name: 'payload_locked_documents_rels_auth_tokens_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['store_view_eventsID']],
+      foreignColumns: [store_view_events.id],
+      name: 'payload_locked_documents_rels_store_view_events_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['store_view_daily_statsID']],
+      foreignColumns: [store_view_daily_stats.id],
+      name: 'payload_locked_documents_rels_store_view_daily_stats_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['store_view_totalsID']],
+      foreignColumns: [store_view_totals.id],
+      name: 'payload_locked_documents_rels_store_view_totals_fk',
     }).onDelete('cascade'),
     foreignKey({
       columns: [columns['tagsID']],
@@ -2921,55 +3257,20 @@ export const relations_stores_rels = relations(stores_rels, ({ one }) => ({
     references: [categories.id],
     relationName: 'categories',
   }),
+  'location-categoriesID': one(location_categories, {
+    fields: [stores_rels['location-categoriesID']],
+    references: [location_categories.id],
+    relationName: 'location-categories',
+  }),
   paymentsID: one(payments, {
     fields: [stores_rels.paymentsID],
     references: [payments.id],
     relationName: 'payments',
   }),
-  store_opening_hoursID: one(store_opening_hours, {
-    fields: [stores_rels.store_opening_hoursID],
-    references: [store_opening_hours.id],
-    relationName: 'store_opening_hours',
-  }),
-  store_special_hoursID: one(store_special_hours, {
-    fields: [stores_rels.store_special_hoursID],
-    references: [store_special_hours.id],
-    relationName: 'store_special_hours',
-  }),
-  store_price_rangeID: one(store_price_range, {
-    fields: [stores_rels.store_price_rangeID],
-    references: [store_price_range.id],
-    relationName: 'store_price_range',
-  }),
-  ratingsID: one(ratings, {
-    fields: [stores_rels.ratingsID],
-    references: [ratings.id],
-    relationName: 'ratings',
-  }),
-  'menu-groupsID': one(menu_groups, {
-    fields: [stores_rels['menu-groupsID']],
-    references: [menu_groups.id],
-    relationName: 'menu-groups',
-  }),
-  menusID: one(menus, {
-    fields: [stores_rels.menusID],
-    references: [menus.id],
-    relationName: 'menus',
-  }),
   tagsID: one(tags, {
     fields: [stores_rels.tagsID],
     references: [tags.id],
     relationName: 'tags',
-  }),
-  seatsID: one(seats, {
-    fields: [stores_rels.seatsID],
-    references: [seats.id],
-    relationName: 'seats',
-  }),
-  'popular-timesID': one(popular_times, {
-    fields: [stores_rels['popular-timesID']],
-    references: [popular_times.id],
-    relationName: 'popular-times',
   }),
 }))
 export const relations_stores = relations(stores, ({ many }) => ({
@@ -3054,19 +3355,13 @@ export const relations_store_rankings = relations(
     }),
   }),
 )
-export const relations_ranking_factors = relations(ranking_factors, () => ({}))
-export const relations_store_ranking_factors = relations(
-  store_ranking_factors,
+export const relations_popularity_analytics = relations(
+  popularity_analytics,
   ({ one }) => ({
-    ranking: one(store_rankings, {
-      fields: [store_ranking_factors.ranking],
-      references: [store_rankings.id],
-      relationName: 'ranking',
-    }),
-    factor: one(ranking_factors, {
-      fields: [store_ranking_factors.factor],
-      references: [ranking_factors.id],
-      relationName: 'factor',
+    store: one(stores, {
+      fields: [popularity_analytics.store],
+      references: [stores.id],
+      relationName: 'store',
     }),
   }),
 )
@@ -3212,13 +3507,7 @@ export const relations_genres = relations(genres, ({ one }) => ({
     relationName: 'categories',
   }),
 }))
-export const relations_payments = relations(payments, ({ one }) => ({
-  store: one(stores, {
-    fields: [payments.store],
-    references: [stores.id],
-    relationName: 'store',
-  }),
-}))
+export const relations_payments = relations(payments, () => ({}))
 export const relations_store_opening_hours = relations(
   store_opening_hours,
   ({ one }) => ({
@@ -3437,16 +3726,43 @@ export const relations_feature_users = relations(
     }),
   }),
 )
-export const relations_store_view_daily_events = relations(
-  store_view_daily_events,
+export const relations_auth_tokens = relations(auth_tokens, ({ one }) => ({
+  user: one(users, {
+    fields: [auth_tokens.user],
+    references: [users.id],
+    relationName: 'user',
+  }),
+}))
+export const relations_store_view_events = relations(
+  store_view_events,
   ({ one }) => ({
     profile: one(profiles, {
-      fields: [store_view_daily_events.profile],
+      fields: [store_view_events.profile],
       references: [profiles.id],
       relationName: 'profile',
     }),
     store: one(stores, {
-      fields: [store_view_daily_events.store],
+      fields: [store_view_events.store],
+      references: [stores.id],
+      relationName: 'store',
+    }),
+  }),
+)
+export const relations_store_view_daily_stats = relations(
+  store_view_daily_stats,
+  ({ one }) => ({
+    store: one(stores, {
+      fields: [store_view_daily_stats.store],
+      references: [stores.id],
+      relationName: 'store',
+    }),
+  }),
+)
+export const relations_store_view_totals = relations(
+  store_view_totals,
+  ({ one }) => ({
+    store: one(stores, {
+      fields: [store_view_totals.store],
       references: [stores.id],
       relationName: 'store',
     }),
@@ -3522,15 +3838,10 @@ export const relations_payload_locked_documents_rels = relations(
       references: [store_rankings.id],
       relationName: 'store_rankings',
     }),
-    ranking_factorsID: one(ranking_factors, {
-      fields: [payload_locked_documents_rels.ranking_factorsID],
-      references: [ranking_factors.id],
-      relationName: 'ranking_factors',
-    }),
-    store_ranking_factorsID: one(store_ranking_factors, {
-      fields: [payload_locked_documents_rels.store_ranking_factorsID],
-      references: [store_ranking_factors.id],
-      relationName: 'store_ranking_factors',
+    popularity_analyticsID: one(popularity_analytics, {
+      fields: [payload_locked_documents_rels.popularity_analyticsID],
+      references: [popularity_analytics.id],
+      relationName: 'popularity_analytics',
     }),
     'popular-timesID': one(popular_times, {
       fields: [payload_locked_documents_rels['popular-timesID']],
@@ -3632,10 +3943,25 @@ export const relations_payload_locked_documents_rels = relations(
       references: [feature_users.id],
       relationName: 'feature_users',
     }),
-    store_view_daily_eventsID: one(store_view_daily_events, {
-      fields: [payload_locked_documents_rels.store_view_daily_eventsID],
-      references: [store_view_daily_events.id],
-      relationName: 'store_view_daily_events',
+    'auth-tokensID': one(auth_tokens, {
+      fields: [payload_locked_documents_rels['auth-tokensID']],
+      references: [auth_tokens.id],
+      relationName: 'auth-tokens',
+    }),
+    store_view_eventsID: one(store_view_events, {
+      fields: [payload_locked_documents_rels.store_view_eventsID],
+      references: [store_view_events.id],
+      relationName: 'store_view_events',
+    }),
+    store_view_daily_statsID: one(store_view_daily_stats, {
+      fields: [payload_locked_documents_rels.store_view_daily_statsID],
+      references: [store_view_daily_stats.id],
+      relationName: 'store_view_daily_stats',
+    }),
+    store_view_totalsID: one(store_view_totals, {
+      fields: [payload_locked_documents_rels.store_view_totalsID],
+      references: [store_view_totals.id],
+      relationName: 'store_view_totals',
     }),
     tagsID: one(tags, {
       fields: [payload_locked_documents_rels.tagsID],
@@ -3694,10 +4020,12 @@ type DatabaseSchema = {
   enum_access_grants_status: typeof enum_access_grants_status
   enum_stores_rating_summaries_service_type: typeof enum_stores_rating_summaries_service_type
   enum_users_global_roles: typeof enum_users_global_roles
+  enum_users_auth_provider: typeof enum_users_auth_provider
   enum_users_account_type: typeof enum_users_account_type
   enum_users_account_status: typeof enum_users_account_status
   enum_users_membership_level: typeof enum_users_membership_level
   enum_reviews_status: typeof enum_reviews_status
+  enum_reviews_reason: typeof enum_reviews_reason
   enum_ranking_segments_type: typeof enum_ranking_segments_type
   enum_images_type: typeof enum_images_type
   enum_images_source_type: typeof enum_images_source_type
@@ -3721,6 +4049,10 @@ type DatabaseSchema = {
   enum_feature_stores_source: typeof enum_feature_stores_source
   enum_feature_users_feature_scores_type: typeof enum_feature_users_feature_scores_type
   enum_feature_users_status: typeof enum_feature_users_status
+  enum_auth_tokens_type: typeof enum_auth_tokens_type
+  enum_store_view_events_last_visibility_state: typeof enum_store_view_events_last_visibility_state
+  enum_store_view_daily_stats_unique_key_strategy: typeof enum_store_view_daily_stats_unique_key_strategy
+  enum_store_view_daily_stats_stat_bucket_basis: typeof enum_store_view_daily_stats_stat_bucket_basis
   enum_payload_jobs_log_task_slug: typeof enum_payload_jobs_log_task_slug
   enum_payload_jobs_log_state: typeof enum_payload_jobs_log_state
   enum_payload_jobs_task_slug: typeof enum_payload_jobs_task_slug
@@ -3739,8 +4071,7 @@ type DatabaseSchema = {
   reviews_rels: typeof reviews_rels
   ranking_segments: typeof ranking_segments
   store_rankings: typeof store_rankings
-  ranking_factors: typeof ranking_factors
-  store_ranking_factors: typeof store_ranking_factors
+  popularity_analytics: typeof popularity_analytics
   popular_times: typeof popular_times
   images: typeof images
   images_rels: typeof images_rels
@@ -3771,7 +4102,10 @@ type DatabaseSchema = {
   feature_users_strong_preferences: typeof feature_users_strong_preferences
   feature_users_weak_preferences: typeof feature_users_weak_preferences
   feature_users: typeof feature_users
-  store_view_daily_events: typeof store_view_daily_events
+  auth_tokens: typeof auth_tokens
+  store_view_events: typeof store_view_events
+  store_view_daily_stats: typeof store_view_daily_stats
+  store_view_totals: typeof store_view_totals
   tags: typeof tags
   payload_kv: typeof payload_kv
   payload_jobs_log: typeof payload_jobs_log
@@ -3797,8 +4131,7 @@ type DatabaseSchema = {
   relations_reviews: typeof relations_reviews
   relations_ranking_segments: typeof relations_ranking_segments
   relations_store_rankings: typeof relations_store_rankings
-  relations_ranking_factors: typeof relations_ranking_factors
-  relations_store_ranking_factors: typeof relations_store_ranking_factors
+  relations_popularity_analytics: typeof relations_popularity_analytics
   relations_popular_times: typeof relations_popular_times
   relations_images_rels: typeof relations_images_rels
   relations_images: typeof relations_images
@@ -3829,7 +4162,10 @@ type DatabaseSchema = {
   relations_feature_users_strong_preferences: typeof relations_feature_users_strong_preferences
   relations_feature_users_weak_preferences: typeof relations_feature_users_weak_preferences
   relations_feature_users: typeof relations_feature_users
-  relations_store_view_daily_events: typeof relations_store_view_daily_events
+  relations_auth_tokens: typeof relations_auth_tokens
+  relations_store_view_events: typeof relations_store_view_events
+  relations_store_view_daily_stats: typeof relations_store_view_daily_stats
+  relations_store_view_totals: typeof relations_store_view_totals
   relations_tags: typeof relations_tags
   relations_payload_kv: typeof relations_payload_kv
   relations_payload_jobs_log: typeof relations_payload_jobs_log

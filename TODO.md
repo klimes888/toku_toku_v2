@@ -9,6 +9,9 @@
 8. 검색 필터 추가
 9. 인기 평가 ai에게 맡기기
 
+10. 환경 별 스토리지에 직접 upload하는 스크립트 만들기
+11. 환경 별 db에 직접 upsert하는 crawler and ai outputs 스크립트 만들기
+
 - Popularity
 
 ## 인기 평가

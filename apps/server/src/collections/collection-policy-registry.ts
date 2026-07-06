@@ -8,6 +8,7 @@ export const registeredCollectionSlugs = [
   'reviews',
   'ranking_segments',
   'store_rankings',
+  'popularity_analytics',
   'popular-times',
   'images',
   'profiles',
@@ -163,6 +164,17 @@ export const collectionPolicyRegistry: Record<
     permissionPolicy: 'candidate',
     fieldRestriction: 'none',
     notes: ['Ranking configuration/support data.'],
+  },
+  popularity_analytics: {
+    scope: 'tenant',
+    tenantWrapper: 'apply',
+    publicReadIntent: 'candidate',
+    sensitivity: 'internal',
+    permissionPolicy: 'required',
+    fieldRestriction: 'none',
+    notes: [
+      'AI-powered popularity analysis with quantitative and qualitative scores. May become public-facing.',
+    ],
   },
   store_rankings: {
     scope: 'tenant',

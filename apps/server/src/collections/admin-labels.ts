@@ -156,6 +156,18 @@ export const COLLECTION_LABELS = {
     { ko: '가격대', ja: '価格帯', en: 'Price Range' },
     { ko: '가격대', ja: '価格帯', en: 'Price Ranges' },
   ),
+  popularity_analytics: createLabels(
+    {
+      ko: '인기도 결과 분석',
+      ja: '人気度結果の分析',
+      en: 'Popularity Analytics',
+    },
+    {
+      ko: '인기도 결과 분석',
+      ja: '人気度結果の分析',
+      en: 'Popularity Analyticses',
+    },
+  ),
   store_ranking_factors: createLabels(
     {
       ko: '매장 랭킹 요소',

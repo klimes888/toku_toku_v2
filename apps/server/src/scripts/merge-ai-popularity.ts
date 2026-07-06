@@ -300,6 +300,20 @@ async function publishRankings(
   return result
 }
 
+async function findLatestOutputDirectory(): Promise<string> {
+  const popularityOutputRoot = path.resolve(REPO_ROOT, 'apps/ai/outputs/popularity')
+  const dirs = await readdir(popularityOutputRoot, { withFileTypes: true })
+  const timestampDirs = dirs
+    .filter((d) => d.isDirectory() && /^\d{8}_\d{6}$/.test(d.name))
+    .sort((a, b) => b.name.localeCompare(a.name))
+
+  if (timestampDirs.length === 0) {
+    throw new Error(`No popularity output directories found in ${popularityOutputRoot}`)
+  }
+
+  return path.join(popularityOutputRoot, timestampDirs[0].name)
+}
+
 async function main() {
   await loadEnv()
 
@@ -310,17 +324,15 @@ async function main() {
   }
 
   const args = process.argv.slice(2)
-  const outputRoot = args[0]
-  const publishRankings = args[1] === '--publish-rankings'
-  const tenantId = args[2]?.startsWith('--tenant-id=')
-    ? args[2].split('=')[1]
-    : 'default'
+  let outputRoot = args[0]
+  const publishRankings = args[1] === '--publish-rankings' || args[0] === '--publish-rankings'
+  const tenantIdArg = args.find((arg) => arg.startsWith('--tenant-id='))
+  const tenantId = tenantIdArg ? tenantIdArg.split('=')[1] : 'default'
 
   if (!outputRoot) {
-    console.error(
-      'Usage: tsx merge-ai-popularity.ts <output-root> [--publish-rankings] [--tenant-id=<id>]',
-    )
-    process.exit(1)
+    console.log('[merge-ai-popularity] no output-root specified, finding latest...')
+    outputRoot = await findLatestOutputDirectory()
+    console.log(`[merge-ai-popularity] using latest: ${outputRoot}`)
   }
 
   console.log('[merge-ai-popularity] started', {
