@@ -35,6 +35,12 @@ export const AI_CONFIG = {
       start: normalizeStart(ENV.MENU_CONTENT_START),
     },
   },
+  popularity: {
+    range: {
+      end: normalizeEnd(ENV.POPULARITY_END),
+      start: normalizeStart(ENV.POPULARITY_START),
+    },
+  },
 } as const;
 
 export function resolveRange(args: { end?: number; start?: number }) {
@@ -66,6 +72,19 @@ export function resolveMenuContentRange(args: {
 }) {
   const start = args.start ?? AI_CONFIG.menuContent.range.start;
   const rawEnd = args.end ?? AI_CONFIG.menuContent.range.end;
+
+  return {
+    end: rawEnd === 0 ? undefined : rawEnd,
+    start,
+  };
+}
+
+export function resolvePopularityRange(args: {
+  end?: number;
+  start?: number;
+}) {
+  const start = args.start ?? AI_CONFIG.popularity.range.start;
+  const rawEnd = args.end ?? AI_CONFIG.popularity.range.end;
 
   return {
     end: rawEnd === 0 ? undefined : rawEnd,

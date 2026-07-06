@@ -4,6 +4,7 @@ import { runEmbeddingWorker } from "./workers/embedding.worker";
 import { runEvalStoresWorker } from "./workers/eval-stores.worker";
 import { runInputDataWorker } from "./workers/input-data.worker";
 import { runMenuContentWorker } from "./workers/menu-content.worker";
+import { runPopularityWorker } from "./workers/popularity.worker";
 import { runPostProcessEvalStoresWorker } from "./workers/post-process-eval-stores.worker";
 import { runSnapshotDataWorker } from "./workers/snapshot-data.worker";
 import { runStoreContentWorker } from "./workers/store-content.worker";
@@ -11,6 +12,7 @@ import { runTranslateWorker } from "./workers/translate.worker";
 import type { LLMProvider, TranslationRunOptions } from "@repo/ai";
 import type { CategorizationRunOptions } from "./types/categorization.types";
 import type { MenuContentRunOptions } from "./types/menu-content.types";
+import type { PopularityRunOptions } from "./types/popularity.types";
 import type { StoreContentRunOptions } from "./types/store-content.types";
 import { startRunLogger } from "./utils/run-logger";
 
@@ -20,6 +22,7 @@ type WorkerName =
   | "embed"
   | "eval-stores"
   | "input-data"
+  | "popularity"
   | "snapshot-data"
   | "menu-content"
   | "post-process-eval-stores"
@@ -37,6 +40,7 @@ const workerNames: WorkerName[] = [
   "categorize",
   "store-content",
   "menu-content",
+  "popularity",
 ];
 
 function parseWorkerName(value?: string): WorkerName {
@@ -83,11 +87,13 @@ function parseRunOptions(
 ): TranslationRunOptions &
   CategorizationRunOptions &
   StoreContentRunOptions &
-  MenuContentRunOptions {
+  MenuContentRunOptions &
+  PopularityRunOptions {
   const options: TranslationRunOptions &
     CategorizationRunOptions &
     StoreContentRunOptions &
-    MenuContentRunOptions = {};
+    MenuContentRunOptions &
+    PopularityRunOptions = {};
 
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
@@ -99,6 +105,11 @@ function parseRunOptions(
 
     if (arg === "--force") {
       options.force = true;
+      continue;
+    }
+
+    if (arg === "--ai-enabled" || arg === "--ai-disabled") {
+      options.aiEnabled = arg === "--ai-enabled";
       continue;
     }
 
@@ -165,7 +176,8 @@ async function runWorker(
   options: TranslationRunOptions &
     CategorizationRunOptions &
     StoreContentRunOptions &
-    MenuContentRunOptions,
+    MenuContentRunOptions &
+    PopularityRunOptions,
 ) {
   switch (workerName) {
     case "trans":
@@ -208,6 +220,9 @@ async function runWorker(
 
     case "menu-content":
       return runMenuContentWorker(options);
+
+    case "popularity":
+      return runPopularityWorker(options);
   }
 }
 

@@ -1,0 +1,577 @@
+import type { LLMClient } from '@repo/ai'
+import type {
+  GoogleReviewStats,
+  MenuDiversityStats,
+  OtherFactors,
+  PopularityInput,
+  PopularityOutput,
+  PopularTimesStats,
+  QualitativeAnalysis,
+  QuantitativeScores,
+  TabelogRatings,
+} from '../types/popularity.types'
+
+type ParseError = {
+  code: 'PARSE_ERROR'
+  message: string
+}
+
+export class PopularityParseError extends Error {
+  code: 'PARSE_ERROR' = 'PARSE_ERROR'
+
+  constructor(message: string) {
+    super(message)
+    this.name = 'PopularityParseError'
+  }
+}
+
+export class PopularityService {
+  constructor(private llmClient: LLMClient) {}
+
+  async calculatePopularity(
+    input: PopularityInput,
+    modelName: string,
+    aiEnabled: boolean,
+  ): Promise<PopularityOutput> {
+    try {
+      const quantitativeScores = this.calculateQuantitativeScores(input)
+      const quantitativeTotal = this.computeScore(quantitativeScores)
+
+      let qualitativeAnalysis: QualitativeAnalysis = {
+        ai_enabled: false,
+        recency_score: 0.5,
+        credibility: 0.5,
+      }
+      let qualitativeTotal = 50
+
+      if (aiEnabled && input.google_extract?.reviews && input.google_extract.reviews.length > 0) {
+        qualitativeAnalysis = await this.analyzeQualitativeFactors(input)
+        qualitativeTotal = this.computeQualitativeScore(qualitativeAnalysis)
+      }
+
+      const segmentScores = this.calculateSegmentScores(
+        input,
+        quantitativeScores,
+        qualitativeAnalysis,
+      )
+
+      const dataCompleteness = this.checkDataCompleteness(input)
+      const confidenceScore = this.calculateConfidenceScore(dataCompleteness)
+
+      return {
+        store_ref: {
+          store_dir_name: input.store_dir_name,
+          tabelog_store_id: input.tabelog_store_id ?? null,
+        },
+        generated_at: new Date().toISOString(),
+        model_name: modelName,
+        quantitative_scores: quantitativeScores,
+        quantitative_total: quantitativeTotal,
+        qualitative_analysis: qualitativeAnalysis,
+        qualitative_total: qualitativeTotal,
+        segment_scores: segmentScores,
+        meta: {
+          input_sources: {
+            store_dir_name: input.store_dir_name,
+          },
+          calculation_breakdown: {
+            quantitative_weight: 0.5,
+            qualitative_weight: 0.3,
+            segment_weight: 0.2,
+          },
+          data_completeness: dataCompleteness,
+          confidence_score: confidenceScore,
+          notes: this.generateNotes(dataCompleteness, aiEnabled),
+        },
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      throw new PopularityParseError(`Failed to calculate popularity: ${message}`)
+    }
+  }
+
+  private calculateQuantitativeScores(input: PopularityInput): QuantitativeScores {
+    return {
+      tabelog_ratings: this.calculateTabelogRatings(input.ratings),
+      google_reviews: this.analyzeGoogleReviews(input.google_extract?.reviews),
+      popular_times: this.analyzePopularTimes(input.google_extract?.popular_times),
+      menu_diversity: this.calculateMenuDiversity(input.menus, input.menu_groups),
+      other_factors: this.calculateOtherFactors(input),
+    }
+  }
+
+  private calculateTabelogRatings(ratings?: Array<{ type?: string; ratings?: number }>): TabelogRatings {
+    const defaultRating = 3.0
+    const ratingMap: Record<string, number> = {}
+
+    if (ratings) {
+      for (const rating of ratings) {
+        if (rating.type && rating.ratings !== undefined) {
+          ratingMap[rating.type] = Math.min(5, Math.max(0, rating.ratings))
+        }
+      }
+    }
+
+    const total = ratingMap['total'] ?? defaultRating
+    const food = ratingMap['food'] ?? defaultRating
+    const service = ratingMap['sevice'] ?? ratingMap['service'] ?? defaultRating
+    const mood = ratingMap['mood'] ?? defaultRating
+    const drink = ratingMap['drink'] ?? defaultRating
+    const costPerf = ratingMap['cost_performance'] ?? defaultRating
+
+    const weighted =
+      (total * 0.3 + food * 0.2 + service * 0.1 + mood * 0.15 + drink * 0.15 + costPerf * 0.1) / 1.0
+
+    return {
+      total,
+      food,
+      service,
+      mood,
+      drink,
+      cost_performance: costPerf,
+      weighted_avg: Math.round(weighted * 100) / 100,
+    }
+  }
+
+  private analyzeGoogleReviews(
+    reviews?: Array<{ rating_aria_label?: string; review_text?: string; review_date?: string }> | null,
+  ): GoogleReviewStats {
+    const distribution: Record<string, number> = { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 }
+    let totalRating = 0
+    let validCount = 0
+
+    if (reviews && Array.isArray(reviews) && reviews.length > 0) {
+      for (const review of reviews) {
+        if (!review) continue
+        const ratingLabel = (review.rating_aria_label ?? '') as string
+        if (!ratingLabel) continue
+
+        const match = ratingLabel.match(/(\d)\s*つ星/)
+        if (match && match[1]) {
+          const ratingStr = match[1]
+          const rating = parseInt(ratingStr, 10)
+          if (rating >= 1 && rating <= 5) {
+            const key = String(rating)
+            const current = distribution[key] ?? 0
+            distribution[key] = current + 1
+            totalRating += rating
+            validCount++
+          }
+        }
+      }
+    }
+
+    const count = (reviews && Array.isArray(reviews)) ? reviews.length : 0
+    const avgRating = validCount > 0 ? Math.round((totalRating / validCount) * 100) / 100 : 3.0
+    const confidence = count > 0 ? Math.min(1.0, Math.max(0.3, count / 50)) : 0.3
+
+    return {
+      count,
+      average_rating: avgRating,
+      rating_distribution: distribution,
+      confidence,
+    }
+  }
+
+  private analyzePopularTimes(
+    popularTimes?: {
+      days?: Array<{
+        day?: string
+        entries?: Array<{ hour?: number; percent?: number }>
+      }>
+    },
+  ): PopularTimesStats {
+    const dayPercentages: number[] = []
+    const weekdayPercentages: number[] = []
+    const weekendPercentages: number[] = []
+    let peakPercent = 0
+    let peakHour = 0
+
+    if (popularTimes?.days && Array.isArray(popularTimes.days)) {
+      const dayMap: Record<string, number[]> = {
+        sun: [],
+        mon: [],
+        tue: [],
+        wed: [],
+        thu: [],
+        fri: [],
+        sat: [],
+      }
+
+      for (const day of popularTimes.days) {
+        if (!day || !day.day || !day.entries) continue
+        const dayKey = day.day as keyof typeof dayMap
+        if (!(dayKey in dayMap)) continue
+
+        for (const entry of day.entries) {
+          if (!entry || entry.hour === undefined || entry.percent === undefined) continue
+          if (entry.percent > peakPercent) {
+            peakPercent = entry.percent
+            peakHour = entry.hour
+          }
+          const percentList = dayMap[dayKey]
+          if (percentList) {
+            percentList.push(entry.percent)
+          }
+        }
+      }
+
+      // 평일: mon-fri, 주말: sat-sun
+      const monList = dayMap.mon
+      const tueList = dayMap.tue
+      const wedList = dayMap.wed
+      const thuList = dayMap.thu
+      const friList = dayMap.fri
+      const satList = dayMap.sat
+      const sunList = dayMap.sun
+
+      if (monList && Array.isArray(monList)) weekdayPercentages.push(...monList)
+      if (tueList && Array.isArray(tueList)) weekdayPercentages.push(...tueList)
+      if (wedList && Array.isArray(wedList)) weekdayPercentages.push(...wedList)
+      if (thuList && Array.isArray(thuList)) weekdayPercentages.push(...thuList)
+      if (friList && Array.isArray(friList)) weekdayPercentages.push(...friList)
+      if (satList && Array.isArray(satList)) weekendPercentages.push(...satList)
+      if (sunList && Array.isArray(sunList)) weekendPercentages.push(...sunList)
+
+      if (monList) dayPercentages.push(...monList)
+      if (tueList) dayPercentages.push(...tueList)
+      if (wedList) dayPercentages.push(...wedList)
+      if (thuList) dayPercentages.push(...thuList)
+      if (friList) dayPercentages.push(...friList)
+      if (satList) dayPercentages.push(...satList)
+      if (sunList) dayPercentages.push(...sunList)
+    }
+
+    const avgCongestion =
+      dayPercentages.length > 0
+        ? Math.round((dayPercentages.reduce((a, b) => a + b, 0) / dayPercentages.length) * 10) / 10
+        : 0
+    const weekdayAvg =
+      weekdayPercentages.length > 0
+        ? Math.round((weekdayPercentages.reduce((a, b) => a + b, 0) / weekdayPercentages.length) * 10) / 10
+        : 0
+    const weekendAvg =
+      weekendPercentages.length > 0
+        ? Math.round((weekendPercentages.reduce((a, b) => a + b, 0) / weekendPercentages.length) * 10) / 10
+        : 0
+
+    return {
+      peak_hour: peakHour,
+      peak_congestion: peakPercent,
+      average_congestion: avgCongestion,
+      weekday_avg: weekdayAvg,
+      weekend_avg: weekendAvg,
+      has_data: dayPercentages.length > 0,
+    }
+  }
+
+  private calculateMenuDiversity(
+    menus?: Array<{ price_amount?: number; is_signature?: boolean; type?: string }>,
+    menuGroups?: Array<{ name?: Record<string, string> }>,
+  ): MenuDiversityStats {
+    const menuCount = menus?.length ?? 0
+    const menuGroupCount = menuGroups?.length ?? 0
+    const signatureCount = menus?.filter((m) => m.is_signature === true).length ?? 0
+
+    let minPrice = Infinity
+    let maxPrice = 0
+    let sumPrice = 0
+    let priceCount = 0
+
+    if (menus) {
+      for (const menu of menus) {
+        if (menu.price_amount !== undefined && menu.price_amount > 0) {
+          minPrice = Math.min(minPrice, menu.price_amount)
+          maxPrice = Math.max(maxPrice, menu.price_amount)
+          sumPrice += menu.price_amount
+          priceCount++
+        }
+      }
+    }
+
+    const avgPrice = priceCount > 0 ? Math.round(sumPrice / priceCount) : 0
+    if (minPrice === Infinity) minPrice = 0
+
+    const diversityScore =
+      menuCount > 0
+        ? Math.min(1.0, Math.max(0.3, (Math.log(menuCount) / Math.log(50)) * 0.7 + 0.3))
+        : 0.3
+
+    return {
+      menu_count: menuCount,
+      menu_group_count: menuGroupCount,
+      signature_menu_count: signatureCount,
+      price_range: {
+        min: minPrice === Infinity ? 0 : minPrice,
+        max: maxPrice,
+        avg: avgPrice,
+      },
+      diversity_score: Math.round(diversityScore * 100) / 100,
+    }
+  }
+
+  private calculateOtherFactors(input: PopularityInput): OtherFactors {
+    const paymentMethods = input.payments?.length ?? 0
+
+    let hoursConsistency = 0.5
+    if (input.store_opening_hours && Array.isArray(input.store_opening_hours) && input.store_opening_hours.length > 0) {
+      const openTimes = input.store_opening_hours
+        .map((h) => h?.open_time)
+        .filter((t): t is string => Boolean(t))
+      const closeTimes = input.store_opening_hours
+        .map((h) => h?.close_time)
+        .filter((t): t is string => Boolean(t))
+
+      const uniqueOpenTimes = new Set(openTimes).size
+      const uniqueCloseTimes = new Set(closeTimes).size
+
+      hoursConsistency = uniqueOpenTimes === 1 && uniqueCloseTimes === 1 ? 1.0 : 0.7
+    }
+
+    const hasSocialMedia = Boolean(input.store?.sns && typeof input.store.sns === 'object' && Object.keys(input.store.sns).length > 0)
+
+    return {
+      payment_methods: paymentMethods,
+      operating_hours_consistency: hoursConsistency,
+      has_social_media: hasSocialMedia,
+    }
+  }
+
+  private computeScore(scores: QuantitativeScores): number {
+    const ratingScore = (scores.tabelog_ratings.weighted_avg / 5) * 80
+    const googleScore = scores.google_reviews.count > 0 ? scores.google_reviews.average_rating * 16 : 40
+    const congestionScore = scores.popular_times.average_congestion
+    const diversityScore = scores.menu_diversity.diversity_score * 20
+
+    const total = (ratingScore * 0.3 + googleScore * 0.25 + congestionScore * 0.3 + diversityScore * 0.15) / 1.0
+
+    return Math.round(total * 10) / 10
+  }
+
+  private async analyzeQualitativeFactors(input: PopularityInput): Promise<QualitativeAnalysis> {
+    const reviewsData = input.google_extract && typeof input.google_extract === 'object'
+      ? (input.google_extract as Record<string, unknown>).reviews
+      : undefined
+    const reviews = Array.isArray(reviewsData) ? reviewsData : []
+
+    const ratingCounts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
+    let recentCount = 0
+    const keyThemes: string[] = []
+
+    for (const review of reviews) {
+      if (!review || typeof review !== 'object') continue
+
+      const reviewObj = review as Record<string, unknown>
+      const ratingLabel = typeof reviewObj.rating_aria_label === 'string' ? reviewObj.rating_aria_label : ''
+      if (ratingLabel) {
+        const match = ratingLabel.match(/(\d)\s*つ星/)
+        if (match && match[1]) {
+          const ratingStr = match[1]
+          const rating = parseInt(ratingStr, 10)
+          if (rating === 5 || rating === 4 || rating === 3 || rating === 2 || rating === 1) {
+            const current = ratingCounts[rating] ?? 0
+            ratingCounts[rating] = current + 1
+          }
+        }
+      }
+
+      const reviewDate = typeof reviewObj.review_date === 'string' ? reviewObj.review_date : ''
+      if (reviewDate) {
+        const daysAgo = this.parseDaysAgo(reviewDate)
+        if (daysAgo !== null && daysAgo <= 30) {
+          recentCount++
+        }
+      }
+
+      const reviewText = typeof reviewObj.review_text === 'string' ? reviewObj.review_text : ''
+      if (reviewText) {
+        const themes = this.extractThemes(reviewText)
+        keyThemes.push(...themes)
+      }
+    }
+
+    const reviewCount = reviews.length
+    const positiveRatings = reviewCount > 0 ? ((ratingCounts[5] ?? 0) + (ratingCounts[4] ?? 0)) / reviewCount : 0.5
+    const negativeRatings = reviewCount > 0 ? ((ratingCounts[1] ?? 0) + (ratingCounts[2] ?? 0)) / reviewCount : 0.2
+    const recencyScore = reviewCount > 0 ? recentCount / reviewCount : 0.5
+
+    const uniqueThemes = Array.from(new Set(keyThemes)).slice(0, 5)
+
+    return {
+      ai_enabled: true,
+      review_sentiment: {
+        positive_ratio: Math.round(positiveRatings * 100) / 100,
+        negative_ratio: Math.round(negativeRatings * 100) / 100,
+        key_themes: uniqueThemes,
+      },
+      recency_score: Math.round(recencyScore * 100) / 100,
+      credibility: Math.min(1.0, reviewCount / 50),
+    }
+  }
+
+  private parseDaysAgo(dateStr: string): number | null {
+    if (!dateStr) return null
+    if (dateStr.includes('日前')) {
+      const match = dateStr.match(/(\d+)\s*日前/)
+      if (match && match[1]) {
+        return parseInt(match[1], 10)
+      }
+      return null
+    }
+    if (dateStr.includes('か月前')) {
+      const match = dateStr.match(/(\d+)\s*か月前/)
+      if (match && match[1]) {
+        return parseInt(match[1], 10) * 30
+      }
+      return null
+    }
+    return null
+  }
+
+  private extractThemes(text?: string): string[] {
+    const themes: string[] = []
+    if (!text) return themes
+
+    const positiveKeywords = ['美味しい', '良い', '楽しい', '好き', '最高', 'すばらしい', '素晴らしい']
+    const negativeKeywords = ['悪い', 'つまらない', '失望', 'がっかり', '最悪']
+
+    for (const keyword of positiveKeywords) {
+      if (text.includes(keyword)) {
+        themes.push(keyword)
+      }
+    }
+    for (const keyword of negativeKeywords) {
+      if (text.includes(keyword)) {
+        themes.push(keyword)
+      }
+    }
+
+    return themes
+  }
+
+  private computeQualitativeScore(analysis: QualitativeAnalysis): number {
+    if (!analysis.ai_enabled) return 50
+
+    const sentimentScore =
+      (analysis.review_sentiment?.positive_ratio ?? 0.5) * 100 -
+      (analysis.review_sentiment?.negative_ratio ?? 0.5) * 20
+    const recencyBonus = analysis.recency_score * 10
+    const credibilityBonus = analysis.credibility * 20
+
+    const total = sentimentScore + recencyBonus + credibilityBonus
+    return Math.round(Math.min(100, Math.max(0, total)) * 10) / 10
+  }
+
+  private calculateSegmentScores(
+    input: PopularityInput,
+    quantScores: QuantitativeScores,
+    qualAnalysis: QualitativeAnalysis,
+  ): Record<string, { score: number; factors?: Record<string, unknown> }> {
+    const baseScore = this.computeScore(quantScores) * 0.5 + this.computeQualitativeScore(qualAnalysis) * 0.5
+
+    const hasPartyMenu = input.menus && Array.isArray(input.menus) ? input.menus.some((m) => m?.type === 'party') : false
+
+    return {
+      global: {
+        score: Math.round(baseScore * 10) / 10,
+      },
+      female_20s: {
+        score: Math.round(this.applySegmentWeights(baseScore, { mood: 1.2, drink: 1.1 }) * 10) / 10,
+        factors: { mood_weight: 1.2, drink_weight: 1.1 },
+      },
+      male_40s: {
+        score: Math.round(this.applySegmentWeights(baseScore, { food: 1.2, cost_performance: 1.3 }) * 10) / 10,
+        factors: { food_weight: 1.2, cost_performance_weight: 1.3 },
+      },
+      party_group: {
+        score: Math.round(this.applySegmentWeights(baseScore, { menu_count: 1.1 }) * 10) / 10,
+        factors: { has_party_menu: hasPartyMenu },
+      },
+    }
+  }
+
+  private applySegmentWeights(
+    baseScore: number,
+    weights: Record<string, number>,
+  ): number {
+    const avgWeight = Object.values(weights).reduce((a, b) => a + b) / Object.values(weights).length
+    return baseScore * avgWeight
+  }
+
+  private checkDataCompleteness(input: PopularityInput): Record<string, unknown> {
+    const hasRatings = Boolean(input.ratings && Array.isArray(input.ratings) && input.ratings.length > 0)
+    const hasReviews = Boolean(
+      input.google_extract && typeof input.google_extract === 'object' &&
+      'reviews' in input.google_extract &&
+      Array.isArray((input.google_extract as Record<string, unknown>).reviews) &&
+      ((input.google_extract as Record<string, unknown>).reviews as unknown[]).length > 0
+    )
+    const hasPopularTimes = Boolean(
+      input.google_extract && typeof input.google_extract === 'object' &&
+      'popular_times' in input.google_extract &&
+      (input.google_extract as Record<string, unknown>).popular_times
+    )
+    const hasMenus = Boolean(input.menus && Array.isArray(input.menus) && input.menus.length > 0)
+    const hasOpeningHours = Boolean(input.store_opening_hours && Array.isArray(input.store_opening_hours) && input.store_opening_hours.length > 0)
+    const hasPayments = Boolean(input.payments && Array.isArray(input.payments) && input.payments.length > 0)
+
+    return {
+      has_ratings: hasRatings,
+      has_google_reviews: hasReviews,
+      has_popular_times: hasPopularTimes,
+      has_menus: hasMenus,
+      has_opening_hours: hasOpeningHours,
+      has_payments: hasPayments,
+      coverage_score: this.calculateCoverageScore(input),
+    }
+  }
+
+  private calculateCoverageScore(input: PopularityInput): number {
+    let coverage = 0
+    const total = 6
+
+    if (input.ratings && Array.isArray(input.ratings) && input.ratings.length > 0) coverage++
+    if (input.google_extract && typeof input.google_extract === 'object' && 'reviews' in input.google_extract) {
+      const reviews = (input.google_extract as Record<string, unknown>).reviews
+      if (Array.isArray(reviews) && reviews.length > 0) coverage++
+    }
+    if (input.google_extract && typeof input.google_extract === 'object' && 'popular_times' in input.google_extract) {
+      const pt = (input.google_extract as Record<string, unknown>).popular_times
+      if (pt && typeof pt === 'object' && 'days' in pt) coverage++
+    }
+    if (input.menus && Array.isArray(input.menus) && input.menus.length > 0) coverage++
+    if (input.store_opening_hours && Array.isArray(input.store_opening_hours) && input.store_opening_hours.length > 0) coverage++
+    if (input.payments && Array.isArray(input.payments) && input.payments.length > 0) coverage++
+
+    return Math.round((coverage / total) * 100) / 100
+  }
+
+  private calculateConfidenceScore(completeness: Record<string, unknown>): number {
+    const coverage = (completeness.coverage_score as number) ?? 0.5
+    const hasRatings = Boolean(completeness.has_ratings)
+    const hasReviews = Boolean(completeness.has_google_reviews)
+
+    let confidence = coverage * 0.5
+
+    if (hasRatings) confidence += 0.25
+    if (hasReviews) confidence += 0.25
+
+    return Math.round(confidence * 100) / 100
+  }
+
+  private generateNotes(completeness: Record<string, unknown>, aiEnabled: boolean): string {
+    const coverage = (completeness.coverage_score as number) ?? 0
+
+    if (coverage === 1.0) {
+      return aiEnabled ? 'Perfect data availability with AI analysis enabled.' : 'Complete data availability.'
+    }
+
+    const missing = []
+    if (!completeness.has_ratings) missing.push('ratings')
+    if (!completeness.has_google_reviews) missing.push('Google reviews')
+    if (!completeness.has_menus) missing.push('menus')
+
+    const missingText = missing.length > 0 ? ` Missing: ${missing.join(', ')}.` : ''
+    return `Data coverage: ${Math.round(coverage * 100)}%.${missingText}`
+  }
+}

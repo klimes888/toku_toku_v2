@@ -38,6 +38,8 @@ const ENV = {
   ),
   MENU_CONTENT_START: Number(process.env.MENU_CONTENT_START || 0),
   MENU_CONTENT_END: Number(process.env.MENU_CONTENT_END || 0),
+  POPULARITY_START: Number(process.env.POPULARITY_START || 0),
+  POPULARITY_END: Number(process.env.POPULARITY_END || 0),
   TRANSLATE_MODEL: process.env.TRANSLATE_MODEL || 'qwen2.5',
   BATCH_SIZE: Number(process.env.BATCH_SIZE || 5),
   TRANSLATE_LANGS: [
