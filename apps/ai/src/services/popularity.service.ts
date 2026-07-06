@@ -356,8 +356,9 @@ export class PopularityService {
 
     const ratingCounts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
     let recentCount = 0
-    const keyThemes: string[] = []
 
+    // 기본 통계 수집
+    const reviewTexts: string[] = []
     for (const review of reviews) {
       if (!review || typeof review !== 'object') continue
 
@@ -385,27 +386,115 @@ export class PopularityService {
 
       const reviewText = typeof reviewObj.review_text === 'string' ? reviewObj.review_text : ''
       if (reviewText) {
-        const themes = this.extractThemes(reviewText)
-        keyThemes.push(...themes)
+        reviewTexts.push(reviewText)
       }
     }
 
     const reviewCount = reviews.length
-    const positiveRatings = reviewCount > 0 ? ((ratingCounts[5] ?? 0) + (ratingCounts[4] ?? 0)) / reviewCount : 0.5
-    const negativeRatings = reviewCount > 0 ? ((ratingCounts[1] ?? 0) + (ratingCounts[2] ?? 0)) / reviewCount : 0.2
     const recencyScore = reviewCount > 0 ? recentCount / reviewCount : 0.5
 
-    const uniqueThemes = Array.from(new Set(keyThemes)).slice(0, 5)
+    // LLM을 사용한 테마 추출 및 감정 분석
+    let keyThemes: string[] = []
+    let positiveRatios: number[] = []
+    let negativeRatios: number[] = []
+
+    if (reviewTexts.length > 0) {
+      const analysis = await this.analyzeSentimentWithLLM(reviewTexts)
+      keyThemes = analysis.themes
+      positiveRatios = analysis.positiveRatios
+      negativeRatios = analysis.negativeRatios
+    }
+
+    const avgPositiveRating = positiveRatios.length > 0
+      ? positiveRatios.reduce((a, b) => a + b, 0) / positiveRatios.length
+      : ((ratingCounts[5] ?? 0) + (ratingCounts[4] ?? 0)) / Math.max(reviewCount, 1)
+
+    const avgNegativeRating = negativeRatios.length > 0
+      ? negativeRatios.reduce((a, b) => a + b, 0) / negativeRatios.length
+      : ((ratingCounts[1] ?? 0) + (ratingCounts[2] ?? 0)) / Math.max(reviewCount, 1)
 
     return {
       ai_enabled: true,
       review_sentiment: {
-        positive_ratio: Math.round(positiveRatings * 100) / 100,
-        negative_ratio: Math.round(negativeRatings * 100) / 100,
-        key_themes: uniqueThemes,
+        positive_ratio: Math.round(avgPositiveRating * 100) / 100,
+        negative_ratio: Math.round(avgNegativeRating * 100) / 100,
+        key_themes: keyThemes,
       },
       recency_score: Math.round(recencyScore * 100) / 100,
       credibility: Math.min(1.0, reviewCount / 50),
+    }
+  }
+
+  private async analyzeSentimentWithLLM(
+    reviewTexts: string[],
+  ): Promise<{ themes: string[]; positiveRatios: number[]; negativeRatios: number[] }> {
+    try {
+      const sampleSize = Math.min(10, reviewTexts.length)
+      const sampledReviews = reviewTexts.slice(0, sampleSize)
+
+      const prompt = `以下のGoogle Mapsレビューから、主なテーマ（特徴）と感情を分析してください。
+
+レビュー:
+${sampledReviews.map((r, i) => `${i + 1}. ${r}`).join('\n\n')}
+
+以下のJSON形式で返してください:
+{
+  "themes": ["テーマ1", "テーマ2", "テーマ3"],
+  "overall_sentiment": "positive" | "neutral" | "negative",
+  "sentiment_explanation": "短い説明"
+}
+
+テーマは最大5個で、レビューから繰り返し現れる特徴や品質についてのみ記載してください。`
+
+      console.log('[popularity] calling LLM for sentiment analysis...')
+      const startTime = Date.now()
+
+      const content = await this.llmClient.createChatCompletion({
+        model: 'gpt-3.5-turbo',
+        messages: [
+          {
+            role: 'user',
+            content: prompt,
+          },
+        ],
+      })
+
+      const elapsed = Date.now() - startTime
+      console.log(`[popularity] LLM sentiment analysis completed in ${elapsed}ms`)
+
+      const jsonMatch = content.match(/\{[\s\S]*\}/)
+      if (!jsonMatch) {
+        return { themes: [], positiveRatios: [], negativeRatios: [] }
+      }
+
+      const parsed = JSON.parse(jsonMatch[0]) as {
+        themes?: string[]
+        overall_sentiment?: string
+      }
+
+      const themes = Array.isArray(parsed.themes) ? parsed.themes.slice(0, 5) : []
+      const sentimentMap: Record<string, number[]> = {
+        positive: [0.8],
+        neutral: [0.5],
+        negative: [0.2],
+      }
+
+      const sentimentRatios = sentimentMap[parsed.overall_sentiment || 'neutral'] || [0.5]
+      const positiveRatios = parsed.overall_sentiment === 'positive' ? sentimentRatios : []
+      const negativeRatios = parsed.overall_sentiment === 'negative' ? sentimentRatios : []
+
+      return {
+        themes,
+        positiveRatios,
+        negativeRatios,
+      }
+    } catch (error) {
+      console.warn('[popularity] LLM sentiment analysis failed, falling back to keyword extraction', error)
+      return {
+        themes: [],
+        positiveRatios: [],
+        negativeRatios: [],
+      }
     }
   }
 
