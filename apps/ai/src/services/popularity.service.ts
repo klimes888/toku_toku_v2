@@ -8,8 +8,11 @@ import type {
   PopularTimesStats,
   QualitativeAnalysis,
   QuantitativeScores,
+  RankingSegmentRecord,
   TabelogRatings,
 } from '../types/popularity.types'
+
+const TOP_SEGMENT_COUNT = 10
 
 type ParseError = {
   code: 'PARSE_ERROR'
@@ -32,6 +35,7 @@ export class PopularityService {
     input: PopularityInput,
     modelName: string,
     aiEnabled: boolean,
+    segments: RankingSegmentRecord[] = [],
   ): Promise<PopularityOutput> {
     try {
       const quantitativeScores = this.calculateQuantitativeScores(input)
@@ -53,6 +57,7 @@ export class PopularityService {
         input,
         quantitativeScores,
         qualitativeAnalysis,
+        segments,
       )
 
       const dataCompleteness = this.checkDataCompleteness(input)
@@ -570,28 +575,192 @@ Return ONLY valid JSON (no markdown, no explanation):
     input: PopularityInput,
     quantScores: QuantitativeScores,
     qualAnalysis: QualitativeAnalysis,
+    segments: RankingSegmentRecord[],
   ): Record<string, { score: number; factors?: Record<string, unknown> }> {
     const baseScore = this.computeScore(quantScores) * 0.5 + this.computeQualitativeScore(qualAnalysis) * 0.5
+    const tabelog = quantScores.tabelog_ratings
+    const menuCount = quantScores.menu_diversity.menu_count
+    const avgPrice = quantScores.menu_diversity.price_range.avg
+    const hasPartyMenu = Array.isArray(input.menus) ? input.menus.some((m) => m?.type === 'party') : false
+    const isSmallMenu = menuCount > 0 && menuCount <= 15
+    const avgCongestion = quantScores.popular_times.average_congestion
 
-    const hasPartyMenu = input.menus && Array.isArray(input.menus) ? input.menus.some((m) => m?.type === 'party') : false
-
-    return {
+    // segment name → { weights, factors } 매핑 테이블
+    // 모두 이미 계산된 quantScores / qualAnalysis 값만 사용 (토큰 추가 없음)
+    const segmentDefs: Record<string, { weights: Record<string, number>; factors: Record<string, unknown> }> = {
       global: {
-        score: Math.round(baseScore * 10) / 10,
+        weights: {},
+        factors: {},
       },
       female_20s: {
-        score: Math.round(this.applySegmentWeights(baseScore, { mood: 1.2, drink: 1.1 }) * 10) / 10,
-        factors: { mood_weight: 1.2, drink_weight: 1.1 },
+        weights: { mood: 1.2, drink: 1.1 },
+        factors: { mood_score: tabelog.mood, drink_score: tabelog.drink },
       },
       male_40s: {
-        score: Math.round(this.applySegmentWeights(baseScore, { food: 1.2, cost_performance: 1.3 }) * 10) / 10,
-        factors: { food_weight: 1.2, cost_performance_weight: 1.3 },
+        weights: { food: 1.2, cost_performance: 1.3 },
+        factors: { food_score: tabelog.food, cost_performance_score: tabelog.cost_performance },
       },
       party_group: {
-        score: Math.round(this.applySegmentWeights(baseScore, { menu_count: 1.1 }) * 10) / 10,
-        factors: { has_party_menu: hasPartyMenu },
+        weights: { menu_count: menuCount >= 10 ? 1.2 : 1.0, service: 1.1 },
+        factors: { has_party_menu: hasPartyMenu, menu_count: menuCount },
+      },
+      companions__solo: {
+        weights: { mood: tabelog.mood >= 3.5 ? 1.2 : 0.9, drink: 1.1, small_menu: isSmallMenu ? 1.1 : 1.0 },
+        factors: { mood_score: tabelog.mood, is_small_menu: isSmallMenu },
+      },
+      companions__couple: {
+        weights: { mood: 1.3, service: tabelog.service >= 3.5 ? 1.2 : 1.0 },
+        factors: { mood_score: tabelog.mood, service_score: tabelog.service },
+      },
+      companions__coworkers: {
+        weights: { service: 1.1, menu_diversity: quantScores.menu_diversity.diversity_score >= 0.7 ? 1.2 : 1.0 },
+        factors: { service_score: tabelog.service, diversity_score: quantScores.menu_diversity.diversity_score },
+      },
+      purpose__travel_friendly: {
+        weights: { google_confidence: 0.9 + quantScores.google_reviews.confidence * 0.3, congestion: avgCongestion > 0 ? 1.1 : 0.95 },
+        factors: { google_review_count: quantScores.google_reviews.count, google_confidence: quantScores.google_reviews.confidence },
+      },
+      purpose__meet_people: {
+        weights: { congestion: avgCongestion >= 40 ? 1.2 : 0.9, service: 1.1 },
+        factors: { avg_congestion: avgCongestion, service_score: tabelog.service },
+      },
+      purpose__drink_alone: {
+        weights: { drink: 1.3, mood: tabelog.mood >= 3.5 ? 1.1 : 0.9, small_menu: isSmallMenu ? 1.1 : 1.0 },
+        factors: { drink_score: tabelog.drink, is_small_menu: isSmallMenu },
+      },
+      mood__premium: {
+        weights: { service: 1.2, mood: 1.2, price_tier: avgPrice >= 2000 ? 1.2 : avgPrice >= 1000 ? 1.05 : 0.9 },
+        factors: { avg_price: avgPrice, service_score: tabelog.service, mood_score: tabelog.mood },
+      },
+      mood__local: {
+        weights: { tabelog_total: tabelog.total >= 3.5 ? 1.2 : 1.0, low_congestion: avgCongestion < 40 ? 1.1 : 0.95 },
+        factors: { tabelog_total: tabelog.total, avg_congestion: avgCongestion },
+      },
+      mood__hidden: {
+        weights: { tabelog_total: tabelog.total >= 3.5 ? 1.3 : 1.0, low_congestion: avgCongestion < 30 ? 1.2 : 0.9 },
+        factors: { tabelog_total: tabelog.total, avg_congestion: avgCongestion },
+      },
+      mood__lively: {
+        weights: { congestion: avgCongestion >= 50 ? 1.3 : avgCongestion >= 30 ? 1.1 : 0.8 },
+        factors: { avg_congestion: avgCongestion },
+      },
+      mood__quiet: {
+        weights: { low_congestion: avgCongestion < 30 ? 1.3 : avgCongestion < 50 ? 1.0 : 0.7, mood: tabelog.mood >= 3.5 ? 1.1 : 1.0 },
+        factors: { avg_congestion: avgCongestion, mood_score: tabelog.mood },
+      },
+      mood__retro: {
+        weights: { mood: tabelog.mood >= 3.5 ? 1.2 : 1.0, tabelog_total: tabelog.total >= 3.5 ? 1.1 : 0.9 },
+        factors: { mood_score: tabelog.mood, tabelog_total: tabelog.total },
+      },
+      nationality__korean: {
+        weights: { google_confidence: 0.9 + quantScores.google_reviews.confidence * 0.2, mood: 1.1 },
+        factors: { google_review_count: quantScores.google_reviews.count },
+      },
+      nationality__westerner: {
+        weights: { google_confidence: 0.9 + quantScores.google_reviews.confidence * 0.4, service: 1.1 },
+        factors: { google_review_count: quantScores.google_reviews.count, service_score: tabelog.service },
+      },
+      nationality__japanese: {
+        weights: { tabelog_total: tabelog.total >= 3.5 ? 1.3 : 1.0, low_congestion: avgCongestion < 50 ? 1.1 : 0.95 },
+        factors: { tabelog_total: tabelog.total },
+      },
+      budget__reasonable_price: {
+        weights: { cost_performance: 1.4, food: 1.1, price_tier: avgPrice > 0 && avgPrice <= 1500 ? 1.1 : 0.95 },
+        factors: { cost_performance_score: tabelog.cost_performance, avg_price: avgPrice },
+      },
+      budget__low_price: {
+        weights: { cost_performance: 1.3, price_tier: avgPrice > 0 && avgPrice <= 800 ? 1.3 : avgPrice <= 1200 ? 1.0 : 0.8 },
+        factors: { cost_performance_score: tabelog.cost_performance, avg_price: avgPrice },
+      },
+      food__yakitori: {
+        weights: { food: 1.4, drink: 1.1 },
+        factors: { food_score: tabelog.food },
+      },
+      food__seafood: {
+        weights: { food: 1.5 },
+        factors: { food_score: tabelog.food },
+      },
+      food__meat: {
+        weights: { food: 1.4 },
+        factors: { food_score: tabelog.food },
+      },
+      food__local_food: {
+        weights: { food: 1.3, tabelog_total: tabelog.total >= 3.5 ? 1.1 : 1.0 },
+        factors: { food_score: tabelog.food, tabelog_total: tabelog.total },
+      },
+      food__small_dishes: {
+        weights: { food: 1.2, drink: 1.2, menu_diversity: quantScores.menu_diversity.diversity_score >= 0.7 ? 1.2 : 1.0 },
+        factors: { food_score: tabelog.food, diversity_score: quantScores.menu_diversity.diversity_score },
+      },
+      drink__wine: {
+        weights: { drink: 1.5, mood: tabelog.mood >= 3.5 ? 1.1 : 1.0 },
+        factors: { drink_score: tabelog.drink },
+      },
+      drink__whiskey: {
+        weights: { drink: 1.5 },
+        factors: { drink_score: tabelog.drink },
+      },
+      drink__highball: {
+        weights: { drink: 1.3, cost_performance: 1.1 },
+        factors: { drink_score: tabelog.drink },
+      },
+      drink__non_alcoholic: {
+        weights: { service: 1.1, mood: 1.1 },
+        factors: { service_score: tabelog.service },
+      },
+      gender_group__women: {
+        weights: { mood: 1.2, service: 1.2 },
+        factors: { mood_score: tabelog.mood, service_score: tabelog.service },
+      },
+      gender_group__men: {
+        weights: { food: 1.2, drink: 1.1, cost_performance: 1.1 },
+        factors: { food_score: tabelog.food },
+      },
+      gender_group__mixed: {
+        weights: { service: 1.1, mood: 1.1 },
+        factors: { service_score: tabelog.service, mood_score: tabelog.mood },
+      },
+      age_group__early_20s: {
+        weights: { mood: 1.2, cost_performance: 1.2, congestion: avgCongestion >= 40 ? 1.1 : 1.0 },
+        factors: { mood_score: tabelog.mood, cost_performance_score: tabelog.cost_performance },
+      },
+      age_group__early_30s: {
+        weights: { food: 1.2, mood: 1.1, service: 1.1 },
+        factors: { food_score: tabelog.food, mood_score: tabelog.mood },
+      },
+      age_group__early_40s: {
+        weights: { food: 1.2, cost_performance: 1.2, drink: 1.1 },
+        factors: { food_score: tabelog.food, cost_performance_score: tabelog.cost_performance },
+      },
+      age_group__50s_plus: {
+        weights: { food: 1.2, service: 1.3, low_congestion: avgCongestion < 50 ? 1.1 : 0.95 },
+        factors: { food_score: tabelog.food, service_score: tabelog.service },
       },
     }
+
+    // DB에서 받은 active segment 목록 기준으로 전체 계산
+    const all: Array<{ name: string; score: number; factors: Record<string, unknown> }> = []
+
+    for (const segment of segments) {
+      const def = segmentDefs[segment.name]
+      const score = def
+        ? Object.keys(def.weights).length === 0
+          ? Math.round(baseScore * 10) / 10
+          : Math.round(this.applySegmentWeights(baseScore, def.weights) * 10) / 10
+        : Math.round(baseScore * 10) / 10  // 매핑 없는 segment는 baseScore 그대로
+
+      all.push({ name: segment.name, score, factors: def?.factors ?? {} })
+    }
+
+    // 점수 내림차순 정렬 후 상위 N개만 저장
+    all.sort((a, b) => b.score - a.score)
+    const top = all.slice(0, TOP_SEGMENT_COUNT)
+
+    const result: Record<string, { score: number; factors?: Record<string, unknown> }> = {}
+    for (const item of top) {
+      result[item.name] = { score: item.score, factors: item.factors }
+    }
+    return result
   }
 
   private applySegmentWeights(

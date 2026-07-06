@@ -1,4 +1,5 @@
 import type { CategoryRecord, CategoryUpdateInput } from '../types/category.types'
+import type { RankingSegmentRecord } from '../types/popularity.types'
 
 import ENV from '../config/env'
 
@@ -73,6 +74,31 @@ export class PayloadDataClient {
     }))
 
     return items
+  }
+
+  async fetchRankingSegments(): Promise<RankingSegmentRecord[]> {
+    const query = new URLSearchParams({
+      depth: '0',
+      limit: '100',
+      pagination: 'false',
+      'where[is_active][equals]': 'true',
+    })
+
+    const response = await fetch(`${this.baseUrl}/ranking_segments?${query.toString()}`, {
+      headers: buildHeaders(),
+      method: 'GET',
+    })
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch ranking_segments: ${response.status} ${await response.text()}`)
+    }
+
+    const payload = (await response.json()) as PayloadFindResponse<Record<string, unknown>>
+    return (payload.docs ?? []).map((doc) => ({
+      id: normalizeId(doc.id),
+      name: typeof doc.name === 'string' ? doc.name : '',
+      type: typeof doc.type === 'string' ? doc.type : 'custom',
+    }))
   }
 
   async updateCategory(input: CategoryUpdateInput): Promise<void> {

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { createLLMClient } from '../clients/create-llm-client'
 import ENV from '../config/env'
 import { PopularityService } from '../services/popularity.service'
-import type { PopularityInput, PopularityOutput, PopularityRunOptions, PopularitySummary } from '../types/popularity.types'
+import type { PopularityInput, PopularityOutput, PopularityRunOptions, PopularitySummary, RankingSegmentRecord } from '../types/popularity.types'
 import { chunkArray } from '../utils/batch'
 
 const filename = fileURLToPath(import.meta.url)
@@ -170,6 +170,7 @@ async function processStore(
   modelName: string,
   aiEnabled: boolean,
   dryRun: boolean,
+  segments: RankingSegmentRecord[],
 ): Promise<{
   status: 'success' | 'failed' | 'skipped'
   error?: string
@@ -182,7 +183,7 @@ async function processStore(
       return { status: 'failed', error: 'Failed to load store input' }
     }
 
-    const output = await service.calculatePopularity(input, modelName, aiEnabled)
+    const output = await service.calculatePopularity(input, modelName, aiEnabled, segments)
 
     if (!dryRun) {
       const storeOutputDir = path.join(outputRoot, store.storeDirName)
@@ -219,6 +220,10 @@ export async function runPopularityPipeline(options: PopularityRunOptions = {}):
   const service = new PopularityService(llmClient)
   const modelName = provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL
 
+  // For MVP, popularity worker does not depend on authenticated Payload API reads.
+  // Segment-aware scoring can be re-enabled later through an internal endpoint.
+  const segments: RankingSegmentRecord[] = []
+
   console.log('[popularity] pipeline started', {
     inputDataRoot,
     dataizationRoot,
@@ -230,6 +235,7 @@ export async function runPopularityPipeline(options: PopularityRunOptions = {}):
     dryRun,
     provider,
     modelName,
+    rankingSegmentsEnabled: false,
   })
 
   let processed = 0
@@ -241,7 +247,7 @@ export async function runPopularityPipeline(options: PopularityRunOptions = {}):
   for (const batch of batches) {
     const results = await Promise.all(
       batch.map((store) =>
-        processStore(store, service, outputRoot || '', modelName, aiEnabled, dryRun).catch((error) => ({
+        processStore(store, service, outputRoot || '', modelName, aiEnabled, dryRun, segments).catch((error) => ({
           status: 'failed' as const,
           error: String(error),
         })),

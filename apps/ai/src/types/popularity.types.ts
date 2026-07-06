@@ -12,6 +12,12 @@ import type {
 
 export type { PopularityOutput, TabelogRatings, GoogleReviewStats, PopularTimesStats, MenuDiversityStats, OtherFactors, QuantitativeScores, QualitativeAnalysis, SegmentScore }
 
+export type RankingSegmentRecord = {
+  id: string
+  name: string
+  type: string
+}
+
 export type PopularityRunOptions = {
   batchSize?: number
   dryRun?: boolean
