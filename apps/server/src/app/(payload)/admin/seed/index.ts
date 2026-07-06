@@ -2,6 +2,7 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import { seedCategories } from './categories'
 import { seedLocationCategories } from './location-categories'
+import { seedRankingSegments } from './ranking-segments'
 import { seedStoreMenus } from './store-menus'
 import { seedStoreSeats } from './store-seats'
 import { seedStores } from './stores'
@@ -19,6 +20,7 @@ export const seedData = async ({
   try {
     // const categories = await seedCategories({ payload, req })
     const locationCategories = await seedLocationCategories({ payload, req })
+    const rankingSegments = await seedRankingSegments({ payload, req })
     const users = await seedUsers({ payload, req })
     const stores = await seedStores({ payload, req })
     const popularTimes = await seedPopularTimes({ payload, req })
@@ -30,6 +32,7 @@ export const seedData = async ({
       success: true,
       // categories,
       locationCategories,
+      rankingSegments,
       users,
       stores,
       popularTimes,
