@@ -19,6 +19,15 @@ type RankingSegmentDoc = {
   tenant_id?: string | null
 }
 
+type StoreViewTotalDoc = {
+  store?: Id | { id?: Id | null } | null
+  recent_30d_view_count?: number | null
+  recent_30d_unique_view_count?: number | null
+  recent_30d_engagement_count?: number | null
+  recent_30d_avg_dwell_seconds?: number | null
+  recent_30d_engagement_rate?: number | null
+}
+
 type StoreViewDailyStatDoc = {
   store?: Id | { id?: Id | null } | null
   stat_date?: string | null
@@ -68,6 +77,8 @@ type CalculatePopularityRankingsTaskIO = {
 // 초기에는 유저 데이터가 거의 없으므로 AI 점수에 크게 의존
 const DEFAULT_AI_WEIGHT = 0.9
 const DEFAULT_LOOKBACK_DAYS = 30
+// 트렌드 계산용 윈도우 (recent vs prev 비교)
+const TREND_WINDOW_DAYS = 7
 const PAGE_SIZE = 200
 
 const inputSchema: Field[] = [
@@ -124,31 +135,89 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
 }
 
-function getWindowStartDate(lookbackDays: number): string {
+function getDateBefore(days: number): string {
   const date = new Date()
-  date.setUTCDate(date.getUTCDate() - lookbackDays)
+  date.setUTCDate(date.getUTCDate() - days)
   return date.toISOString().slice(0, 10)
 }
 
-// 유저 행동 데이터에서 0~100 점수 계산
-// StoreViewTotals.computePopularityScore와 유사하지만 기간 한정 버전
-function computeUserSignalScore(args: {
-  uniqueViewCount: number
-  engagementCount: number
-  viewCount: number
-  avgDwellSeconds: number
-}): number {
-  if (args.viewCount === 0) return 0
-  const engagementRate = args.engagementCount / args.viewCount
-  const dwellComponent = Math.min(args.avgDwellSeconds, 300) * 0.08
+// store_view_totals의 recent_30d 집계 데이터로 0~100 점수 계산
+function computeUserSignalScore(doc: StoreViewTotalDoc): number {
+  const viewCount = readNumber(doc.recent_30d_view_count)
+  if (viewCount === 0) return 0
+
+  const uniqueViewCount = readNumber(doc.recent_30d_unique_view_count)
+  const engagementCount = readNumber(doc.recent_30d_engagement_count)
+  const avgDwell = readNumber(doc.recent_30d_avg_dwell_seconds)
+
+  const engagementRate = engagementCount / viewCount
+  const dwellComponent = Math.min(avgDwell, 300) * 0.08
   const rawScore =
-    args.uniqueViewCount * 1.0 +
-    args.engagementCount * 0.35 +
+    uniqueViewCount * 1.0 +
+    engagementCount * 0.35 +
     engagementRate * 25 +
     dwellComponent
 
-  // 100점 기준으로 정규화 (임시 상한: 500점을 100으로)
   return clamp(Number((rawScore / 5).toFixed(2)), 0, 100)
+}
+
+type TrendResult = {
+  // 최근 7일 / 이전 7일 조회수 비율. 1.0 기준, 1.3이면 30% 상승
+  ratio: number
+  // up / down / stable
+  direction: 'up' | 'down' | 'stable'
+  // 최근 N일 연속 상승일 수
+  consecutiveGrowthDays: number
+  // 급등 감지: 최근 7일 avg가 이전 7일 avg의 2배 이상
+  spikeDetected: boolean
+  recentAvg: number
+  prevAvg: number
+}
+
+// 최근 14일 daily stats로 트렌드 계산
+// recent: 최근 7일, prev: 그 이전 7일
+function computeTrend(dailyStats: StoreViewDailyStatDoc[]): TrendResult {
+  const recentCutoff = getDateBefore(TREND_WINDOW_DAYS)
+  const prevCutoff = getDateBefore(TREND_WINDOW_DAYS * 2)
+
+  const recentStats = dailyStats.filter((s) => {
+    const d = readText(s.stat_date).slice(0, 10)
+    return d >= recentCutoff
+  })
+  const prevStats = dailyStats.filter((s) => {
+    const d = readText(s.stat_date).slice(0, 10)
+    return d >= prevCutoff && d < recentCutoff
+  })
+
+  const avg = (stats: StoreViewDailyStatDoc[]) => {
+    if (stats.length === 0) return 0
+    const total = stats.reduce((sum, s) => sum + readNumber(s.view_count), 0)
+    return total / stats.length
+  }
+
+  const recentAvg = avg(recentStats)
+  const prevAvg = avg(prevStats)
+
+  const ratio = prevAvg > 0 ? Number((recentAvg / prevAvg).toFixed(3)) : recentAvg > 0 ? 1.5 : 1.0
+  const direction: TrendResult['direction'] =
+    ratio >= 1.15 ? 'up' : ratio <= 0.85 ? 'down' : 'stable'
+  const spikeDetected = ratio >= 2.0
+
+  // 연속 상승일: 날짜 오름차순 정렬 후 최근부터 역순으로 확인
+  const sorted = [...dailyStats]
+    .sort((a, b) => readText(a.stat_date).localeCompare(readText(b.stat_date)))
+  let consecutiveGrowthDays = 0
+  for (let i = sorted.length - 1; i >= 1; i--) {
+    const cur = readNumber(sorted[i]?.view_count)
+    const prev = readNumber(sorted[i - 1]?.view_count)
+    if (cur > prev) {
+      consecutiveGrowthDays++
+    } else {
+      break
+    }
+  }
+
+  return { ratio, direction, consecutiveGrowthDays, spikeDetected, recentAvg, prevAvg }
 }
 
 async function loadAllAnalytics(req: JobReq): Promise<PopularityAnalyticsDoc[]> {
@@ -188,11 +257,38 @@ async function loadActiveSegments(req: JobReq): Promise<RankingSegmentDoc[]> {
   return (result.docs ?? []) as RankingSegmentDoc[]
 }
 
-async function loadRecentDailyStats(
-  req: JobReq,
-  windowStartDate: string,
-): Promise<StoreViewDailyStatDoc[]> {
-  const docs: StoreViewDailyStatDoc[] = []
+// store_view_totals: store당 1행, recent_30d 집계값 사용
+async function loadStoreViewTotals(req: JobReq): Promise<Map<string, StoreViewTotalDoc>> {
+  const map = new Map<string, StoreViewTotalDoc>()
+  let page = 1
+
+  while (true) {
+    const result = await req.payload.find({
+      collection: 'store_view_totals',
+      depth: 0,
+      limit: PAGE_SIZE,
+      overrideAccess: true,
+      page,
+      pagination: true,
+    })
+
+    for (const doc of (result.docs ?? []) as StoreViewTotalDoc[]) {
+      const storeId = normalizeId(doc.store)
+      if (storeId == null) continue
+      map.set(String(storeId), doc)
+    }
+
+    if (!result.hasNextPage) break
+    page += 1
+  }
+
+  return map
+}
+
+// 트렌드 계산용: 최근 14일 daily stats만 로드 (풀 스캔 방지)
+async function loadRecentDailyStatsForTrend(req: JobReq): Promise<Map<string, StoreViewDailyStatDoc[]>> {
+  const map = new Map<string, StoreViewDailyStatDoc[]>()
+  const windowStart = getDateBefore(TREND_WINDOW_DAYS * 2)
   let page = 1
 
   while (true) {
@@ -206,17 +302,25 @@ async function loadRecentDailyStats(
       sort: 'store',
       where: {
         stat_date: {
-          greater_than_equal: new Date(`${windowStartDate}T00:00:00.000Z`).toISOString(),
+          greater_than_equal: new Date(`${windowStart}T00:00:00.000Z`).toISOString(),
         },
       },
     })
 
-    docs.push(...((result.docs ?? []) as StoreViewDailyStatDoc[]))
+    for (const doc of (result.docs ?? []) as StoreViewDailyStatDoc[]) {
+      const storeId = normalizeId(doc.store)
+      if (storeId == null) continue
+      const key = String(storeId)
+      const existing = map.get(key) ?? []
+      existing.push(doc)
+      map.set(key, existing)
+    }
+
     if (!result.hasNextPage) break
     page += 1
   }
 
-  return docs
+  return map
 }
 
 async function loadExistingRankings(
@@ -264,61 +368,6 @@ function deduplicateAnalyticsByStore(
   return map
 }
 
-// store별 최근 N일 유저 행동 집계
-function aggregateUserSignalsByStore(
-  dailyStats: StoreViewDailyStatDoc[],
-): Map<string, { uniqueViewCount: number; engagementCount: number; viewCount: number; avgDwellSeconds: number }> {
-  const map = new Map<string, {
-    uniqueViewCount: number
-    engagementCount: number
-    viewCount: number
-    dwellWeightedSum: number
-  }>()
-
-  for (const stat of dailyStats) {
-    const storeId = normalizeId(stat.store)
-    if (storeId == null) continue
-    const key = String(storeId)
-
-    const viewCount = readNumber(stat.view_count)
-    const uniqueViewCount = readNumber(stat.unique_view_count)
-    const engagementCount = readNumber(stat.engagement_count)
-    const avgDwell = readNumber(stat.avg_dwell_seconds)
-
-    const existing = map.get(key) ?? {
-      uniqueViewCount: 0,
-      engagementCount: 0,
-      viewCount: 0,
-      dwellWeightedSum: 0,
-    }
-
-    map.set(key, {
-      uniqueViewCount: existing.uniqueViewCount + uniqueViewCount,
-      engagementCount: existing.engagementCount + engagementCount,
-      viewCount: existing.viewCount + viewCount,
-      dwellWeightedSum: existing.dwellWeightedSum + avgDwell * viewCount,
-    })
-  }
-
-  const result = new Map<string, {
-    uniqueViewCount: number
-    engagementCount: number
-    viewCount: number
-    avgDwellSeconds: number
-  }>()
-
-  for (const [key, agg] of map.entries()) {
-    result.set(key, {
-      uniqueViewCount: agg.uniqueViewCount,
-      engagementCount: agg.engagementCount,
-      viewCount: agg.viewCount,
-      avgDwellSeconds: agg.viewCount > 0 ? agg.dwellWeightedSum / agg.viewCount : 0,
-    })
-  }
-
-  return result
-}
-
 export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRankingsTaskIO> = {
   slug: 'calculatePopularityRankings',
   label: 'Calculate Popularity Rankings',
@@ -344,33 +393,32 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
         ? input.lookbackDays
         : DEFAULT_LOOKBACK_DAYS
 
-    const windowStartDate = getWindowStartDate(lookbackDays)
-
     request.payload.logger.info({
       msg: '[calculatePopularityRankings] started',
       aiWeight,
       userWeight,
       lookbackDays,
-      windowStartDate,
+      trendWindowDays: TREND_WINDOW_DAYS,
     })
 
     // 1. 데이터 로드
-    const [allAnalytics, activeSegments, recentDailyStats] = await Promise.all([
+    const [allAnalytics, activeSegments, storeViewTotals, trendDailyStats] = await Promise.all([
       loadAllAnalytics(request),
       loadActiveSegments(request),
-      loadRecentDailyStats(request, windowStartDate),
+      loadStoreViewTotals(request),           // 베이스 유저 점수용 (30일 집계)
+      loadRecentDailyStatsForTrend(request),  // 트렌드용 최근 14일만
     ])
 
     request.payload.logger.info({
       msg: '[calculatePopularityRankings] data loaded',
       analyticsCount: allAnalytics.length,
       segmentsCount: activeSegments.length,
-      dailyStatsCount: recentDailyStats.length,
+      storeViewTotalsCount: storeViewTotals.size,
+      storesWithTrendData: trendDailyStats.size,
     })
 
-    // 2. store별 최신 analytics, 유저 신호 집계
+    // 2. store별 최신 analytics 중복 제거
     const analyticsByStore = deduplicateAnalyticsByStore(allAnalytics)
-    const userSignalsByStore = aggregateUserSignalsByStore(recentDailyStats)
 
     let segmentsProcessed = 0
     let rankingsUpserted = 0
@@ -381,24 +429,39 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
       const segmentName = readText(segment.name)
       if (segmentId == null || !segmentName) continue
 
-      // 세그먼트별 점수 계산
-      // AI가 상위 10개 segment만 segment_scores에 저장하므로,
-      // 해당 segment 키가 존재하는 store만 랭킹 대상으로 포함
-      const scored: Array<{ storeId: string; tenantId: string; score: number; aiScore: number; userScore: number }> = []
+      const scored: Array<{
+        storeId: string
+        tenantId: string
+        score: number
+        aiScore: number
+        userScore: number
+        trend: TrendResult
+      }> = []
 
       for (const [storeKey, analytics] of analyticsByStore.entries()) {
         const segmentScores = analytics.segment_scores
         const segmentEntry = segmentScores?.[segmentName]
 
-        // 해당 segment가 이 store의 AI 출력에 없으면 스킵
+        // AI 상위 10개에 없는 세그먼트는 스킵
         if (segmentEntry == null) continue
 
         const aiScore = readNumber(segmentEntry.score ?? null)
-        const userSignals = userSignalsByStore.get(storeKey)
-        const userScore = userSignals ? computeUserSignalScore(userSignals) : 0
+
+        // 베이스 유저 점수: store_view_totals recent_30d 집계값 사용
+        const viewTotalDoc = storeViewTotals.get(storeKey)
+        const userScore = viewTotalDoc ? computeUserSignalScore(viewTotalDoc) : 0
+
+        // 트렌드: 최근 14일 daily stats 기반
+        const storeDailyStats = trendDailyStats.get(storeKey) ?? []
+        const trend = computeTrend(storeDailyStats)
+
+        // 트렌드 보너스: ratio가 1.0 기준으로 ±10점 범위에서 보정
+        // trend는 userWeight 비중 내에서만 반영 (AI 점수 독립성 유지)
+        const trendBonus = clamp((trend.ratio - 1.0) * 10, -10, 10)
+        const adjustedUserScore = clamp(userScore + trendBonus, 0, 100)
 
         const finalScore = Number(
-          (aiScore * aiWeight + userScore * userWeight).toFixed(2),
+          (aiScore * aiWeight + adjustedUserScore * userWeight).toFixed(2),
         )
 
         scored.push({
@@ -407,6 +470,7 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
           score: finalScore,
           aiScore,
           userScore,
+          trend,
         })
       }
 
@@ -440,7 +504,14 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
             ai_weight: aiWeight,
             user_weight: userWeight,
             lookback_days: lookbackDays,
-            window_start: windowStartDate,
+            trend: {
+              ratio: item.trend.ratio,
+              direction: item.trend.direction,
+              consecutive_growth_days: item.trend.consecutiveGrowthDays,
+              spike_detected: item.trend.spikeDetected,
+              recent_7d_avg: Number(item.trend.recentAvg.toFixed(2)),
+              prev_7d_avg: Number(item.trend.prevAvg.toFixed(2)),
+            },
           },
         }
 
