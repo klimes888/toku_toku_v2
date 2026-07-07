@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { createLLMClient } from '../clients/create-llm-client'
+import { PayloadDataClient } from '../clients/db.client'
 import ENV from '../config/env'
 import { PopularityService } from '../services/popularity.service'
 import type { PopularityInput, PopularityOutput, PopularityRunOptions, PopularitySummary, RankingSegmentRecord } from '../types/popularity.types'
@@ -220,9 +221,22 @@ export async function runPopularityPipeline(options: PopularityRunOptions = {}):
   const service = new PopularityService(llmClient)
   const modelName = provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL
 
-  // For MVP, popularity worker does not depend on authenticated Payload API reads.
-  // Segment-aware scoring can be re-enabled later through an internal endpoint.
-  const segments: RankingSegmentRecord[] = []
+  // pipeline 시작 시 1회만 fetch — batch마다 호출하지 않음
+  let segments: RankingSegmentRecord[] = []
+  const dbClient = new PayloadDataClient()
+  try {
+    console.log('[popularity] fetching ranking segments from', ENV.PAYLOAD_API_URL)
+    segments = await dbClient.fetchRankingSegments()
+    console.log('[popularity] ranking segments loaded', {
+      count: segments.length,
+      names: segments.map((s) => s.name),
+    })
+  } catch (error) {
+    console.warn('[popularity] failed to fetch ranking segments — segment_scores will be empty', {
+      error: error instanceof Error ? error.message : String(error),
+      payloadApiUrl: ENV.PAYLOAD_API_URL,
+    })
+  }
 
   console.log('[popularity] pipeline started', {
     inputDataRoot,
@@ -235,7 +249,7 @@ export async function runPopularityPipeline(options: PopularityRunOptions = {}):
     dryRun,
     provider,
     modelName,
-    rankingSegmentsEnabled: false,
+    rankingSegmentsLoaded: segments.length,
   })
 
   let processed = 0

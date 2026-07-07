@@ -8,7 +8,7 @@ dotenv.config({
 
 const ENV = {
   AI_PROVIDER: (process.env.AI_PROVIDER || 'localai') as 'localai' | 'openai',
-  PAYLOAD_API_TOKEN: process.env.PAYLOAD_API_TOKEN || '',
+  PAYLOAD_AI_TOKEN: process.env.PAYLOAD_AI_TOKEN || '',
   PAYLOAD_API_URL: process.env.PAYLOAD_API_URL || 'http://localhost:8000/api',
   LOCALAI_URL: process.env.LOCALAI_URL || 'http://localhost:8080',
   OPENAI_API_KEY: process.env.OPENAI_API_KEY || '',

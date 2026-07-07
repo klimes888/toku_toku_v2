@@ -14,9 +14,13 @@ type PayloadFindResponse<T> = {
 }
 
 function buildHeaders() {
+  if (!ENV.PAYLOAD_AI_TOKEN) {
+    throw new Error('PAYLOAD_AI_TOKEN is required for Payload API access')
+  }
+
   return {
     'Content-Type': 'application/json',
-    ...(ENV.PAYLOAD_API_TOKEN ? { Authorization: `Bearer ${ENV.PAYLOAD_API_TOKEN}` } : {}),
+    Authorization: `users API-Key ${ENV.PAYLOAD_AI_TOKEN}`,
   }
 }
 

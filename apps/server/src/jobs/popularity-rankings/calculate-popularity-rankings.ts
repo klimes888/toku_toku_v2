@@ -5,6 +5,7 @@ type Id = number | string
 type PopularityAnalyticsDoc = {
   id?: Id
   store?: Id | { id?: Id | null } | null
+  tenant_id?: string | null
   quantitative_total?: number | null
   qualitative_total?: number | null
   segment_scores?: Record<string, { score?: number | null } | null> | null
@@ -381,24 +382,32 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
       if (segmentId == null || !segmentName) continue
 
       // 세그먼트별 점수 계산
-      const scored: Array<{ storeId: string; score: number; aiScore: number; userScore: number }> = []
+      // AI가 상위 10개 segment만 segment_scores에 저장하므로,
+      // 해당 segment 키가 존재하는 store만 랭킹 대상으로 포함
+      const scored: Array<{ storeId: string; tenantId: string; score: number; aiScore: number; userScore: number }> = []
 
       for (const [storeKey, analytics] of analyticsByStore.entries()) {
         const segmentScores = analytics.segment_scores
-        const aiScore = readNumber(
-          segmentScores?.[segmentName]?.score ?? null,
-        )
+        const segmentEntry = segmentScores?.[segmentName]
 
+        // 해당 segment가 이 store의 AI 출력에 없으면 스킵
+        if (segmentEntry == null) continue
+
+        const aiScore = readNumber(segmentEntry.score ?? null)
         const userSignals = userSignalsByStore.get(storeKey)
-        const userScore = userSignals
-          ? computeUserSignalScore(userSignals)
-          : 0
+        const userScore = userSignals ? computeUserSignalScore(userSignals) : 0
 
         const finalScore = Number(
           (aiScore * aiWeight + userScore * userWeight).toFixed(2),
         )
 
-        scored.push({ storeId: storeKey, score: finalScore, aiScore, userScore })
+        scored.push({
+          storeId: storeKey,
+          tenantId: readText(analytics.tenant_id),
+          score: finalScore,
+          aiScore,
+          userScore,
+        })
       }
 
       // 점수 내림차순 정렬
@@ -421,6 +430,7 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
         const data = {
           segment: segmentId,
           store: storeId,
+          tenant_id: item.tenantId,
           rank: rank + 1,
           score: item.score,
           calculated_at: new Date().toISOString(),

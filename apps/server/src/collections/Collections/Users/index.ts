@@ -48,7 +48,7 @@ export const Users: ExtendCollectType = {
       requireEmail: false,
       requireUsername: true,
     },
-    useAPIKey: false,
+    useAPIKey: true,
   },
   bootstrap: true,
   hooks: {
