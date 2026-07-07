@@ -10,6 +10,7 @@ type PopularityAnalyticsDoc = {
   qualitative_total?: number | null
   segment_scores?: Record<string, { score?: number | null } | null> | null
   calculated_at?: string | null
+  is_used_calc?: boolean | null
 }
 
 type RankingSegmentDoc = {
@@ -69,6 +70,7 @@ type CalculatePopularityRankingsTaskIO = {
     lookbackDays: number
     segmentsProcessed: number
     rankingsUpserted: number
+    markedAnalytics: number
     summary: string
   }
 }
@@ -80,6 +82,8 @@ const DEFAULT_LOOKBACK_DAYS = 30
 // 트렌드 계산용 윈도우 (recent vs prev 비교)
 const TREND_WINDOW_DAYS = 7
 const PAGE_SIZE = 200
+// quantitative_total이 이 값 미만이면 데이터 부족 매장으로 판단 — global 세그먼트만 저장
+const MIN_QUANTITATIVE_TOTAL_FOR_SEGMENT = 30
 
 const inputSchema: Field[] = [
   {
@@ -106,6 +110,7 @@ const outputSchema: Field[] = [
   { name: 'lookbackDays', type: 'number', required: true },
   { name: 'segmentsProcessed', type: 'number', required: true },
   { name: 'rankingsUpserted', type: 'number', required: true },
+  { name: 'markedAnalytics', type: 'number', required: true },
   { name: 'summary', type: 'text', required: true },
 ]
 
@@ -220,7 +225,8 @@ function computeTrend(dailyStats: StoreViewDailyStatDoc[]): TrendResult {
   return { ratio, direction, consecutiveGrowthDays, spikeDetected, recentAvg, prevAvg }
 }
 
-async function loadAllAnalytics(req: JobReq): Promise<PopularityAnalyticsDoc[]> {
+// is_used_calc: false인 미반영 레코드만 로드
+async function loadUnusedAnalytics(req: JobReq): Promise<PopularityAnalyticsDoc[]> {
   const docs: PopularityAnalyticsDoc[] = []
   let page = 1
 
@@ -233,6 +239,9 @@ async function loadAllAnalytics(req: JobReq): Promise<PopularityAnalyticsDoc[]> 
       page,
       pagination: true,
       sort: '-calculated_at',
+      where: {
+        is_used_calc: { equals: false },
+      },
     })
 
     docs.push(...((result.docs ?? []) as PopularityAnalyticsDoc[]))
@@ -241,6 +250,20 @@ async function loadAllAnalytics(req: JobReq): Promise<PopularityAnalyticsDoc[]> 
   }
 
   return docs
+}
+
+async function markAnalyticsAsUsed(req: JobReq, ids: Id[]): Promise<void> {
+  await Promise.all(
+    ids.map((id) =>
+      req.payload.update({
+        collection: 'popularity_analytics',
+        id,
+        depth: 0,
+        overrideAccess: true,
+        data: { is_used_calc: true },
+      }),
+    ),
+  )
 }
 
 async function loadActiveSegments(req: JobReq): Promise<RankingSegmentDoc[]> {
@@ -402,8 +425,8 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
     })
 
     // 1. 데이터 로드
-    const [allAnalytics, activeSegments, storeViewTotals, trendDailyStats] = await Promise.all([
-      loadAllAnalytics(request),
+    const [unusedAnalytics, activeSegments, storeViewTotals, trendDailyStats] = await Promise.all([
+      loadUnusedAnalytics(request),           // is_used_calc: false인 미반영 레코드만
       loadActiveSegments(request),
       loadStoreViewTotals(request),           // 베이스 유저 점수용 (30일 집계)
       loadRecentDailyStatsForTrend(request),  // 트렌드용 최근 14일만
@@ -411,14 +434,31 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
 
     request.payload.logger.info({
       msg: '[calculatePopularityRankings] data loaded',
-      analyticsCount: allAnalytics.length,
+      unusedAnalyticsCount: unusedAnalytics.length,
       segmentsCount: activeSegments.length,
       storeViewTotalsCount: storeViewTotals.size,
       storesWithTrendData: trendDailyStats.size,
     })
 
-    // 2. store별 최신 analytics 중복 제거
-    const analyticsByStore = deduplicateAnalyticsByStore(allAnalytics)
+    if (unusedAnalytics.length === 0) {
+      request.payload.logger.info({
+        msg: '[calculatePopularityRankings] no new analytics to process, skipping',
+      })
+      return {
+        output: {
+          aiWeight,
+          lookbackDays,
+          segmentsProcessed: 0,
+          rankingsUpserted: 0,
+          markedAnalytics: 0,
+          summary: 'No new analytics to process.',
+        },
+        state: 'succeeded',
+      }
+    }
+
+    // 2. store별 최신 analytics 중복 제거 (같은 store에 여러 미반영 레코드가 있을 경우 최신 1건만)
+    const analyticsByStore = deduplicateAnalyticsByStore(unusedAnalytics)
 
     let segmentsProcessed = 0
     let rankingsUpserted = 0
@@ -444,6 +484,10 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
 
         // AI 상위 10개에 없는 세그먼트는 스킵
         if (segmentEntry == null) continue
+
+        // 데이터 부족 매장: global 세그먼트만 허용
+        const quantTotal = readNumber(analytics.quantitative_total)
+        if (segmentName !== 'global' && quantTotal < MIN_QUANTITATIVE_TOTAL_FOR_SEGMENT) continue
 
         const aiScore = readNumber(segmentEntry.score ?? null)
 
@@ -539,12 +583,22 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
       segmentsProcessed += 1
     }
 
-    const summary = `Processed ${segmentsProcessed} segments, upserted ${rankingsUpserted} rankings. AI weight: ${aiWeight}, user weight: ${userWeight}, lookback: ${lookbackDays} days.`
+    // 4. 처리 완료된 analytics를 is_used_calc: true로 마킹
+    const usedIds = unusedAnalytics.map((doc) => doc.id).filter((id): id is Id => id != null)
+    await markAnalyticsAsUsed(request, usedIds)
+
+    request.payload.logger.info({
+      msg: '[calculatePopularityRankings] marked analytics as used',
+      markedCount: usedIds.length,
+    })
+
+    const summary = `Processed ${segmentsProcessed} segments, upserted ${rankingsUpserted} rankings, marked ${usedIds.length} analytics as used. AI weight: ${aiWeight}, user weight: ${userWeight}, lookback: ${lookbackDays} days.`
 
     request.payload.logger.info({
       msg: '[calculatePopularityRankings] finished',
       segmentsProcessed,
       rankingsUpserted,
+      markedAnalytics: usedIds.length,
       aiWeight,
       userWeight,
       lookbackDays,
@@ -556,6 +610,7 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
         lookbackDays,
         segmentsProcessed,
         rankingsUpserted,
+        markedAnalytics: usedIds.length,
         summary,
       },
       state: 'succeeded',

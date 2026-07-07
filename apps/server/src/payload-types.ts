@@ -1414,6 +1414,10 @@ export interface PopularityAnalytic {
    * Whether this analysis is used for rankings
    */
   is_published?: boolean | null;
+  /**
+   * calculatePopularityRankings job이 이 레코드를 랭킹 계산에 반영했는지 여부. true이면 다음 job 실행 시 스킵됩니다. AI 파이프라인 재실행 후 재반영이 필요하면 false로 초기화하세요.
+   */
+  is_used_calc?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2473,6 +2477,7 @@ export interface PopularityAnalyticsSelect<T extends boolean = true> {
   calculated_at?: T;
   merged_at?: T;
   is_published?: T;
+  is_used_calc?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3203,6 +3208,7 @@ export interface TaskCalculatePopularityRankings {
     lookbackDays: number;
     segmentsProcessed: number;
     rankingsUpserted: number;
+    markedAnalytics: number;
     summary: string;
   };
 }
