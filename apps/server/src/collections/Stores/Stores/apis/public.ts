@@ -6,6 +6,8 @@ import {
   categories as categoriesTable,
   feature_stores as featureStoresTable,
   genres as genresTable,
+  ranking_segments as rankingSegmentsTable,
+  store_rankings as storeRankingsTable,
   store_opening_hours as storeOpeningHoursTable,
   stores as storesTable,
   stores_rels as storesRelsTable,
@@ -165,13 +167,6 @@ function parseSort(sortRaw: string | null): {
     }
   }
 
-  if (normalized === 'popular') {
-    return {
-      columnSql: sql`${storesTable.rating}`,
-      directionSql: sql.raw('desc'),
-    }
-  }
-
   const raw = sortRaw?.trim() || '-updatedAt'
   const desc = raw.startsWith('-')
   const field = (desc ? raw.slice(1) : raw) || 'createdAt'
@@ -189,6 +184,81 @@ function parseSort(sortRaw: string | null): {
     columnSql: sql`${column}`,
     directionSql: sql.raw(desc ? 'desc' : 'asc'),
   }
+}
+
+type StorePopularitySnapshot = {
+  calculated_at: string | null
+  rank: number | null
+  score: number | null
+  trend_consecutive_growth_days: number | null
+  trend_direction: string | null
+  trend_ratio: number | null
+}
+
+function readNumberOrNull(value: unknown): number | null {
+  const num = Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
+async function loadPopularitySnapshotsByStore(args: {
+  ids: Array<number | string>
+  req: Parameters<Endpoint['handler']>[0]
+}) {
+  const db = args.req.payload.db?.drizzle
+  const map = new Map<string, StorePopularitySnapshot>()
+  if (!db || args.ids.length === 0) return map
+
+  const storeIds = args.ids
+    .map((value) => Number(value))
+    .filter((value) => Number.isFinite(value))
+
+  if (!storeIds.length) return map
+
+  const result = await db.execute(
+    sql`
+      SELECT
+        sr.store_id AS store_id,
+        sr.rank AS rank,
+        sr.score AS score,
+        sr.calculated_at AS calculated_at,
+        sr.trend_ratio AS trend_ratio,
+        sr.trend_direction AS trend_direction,
+        sr.trend_consecutive_growth_days AS trend_consecutive_growth_days
+      FROM ${storeRankingsTable} sr
+      INNER JOIN ${rankingSegmentsTable} rs
+        ON rs.id = sr.segment_id
+      INNER JOIN ${storesTable}
+        ON ${storesTable.id} = sr.store_id
+      WHERE sr.store_id IN (${sql.raw(storeIds.join(','))})
+        AND rs.name = 'global'
+        AND rs.is_active = true
+        AND rs.tenant_id = ${storesTable.tenant_id}
+    `,
+  )
+
+  for (const row of result.rows ?? []) {
+    const storeId = (row as any)?.store_id
+    if (storeId == null) continue
+
+    map.set(String(storeId), {
+      calculated_at:
+        typeof (row as any)?.calculated_at === 'string'
+          ? (row as any).calculated_at
+          : null,
+      rank: readNumberOrNull((row as any)?.rank),
+      score: readNumberOrNull((row as any)?.score),
+      trend_consecutive_growth_days: readNumberOrNull(
+        (row as any)?.trend_consecutive_growth_days,
+      ),
+      trend_direction:
+        typeof (row as any)?.trend_direction === 'string'
+          ? (row as any).trend_direction
+          : null,
+      trend_ratio: readNumberOrNull((row as any)?.trend_ratio),
+    })
+  }
+
+  return map
 }
 
 async function getCurrentFeatureUser(req: Parameters<Endpoint['handler']>[0]) {
@@ -748,6 +818,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const openState = readString(url.searchParams.get('open')) ?? 'all'
     const specials = splitCsv(readString(url.searchParams.get('special')))
     const isMatchSort = sort === 'match'
+    const isPopularSort = sort === 'popular'
     const hasFilters = hasActiveDiscoveryFilters({
       drinkCategory,
       openState,
@@ -759,17 +830,12 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       storeCategory,
     })
 
-    if (!isMatchSort && !hasFilters) {
+    if (!isMatchSort && !hasFilters && !isPopularSort) {
       const result = await req.payload.find({
         collection: 'stores',
         page,
         limit,
-        sort:
-          sort === 'popular'
-            ? '-rating'
-            : sort === 'latest'
-              ? '-updatedAt'
-              : sort,
+        sort: sort === 'latest' ? '-updatedAt' : sort,
         depth: 1,
         overrideAccess: true,
         req,
@@ -812,12 +878,58 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     )
     let totalDocs = Number(countRows?.rows?.[0]?.count ?? 0)
 
-    const idRows = await db.execute(
-      sql`SELECT ${storesTable.id} as id
-          FROM ${storesTable}
-          WHERE ${whereSql}
-          ORDER BY ${columnSql} ${directionSql}`,
-    )
+    const idRows = isPopularSort
+      ? await db.execute(
+          sql`
+            SELECT ${storesTable.id} as id
+            FROM ${storesTable}
+            WHERE ${whereSql}
+            ORDER BY
+              CASE
+                WHEN (
+                  SELECT sr.rank
+                  FROM ${storeRankingsTable} sr
+                  INNER JOIN ${rankingSegmentsTable} rs
+                    ON rs.id = sr.segment_id
+                  WHERE sr.store_id = ${storesTable.id}
+                    AND rs.name = 'global'
+                    AND rs.is_active = true
+                    AND rs.tenant_id = ${storesTable.tenant_id}
+                  LIMIT 1
+                ) IS NULL THEN 1
+                ELSE 0
+              END ASC,
+              (
+                SELECT sr.rank
+                FROM ${storeRankingsTable} sr
+                INNER JOIN ${rankingSegmentsTable} rs
+                  ON rs.id = sr.segment_id
+                WHERE sr.store_id = ${storesTable.id}
+                  AND rs.name = 'global'
+                  AND rs.is_active = true
+                  AND rs.tenant_id = ${storesTable.tenant_id}
+                LIMIT 1
+              ) ASC,
+              (
+                SELECT sr.score
+                FROM ${storeRankingsTable} sr
+                INNER JOIN ${rankingSegmentsTable} rs
+                  ON rs.id = sr.segment_id
+                WHERE sr.store_id = ${storesTable.id}
+                  AND rs.name = 'global'
+                  AND rs.is_active = true
+                  AND rs.tenant_id = ${storesTable.tenant_id}
+                LIMIT 1
+              ) DESC,
+              ${storesTable.updatedAt} DESC
+          `,
+        )
+      : await db.execute(
+          sql`SELECT ${storesTable.id} as id
+              FROM ${storesTable}
+              WHERE ${whereSql}
+              ORDER BY ${columnSql} ${directionSql}`,
+        )
 
     if (specials.length > 0) {
       await logSpecialFilterDiagnostics({ db, specials })
@@ -895,9 +1007,17 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
           (order.get(String(left.id)) ?? 0) - (order.get(String(right.id)) ?? 0)
         )
       })
+    const popularityById = await loadPopularitySnapshotsByStore({ ids, req })
     const docsWithMatch = docs.map((doc: any) => {
       const match_score = matchScoreById.get(String(doc.id))
-      return match_score == null ? doc : { ...doc, match_score }
+      const popularity = popularityById.get(String(doc.id)) ?? null
+      if (match_score == null && popularity == null) return doc
+
+      return {
+        ...doc,
+        ...(match_score == null ? {} : { match_score }),
+        ...(popularity == null ? {} : { popularity }),
+      }
     })
 
     return Response.json(
@@ -937,7 +1057,18 @@ export const publicStoreByIdEndpoint: Omit<Endpoint, 'root'> = {
         overrideAccess: true,
         req,
       })
-      return Response.json(rewritePublicImageUrls(doc), { status: 200 })
+      const popularityById = await loadPopularitySnapshotsByStore({
+        ids: [storeId],
+        req,
+      })
+      const popularity = popularityById.get(String(storeId)) ?? null
+
+      return Response.json(
+        rewritePublicImageUrls(
+          popularity == null ? doc : { ...doc, popularity },
+        ),
+        { status: 200 },
+      )
     } catch (error) {
       return Response.json(
         {

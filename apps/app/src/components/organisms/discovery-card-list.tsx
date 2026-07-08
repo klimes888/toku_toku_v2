@@ -23,6 +23,15 @@ export type StoreCard = {
   id: string
   imageUrl?: string
   matchScore?: number | null
+  popularity?: {
+    calculatedAt?: string | null
+    isTrending: boolean
+    rank?: number | null
+    score?: number | null
+    trendConsecutiveGrowthDays?: number | null
+    trendDirection?: string | null
+    trendRatio?: number | null
+  } | null
   name: { ko: string; ja: string; en: string }
   region: string
   area: string
@@ -112,6 +121,7 @@ function SummaryLine({
 type Props = {
   locale: AppLocale
   loading: boolean
+  sort: string
   stores: StoreCard[]
   page: number
   totalPages: number
@@ -122,6 +132,7 @@ type Props = {
 export function DiscoveryCardList({
   locale,
   loading,
+  sort,
   stores,
   page,
   totalPages,
@@ -156,6 +167,8 @@ export function DiscoveryCardList({
               const crowd = crowdTone(store.crowd.level)
               const isExpanded = expandedId === store.id
               const matchVector = getVisibleMatchVector(store.matchVector)
+              const popularity = store.popularity
+              const isPopularityMode = sort === 'popular'
               return (
                 <Card
                   key={store.id}
@@ -173,6 +186,18 @@ export function DiscoveryCardList({
                     />
                     <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(10,10,11,0.88),rgba(10,10,11,0.12))]" />
                     <div className="absolute left-4 top-4 flex flex-wrap gap-2">
+                      {isPopularityMode &&
+                      popularity?.rank != null &&
+                      popularity.rank <= 5 ? (
+                        <Badge className="bg-amber-500 text-stone-950">
+                          {popularity.rank}위
+                        </Badge>
+                      ) : null}
+                      {isPopularityMode && popularity?.isTrending ? (
+                        <Badge className="bg-rose-500 text-white">
+                          최근 상승중
+                        </Badge>
+                      ) : null}
                       {store.openLabel ? (
                         <Badge className="bg-primary text-primary-foreground">
                           {store.openLabel}
@@ -267,6 +292,26 @@ export function DiscoveryCardList({
                       >
                         {store.reason.summary}
                       </p>
+
+                      {isPopularityMode && popularity?.rank != null ? (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <Badge
+                            variant="outline"
+                            className="bg-background/25 text-foreground"
+                          >
+                            인기 랭킹 {popularity.rank}위
+                          </Badge>
+                          {popularity.isTrending ? (
+                            <Badge
+                              variant="outline"
+                              className="bg-background/25 text-foreground"
+                            >
+                              상승률 x
+                              {(popularity.trendRatio ?? 1).toFixed(2)}
+                            </Badge>
+                          ) : null}
+                        </div>
+                      ) : null}
 
                       <div
                         className={cn(

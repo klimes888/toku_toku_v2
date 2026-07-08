@@ -57,6 +57,7 @@ function getOpenStateLabel(locale: AppLocale, state: StoreOpenState): string {
 const SOON_THRESHOLD_MINUTES = 30
 
 type CrowdInfo = StoreCard['crowd']
+type PopularityInfo = NonNullable<StoreCard['popularity']>
 
 function getCrowdLabel(locale: AppLocale, level: CrowdInfo['level']): string {
   return msg(locale, `store.mapper.crowd.${String(level)}`)
@@ -625,6 +626,55 @@ function getReason(store: Store, locale: AppLocale): Record<string, string> {
   return { summary, descript, subDescript }
 }
 
+function getPopularity(store: Store): PopularityInfo | null {
+  const popularity = (store as any)?.popularity
+  if (!popularity || typeof popularity !== 'object') return null
+
+  const rank = Number((popularity as any).rank)
+  const score = Number((popularity as any).score)
+  const trendRatio = Number((popularity as any).trend_ratio)
+  const trendConsecutiveGrowthDays = Number(
+    (popularity as any).trend_consecutive_growth_days,
+  )
+  const trendDirection =
+    typeof (popularity as any).trend_direction === 'string'
+      ? (popularity as any).trend_direction
+      : null
+  const calculatedAt =
+    typeof (popularity as any).calculated_at === 'string'
+      ? (popularity as any).calculated_at
+      : null
+
+  const safeRank = Number.isFinite(rank) ? rank : null
+  const safeScore = Number.isFinite(score) ? score : null
+  const safeTrendRatio = Number.isFinite(trendRatio) ? trendRatio : null
+  const safeGrowthDays = Number.isFinite(trendConsecutiveGrowthDays)
+    ? trendConsecutiveGrowthDays
+    : null
+
+  if (
+    safeRank == null &&
+    safeScore == null &&
+    safeTrendRatio == null &&
+    trendDirection == null
+  ) {
+    return null
+  }
+
+  return {
+    calculatedAt,
+    isTrending:
+      trendDirection === 'up' &&
+      safeTrendRatio != null &&
+      safeTrendRatio >= 1.15,
+    rank: safeRank,
+    score: safeScore,
+    trendConsecutiveGrowthDays: safeGrowthDays,
+    trendDirection,
+    trendRatio: safeTrendRatio,
+  }
+}
+
 function getRegionAndAreaByLocale(
   address: any | null | undefined,
   locale: AppLocale,
@@ -657,6 +707,7 @@ export function mapStoreToCard(
   const matchVector = getMatchVectorEntries(store.feature_stores, locale)
   const storeCategories = getCategories(store.categories, locale, 'store')
   const drinkCategories = getGenres(store.genres, locale)
+  const popularity = getPopularity(store)
 
   const simplifiedOpenState: StoreCard['openState'] =
     openState === 'open' ? 'open' : 'closed'
@@ -672,6 +723,7 @@ export function mapStoreToCard(
       typeof (store as any).match_score === 'number'
         ? (store as any).match_score
         : null,
+    popularity,
     name: {
       ko:
         getText(store.name, 'ko') ||

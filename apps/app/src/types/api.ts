@@ -1,6 +1,18 @@
 import type * as PayloadTypes from '@/payload-types'
 
-export type Store = PayloadTypes.Store
+export type StorePopularitySnapshot = {
+  calculated_at?: string | null
+  rank?: number | null
+  score?: number | null
+  trend_consecutive_growth_days?: number | null
+  trend_direction?: string | null
+  trend_ratio?: number | null
+}
+
+export type Store = PayloadTypes.Store & {
+  match_score?: number | null
+  popularity?: StorePopularitySnapshot | null
+}
 export type Tag = PayloadTypes.Tag
 export type RatingSummary = NonNullable<
   PayloadTypes.Store['rating_summaries']
