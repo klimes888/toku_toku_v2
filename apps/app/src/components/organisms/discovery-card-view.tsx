@@ -4,6 +4,7 @@ import * as React from 'react'
 
 import {
   getDiscoverySections,
+  getStores,
   type GetDiscoverySectionsResult,
 } from '@/actions/main.actions'
 import { DiscoveryCardFilters } from '@/components/organisms/discovery-card-filters'
@@ -11,6 +12,7 @@ import { DiscoveryCardList } from '@/components/organisms/discovery-card-list'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useMainContext } from '@/context/MainContext'
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import type { AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
 import { mapStoresToCards } from '@/lib/store-mapper'
@@ -113,6 +115,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   const [sections, setSections] =
     React.useState<GetDiscoverySectionsResult>(EMPTY_SECTIONS)
   const [sectionsLoading, setSectionsLoading] = React.useState(false)
+  const [latestLoadingMore, setLatestLoadingMore] = React.useState(false)
 
   const hasAppliedFilters =
     query.trim().length > 0 ||
@@ -154,6 +157,33 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
       cancelled = true
     }
   }, [hasAppliedFilters])
+
+  const latestLoadMoreRef = useInfiniteScroll({
+    enabled: !hasAppliedFilters,
+    hasMore: sections.latest.hasNextPage,
+    loading: sectionsLoading || latestLoadingMore,
+    onLoadMore: React.useCallback(() => {
+      const nextPage = sections.latest.currentPage + 1
+
+      setLatestLoadingMore(true)
+      void getStores(nextPage, 12, 'latest')
+        .then((result) => {
+          setSections((prev) => ({
+            ...prev,
+            latest: {
+              ...result,
+              docs: [...prev.latest.docs, ...result.docs],
+            },
+          }))
+        })
+        .catch((error) => {
+          console.error('[discovery] latest infinite scroll failed', error)
+        })
+        .finally(() => {
+          setLatestLoadingMore(false)
+        })
+    }, [sections.latest.currentPage]),
+  })
 
   const popularCards = React.useMemo(
     () => mapStoresToCards(sections.popular.docs, { locale }),
@@ -238,6 +268,18 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
               description="최근 정보가 갱신된 매장을 모았습니다."
               stores={latestCards}
             />
+            {latestCards.length > 0 ? (
+              <div
+                ref={latestLoadMoreRef}
+                className="flex min-h-12 items-center justify-center text-sm text-muted-foreground"
+              >
+                {latestLoadingMore
+                  ? '최근 업데이트 매장을 더 불러오는 중입니다.'
+                  : sections.latest.hasNextPage
+                    ? '아래로 스크롤하면 더 불러옵니다.'
+                    : '마지막 매장까지 확인했습니다.'}
+              </div>
+            ) : null}
 
             {popularCards.length === 0 &&
             trendingCards.length === 0 &&

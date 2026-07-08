@@ -171,9 +171,6 @@ export function DiscoveryCardList({
               const crowd = crowdTone(store.crowd.level)
               const isExpanded = expandedId === store.id
               const matchVector = getVisibleMatchVector(store.matchVector)
-              const popularity = store.popularity
-              const isPopularityMode =
-                sort === 'popular' || sort === 'trending'
               return (
                 <Card
                   key={store.id}
@@ -191,18 +188,6 @@ export function DiscoveryCardList({
                     />
                     <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(10,10,11,0.88),rgba(10,10,11,0.12))]" />
                     <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-                      {isPopularityMode &&
-                      popularity?.rank != null &&
-                      popularity.rank <= 5 ? (
-                        <Badge className="bg-amber-500 text-stone-950">
-                          인기 {popularity.rank}위
-                        </Badge>
-                      ) : null}
-                      {isPopularityMode && popularity?.isTrending ? (
-                        <Badge className="bg-rose-500 text-white font-bold">
-                          최근 상승중
-                        </Badge>
-                      ) : null}
                       {store.openLabel ? (
                         <Badge className="bg-primary text-primary-foreground">
                           {store.openLabel}
