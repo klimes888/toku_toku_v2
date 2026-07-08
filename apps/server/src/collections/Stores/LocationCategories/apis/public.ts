@@ -6,6 +6,17 @@ type LocationCategoryDoc = {
   full_path?: string | null
   icon?: string | null
   is_active?: boolean | null
+  kind?:
+    | 'root'
+    | 'country'
+    | 'prefecture'
+    | 'city'
+    | 'ward'
+    | 'district'
+    | 'chome'
+    | 'area'
+    | null
+  level?: number | null
   order?: number | null
   parent?: number | string | { id?: number | string | null } | null
   slug: string
@@ -21,6 +32,8 @@ type PublicLocationCategoryNode = {
   isActive: boolean
   key: string
   label: string
+  level: number
+  kind: NonNullable<LocationCategoryDoc['kind']>
   order: number
 }
 
@@ -66,6 +79,28 @@ function sortNodes(
 ): number {
   if (left.order !== right.order) return left.order - right.order
   return left.label.localeCompare(right.label, 'ko')
+}
+
+function formatLocationLabel(args: {
+  kind: NonNullable<LocationCategoryDoc['kind']>
+  label: string
+}): string {
+  const text = args.label.trim()
+  if (!text) return text
+
+  const suffixByKind: Partial<Record<NonNullable<LocationCategoryDoc['kind']>, string>> = {
+    prefecture: '현',
+    city: '시',
+    ward: '구',
+    district: '동',
+    chome: '초메',
+  }
+
+  const suffix = suffixByKind[args.kind]
+  if (!suffix) return text
+  if (text.endsWith(suffix)) return text
+
+  return `${text}${suffix}`
 }
 
 function pruneInactiveNodes(
@@ -132,7 +167,12 @@ export const publicLocationCategoryTreeEndpoint: Omit<Endpoint, 'root'> = {
         id: doc.id,
         isActive: doc.is_active === true,
         key: doc.slug,
-        label: readLocalizedText(doc.title) ?? doc.slug,
+        label: formatLocationLabel({
+          kind: doc.kind ?? 'area',
+          label: readLocalizedText(doc.title) ?? doc.slug,
+        }),
+        level: doc.level ?? 0,
+        kind: doc.kind ?? 'area',
         order: doc.order ?? 0,
       })
       parentById.set(id, readParentId(doc.parent))

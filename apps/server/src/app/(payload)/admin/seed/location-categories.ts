@@ -49,7 +49,7 @@ function toLocationCategoryData(
     order: item.order,
     kind: item.kind,
     level: item.level,
-    is_active: item.is_active,
+    is_active: false,
     icon: item.icon ?? '',
   }
 }

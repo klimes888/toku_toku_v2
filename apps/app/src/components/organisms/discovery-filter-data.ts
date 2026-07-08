@@ -8,8 +8,10 @@ export type LocationFilterOption = {
   id?: number | string
   isActive?: boolean
   key: string
+  kind?: 'root' | 'country' | 'prefecture' | 'city' | 'ward' | 'district' | 'chome' | 'area'
   label: string
   order?: number
+  level?: number
 }
 
 function flattenLocationOptions(items: LocationFilterOption[]): LocationFilterOption[] {
