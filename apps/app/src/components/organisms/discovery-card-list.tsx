@@ -190,12 +190,12 @@ export function DiscoveryCardList({
                       popularity?.rank != null &&
                       popularity.rank <= 5 ? (
                         <Badge className="bg-amber-500 text-stone-950">
-                          {popularity.rank}위
+                          인기 {popularity.rank}위
                         </Badge>
                       ) : null}
                       {isPopularityMode && popularity?.isTrending ? (
-                        <Badge className="bg-rose-500 text-white">
-                          최근 상승중
+                        <Badge className="bg-rose-500 text-white font-bold">
+                          🔥 최근 상승중
                         </Badge>
                       ) : null}
                       {store.openLabel ? (
@@ -293,7 +293,7 @@ export function DiscoveryCardList({
                         {store.reason.summary}
                       </p>
 
-                      {isPopularityMode && popularity?.rank != null ? (
+                      {/* {isPopularityMode && popularity?.rank != null ? (
                         <div className="mt-4 flex flex-wrap gap-2">
                           <Badge
                             variant="outline"
@@ -306,12 +306,11 @@ export function DiscoveryCardList({
                               variant="outline"
                               className="bg-background/25 text-foreground"
                             >
-                              상승률 x
-                              {(popularity.trendRatio ?? 1).toFixed(2)}
+                              상승률 x{(popularity.trendRatio ?? 1).toFixed(2)}
                             </Badge>
                           ) : null}
                         </div>
-                      ) : null}
+                      ) : null} */}
 
                       <div
                         className={cn(

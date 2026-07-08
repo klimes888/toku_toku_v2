@@ -760,6 +760,15 @@ Return ONLY valid JSON (no markdown, no explanation):
     for (const item of top) {
       result[item.name] = { score: item.score, factors: item.factors }
     }
+
+    // global은 downstream ranking job에서 항상 필요하므로 top N 밖이어도 반드시 유지
+    if (!result.global) {
+      const global = all.find((item) => item.name === 'global')
+      if (global) {
+        result.global = { score: global.score, factors: global.factors }
+      }
+    }
+
     return result
   }
 

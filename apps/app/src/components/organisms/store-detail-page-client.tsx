@@ -53,6 +53,7 @@ export function StoreDetailPageClient({
   const searchParams = useSearchParams()
   const [currentFeatureUser, setCurrentFeatureUser] =
     React.useState<FeatureUser | null>(null)
+
   const data = React.useMemo(
     () => buildStoreDetailPageData(store, effectiveLocale),
     [effectiveLocale, store],

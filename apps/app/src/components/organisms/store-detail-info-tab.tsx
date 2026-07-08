@@ -195,7 +195,7 @@ export function StoreDetailInfoTab({
         <CardContent className="p-5">
           <div className="mb-3 flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
-            <h3 className="text-base font-semibold">
+            <h3 className="text-base font-semibold whitespace-pre">
               {msg('store.detail.info.recommendationTitle')}
             </h3>
           </div>

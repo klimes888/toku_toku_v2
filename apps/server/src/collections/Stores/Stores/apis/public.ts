@@ -232,7 +232,7 @@ async function loadPopularitySnapshotsByStore(args: {
       WHERE sr.store_id IN (${sql.raw(storeIds.join(','))})
         AND rs.name = 'global'
         AND rs.is_active = true
-        AND rs.tenant_id = ${storesTable.tenant_id}
+        AND sr.tenant_id = ${storesTable.tenant_id}
     `,
   )
 
@@ -894,7 +894,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
                   WHERE sr.store_id = ${storesTable.id}
                     AND rs.name = 'global'
                     AND rs.is_active = true
-                    AND rs.tenant_id = ${storesTable.tenant_id}
+                    AND sr.tenant_id = ${storesTable.tenant_id}
                   LIMIT 1
                 ) IS NULL THEN 1
                 ELSE 0
@@ -907,7 +907,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
                 WHERE sr.store_id = ${storesTable.id}
                   AND rs.name = 'global'
                   AND rs.is_active = true
-                  AND rs.tenant_id = ${storesTable.tenant_id}
+                  AND sr.tenant_id = ${storesTable.tenant_id}
                 LIMIT 1
               ) ASC,
               (
@@ -918,7 +918,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
                 WHERE sr.store_id = ${storesTable.id}
                   AND rs.name = 'global'
                   AND rs.is_active = true
-                  AND rs.tenant_id = ${storesTable.tenant_id}
+                  AND sr.tenant_id = ${storesTable.tenant_id}
                 LIMIT 1
               ) DESC,
               ${storesTable.updatedAt} DESC

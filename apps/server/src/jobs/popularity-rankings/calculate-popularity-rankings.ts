@@ -140,6 +140,21 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
 }
 
+function computeGlobalAiScore(analytics: PopularityAnalyticsDoc): number {
+  const explicitGlobal = readNumber(analytics.segment_scores?.global?.score ?? null)
+  if (explicitGlobal > 0) return explicitGlobal
+
+  const quantitativeTotal = readNumber(analytics.quantitative_total)
+  const qualitativeTotal = readNumber(analytics.qualitative_total)
+
+  // popularity AI pipeline의 baseScore 계산식과 동일한 fallback
+  if (quantitativeTotal > 0 || qualitativeTotal > 0) {
+    return Number((quantitativeTotal * 0.5 + qualitativeTotal * 0.5).toFixed(1))
+  }
+
+  return 0
+}
+
 function getDateBefore(days: number): string {
   const date = new Date()
   date.setUTCDate(date.getUTCDate() - days)
@@ -482,14 +497,19 @@ export const calculatePopularityRankingsTask: TaskConfig<CalculatePopularityRank
         const segmentScores = analytics.segment_scores
         const segmentEntry = segmentScores?.[segmentName]
 
-        // AI 상위 10개에 없는 세그먼트는 스킵
-        if (segmentEntry == null) continue
-
         // 데이터 부족 매장: global 세그먼트만 허용
         const quantTotal = readNumber(analytics.quantitative_total)
         if (segmentName !== 'global' && quantTotal < MIN_QUANTITATIVE_TOTAL_FOR_SEGMENT) continue
 
-        const aiScore = readNumber(segmentEntry.score ?? null)
+        // global은 segment_scores에서 빠졌더라도 항상 fallback 점수로 포함
+        const aiScore =
+          segmentName === 'global'
+            ? computeGlobalAiScore(analytics)
+            : readNumber(segmentEntry?.score ?? null)
+
+        // global 외 세그먼트는 기존과 동일하게 점수 없는 경우 스킵
+        if (segmentName !== 'global' && segmentEntry == null) continue
+        if (segmentName === 'global' && aiScore <= 0) continue
 
         // 베이스 유저 점수: store_view_totals recent_30d 집계값 사용
         const viewTotalDoc = storeViewTotals.get(storeKey)
