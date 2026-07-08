@@ -14,6 +14,8 @@ export type CategoryItem = {
   is_active: boolean
   icon: null
   color: string
+  kind?: string
+  level?: number
 }
 
 export type CategoryRootDefinition = {
@@ -36,6 +38,10 @@ export type BuildCategoryTreeOptions = {
   }
   source: string
   translateLabel?: (rawValue: string) => CategoryName
+}
+
+function stripCommentBlocks(source: string): string {
+  return source.replace(/<!--[\s\S]*?-->/g, '')
 }
 
 function toPathSegment(value: string) {
@@ -80,6 +86,29 @@ function toDefaultLabel(value: string) {
     .join(' ')
 }
 
+function parseCategoryMeta(rawLabel: string): {
+  kind: string | null
+  label: string
+  level: number | null
+} {
+  const [labelPart, ...metaParts] = rawLabel.split('|')
+  const label = labelPart?.trim() ?? rawLabel.trim()
+  const metaText = metaParts.join('|')
+  const kindMatch = metaText.match(/\bkind\s*=\s*([a-z_]+)\b/i)
+  const levelMatch = metaText.match(/\blevel\s*=\s*(\d+)\b/i)
+  return {
+    kind: kindMatch?.[1]?.trim().toLowerCase() ?? null,
+    label,
+    level: levelMatch ? Number(levelMatch[1]) : null,
+  }
+}
+
+function getParentNumbering(numbering: string): string | null {
+  const trimmed = numbering.trim()
+  const parent = trimmed.replace(/\d+\.$/, '')
+  return parent && parent !== trimmed ? parent : null
+}
+
 export function buildCategoryTree({
   root,
   source,
@@ -100,9 +129,12 @@ export function buildCategoryTree({
   const trail: Record<number, { slug: string; path: string }> = {
     0: { slug: rootItem.slug, path: rootItem.path },
   }
+  const trailByNumbering: Record<string, { slug: string; path: string }> = {
+    [rootItem.slug]: { slug: rootItem.slug, path: rootItem.path },
+  }
   let order = rootItem.order
 
-  const items = source
+  const items = stripCommentBlocks(source)
     .split('\n')
     .map((line) => line.match(/^\s*((?:\d+\.)+)\s+(.*?)\s*$/))
     .filter((match): match is RegExpMatchArray => Boolean(match))
@@ -112,9 +144,13 @@ export function buildCategoryTree({
         throw new Error(`Invalid category line: ${match[0]}`)
       }
 
-      const rawValue = rawLabel.trim()
-      const depth = numbering.split('.').filter(Boolean).length
-      const parent = trail[depth - 1]
+      const meta = parseCategoryMeta(rawLabel)
+      const rawValue = meta.label
+      const depth = meta.level ?? numbering.split('.').filter(Boolean).length
+      const parentKey =
+        getParentNumbering(numbering) ?? (depth > 0 ? rootItem.slug : null)
+      const parent =
+        (parentKey ? trailByNumbering[parentKey] : null) ?? trail[depth - 1]
 
       if (!parent) {
         throw new Error(`Missing parent for category line: ${match[0]}`)
@@ -140,9 +176,12 @@ export function buildCategoryTree({
         is_active: true,
         icon: null,
         color: '',
+        kind: meta.kind ?? undefined,
+        level: depth,
       }
 
       trail[depth] = { slug, path }
+      trailByNumbering[numbering.trim()] = { slug, path }
       for (const key of Object.keys(trail)) {
         if (Number(key) > depth) delete trail[Number(key)]
       }
