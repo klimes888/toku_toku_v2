@@ -1,35 +1,53 @@
 export type OpenState = 'all' | 'open' | 'closed'
 
 export type LocationFilterOption = {
+  children?: LocationFilterOption[]
   description?: string
-  disabled?: boolean
+  fullPath?: string | null
+  icon?: string | null
+  id?: number | string
+  isActive?: boolean
   key: string
   label: string
+  order?: number
 }
 
-export const LOCATION_FILTER_OPTIONS: LocationFilterOption[] = [
-  { key: '전체', label: '전체' },
-  { key: 'fukuoka', label: '후쿠오카' },
-  {
-    key: 'osaka',
-    label: '오사카',
-    disabled: true,
-    description: 'Coming Soon',
-  },
-  {
-    key: 'kitakyushu',
-    label: '기타큐슈',
-    disabled: true,
-    description: 'Coming Soon',
-  },
-]
+function flattenLocationOptions(items: LocationFilterOption[]): LocationFilterOption[] {
+  return items.flatMap((item) => [item, ...flattenLocationOptions(item.children ?? [])])
+}
 
-const LOCATION_FILTER_BY_KEY = new Map(
-  LOCATION_FILTER_OPTIONS.map((item) => [item.key, item]),
-)
+export function getLocationFilterLabel(
+  items: LocationFilterOption[],
+  value: string,
+): string {
+  if (value === '전체') return '전체'
+  const locationFilterByKey = new Map(
+    flattenLocationOptions(items).map((item) => [item.key, item]),
+  )
+  return locationFilterByKey.get(value)?.label ?? value
+}
 
-export function getLocationFilterLabel(value: string): string {
-  return LOCATION_FILTER_BY_KEY.get(value)?.label ?? value
+function findLocationPathInternal(
+  items: LocationFilterOption[],
+  target: string,
+  path: LocationFilterOption[] = [],
+): LocationFilterOption[] | null {
+  for (const item of items) {
+    const nextPath = [...path, item]
+    if (item.key === target) return nextPath
+    const childPath = findLocationPathInternal(item.children ?? [], target, nextPath)
+    if (childPath) return childPath
+  }
+
+  return null
+}
+
+export function findLocationPath(
+  items: LocationFilterOption[],
+  target: string,
+): LocationFilterOption[] {
+  if (!target || target === '전체') return []
+  return findLocationPathInternal(items, target) ?? []
 }
 
 export type SpecialFilterType = 'category' | 'feature'

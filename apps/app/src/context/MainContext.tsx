@@ -3,6 +3,7 @@
 import * as React from 'react'
 import type { AppLocale } from '@/i18n/locales'
 import type {
+  LocationFilterOption,
   OpenState,
   SpecialKey,
 } from '@/components/organisms/discovery-filter-data'
@@ -28,6 +29,27 @@ function isStoreDiscoveryFetchError(
 
 const PAGE_LIMIT = 20
 
+async function fetchLocationCategoryTree(): Promise<LocationFilterOption[]> {
+  const base = process.env.NEXT_PUBLIC_SERVER_URL
+  if (!base) {
+    throw new Error('NEXT_PUBLIC_SERVER_URL is not set')
+  }
+
+  const response = await fetch(`${base}/api/location-categories/public/tree`, {
+    cache: 'no-store',
+  })
+
+  if (!response.ok) {
+    const message = await response.text()
+    throw new Error(
+      message || `Failed to fetch location categories (${response.status})`,
+    )
+  }
+
+  const data = (await response.json()) as { docs?: LocationFilterOption[] }
+  return Array.isArray(data.docs) ? data.docs : []
+}
+
 export interface MainContextValue {
   // View & Display
   locale: AppLocale
@@ -52,6 +74,8 @@ export interface MainContextValue {
 
   // Filters
   locationCategory: string
+  locationCategoryOptions: LocationFilterOption[]
+  isLocationCategoryLoading: boolean
   storeCategory: string
 
   drinkCategory: string
@@ -169,6 +193,11 @@ export function MainContextProvider({
   const [priceMax, setPriceMax] = React.useState<number | null>(initialPriceMax)
   const [openState, setOpenState] = React.useState<OpenState>(initialOpenState)
   const [specials, setSpecials] = React.useState<SpecialKey[]>(initialSpecials)
+  const [locationCategoryOptions, setLocationCategoryOptions] = React.useState<
+    LocationFilterOption[]
+  >([])
+  const [isLocationCategoryLoading, setIsLocationCategoryLoading] =
+    React.useState(true)
 
   // Draft Filters
   const [draftQuery, setDraftQuery] = React.useState(initialQuery)
@@ -274,6 +303,35 @@ export function MainContextProvider({
     priceMax != null ||
     openState !== 'all' ||
     specials.length > 0
+
+  React.useEffect(() => {
+    let cancelled = false
+
+    const loadLocationCategories = async () => {
+      setIsLocationCategoryLoading(true)
+      try {
+        const docs = await fetchLocationCategoryTree()
+        if (!cancelled) {
+          setLocationCategoryOptions(docs)
+        }
+      } catch (error) {
+        console.error('[discovery] location categories fetch failed', error)
+        if (!cancelled) {
+          setLocationCategoryOptions([])
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLocationCategoryLoading(false)
+        }
+      }
+    }
+
+    loadLocationCategories()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   React.useEffect(() => {
     const loadStores = async () => {
@@ -423,6 +481,8 @@ export function MainContextProvider({
     query,
     sort,
     locationCategory,
+    locationCategoryOptions,
+    isLocationCategoryLoading,
     storeCategory,
     drinkCategory,
     priceCategory,

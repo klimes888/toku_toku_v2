@@ -8,7 +8,10 @@ import { withCollectionPolicyAccess } from '@/access/policy-helpers'
 import type { Access, CollectionConfig, Field } from 'payload'
 import { shouldApplyTenantWrapper } from './collection-policy-registry'
 
-export type ExtendCollectType = CollectionConfig & { bootstrap?: boolean }
+export type ExtendCollectType = CollectionConfig & {
+  bootstrap?: boolean
+  tenantWrapper?: 'apply' | 'exclude'
+}
 export {
   collectionPolicyRegistry,
   getCollectionPolicy,
@@ -132,9 +135,20 @@ function applyCollectionWrapperSkeletons(
 export function createTenantCollection(
   config: ExtendCollectType,
 ): CollectionConfig {
-  const { bootstrap = false, fields, access = {}, ...rest } = config
+  const {
+    bootstrap = false,
+    fields,
+    access = {},
+    tenantWrapper,
+    ...rest
+  } = config
 
-  if (!shouldApplyTenantWrapper(config.slug)) {
+  const shouldWrap =
+    tenantWrapper != null
+      ? tenantWrapper === 'apply'
+      : shouldApplyTenantWrapper(config.slug)
+
+  if (!shouldWrap) {
     return applyCollectionWrapperSkeletons({
       ...rest,
       access,

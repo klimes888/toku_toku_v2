@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   Select,
   SelectContent,
@@ -18,12 +19,13 @@ import { Separator } from '@/components/ui/separator'
 import { Slider } from '@/components/ui/slider'
 import {
   DEFAULT_PRICE_RANGE,
-  LOCATION_FILTER_OPTIONS,
+  findLocationPath,
   PRICE_RANGE_MAX,
   SPECIAL_FILTERS,
   getLocationFilterLabel,
   getPriceLabelFromRange,
   getSpecialFilterLabel,
+  type LocationFilterOption,
   type OpenState,
   type PriceRange,
   type SpecialKey,
@@ -160,6 +162,7 @@ export function DiscoveryActionButtons({
 }
 
 export function DiscoverySummaryBadge({
+  locationOptions = [],
   variant,
   locationCategory,
   query,
@@ -167,6 +170,7 @@ export function DiscoverySummaryBadge({
   specials,
   priceCategory,
 }: {
+  locationOptions?: LocationFilterOption[]
   variant: DiscoveryFilterVariant
   locationCategory?: string
   query: string
@@ -177,7 +181,7 @@ export function DiscoverySummaryBadge({
   const parts: string[] = []
   if (query.trim()) parts.push(`"${query.trim()}"`)
   if (locationCategory && locationCategory !== '전체') {
-    parts.push(getLocationFilterLabel(locationCategory))
+    parts.push(getLocationFilterLabel(locationOptions, locationCategory))
   }
   if (openState === 'open') parts.push('지금 영업중')
   if (openState === 'closed') parts.push('영업 종료/휴무 포함')
@@ -204,47 +208,121 @@ export function DiscoverySummaryBadge({
 
 export function DiscoveryLocationButtons({
   current,
+  isLoading = false,
   onChange,
+  options,
   variant,
 }: {
   current: string
+  isLoading?: boolean
   onChange: (value: string) => void
+  options: LocationFilterOption[]
   variant: DiscoveryFilterVariant
 }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {LOCATION_FILTER_OPTIONS.map((item) => {
-        const active = current === item.key
-        const disabled = item.disabled === true
+  const selectedPath = findLocationPath(options, current)
+  const selectedKeys = new Set(selectedPath.map((item) => item.key))
+  const rows = [
+    options,
+    ...selectedPath
+      .filter((item) => (item.children?.length ?? 0) > 0)
+      .map((item) => item.children ?? []),
+  ]
 
-        return (
-          <button
-            key={item.key}
-            type="button"
-            disabled={disabled}
-            aria-pressed={active}
-            onClick={() => onChange(item.key)}
-            className={cn(
-              'inline-flex items-center gap-1.5 border font-semibold transition',
-              variant === 'card'
-                ? 'h-9 rounded-xl px-3 text-xs'
-                : 'h-8 rounded-lg px-2 text-[11px]',
-              disabled
-                ? 'cursor-not-allowed border-stone-200 bg-stone-100 text-stone-400'
-                : active
-                  ? 'border-primary bg-primary text-primary-foreground shadow-[0_0_0_1px_var(--color-primary)]'
-                  : 'border-stone-200 bg-white/70 text-stone-800 hover:bg-stone-50',
-            )}
-          >
-            <span>{item.label}</span>
-            {disabled && item.description ? (
-              <span className="text-[10px] uppercase tracking-wide opacity-80">
-                {item.description}
-              </span>
-            ) : null}
-          </button>
-        )
-      })}
+  const renderButton = ({
+    active,
+    description,
+    disabled,
+    key,
+    label,
+  }: {
+    active: boolean
+    description?: string
+    disabled?: boolean
+    key: string
+    label: string
+  }) => (
+    <button
+      key={key}
+      type="button"
+      disabled={disabled}
+      aria-pressed={active}
+      onClick={() => onChange(key)}
+      className={cn(
+        'inline-flex items-center gap-1.5 border font-semibold transition',
+        variant === 'card'
+          ? 'h-9 rounded-xl px-3 text-xs'
+          : 'h-8 rounded-lg px-2 text-[11px]',
+        disabled
+          ? 'cursor-not-allowed border-stone-200 bg-stone-100 text-stone-400'
+          : active
+            ? 'border-primary bg-primary text-primary-foreground shadow-[0_0_0_1px_var(--color-primary)]'
+            : 'border-stone-200 bg-white/70 text-stone-800 hover:bg-stone-50',
+      )}
+    >
+      <span>{label}</span>
+      {disabled && description ? (
+        <span className="text-[10px] uppercase tracking-wide opacity-80">
+          {description}
+        </span>
+      ) : null}
+    </button>
+  )
+
+  if (isLoading) {
+    return (
+      <div className="space-y-2 min-h-[112px]">
+        <div className="flex flex-wrap gap-2">
+          <Skeleton className="h-9 w-14 rounded-xl" />
+          <Skeleton className="h-9 w-24 rounded-xl" />
+          <Skeleton className="h-9 w-20 rounded-xl" />
+          <Skeleton className="h-9 w-24 rounded-xl" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Skeleton className="h-9 w-20 rounded-xl" />
+          <Skeleton className="h-9 w-28 rounded-xl" />
+          <Skeleton className="h-9 w-24 rounded-xl" />
+          <Skeleton className="h-9 w-16 rounded-xl" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Skeleton className="h-9 w-[72px] rounded-xl" />
+          <Skeleton className="h-9 w-[88px] rounded-xl" />
+          <Skeleton className="h-9 w-[104px] rounded-xl" />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-2 min-h-[112px]">
+      <div className="flex flex-wrap gap-2">
+        {renderButton({
+          active: current === '전체',
+          key: '전체',
+          label: '전체',
+        })}
+        {rows[0]?.map((item) =>
+          renderButton({
+            active: selectedKeys.has(item.key),
+            description: item.description,
+            disabled: item.isActive === false,
+            key: item.key,
+            label: item.label,
+          }),
+        )}
+      </div>
+      {rows.slice(1).map((items, index) => (
+        <div key={`location-row-${index}`} className="flex flex-wrap gap-2">
+          {items.map((item) =>
+            renderButton({
+              active: current === item.key || selectedKeys.has(item.key),
+              description: item.description,
+              disabled: item.isActive === false,
+              key: item.key,
+              label: item.label,
+            }),
+          )}
+        </div>
+      ))}
     </div>
   )
 }

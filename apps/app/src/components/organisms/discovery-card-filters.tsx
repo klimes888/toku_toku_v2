@@ -16,6 +16,8 @@ export function DiscoveryCardFilters() {
   const {
     draftQuery,
     draftLocationCategory,
+    locationCategoryOptions,
+    isLocationCategoryLoading,
     setDraftQuery,
     setDraftLocationCategory,
     draftPriceMin,
@@ -48,6 +50,7 @@ export function DiscoveryCardFilters() {
 
           <DiscoverySummaryBadge
             variant="card"
+            locationOptions={locationCategoryOptions}
             locationCategory={draftLocationCategory}
             query={draftQuery}
             openState={draftOpenState}
@@ -68,7 +71,9 @@ export function DiscoveryCardFilters() {
               <DiscoveryLocationButtons
                 variant="card"
                 current={draftLocationCategory}
+                isLoading={isLocationCategoryLoading}
                 onChange={setDraftLocationCategory}
+                options={locationCategoryOptions}
               />
             </div>
 

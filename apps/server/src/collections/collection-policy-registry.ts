@@ -333,15 +333,14 @@ export const collectionPolicyRegistry: Record<
     exclusionReason: 'shared-master-data',
   },
   'location-categories': {
-    scope: 'tenant',
-    tenantWrapper: 'apply',
-    publicReadIntent: 'candidate',
+    scope: 'shared',
+    tenantWrapper: 'exclude',
+    publicReadIntent: 'expected',
     sensitivity: 'public',
     permissionPolicy: 'candidate',
     fieldRestriction: 'none',
-    notes: [
-      'Looks master-like, but runtime behavior is tenant-scoped today. 확인 필요.',
-    ],
+    notes: ['Shared location taxonomy used for public discovery filters.'],
+    exclusionReason: 'shared-master-data',
   },
   ratings: {
     scope: 'tenant',

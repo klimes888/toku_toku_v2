@@ -175,6 +175,25 @@ describe('createTenantCollection', () => {
     await expect(collection.access?.read?.({ req: {} } as never)).resolves.toBe(true)
   })
 
+  it('respects explicit tenantWrapper exclude overrides even for normally wrapped slugs', () => {
+    const collection = createTenantCollection({
+      slug: 'location-categories',
+      tenantWrapper: 'exclude',
+      fields: [
+        {
+          name: 'title',
+          type: 'text',
+        },
+      ],
+    } as never)
+
+    expect(
+      collection.fields.some(
+        (field) => 'name' in field && field.name === 'tenant_id',
+      ),
+    ).toBe(false)
+  })
+
   it('injects tenant_id for tenant-wrapped slugs that do not define it', () => {
     const collection = createTenantCollection({
       slug: 'stores',

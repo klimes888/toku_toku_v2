@@ -967,10 +967,6 @@ export interface Seat {
  */
 export interface LocationCategory {
   id: number;
-  /**
-   * Tenant ownership boundary for this document.
-   */
-  tenant_id: string;
   title:
     | {
         [k: string]: unknown;
@@ -2774,7 +2770,6 @@ export interface CategoriesSelect<T extends boolean = true> {
  * via the `definition` "location-categories_select".
  */
 export interface LocationCategoriesSelect<T extends boolean = true> {
-  tenant_id?: T;
   title?: T;
   descript?: T;
   slug?: T;

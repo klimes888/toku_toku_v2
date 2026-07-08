@@ -1,20 +1,24 @@
 import { ExtendCollectType } from '@/collections/shared'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { locationCategoryEndpoints } from './apis'
 
 export const LocationCategories: ExtendCollectType = {
   slug: 'location-categories',
+  tenantWrapper: 'exclude',
   labels: COLLECTION_LABELS['location-categories'],
   admin: {
     useAsTitle: 'slug',
     group: ADMIN_GROUPS.TAXONOMY,
+    defaultColumns: ['slug', 'title', 'parent', 'order', 'is_active'],
   },
   access: {
     read: () => true,
     create: () => false,
-    update: () => false,
+    update: () => true,
     delete: () => false,
   },
+  endpoints: locationCategoryEndpoints,
   fields: [
     {
       name: 'title',

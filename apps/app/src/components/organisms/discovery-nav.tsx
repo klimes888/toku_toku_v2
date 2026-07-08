@@ -71,6 +71,8 @@ export function DiscoveryNav() {
     draftSort,
     setDraftSort,
     draftLocationCategory,
+    locationCategoryOptions,
+    isLocationCategoryLoading,
     setDraftLocationCategory,
     draftStoreCategory,
     setDraftStoreCategory,
@@ -95,6 +97,7 @@ export function DiscoveryNav() {
           <h2 className="text-xs font-semibold text-stone-800">필터</h2>
           <DiscoverySummaryBadge
             variant="sidebar"
+            locationOptions={locationCategoryOptions}
             locationCategory={draftLocationCategory}
             query={draftQuery}
             openState={draftOpenState}
@@ -118,7 +121,9 @@ export function DiscoveryNav() {
         <DiscoveryLocationButtons
           variant="sidebar"
           current={draftLocationCategory}
+          isLoading={isLocationCategoryLoading}
           onChange={setDraftLocationCategory}
+          options={locationCategoryOptions}
         />
 
         <DiscoverySpecialButtons
