@@ -987,6 +987,11 @@ export interface LocationCategory {
     | null;
   slug: string;
   full_path?: string | null;
+  kind: 'root' | 'country' | 'prefecture' | 'city' | 'ward' | 'district' | 'chome' | 'area';
+  /**
+   * Display depth in the location tree.
+   */
+  level: number;
   parent?: (number | null) | LocationCategory;
   order?: number | null;
   is_active?: boolean | null;
@@ -2774,6 +2779,8 @@ export interface LocationCategoriesSelect<T extends boolean = true> {
   descript?: T;
   slug?: T;
   full_path?: T;
+  kind?: T;
+  level?: T;
   parent?: T;
   order?: T;
   is_active?: T;

@@ -68,6 +68,42 @@ function sortNodes(
   return left.label.localeCompare(right.label, 'ko')
 }
 
+function pruneInactiveNodes(
+  nodes: PublicLocationCategoryNode[],
+): PublicLocationCategoryNode[] {
+  return nodes
+    .filter((node) => node.isActive)
+    .map((node) => ({
+      ...node,
+      children: pruneInactiveNodes(node.children),
+    }))
+}
+
+function collapseCountryLevel(
+  nodes: PublicLocationCategoryNode[],
+): PublicLocationCategoryNode[] {
+  let currentNodes = nodes
+
+  while (currentNodes.length === 1) {
+    const [root] = currentNodes
+    if (!root) return currentNodes
+
+    const normalizedPath = (root.fullPath ?? root.key).replace(/^\/+|\/+$/g, '')
+    const shouldCollapse =
+      normalizedPath === 'location' ||
+      normalizedPath === 'location/japan' ||
+      normalizedPath === 'japan'
+
+    if (!shouldCollapse || root.children.length === 0) {
+      return currentNodes
+    }
+
+    currentNodes = root.children
+  }
+
+  return currentNodes
+}
+
 export const publicLocationCategoryTreeEndpoint: Omit<Endpoint, 'root'> = {
   path: '/public/tree',
   method: 'get',
@@ -123,6 +159,9 @@ export const publicLocationCategoryTreeEndpoint: Omit<Endpoint, 'root'> = {
 
     sortTree(roots)
 
-    return Response.json({ docs: roots }, { status: 200 })
+    const activeRoots = pruneInactiveNodes(roots)
+    const normalizedRoots = collapseCountryLevel(activeRoots)
+
+    return Response.json({ docs: normalizedRoots }, { status: 200 })
   },
 }

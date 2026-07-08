@@ -1,3 +1,6 @@
+<!-- Optional inline metadata format:
+1.40.2.2. hakata | kind=ward | level=4
+-->
 1.  japan
     1.1. hokkaido
     1.2. aomori

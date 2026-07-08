@@ -10,7 +10,7 @@ export const LocationCategories: ExtendCollectType = {
   admin: {
     useAsTitle: 'slug',
     group: ADMIN_GROUPS.TAXONOMY,
-    defaultColumns: ['slug', 'title', 'parent', 'order', 'is_active'],
+    defaultColumns: ['slug', 'kind', 'level', 'parent', 'order', 'is_active'],
   },
   access: {
     read: () => true,
@@ -49,6 +49,31 @@ export const LocationCategories: ExtendCollectType = {
       name: 'full_path',
       type: 'text',
       unique: true,
+    },
+    {
+      name: 'kind',
+      type: 'select',
+      required: true,
+      defaultValue: 'area',
+      options: [
+        { label: 'Root', value: 'root' },
+        { label: 'Country', value: 'country' },
+        { label: 'Prefecture', value: 'prefecture' },
+        { label: 'City', value: 'city' },
+        { label: 'Ward', value: 'ward' },
+        { label: 'District', value: 'district' },
+        { label: 'Chome', value: 'chome' },
+        { label: 'Area', value: 'area' },
+      ],
+    },
+    {
+      name: 'level',
+      type: 'number',
+      required: true,
+      defaultValue: 0,
+      admin: {
+        description: 'Display depth in the location tree.',
+      },
     },
     {
       name: 'parent',
