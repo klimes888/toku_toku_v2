@@ -51,6 +51,7 @@ export interface MainContextValue {
   sort: string
 
   // Filters
+  locationCategory: string
   storeCategory: string
 
   drinkCategory: string
@@ -70,6 +71,8 @@ export interface MainContextValue {
   setDraftQuery: (query: string) => void
   draftSort: string
   setDraftSort: (sort: string) => void
+  draftLocationCategory: string
+  setDraftLocationCategory: (category: string) => void
   draftStoreCategory: string
   setDraftStoreCategory: (category: string) => void
   draftDrinkCategory: string
@@ -108,6 +111,7 @@ interface MainContextProviderProps {
   initialQuery?: string
   initialSort?: string
   initialStoreCategory?: string
+  initialLocationCategory?: string
   initialDrinkCategory?: string
   initialPriceCategory?: string
   initialViewMode?: 'card' | 'map'
@@ -124,6 +128,7 @@ export function MainContextProvider({
   initialData,
   initialQuery = '',
   initialSort = 'latest',
+  initialLocationCategory = '전체',
   initialStoreCategory = '전체',
   initialDrinkCategory = '전체',
   initialPriceCategory = '전체',
@@ -152,6 +157,8 @@ export function MainContextProvider({
   // Applied Search & Query
   const [query, setQuery] = React.useState(initialQuery)
   const [sort, setSort] = React.useState(initialSort)
+  const [locationCategory, setLocationCategory] =
+    React.useState(initialLocationCategory)
   const [storeCategory, setStoreCategory] =
     React.useState(initialStoreCategory)
   const [drinkCategory, setDrinkCategory] =
@@ -166,6 +173,9 @@ export function MainContextProvider({
   // Draft Filters
   const [draftQuery, setDraftQuery] = React.useState(initialQuery)
   const [draftSort, setDraftSort] = React.useState(initialSort)
+  const [draftLocationCategory, setDraftLocationCategory] = React.useState(
+    initialLocationCategory,
+  )
   const [draftStoreCategory, setDraftStoreCategory] = React.useState(
     initialStoreCategory,
   )
@@ -189,6 +199,7 @@ export function MainContextProvider({
   const resetFilters = React.useCallback(() => {
     setQuery('')
     setSort('latest')
+    setLocationCategory('전체')
     setStoreCategory('전체')
     setDrinkCategory('전체')
     setPriceCategory('전체')
@@ -198,6 +209,7 @@ export function MainContextProvider({
     setSpecials([])
     setDraftQuery('')
     setDraftSort('latest')
+    setDraftLocationCategory('전체')
     setDraftStoreCategory('전체')
     setDraftDrinkCategory('전체')
     setDraftPriceCategory('전체')
@@ -223,6 +235,7 @@ export function MainContextProvider({
   const applyFilters = React.useCallback(() => {
     setQuery(draftQuery)
     setSort(draftSort)
+    setLocationCategory(draftLocationCategory)
     setStoreCategory(draftStoreCategory)
     setDrinkCategory(draftDrinkCategory)
     setPriceCategory(draftPriceCategory)
@@ -233,6 +246,7 @@ export function MainContextProvider({
   }, [
     draftQuery,
     draftSort,
+    draftLocationCategory,
     draftStoreCategory,
     draftDrinkCategory,
     draftPriceCategory,
@@ -252,6 +266,7 @@ export function MainContextProvider({
 
   const hasActiveFilters =
     query.trim().length > 0 ||
+    locationCategory !== '전체' ||
     storeCategory !== '전체' ||
     drinkCategory !== '전체' ||
     priceCategory !== '전체' ||
@@ -268,6 +283,7 @@ export function MainContextProvider({
           currentPage,
           sort,
           query: query.trim(),
+          locationCategory,
           storeCategory,
           drinkCategory,
           priceCategory,
@@ -278,6 +294,7 @@ export function MainContextProvider({
         })
         const result = await getStores(currentPage, PAGE_LIMIT, sort, {
           drinkCategory,
+          locationCategory,
           openState,
           priceCategory,
           priceMin,
@@ -325,6 +342,7 @@ export function MainContextProvider({
     query,
     currentPage,
     sort,
+    locationCategory,
     storeCategory,
     drinkCategory,
     priceCategory,
@@ -347,6 +365,7 @@ export function MainContextProvider({
     }
   }, [
     storeCategory,
+    locationCategory,
     drinkCategory,
     priceCategory,
     priceMin,
@@ -361,6 +380,7 @@ export function MainContextProvider({
       totalPages,
       query: query.trim(),
       sort,
+      locationCategory,
       storeCategory,
       drinkCategory,
       priceCategory,
@@ -376,6 +396,7 @@ export function MainContextProvider({
     totalPages,
     query,
     sort,
+    locationCategory,
     storeCategory,
     drinkCategory,
     priceCategory,
@@ -401,6 +422,7 @@ export function MainContextProvider({
     onPageChange,
     query,
     sort,
+    locationCategory,
     storeCategory,
     drinkCategory,
     priceCategory,
@@ -412,6 +434,8 @@ export function MainContextProvider({
     setDraftQuery,
     draftSort,
     setDraftSort,
+    draftLocationCategory,
+    setDraftLocationCategory,
     draftStoreCategory,
     setDraftStoreCategory,
     draftDrinkCategory,

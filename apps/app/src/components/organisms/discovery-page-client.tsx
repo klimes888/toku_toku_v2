@@ -19,6 +19,7 @@ type DiscoveryPageClientProps = {
   initialData: GetStoresResult
   initialQuery?: string
   initialSort?: string
+  initialLocationCategory?: string
   initialStoreCategory?: string
   initialDrinkCategory?: string
   initialPriceCategory?: string
@@ -40,6 +41,7 @@ function DiscoveryPageInner() {
     setMobileFilterOpen,
     query,
     sort,
+    locationCategory,
     priceMin,
     priceMax,
     storeCategory,
@@ -70,6 +72,11 @@ function DiscoveryPageInner() {
       setQueryParam(next, 'view', viewMode)
       setQueryParam(next, 'q', query.trim() ? query.trim() : null)
       setQueryParam(next, 'sort', sort ? sort : null)
+      setQueryParam(
+        next,
+        'location',
+        locationCategory !== '전체' ? locationCategory : null,
+      )
 
       setQueryParam(
         next,
@@ -118,6 +125,7 @@ function DiscoveryPageInner() {
     viewMode,
     query,
     sort,
+    locationCategory,
     storeCategory,
     drinkCategory,
     priceCategory,
@@ -156,6 +164,7 @@ export function DiscoveryPageClient({
   initialData,
   initialQuery = '',
   initialSort = 'latest',
+  initialLocationCategory = '전체',
   initialStoreCategory = '전체',
   initialDrinkCategory = '전체',
   initialPriceCategory = '전체',
@@ -172,6 +181,7 @@ export function DiscoveryPageClient({
       initialData={initialData}
       initialQuery={initialQuery}
       initialSort={initialSort}
+      initialLocationCategory={initialLocationCategory}
       initialStoreCategory={initialStoreCategory}
       initialDrinkCategory={initialDrinkCategory}
       initialPriceCategory={initialPriceCategory}

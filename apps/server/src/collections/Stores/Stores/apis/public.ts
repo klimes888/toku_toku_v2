@@ -6,6 +6,7 @@ import {
   categories as categoriesTable,
   feature_stores as featureStoresTable,
   genres as genresTable,
+  location_categories as locationCategoriesTable,
   ranking_segments as rankingSegmentsTable,
   store_rankings as storeRankingsTable,
   store_opening_hours as storeOpeningHoursTable,
@@ -380,6 +381,24 @@ function buildTaxonomyMatchClause(value: string): ReturnType<typeof sql> {
   return buildTaxonomySearchClause([value])
 }
 
+function buildLocationCategoryClause(value: string): ReturnType<typeof sql> {
+  const pattern = `%${value.trim().toLowerCase()}%`
+  return sql`exists (
+    select 1
+    from ${storesRelsTable}
+    inner join ${locationCategoriesTable} lc
+      on lc.id = ${storesRelsTable['location-categoriesID']}
+    where ${storesRelsTable.parent} = ${storesTable.id}
+      and (
+        lower(coalesce(lc.slug, '')) like ${pattern}
+        or lower(coalesce(lc.full_path, '')) like ${pattern}
+        or lower(coalesce(lc.title ->> 'ko', '')) like ${pattern}
+        or lower(coalesce(lc.title ->> 'ja', '')) like ${pattern}
+        or lower(coalesce(lc.title ->> 'en', '')) like ${pattern}
+      )
+  )`
+}
+
 function buildSearchWhere(search: string): ReturnType<typeof sql> {
   const pattern = `%${search.toLowerCase()}%`
   return sql`(
@@ -462,6 +481,7 @@ function buildSpecialClause(key: string): ReturnType<typeof sql> | null {
 
 function buildWhereClause(args: {
   drinkCategory: string | null
+  locationCategory: string | null
   openState: string
   priceMax: number | null
   priceCategory: string
@@ -474,6 +494,10 @@ function buildWhereClause(args: {
 
   if (args.query) {
     clauses.push(buildSearchWhere(args.query))
+  }
+
+  if (args.locationCategory) {
+    clauses.push(buildLocationCategoryClause(args.locationCategory))
   }
 
   if (args.storeCategory) {
@@ -528,6 +552,7 @@ function buildTrendingWhereClause(): ReturnType<typeof sql> {
 
 function hasActiveDiscoveryFilters(args: {
   drinkCategory: string | null
+  locationCategory: string | null
   openState: string
   priceMax: number | null
   priceCategory: string
@@ -538,6 +563,7 @@ function hasActiveDiscoveryFilters(args: {
 }) {
   return Boolean(
     args.query ||
+    args.locationCategory ||
     args.storeCategory ||
     args.drinkCategory ||
     args.priceCategory !== '전체' ||
@@ -823,6 +849,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const query =
       readString(url.searchParams.get('search')) ??
       readString(url.searchParams.get('q'))
+    const locationCategory = readFilterValue(url.searchParams.get('location'))
     const storeCategory = readFilterValue(url.searchParams.get('storeCategory'))
     const drinkCategory = readFilterValue(url.searchParams.get('drink'))
     const priceCategory = readString(url.searchParams.get('price')) ?? '전체'
@@ -837,6 +864,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const isTrendingSort = sort === 'trending'
     const hasFilters = hasActiveDiscoveryFilters({
       drinkCategory,
+      locationCategory,
       openState,
       priceMax: Number.isFinite(priceMax ?? NaN) ? priceMax : null,
       priceCategory,
@@ -870,6 +898,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const { columnSql, directionSql } = parseSort(sort)
     const whereSql = buildWhereClause({
       drinkCategory,
+      locationCategory,
       openState,
       priceMax: Number.isFinite(priceMax ?? NaN) ? priceMax : null,
       priceCategory,

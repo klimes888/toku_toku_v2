@@ -1,5 +1,37 @@
 export type OpenState = 'all' | 'open' | 'closed'
 
+export type LocationFilterOption = {
+  description?: string
+  disabled?: boolean
+  key: string
+  label: string
+}
+
+export const LOCATION_FILTER_OPTIONS: LocationFilterOption[] = [
+  { key: '전체', label: '전체' },
+  { key: 'fukuoka', label: '후쿠오카' },
+  {
+    key: 'osaka',
+    label: '오사카',
+    disabled: true,
+    description: 'Coming Soon',
+  },
+  {
+    key: 'kitakyushu',
+    label: '기타큐슈',
+    disabled: true,
+    description: 'Coming Soon',
+  },
+]
+
+const LOCATION_FILTER_BY_KEY = new Map(
+  LOCATION_FILTER_OPTIONS.map((item) => [item.key, item]),
+)
+
+export function getLocationFilterLabel(value: string): string {
+  return LOCATION_FILTER_BY_KEY.get(value)?.label ?? value
+}
+
 export type SpecialFilterType = 'category' | 'feature'
 
 export type SpecialFilterRule = {

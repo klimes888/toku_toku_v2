@@ -96,6 +96,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
 
   const {
     drinkCategory,
+    locationCategory,
     openState,
     priceCategory,
     priceMax,
@@ -119,6 +120,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
 
   const hasAppliedFilters =
     query.trim().length > 0 ||
+    locationCategory !== '전체' ||
     storeCategory !== '전체' ||
     drinkCategory !== '전체' ||
     priceCategory !== '전체' ||

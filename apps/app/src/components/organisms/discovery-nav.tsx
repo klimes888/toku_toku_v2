@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   DiscoveryActionButtons,
   DiscoveryFilterSeparator,
+  DiscoveryLocationButtons,
   DiscoveryPriceRange,
   DiscoverySearchField,
   DiscoverySpecialButtons,
@@ -69,6 +70,8 @@ export function DiscoveryNav() {
     setDraftQuery,
     draftSort,
     setDraftSort,
+    draftLocationCategory,
+    setDraftLocationCategory,
     draftStoreCategory,
     setDraftStoreCategory,
     draftDrinkCategory,
@@ -92,6 +95,7 @@ export function DiscoveryNav() {
           <h2 className="text-xs font-semibold text-stone-800">필터</h2>
           <DiscoverySummaryBadge
             variant="sidebar"
+            locationCategory={draftLocationCategory}
             query={draftQuery}
             openState={draftOpenState}
             specials={draftSpecials}
@@ -109,6 +113,12 @@ export function DiscoveryNav() {
           variant="sidebar"
           value={draftSort}
           onChange={setDraftSort}
+        />
+
+        <DiscoveryLocationButtons
+          variant="sidebar"
+          current={draftLocationCategory}
+          onChange={setDraftLocationCategory}
         />
 
         <DiscoverySpecialButtons

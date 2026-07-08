@@ -3,6 +3,7 @@
 import {
   DiscoveryActionButtons,
   DiscoveryFilterSeparator,
+  DiscoveryLocationButtons,
   DiscoveryPriceRange,
   DiscoverySearchField,
   DiscoverySpecialButtons,
@@ -14,7 +15,9 @@ import { useMainContext } from '@/context/MainContext'
 export function DiscoveryCardFilters() {
   const {
     draftQuery,
+    draftLocationCategory,
     setDraftQuery,
+    setDraftLocationCategory,
     draftPriceMin,
     draftPriceMax,
     setDraftPriceRange,
@@ -45,6 +48,7 @@ export function DiscoveryCardFilters() {
 
           <DiscoverySummaryBadge
             variant="card"
+            locationCategory={draftLocationCategory}
             query={draftQuery}
             openState={draftOpenState}
             specials={draftSpecials}
@@ -57,6 +61,17 @@ export function DiscoveryCardFilters() {
           <DiscoveryFilterSeparator />
 
           <div className="grid gap-3">
+            <div className="grid gap-2">
+              <p className="text-sm font-semibold text-muted-foreground">
+                지역 선택
+              </p>
+              <DiscoveryLocationButtons
+                variant="card"
+                current={draftLocationCategory}
+                onChange={setDraftLocationCategory}
+              />
+            </div>
+
             <p className="text-sm font-semibold text-muted-foreground">
               목적에 맞게 필터링하기
             </p>

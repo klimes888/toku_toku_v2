@@ -18,8 +18,10 @@ import { Separator } from '@/components/ui/separator'
 import { Slider } from '@/components/ui/slider'
 import {
   DEFAULT_PRICE_RANGE,
+  LOCATION_FILTER_OPTIONS,
   PRICE_RANGE_MAX,
   SPECIAL_FILTERS,
+  getLocationFilterLabel,
   getPriceLabelFromRange,
   getSpecialFilterLabel,
   type OpenState,
@@ -159,12 +161,14 @@ export function DiscoveryActionButtons({
 
 export function DiscoverySummaryBadge({
   variant,
+  locationCategory,
   query,
   openState,
   specials,
   priceCategory,
 }: {
   variant: DiscoveryFilterVariant
+  locationCategory?: string
   query: string
   openState: OpenState
   specials: string[]
@@ -172,6 +176,9 @@ export function DiscoverySummaryBadge({
 }) {
   const parts: string[] = []
   if (query.trim()) parts.push(`"${query.trim()}"`)
+  if (locationCategory && locationCategory !== '전체') {
+    parts.push(getLocationFilterLabel(locationCategory))
+  }
   if (openState === 'open') parts.push('지금 영업중')
   if (openState === 'closed') parts.push('영업 종료/휴무 포함')
   if (priceCategory !== '전체') parts.push(priceCategory)
@@ -192,6 +199,53 @@ export function DiscoverySummaryBadge({
       <Tag className="mr-1 h-3.5 w-3.5 text-secondary" />
       {summary}
     </Badge>
+  )
+}
+
+export function DiscoveryLocationButtons({
+  current,
+  onChange,
+  variant,
+}: {
+  current: string
+  onChange: (value: string) => void
+  variant: DiscoveryFilterVariant
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {LOCATION_FILTER_OPTIONS.map((item) => {
+        const active = current === item.key
+        const disabled = item.disabled === true
+
+        return (
+          <button
+            key={item.key}
+            type="button"
+            disabled={disabled}
+            aria-pressed={active}
+            onClick={() => onChange(item.key)}
+            className={cn(
+              'inline-flex items-center gap-1.5 border font-semibold transition',
+              variant === 'card'
+                ? 'h-9 rounded-xl px-3 text-xs'
+                : 'h-8 rounded-lg px-2 text-[11px]',
+              disabled
+                ? 'cursor-not-allowed border-stone-200 bg-stone-100 text-stone-400'
+                : active
+                  ? 'border-primary bg-primary text-primary-foreground shadow-[0_0_0_1px_var(--color-primary)]'
+                  : 'border-stone-200 bg-white/70 text-stone-800 hover:bg-stone-50',
+            )}
+          >
+            <span>{item.label}</span>
+            {disabled && item.description ? (
+              <span className="text-[10px] uppercase tracking-wide opacity-80">
+                {item.description}
+              </span>
+            ) : null}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

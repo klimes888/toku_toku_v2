@@ -23,6 +23,7 @@ export interface GetDiscoverySectionsResult {
 
 export type StoreDiscoveryFilters = {
   drinkCategory?: string | null
+  locationCategory?: string | null
   openState?: OpenState
   priceMax?: number | null
   priceMin?: number | null
@@ -71,6 +72,7 @@ function buildStoreDiscoveryParams(
     sort,
   })
   appendIfPresent(params, 'search', filters?.query ?? null)
+  appendIfPresent(params, 'location', filters?.locationCategory ?? null)
   appendIfPresent(params, 'storeCategory', filters?.storeCategory ?? null)
   appendIfPresent(params, 'drink', filters?.drinkCategory ?? null)
   appendIfPresent(params, 'price', filters?.priceCategory ?? null)

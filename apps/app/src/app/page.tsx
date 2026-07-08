@@ -32,6 +32,10 @@ export default async function HomePage({
   const query = typeof queryRaw === 'string' ? queryRaw : ''
   const sortRaw = resolvedSearchParams?.sort
   const sort = typeof sortRaw === 'string' ? sortRaw : 'latest'
+  const locationCategory =
+    typeof resolvedSearchParams?.location === 'string'
+      ? resolvedSearchParams.location
+      : '전체'
   const storeCategory =
     typeof resolvedSearchParams?.storeCategory === 'string'
       ? resolvedSearchParams.storeCategory
@@ -66,6 +70,7 @@ export default async function HomePage({
   try {
     initialData = await getStores(1, 20, sort, {
       query,
+      locationCategory,
       storeCategory,
       drinkCategory,
       priceCategory,
@@ -84,6 +89,7 @@ export default async function HomePage({
       initialViewMode={initialViewMode}
       initialQuery={query}
       initialSort={sort}
+      initialLocationCategory={locationCategory}
       initialStoreCategory={storeCategory}
       initialDrinkCategory={drinkCategory}
       initialPriceCategory={priceCategory}
