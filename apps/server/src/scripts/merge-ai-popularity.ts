@@ -271,6 +271,17 @@ async function publishRankings(
             store: storeId,
             score,
             rank,
+            ai_score: score,
+            user_score: 0,
+            ai_weight: 1,
+            user_weight: 0,
+            lookback_days: 0,
+            trend_ratio: 1,
+            trend_direction: 'stable',
+            trend_consecutive_growth_days: 0,
+            trend_spike_detected: false,
+            trend_recent_7d_avg: 0,
+            trend_prev_7d_avg: 0,
             calculated_at: doc.calculated_at,
             meta: {
               source: 'popularity_analytics',
@@ -381,6 +392,7 @@ async function main() {
     }
 
     console.log('[merge-ai-popularity] finished successfully')
+    process.exit(0)
   } catch (error) {
     console.error('[merge-ai-popularity] error:', error)
     process.exit(1)

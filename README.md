@@ -49,9 +49,10 @@
 9. pnpm start:popularity로 매장 인기도 평가하기
 
 **
-app/ai　에서 start:store-content와 start:eval-stores로 데이터 생성했다면 
+app/ai　에서 start:store-content와 start:eval-stores, start:popularity로 데이터 생성했다면 
 10. merge:ai-data로 start:store-content를 seed로 밀어 넣기
 11. merge:ai-feature로 start:eval-stores 데이터 밀어 넣기
+12. merge:ai-popularity로 start:popularity 데이터 밀어 넣기
 
 ======= seed 삽입 =======
 

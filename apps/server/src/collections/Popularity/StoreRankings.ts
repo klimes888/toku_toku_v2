@@ -13,6 +13,8 @@ export const StoreRankings: ExtendCollectType = {
       'store',
       'rank',
       'score',
+      'trend_direction',
+      'trend_ratio',
       'calculated_at',
       'tenant_id',
     ],
@@ -49,6 +51,57 @@ export const StoreRankings: ExtendCollectType = {
       type: 'number',
       required: true,
       min: 1,
+    },
+    {
+      name: 'ai_score',
+      type: 'number',
+    },
+    {
+      name: 'user_score',
+      type: 'number',
+    },
+    {
+      name: 'ai_weight',
+      type: 'number',
+      min: 0,
+      max: 1,
+    },
+    {
+      name: 'user_weight',
+      type: 'number',
+      min: 0,
+      max: 1,
+    },
+    {
+      name: 'lookback_days',
+      type: 'number',
+      min: 0,
+    },
+    {
+      name: 'trend_ratio',
+      type: 'number',
+    },
+    {
+      name: 'trend_direction',
+      type: 'text',
+    },
+    {
+      name: 'trend_consecutive_growth_days',
+      type: 'number',
+      min: 0,
+    },
+    {
+      name: 'trend_spike_detected',
+      type: 'checkbox',
+      defaultValue: false,
+    },
+    {
+      name: 'trend_recent_7d_avg',
+      type: 'number',
+    },
+    {
+      name: 'trend_prev_7d_avg',
+      type: 'number',
     },
     {
       name: 'calculated_at',

@@ -1331,6 +1331,17 @@ export interface StoreRanking {
   store: number | Store;
   score: number;
   rank: number;
+  ai_score?: number | null;
+  user_score?: number | null;
+  ai_weight?: number | null;
+  user_weight?: number | null;
+  lookback_days?: number | null;
+  trend_ratio?: number | null;
+  trend_direction?: string | null;
+  trend_consecutive_growth_days?: number | null;
+  trend_spike_detected?: boolean | null;
+  trend_recent_7d_avg?: number | null;
+  trend_prev_7d_avg?: number | null;
   calculated_at?: string | null;
   /**
    * AI or batch job that produced this ranking can store a short rationale, score breakdown, and source summary here.
@@ -2456,6 +2467,17 @@ export interface StoreRankingsSelect<T extends boolean = true> {
   store?: T;
   score?: T;
   rank?: T;
+  ai_score?: T;
+  user_score?: T;
+  ai_weight?: T;
+  user_weight?: T;
+  lookback_days?: T;
+  trend_ratio?: T;
+  trend_direction?: T;
+  trend_consecutive_growth_days?: T;
+  trend_spike_detected?: T;
+  trend_recent_7d_avg?: T;
+  trend_prev_7d_avg?: T;
   calculated_at?: T;
   meta?: T;
   updatedAt?: T;
