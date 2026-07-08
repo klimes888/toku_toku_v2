@@ -1,14 +1,91 @@
 'use client'
 
-import type { AppLocale } from '@/i18n/locales'
-import { useI18n } from '@/i18n/i18nProvider'
-import { useMainContext } from '@/context/MainContext'
+import * as React from 'react'
+
+import {
+  getDiscoverySections,
+  type GetDiscoverySectionsResult,
+} from '@/actions/main.actions'
 import { DiscoveryCardFilters } from '@/components/organisms/discovery-card-filters'
 import { DiscoveryCardList } from '@/components/organisms/discovery-card-list'
+import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { useMainContext } from '@/context/MainContext'
+import type { AppLocale } from '@/i18n/locales'
+import { useI18n } from '@/i18n/i18nProvider'
+import { mapStoresToCards } from '@/lib/store-mapper'
 
 type DiscoveryCardViewProps = {
   locale: AppLocale
+}
+
+type SectionBlockProps = {
+  description: string
+  locale: AppLocale
+  sort: string
+  stores: ReturnType<typeof mapStoresToCards>
+  title: string
+}
+
+const EMPTY_SECTIONS: GetDiscoverySectionsResult = {
+  latest: {
+    currentPage: 1,
+    docs: [],
+    hasNextPage: false,
+    hasPrevPage: false,
+    totalDocs: 0,
+    totalPages: 1,
+  },
+  popular: {
+    currentPage: 1,
+    docs: [],
+    hasNextPage: false,
+    hasPrevPage: false,
+    totalDocs: 0,
+    totalPages: 1,
+  },
+  trending: {
+    currentPage: 1,
+    docs: [],
+    hasNextPage: false,
+    hasPrevPage: false,
+    totalDocs: 0,
+    totalPages: 1,
+  },
+}
+
+function SectionBlock({
+  description,
+  locale,
+  sort,
+  stores,
+  title,
+}: SectionBlockProps) {
+  if (stores.length === 0) return null
+
+  return (
+    <section className="grid gap-4">
+      <div>
+        <h2 className="text-xl font-semibold tracking-tight md:text-2xl">
+          {title}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+      </div>
+
+      <DiscoveryCardList
+        hideEmptyState
+        hideFooter
+        locale={locale}
+        loading={false}
+        sort={sort}
+        stores={stores}
+        page={1}
+        totalPages={1}
+        onChangePage={() => {}}
+        onResetFilters={() => {}}
+      />
+    </section>
+  )
 }
 
 export function DiscoveryCardView(props: DiscoveryCardViewProps) {
@@ -16,14 +93,80 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   const { t: msg } = useI18n()
 
   const {
-    stores,
+    drinkCategory,
+    openState,
+    priceCategory,
+    priceMax,
+    priceMin,
+    query,
     sort,
+    specials,
+    storeCategory,
+    stores,
     currentPage,
     totalPages,
     onPageChange,
     isLoading,
     resetFilters,
   } = useMainContext()
+
+  const [sections, setSections] =
+    React.useState<GetDiscoverySectionsResult>(EMPTY_SECTIONS)
+  const [sectionsLoading, setSectionsLoading] = React.useState(false)
+
+  const hasAppliedFilters =
+    query.trim().length > 0 ||
+    storeCategory !== '전체' ||
+    drinkCategory !== '전체' ||
+    priceCategory !== '전체' ||
+    priceMin != null ||
+    priceMax != null ||
+    openState !== 'all' ||
+    specials.length > 0
+
+  React.useEffect(() => {
+    if (hasAppliedFilters) return
+
+    let cancelled = false
+
+    const loadSections = async () => {
+      setSectionsLoading(true)
+      try {
+        const result = await getDiscoverySections()
+        if (!cancelled) {
+          setSections(result)
+        }
+      } catch (error) {
+        console.error('[discovery] sections fetch failed', error)
+        if (!cancelled) {
+          setSections(EMPTY_SECTIONS)
+        }
+      } finally {
+        if (!cancelled) {
+          setSectionsLoading(false)
+        }
+      }
+    }
+
+    loadSections()
+
+    return () => {
+      cancelled = true
+    }
+  }, [hasAppliedFilters])
+
+  const popularCards = React.useMemo(
+    () => mapStoresToCards(sections.popular.docs, { locale }),
+    [locale, sections.popular.docs],
+  )
+  const trendingCards = React.useMemo(
+    () => mapStoresToCards(sections.trending.docs, { locale }),
+    [locale, sections.trending.docs],
+  )
+  const latestCards = React.useMemo(
+    () => mapStoresToCards(sections.latest.docs, { locale }),
+    [locale, sections.latest.docs],
+  )
 
   return (
     <section className="absolute inset-0 z-10 overflow-y-auto pt-16 pb-10">
@@ -33,10 +176,10 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
             <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
               {msg('discovery.cardView.title')}
             </h1>
-            {sort === 'popular' ? (
+            {!hasAppliedFilters ? (
               <div className="mt-3">
                 <Badge className="bg-amber-500 text-stone-950">
-                  인기순 모드
+                  큐레이션 모드
                 </Badge>
               </div>
             ) : null}
@@ -48,16 +191,65 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
           <DiscoveryCardFilters />
         </div>
 
-        <DiscoveryCardList
-          locale={locale}
-          loading={isLoading}
-          sort={sort}
-          stores={stores}
-          page={currentPage}
-          totalPages={totalPages}
-          onChangePage={onPageChange}
-          onResetFilters={resetFilters}
-        />
+        {hasAppliedFilters ? (
+          <DiscoveryCardList
+            locale={locale}
+            loading={isLoading}
+            sort={sort}
+            stores={stores}
+            page={currentPage}
+            totalPages={totalPages}
+            onChangePage={onPageChange}
+            onResetFilters={resetFilters}
+          />
+        ) : sectionsLoading ? (
+          <DiscoveryCardList
+            hideEmptyState
+            hideFooter
+            locale={locale}
+            loading
+            sort="latest"
+            stores={[]}
+            page={1}
+            totalPages={1}
+            onChangePage={() => {}}
+            onResetFilters={() => {}}
+          />
+        ) : (
+          <div className="grid gap-10">
+            <SectionBlock
+              locale={locale}
+              sort="popular"
+              title="인기 매장"
+              description="지금 가장 주목받는 매장을 먼저 확인하세요."
+              stores={popularCards}
+            />
+            <SectionBlock
+              locale={locale}
+              sort="trending"
+              title="현재 인기 상승 중"
+              description="최근 조회 추세가 빠르게 오르는 매장입니다."
+              stores={trendingCards}
+            />
+            <SectionBlock
+              locale={locale}
+              sort="latest"
+              title="최근 업데이트"
+              description="최근 정보가 갱신된 매장을 모았습니다."
+              stores={latestCards}
+            />
+
+            {popularCards.length === 0 &&
+            trendingCards.length === 0 &&
+            latestCards.length === 0 ? (
+              <Card className="bg-card/55">
+                <CardContent className="p-6 text-sm text-muted-foreground">
+                  노출할 섹션 데이터가 없습니다.
+                </CardContent>
+              </Card>
+            ) : null}
+          </div>
+        )}
       </div>
     </section>
   )

@@ -511,6 +511,21 @@ function buildWhereClause(args: {
   return combineWithAnd(clauses)
 }
 
+function buildTrendingWhereClause(): ReturnType<typeof sql> {
+  return sql`exists (
+    select 1
+    from ${storeRankingsTable} sr
+    inner join ${rankingSegmentsTable} rs
+      on rs.id = sr.segment_id
+    where sr.store_id = ${storesTable.id}
+      and rs.name = 'global'
+      and rs.is_active = true
+      and sr.tenant_id = ${storesTable.tenant_id}
+      and sr.trend_direction = 'up'
+      and coalesce(sr.trend_ratio, 0) >= 1.15
+  )`
+}
+
 function hasActiveDiscoveryFilters(args: {
   drinkCategory: string | null
   openState: string
@@ -819,6 +834,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const specials = splitCsv(readString(url.searchParams.get('special')))
     const isMatchSort = sort === 'match'
     const isPopularSort = sort === 'popular'
+    const isTrendingSort = sort === 'trending'
     const hasFilters = hasActiveDiscoveryFilters({
       drinkCategory,
       openState,
@@ -830,7 +846,7 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       storeCategory,
     })
 
-    if (!isMatchSort && !hasFilters && !isPopularSort) {
+    if (!isMatchSort && !hasFilters && !isPopularSort && !isTrendingSort) {
       const result = await req.payload.find({
         collection: 'stores',
         page,
@@ -873,8 +889,12 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       )
     }
 
+    const effectiveWhereSql = isTrendingSort
+      ? sql`${whereSql} AND ${buildTrendingWhereClause()}`
+      : whereSql
+
     const countRows = await db.execute(
-      sql`SELECT COUNT(*)::int as count FROM ${storesTable} WHERE ${whereSql}`,
+      sql`SELECT COUNT(*)::int as count FROM ${storesTable} WHERE ${effectiveWhereSql}`,
     )
     let totalDocs = Number(countRows?.rows?.[0]?.count ?? 0)
 
@@ -924,10 +944,46 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
               ${storesTable.updatedAt} DESC
           `,
         )
+      : isTrendingSort
+        ? await db.execute(
+            sql`
+              SELECT ${storesTable.id} as id
+              FROM ${storesTable}
+              WHERE ${effectiveWhereSql}
+              ORDER BY
+                (
+                  SELECT sr.trend_ratio
+                  FROM ${storeRankingsTable} sr
+                  INNER JOIN ${rankingSegmentsTable} rs
+                    ON rs.id = sr.segment_id
+                  WHERE sr.store_id = ${storesTable.id}
+                    AND rs.name = 'global'
+                    AND rs.is_active = true
+                    AND sr.tenant_id = ${storesTable.tenant_id}
+                    AND sr.trend_direction = 'up'
+                    AND coalesce(sr.trend_ratio, 0) >= 1.15
+                  LIMIT 1
+                ) DESC,
+                (
+                  SELECT sr.rank
+                  FROM ${storeRankingsTable} sr
+                  INNER JOIN ${rankingSegmentsTable} rs
+                    ON rs.id = sr.segment_id
+                  WHERE sr.store_id = ${storesTable.id}
+                    AND rs.name = 'global'
+                    AND rs.is_active = true
+                    AND sr.tenant_id = ${storesTable.tenant_id}
+                    AND sr.trend_direction = 'up'
+                    AND coalesce(sr.trend_ratio, 0) >= 1.15
+                  LIMIT 1
+                ) ASC,
+                ${storesTable.updatedAt} DESC
+            `,
+          )
       : await db.execute(
           sql`SELECT ${storesTable.id} as id
               FROM ${storesTable}
-              WHERE ${whereSql}
+              WHERE ${effectiveWhereSql}
               ORDER BY ${columnSql} ${directionSql}`,
         )
 

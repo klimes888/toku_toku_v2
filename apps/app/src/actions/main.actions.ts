@@ -15,6 +15,12 @@ export interface GetStoresResult {
   hasPrevPage: boolean
 }
 
+export interface GetDiscoverySectionsResult {
+  latest: GetStoresResult
+  popular: GetStoresResult
+  trending: GetStoresResult
+}
+
 export type StoreDiscoveryFilters = {
   drinkCategory?: string | null
   openState?: OpenState
@@ -160,6 +166,20 @@ export async function getStoreById(id: string): Promise<StoreCard | null> {
   } catch (error) {
     console.error('Error fetching store:', error)
     return null
+  }
+}
+
+export async function getDiscoverySections(): Promise<GetDiscoverySectionsResult> {
+  const [popular, trending, latest] = await Promise.all([
+    getStores(1, 6, 'popular'),
+    getStores(1, 6, 'trending'),
+    getStores(1, 12, 'latest'),
+  ])
+
+  return {
+    latest,
+    popular,
+    trending,
   }
 }
 

@@ -119,6 +119,8 @@ function SummaryLine({
 }
 
 type Props = {
+  hideEmptyState?: boolean
+  hideFooter?: boolean
   locale: AppLocale
   loading: boolean
   sort: string
@@ -130,6 +132,8 @@ type Props = {
 }
 
 export function DiscoveryCardList({
+  hideEmptyState = false,
+  hideFooter = false,
   locale,
   loading,
   sort,
@@ -168,7 +172,8 @@ export function DiscoveryCardList({
               const isExpanded = expandedId === store.id
               const matchVector = getVisibleMatchVector(store.matchVector)
               const popularity = store.popularity
-              const isPopularityMode = sort === 'popular'
+              const isPopularityMode =
+                sort === 'popular' || sort === 'trending'
               return (
                 <Card
                   key={store.id}
@@ -195,7 +200,7 @@ export function DiscoveryCardList({
                       ) : null}
                       {isPopularityMode && popularity?.isTrending ? (
                         <Badge className="bg-rose-500 text-white font-bold">
-                          🔥 최근 상승중
+                          최근 상승중
                         </Badge>
                       ) : null}
                       {store.openLabel ? (
@@ -376,31 +381,33 @@ export function DiscoveryCardList({
             })}
       </div>
 
-      <div className="mt-6 flex items-center justify-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          className="h-10 rounded-xl bg-card/35"
-          disabled={page <= 1}
-          onClick={() => onChangePage(Math.max(1, page - 1))}
-        >
-          이전
-        </Button>
-        <div className="rounded-xl border border-border bg-card/55 px-3 py-2 text-xs">
-          {page} / {totalPages}
+      {!hideFooter ? (
+        <div className="mt-6 flex items-center justify-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 rounded-xl bg-card/35"
+            disabled={page <= 1}
+            onClick={() => onChangePage(Math.max(1, page - 1))}
+          >
+            이전
+          </Button>
+          <div className="rounded-xl border border-border bg-card/55 px-3 py-2 text-xs">
+            {page} / {totalPages}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 rounded-xl bg-card/35"
+            disabled={page >= totalPages}
+            onClick={() => onChangePage(Math.min(totalPages, page + 1))}
+          >
+            다음
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-10 rounded-xl bg-card/35"
-          disabled={page >= totalPages}
-          onClick={() => onChangePage(Math.min(totalPages, page + 1))}
-        >
-          다음
-        </Button>
-      </div>
+      ) : null}
 
-      {!loading && stores.length === 0 ? (
+      {!hideEmptyState && !loading && stores.length === 0 ? (
         <Card className="mt-6 bg-card/55">
           <CardContent className="p-6">
             <div className="flex items-center gap-2">

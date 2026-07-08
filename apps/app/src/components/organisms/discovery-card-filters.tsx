@@ -6,7 +6,6 @@ import {
   DiscoveryPriceRange,
   DiscoverySearchField,
   DiscoverySpecialButtons,
-  DiscoverySortSelect,
   DiscoverySummaryBadge,
 } from '@/components/organisms/discovery-filter-shared'
 import { DEFAULT_PRICE_RANGE, getPriceLabelFromRange } from '@/components/organisms/discovery-filter-data'
@@ -16,8 +15,6 @@ export function DiscoveryCardFilters() {
   const {
     draftQuery,
     setDraftQuery,
-    draftSort,
-    setDraftSort,
     draftPriceMin,
     draftPriceMax,
     setDraftPriceRange,
@@ -33,16 +30,11 @@ export function DiscoveryCardFilters() {
     <div className="rounded-2xl bg-card/55 py-0 shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
       <div className="p-4 md:p-5">
         <div className="grid gap-3">
-          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_140px_320px] md:items-center">
+          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_320px] md:items-center">
             <DiscoverySearchField
               variant="card"
               value={draftQuery}
               onChange={setDraftQuery}
-            />
-            <DiscoverySortSelect
-              variant="card"
-              value={draftSort}
-              onChange={setDraftSort}
             />
             <DiscoveryActionButtons
               variant="card"
