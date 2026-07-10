@@ -36,7 +36,8 @@ export const FeatureSurveyQuestions: ExtendCollectType = {
         const nextData = { ...data }
         const questionKey = cleanText(nextData.key)
         const surveyId =
-          typeof nextData.survey === 'string' || typeof nextData.survey === 'number'
+          typeof nextData.survey === 'string' ||
+          typeof nextData.survey === 'number'
             ? String(nextData.survey)
             : cleanText(nextData.survey?.id)
 
@@ -53,7 +54,9 @@ export const FeatureSurveyQuestions: ExtendCollectType = {
             : 0
 
         if (maxSelectCount > 0 && minSelectCount > maxSelectCount) {
-          throw new Error('min_select_count는 max_select_count보다 클 수 없습니다.')
+          throw new Error(
+            'min_select_count는 max_select_count보다 클 수 없습니다.',
+          )
         }
 
         const questionType = cleanText(nextData.question_type)
@@ -140,6 +143,56 @@ export const FeatureSurveyQuestions: ExtendCollectType = {
       options: [...FEATURE_SURVEY_QUESTION_UI_TYPE_OPTIONS],
     },
     {
+      name: 'layout_type',
+      type: 'select',
+      required: true,
+      defaultValue: 'grid',
+      options: [
+        { label: 'Grid', value: 'grid' },
+        { label: 'List', value: 'list' },
+        { label: 'Binary Split', value: 'binary_split' },
+        { label: 'Horizontal Scroll', value: 'horizontal_scroll' },
+      ],
+      admin: {
+        description: '선택지를 화면에 배치하는 기본 레이아웃입니다.',
+      },
+    },
+    {
+      name: 'mobile_columns',
+      type: 'number',
+      min: 1,
+      max: 2,
+      defaultValue: 2,
+      admin: {
+        description: '모바일 화면의 선택지 열 수입니다.',
+        condition: (_, siblingData) => siblingData?.layout_type === 'grid',
+      },
+    },
+    {
+      name: 'desktop_columns',
+      type: 'number',
+      min: 1,
+      max: 4,
+      defaultValue: 3,
+      admin: {
+        description: '데스크톱 화면의 선택지 열 수입니다.',
+        condition: (_, siblingData) => siblingData?.layout_type === 'grid',
+      },
+    },
+    {
+      name: 'auto_advance',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description:
+          '단일 선택 완료 후 다음 문항으로 자동 이동할지 여부입니다.',
+        condition: (_, siblingData) =>
+          siblingData?.question_type === 'single_choice' ||
+          siblingData?.question_type === 'binary_choice' ||
+          siblingData?.question_type === 'score_choice',
+      },
+    },
+    {
       name: 'required',
       type: 'checkbox',
       defaultValue: false,
@@ -200,6 +253,67 @@ export const FeatureSurveyQuestions: ExtendCollectType = {
           name: 'description',
           label: 'Description',
         }),
+        {
+          name: 'visual_type',
+          type: 'select',
+          required: true,
+          defaultValue: 'text',
+          options: [
+            { label: 'Text Only', value: 'text' },
+            { label: 'Photo', value: 'photo' },
+            { label: 'Illustration', value: 'illustration' },
+            { label: 'Icon', value: 'icon' },
+            { label: 'Logo', value: 'logo' },
+            { label: 'Emoji', value: 'emoji' },
+          ],
+        },
+        {
+          name: 'media',
+          type: 'upload',
+          relationTo: 'media',
+          admin: {
+            condition: (_, siblingData) =>
+              siblingData?.visual_type === 'photo' ||
+              siblingData?.visual_type === 'illustration' ||
+              siblingData?.visual_type === 'logo',
+          },
+        },
+        createLocalizedJsonField({
+          name: 'media_alt',
+          label: 'Media Alt',
+        }),
+        {
+          name: 'icon_key',
+          type: 'text',
+          admin: {
+            description: '프론트엔드 아이콘 맵에서 사용할 식별 키입니다.',
+            condition: (_, siblingData) => siblingData?.visual_type === 'icon',
+          },
+        },
+        {
+          name: 'emoji',
+          type: 'text',
+          admin: {
+            condition: (_, siblingData) => siblingData?.visual_type === 'emoji',
+          },
+        },
+        {
+          name: 'accent_theme',
+          type: 'select',
+          defaultValue: 'default',
+          options: [
+            { label: 'Default', value: 'default' },
+            { label: 'Warm', value: 'warm' },
+            { label: 'Cool', value: 'cool' },
+            { label: 'Natural', value: 'natural' },
+            { label: 'Dark', value: 'dark' },
+            { label: 'Premium', value: 'premium' },
+          ],
+          admin: {
+            description:
+              '직접 색상값 대신 프론트엔드에서 매핑할 테마 키입니다.',
+          },
+        },
         {
           name: 'is_active',
           type: 'checkbox',

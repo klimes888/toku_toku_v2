@@ -35,7 +35,9 @@ export const FeatureSurveyDefinitions: ExtendCollectType = {
         nextData.survey_key = toSurveyKey(nextData.type, nextData.version)
 
         if (nextData.current_active && nextData.status !== 'published') {
-          throw new Error('current_active는 published 상태에서만 사용할 수 있습니다.')
+          throw new Error(
+            'current_active는 published 상태에서만 사용할 수 있습니다.',
+          )
         }
 
         if (
@@ -84,6 +86,28 @@ export const FeatureSurveyDefinitions: ExtendCollectType = {
     createLocalizedJsonField({
       name: 'description',
       label: 'Description',
+    }),
+    {
+      name: 'estimated_minutes',
+      type: 'number',
+      min: 1,
+      defaultValue: 1,
+      admin: {
+        description: '사용자에게 안내할 예상 응답 시간(분)입니다.',
+      },
+    },
+    {
+      name: 'show_progress',
+      type: 'checkbox',
+      defaultValue: true,
+    },
+    createLocalizedJsonField({
+      name: 'completion_title',
+      label: 'Completion Title',
+    }),
+    createLocalizedJsonField({
+      name: 'completion_description',
+      label: 'Completion Description',
     }),
     {
       name: 'status',
