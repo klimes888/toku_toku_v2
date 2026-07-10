@@ -97,6 +97,9 @@ export interface Config {
     'review-likes': ReviewLike;
     'store-likes': StoreLike;
     feature_users: FeatureUser;
+    feature_survey_definitions: FeatureSurveyDefinition;
+    feature_survey_questions: FeatureSurveyQuestion;
+    feature_survey_responses: FeatureSurveyResponse;
     'auth-tokens': AuthToken;
     store_view_events: StoreViewEvent;
     store_view_daily_stats: StoreViewDailyStat;
@@ -161,6 +164,9 @@ export interface Config {
     'review-likes': ReviewLikesSelect<false> | ReviewLikesSelect<true>;
     'store-likes': StoreLikesSelect<false> | StoreLikesSelect<true>;
     feature_users: FeatureUsersSelect<false> | FeatureUsersSelect<true>;
+    feature_survey_definitions: FeatureSurveyDefinitionsSelect<false> | FeatureSurveyDefinitionsSelect<true>;
+    feature_survey_questions: FeatureSurveyQuestionsSelect<false> | FeatureSurveyQuestionsSelect<true>;
+    feature_survey_responses: FeatureSurveyResponsesSelect<false> | FeatureSurveyResponsesSelect<true>;
     'auth-tokens': AuthTokensSelect<false> | AuthTokensSelect<true>;
     store_view_events: StoreViewEventsSelect<false> | StoreViewEventsSelect<true>;
     store_view_daily_stats: StoreViewDailyStatsSelect<false> | StoreViewDailyStatsSelect<true>;
@@ -1677,6 +1683,294 @@ export interface FeatureUser {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_survey_definitions".
+ */
+export interface FeatureSurveyDefinition {
+  id: number;
+  /**
+   * type + version 조합으로 생성되는 식별 키입니다.
+   */
+  survey_key: string;
+  type: 'onboarding_preference' | 'supplemental_preference' | 'post_visit_evaluation' | 'recommendation_feedback';
+  version: number;
+  title:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  description?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  status: 'draft' | 'published' | 'ended' | 'archived';
+  current_active?: boolean | null;
+  min_answer_count: number;
+  min_feature_count: number;
+  min_feature_type_count: number;
+  question_selection_mode: 'fixed' | 'random';
+  /**
+   * 랜덤 노출 시 최대로 노출할 문항 수입니다.
+   */
+  max_display_questions?: number | null;
+  allow_skip?: boolean | null;
+  allow_resume?: boolean | null;
+  reexposure_policy: 'once' | 'until_completed' | 'after_days' | 'always' | 'manual';
+  reexpose_after_days?: number | null;
+  exposure_notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_survey_questions".
+ */
+export interface FeatureSurveyQuestion {
+  id: number;
+  survey: number | FeatureSurveyDefinition;
+  key: string;
+  /**
+   * survey + key 조합으로 생성되는 식별 키입니다.
+   */
+  survey_question_key: string;
+  title:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  description?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  question_type: 'single_choice' | 'multiple_choice' | 'binary_choice' | 'score_choice' | 'ranking_choice';
+  required?: boolean | null;
+  is_random_candidate?: boolean | null;
+  priority?: number | null;
+  order?: number | null;
+  min_select_count?: number | null;
+  /**
+   * 0이면 별도 상한 없음으로 해석합니다.
+   */
+  max_select_count?: number | null;
+  is_active?: boolean | null;
+  options: {
+    key: string;
+    title:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+    description?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+    is_active?: boolean | null;
+    order?: number | null;
+    feature_mappings: {
+      type:
+        | 'drink'
+        | 'purpose'
+        | 'store_type'
+        | 'mood'
+        | 'age_group'
+        | 'budget'
+        | 'nationality'
+        | 'gender_group'
+        | 'companions'
+        | 'food';
+      /**
+       * 선택한 type에 맞는 value만 표시됩니다.
+       */
+      value: string;
+      score: number;
+      negative_score?: number | null;
+      confidence_score?: number | null;
+      weight?: number | null;
+      reason?: string | null;
+      id?: string | null;
+    }[];
+    id?: string | null;
+  }[];
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_survey_responses".
+ */
+export interface FeatureSurveyResponse {
+  id: number;
+  profile: number | Profile;
+  survey: number | FeatureSurveyDefinition;
+  survey_type: string;
+  survey_version: number;
+  survey_key: string;
+  status: 'in_progress' | 'completed' | 'skipped';
+  source:
+    | 'signup'
+    | 'onboarding_gate'
+    | 'preference_prompt'
+    | 'profile_edit'
+    | 'post_visit'
+    | 'recommendation_feedback'
+    | 'admin'
+    | 'system';
+  locale: 'ko' | 'ja' | 'en';
+  presented_questions?:
+    | {
+        question: number | FeatureSurveyQuestion;
+        question_key: string;
+        question_title:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        question_type: string;
+        required?: boolean | null;
+        is_randomized?: boolean | null;
+        priority?: number | null;
+        order?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  answers?:
+    | {
+        question: number | FeatureSurveyQuestion;
+        question_key?: string | null;
+        question_title?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        question_type?: string | null;
+        selected_option_keys?:
+          | {
+              key: string;
+              id?: string | null;
+            }[]
+          | null;
+        selected_options_snapshot?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        answer_payload?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        resolved_feature_mappings?:
+          | {
+              type:
+                | 'drink'
+                | 'purpose'
+                | 'store_type'
+                | 'mood'
+                | 'age_group'
+                | 'budget'
+                | 'nationality'
+                | 'gender_group'
+                | 'companions'
+                | 'food';
+              /**
+               * 선택한 type에 맞는 value만 표시됩니다.
+               */
+              value: string;
+              score: number;
+              negative_score?: number | null;
+              confidence_score?: number | null;
+              weight?: number | null;
+              reason?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 응답 당시 계산된 전체 feature mapping 스냅샷입니다.
+   */
+  resolved_feature_mappings?:
+    | {
+        type:
+          | 'drink'
+          | 'purpose'
+          | 'store_type'
+          | 'mood'
+          | 'age_group'
+          | 'budget'
+          | 'nationality'
+          | 'gender_group'
+          | 'companions'
+          | 'food';
+        /**
+         * 선택한 type에 맞는 value만 표시됩니다.
+         */
+        value: string;
+        score: number;
+        negative_score?: number | null;
+        confidence_score?: number | null;
+        weight?: number | null;
+        reason?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  responded_question_count?: number | null;
+  presented_question_count?: number | null;
+  generated_feature_count?: number | null;
+  generated_feature_type_count?: number | null;
+  feature_user_sync_status: 'idle' | 'pending' | 'applied' | 'failed';
+  started_at?: string | null;
+  last_answered_at?: string | null;
+  completed_at?: string | null;
+  skipped_at?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "auth-tokens".
  */
 export interface AuthToken {
@@ -2204,6 +2498,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'feature_users';
         value: number | FeatureUser;
+      } | null)
+    | ({
+        relationTo: 'feature_survey_definitions';
+        value: number | FeatureSurveyDefinition;
+      } | null)
+    | ({
+        relationTo: 'feature_survey_questions';
+        value: number | FeatureSurveyQuestion;
+      } | null)
+    | ({
+        relationTo: 'feature_survey_responses';
+        value: number | FeatureSurveyResponse;
       } | null)
     | ({
         relationTo: 'auth-tokens';
@@ -2934,6 +3240,153 @@ export interface FeatureUsersSelect<T extends boolean = true> {
         id?: T;
       };
   last_calculated_at?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_survey_definitions_select".
+ */
+export interface FeatureSurveyDefinitionsSelect<T extends boolean = true> {
+  survey_key?: T;
+  type?: T;
+  version?: T;
+  title?: T;
+  description?: T;
+  status?: T;
+  current_active?: T;
+  min_answer_count?: T;
+  min_feature_count?: T;
+  min_feature_type_count?: T;
+  question_selection_mode?: T;
+  max_display_questions?: T;
+  allow_skip?: T;
+  allow_resume?: T;
+  reexposure_policy?: T;
+  reexpose_after_days?: T;
+  exposure_notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_survey_questions_select".
+ */
+export interface FeatureSurveyQuestionsSelect<T extends boolean = true> {
+  survey?: T;
+  key?: T;
+  survey_question_key?: T;
+  title?: T;
+  description?: T;
+  question_type?: T;
+  required?: T;
+  is_random_candidate?: T;
+  priority?: T;
+  order?: T;
+  min_select_count?: T;
+  max_select_count?: T;
+  is_active?: T;
+  options?:
+    | T
+    | {
+        key?: T;
+        title?: T;
+        description?: T;
+        is_active?: T;
+        order?: T;
+        feature_mappings?:
+          | T
+          | {
+              type?: T;
+              value?: T;
+              score?: T;
+              negative_score?: T;
+              confidence_score?: T;
+              weight?: T;
+              reason?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature_survey_responses_select".
+ */
+export interface FeatureSurveyResponsesSelect<T extends boolean = true> {
+  profile?: T;
+  survey?: T;
+  survey_type?: T;
+  survey_version?: T;
+  survey_key?: T;
+  status?: T;
+  source?: T;
+  locale?: T;
+  presented_questions?:
+    | T
+    | {
+        question?: T;
+        question_key?: T;
+        question_title?: T;
+        question_type?: T;
+        required?: T;
+        is_randomized?: T;
+        priority?: T;
+        order?: T;
+        id?: T;
+      };
+  answers?:
+    | T
+    | {
+        question?: T;
+        question_key?: T;
+        question_title?: T;
+        question_type?: T;
+        selected_option_keys?:
+          | T
+          | {
+              key?: T;
+              id?: T;
+            };
+        selected_options_snapshot?: T;
+        answer_payload?: T;
+        resolved_feature_mappings?:
+          | T
+          | {
+              type?: T;
+              value?: T;
+              score?: T;
+              negative_score?: T;
+              confidence_score?: T;
+              weight?: T;
+              reason?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  resolved_feature_mappings?:
+    | T
+    | {
+        type?: T;
+        value?: T;
+        score?: T;
+        negative_score?: T;
+        confidence_score?: T;
+        weight?: T;
+        reason?: T;
+        id?: T;
+      };
+  responded_question_count?: T;
+  presented_question_count?: T;
+  generated_feature_count?: T;
+  generated_feature_type_count?: T;
+  feature_user_sync_status?: T;
+  started_at?: T;
+  last_answered_at?: T;
+  completed_at?: T;
+  skipped_at?: T;
   updatedAt?: T;
   createdAt?: T;
 }

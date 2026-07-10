@@ -31,7 +31,7 @@
 0. cd apps/ai/package.json 로 이동
 
 1. pnpm start:trans:categories 카테고리 추가되지 않았다면 실행 후 보관하기 자주 바뀌지 않음
-===> db/categories_data.sql가 있으니 이걸로 삽입해도 좋음
+===> db/categories_data.sql가 있으니 이걸로 삽입해도 좋음 (지역 카테고리도 추가)
    root> docker exec -i toku-toku-postgres psql -U postgres -d toku_toku < db/categories_data.sql 하거나 merge:ai-categories
 
 2. pnpm start:categorize 매장과 카테고리 ai로 연결하기 어떤 매장인지..(지역명 카테고리도?)

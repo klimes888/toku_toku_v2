@@ -203,6 +203,19 @@ export const enum_seats_type = pgEnum('enum_seats_type', [
   'terrace',
   'Separation',
 ])
+export const enum_location_categories_kind = pgEnum(
+  'enum_location_categories_kind',
+  [
+    'root',
+    'country',
+    'prefecture',
+    'city',
+    'ward',
+    'district',
+    'chome',
+    'area',
+  ],
+)
 export const enum_ratings_type = pgEnum('enum_ratings_type', [
   'total',
   'food',
@@ -277,6 +290,99 @@ export const enum_feature_users_status = pgEnum('enum_feature_users_status', [
   'active',
   'needs_update',
 ])
+export const enum_feature_survey_definitions_type = pgEnum(
+  'enum_feature_survey_definitions_type',
+  [
+    'onboarding_preference',
+    'supplemental_preference',
+    'post_visit_evaluation',
+    'recommendation_feedback',
+  ],
+)
+export const enum_feature_survey_definitions_status = pgEnum(
+  'enum_feature_survey_definitions_status',
+  ['draft', 'published', 'ended', 'archived'],
+)
+export const enum_feature_survey_definitions_question_selection_mode = pgEnum(
+  'enum_feature_survey_definitions_question_selection_mode',
+  ['fixed', 'random'],
+)
+export const enum_feature_survey_definitions_reexposure_policy = pgEnum(
+  'enum_feature_survey_definitions_reexposure_policy',
+  ['once', 'until_completed', 'after_days', 'always', 'manual'],
+)
+export const enum_feature_survey_questions_options_feature_mappings_type =
+  pgEnum('enum_feature_survey_questions_options_feature_mappings_type', [
+    'drink',
+    'purpose',
+    'store_type',
+    'mood',
+    'age_group',
+    'budget',
+    'nationality',
+    'gender_group',
+    'companions',
+    'food',
+  ])
+export const enum_feature_survey_questions_question_type = pgEnum(
+  'enum_feature_survey_questions_question_type',
+  [
+    'single_choice',
+    'multiple_choice',
+    'binary_choice',
+    'score_choice',
+    'ranking_choice',
+  ],
+)
+export const enum_maps_type = pgEnum('enum_maps_type', [
+  'drink',
+  'purpose',
+  'store_type',
+  'mood',
+  'age_group',
+  'budget',
+  'nationality',
+  'gender_group',
+  'companions',
+  'food',
+])
+export const enum_maps_total_type = pgEnum('enum_maps_total_type', [
+  'drink',
+  'purpose',
+  'store_type',
+  'mood',
+  'age_group',
+  'budget',
+  'nationality',
+  'gender_group',
+  'companions',
+  'food',
+])
+export const enum_feature_survey_responses_status = pgEnum(
+  'enum_feature_survey_responses_status',
+  ['in_progress', 'completed', 'skipped'],
+)
+export const enum_feature_survey_responses_source = pgEnum(
+  'enum_feature_survey_responses_source',
+  [
+    'signup',
+    'onboarding_gate',
+    'preference_prompt',
+    'profile_edit',
+    'post_visit',
+    'recommendation_feedback',
+    'admin',
+    'system',
+  ],
+)
+export const enum_feature_survey_responses_locale = pgEnum(
+  'enum_feature_survey_responses_locale',
+  ['ko', 'ja', 'en'],
+)
+export const enum_feature_survey_responses_feature_user_sync_status = pgEnum(
+  'enum_feature_survey_responses_feature_user_sync_status',
+  ['idle', 'pending', 'applied', 'failed'],
+)
 export const enum_auth_tokens_type = pgEnum('enum_auth_tokens_type', [
   'otp',
   'email_verification',
@@ -298,7 +404,12 @@ export const enum_store_view_daily_stats_stat_bucket_basis = pgEnum(
 )
 export const enum_payload_jobs_log_task_slug = pgEnum(
   'enum_payload_jobs_log_task_slug',
-  ['inline', 'recalculateFeatureUsers', 'aggregateStoreViewDailyStats'],
+  [
+    'inline',
+    'recalculateFeatureUsers',
+    'aggregateStoreViewDailyStats',
+    'calculatePopularityRankings',
+  ],
 )
 export const enum_payload_jobs_log_state = pgEnum(
   'enum_payload_jobs_log_state',
@@ -306,7 +417,12 @@ export const enum_payload_jobs_log_state = pgEnum(
 )
 export const enum_payload_jobs_task_slug = pgEnum(
   'enum_payload_jobs_task_slug',
-  ['inline', 'recalculateFeatureUsers', 'aggregateStoreViewDailyStats'],
+  [
+    'inline',
+    'recalculateFeatureUsers',
+    'aggregateStoreViewDailyStats',
+    'calculatePopularityRankings',
+  ],
 )
 
 export const permissions = pgTable(
@@ -735,6 +851,9 @@ export const users = pgTable(
     })
       .defaultNow()
       .notNull(),
+    enableAPIKey: boolean('enable_a_p_i_key'),
+    apiKey: varchar('api_key'),
+    apiKeyIndex: varchar('api_key_index'),
     email: varchar('email'),
     username: varchar('username').notNull(),
     resetPasswordToken: varchar('reset_password_token'),
@@ -900,7 +1019,9 @@ export const store_rankings = pgTable(
     lookback_days: numeric('lookback_days', { mode: 'number' }),
     trend_ratio: numeric('trend_ratio', { mode: 'number' }),
     trend_direction: varchar('trend_direction'),
-    trend_consecutive_growth_days: numeric('trend_consecutive_growth_days', { mode: 'number' }),
+    trend_consecutive_growth_days: numeric('trend_consecutive_growth_days', {
+      mode: 'number',
+    }),
     trend_spike_detected: boolean('trend_spike_detected').default(false),
     trend_recent_7d_avg: numeric('trend_recent_7d_avg', { mode: 'number' }),
     trend_prev_7d_avg: numeric('trend_prev_7d_avg', { mode: 'number' }),
@@ -967,6 +1088,7 @@ export const popularity_analytics = pgTable(
       precision: 3,
     }),
     is_published: boolean('is_published').default(false),
+    is_used_calc: boolean('is_used_calc').default(false),
     updatedAt: timestamp('updated_at', {
       mode: 'string',
       withTimezone: true,
@@ -987,6 +1109,7 @@ export const popularity_analytics = pgTable(
     index('popularity_analytics_store_idx').on(columns.store),
     index('popularity_analytics_calculated_at_idx').on(columns.calculated_at),
     index('popularity_analytics_is_published_idx').on(columns.is_published),
+    index('popularity_analytics_is_used_calc_idx').on(columns.is_used_calc),
     index('popularity_analytics_updated_at_idx').on(columns.updatedAt),
     index('popularity_analytics_created_at_idx').on(columns.createdAt),
     uniqueIndex('store_calculated_at_idx').on(
@@ -1752,7 +1875,6 @@ export const location_categories = pgTable(
   'location_categories',
   {
     id: serial('id').primaryKey(),
-    tenant_id: varchar('tenant_id').notNull(),
     title: jsonb('title')
       .notNull()
       .default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
@@ -1761,6 +1883,8 @@ export const location_categories = pgTable(
     ),
     slug: varchar('slug').notNull(),
     full_path: varchar('full_path'),
+    kind: enum_location_categories_kind('kind').notNull().default('area'),
+    level: numeric('level', { mode: 'number' }).notNull().default(0),
     parent: integer('parent_id').references(
       (): AnyPgColumn => location_categories.id,
       {
@@ -1786,7 +1910,6 @@ export const location_categories = pgTable(
       .notNull(),
   },
   (columns) => [
-    index('location_categories_tenant_id_idx').on(columns.tenant_id),
     uniqueIndex('location_categories_slug_idx').on(columns.slug),
     uniqueIndex('location_categories_full_path_idx').on(columns.full_path),
     index('location_categories_parent_idx').on(columns.parent),
@@ -2224,6 +2347,463 @@ export const feature_users = pgTable(
     uniqueIndex('feature_users_profile_idx').on(columns.profile),
     index('feature_users_updated_at_idx').on(columns.updatedAt),
     index('feature_users_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const feature_survey_definitions = pgTable(
+  'feature_survey_definitions',
+  {
+    id: serial('id').primaryKey(),
+    survey_key: varchar('survey_key').notNull(),
+    type: enum_feature_survey_definitions_type('type').notNull(),
+    version: numeric('version', { mode: 'number' }).notNull().default(1),
+    title: jsonb('title')
+      .notNull()
+      .default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+    description: jsonb('description').default(
+      sql`'{"en":"","ja":"","ko":""}'::jsonb`,
+    ),
+    status: enum_feature_survey_definitions_status('status')
+      .notNull()
+      .default('draft'),
+    current_active: boolean('current_active').default(false),
+    min_answer_count: numeric('min_answer_count', { mode: 'number' })
+      .notNull()
+      .default(3),
+    min_feature_count: numeric('min_feature_count', { mode: 'number' })
+      .notNull()
+      .default(3),
+    min_feature_type_count: numeric('min_feature_type_count', {
+      mode: 'number',
+    })
+      .notNull()
+      .default(3),
+    question_selection_mode:
+      enum_feature_survey_definitions_question_selection_mode(
+        'question_selection_mode',
+      )
+        .notNull()
+        .default('fixed'),
+    max_display_questions: numeric('max_display_questions', {
+      mode: 'number',
+    }).default(6),
+    allow_skip: boolean('allow_skip').default(true),
+    allow_resume: boolean('allow_resume').default(true),
+    reexposure_policy: enum_feature_survey_definitions_reexposure_policy(
+      'reexposure_policy',
+    )
+      .notNull()
+      .default('once'),
+    reexpose_after_days: numeric('reexpose_after_days', { mode: 'number' }),
+    exposure_notes: varchar('exposure_notes'),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    uniqueIndex('feature_survey_definitions_survey_key_idx').on(
+      columns.survey_key,
+    ),
+    index('feature_survey_definitions_type_idx').on(columns.type),
+    index('feature_survey_definitions_version_idx').on(columns.version),
+    index('feature_survey_definitions_status_idx').on(columns.status),
+    index('feature_survey_definitions_current_active_idx').on(
+      columns.current_active,
+    ),
+    index('feature_survey_definitions_updated_at_idx').on(columns.updatedAt),
+    index('feature_survey_definitions_created_at_idx').on(columns.createdAt),
+    uniqueIndex('type_version_idx').on(columns.type, columns.version),
+    index('type_status_current_active_idx').on(
+      columns.type,
+      columns.status,
+      columns.current_active,
+    ),
+  ],
+)
+
+export const feature_survey_questions_options_feature_mappings = pgTable(
+  'feature_survey_questions_options_feature_mappings',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: varchar('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    type: enum_feature_survey_questions_options_feature_mappings_type(
+      'type',
+    ).notNull(),
+    value: varchar('value').notNull(),
+    score: numeric('score', { mode: 'number' }).notNull().default(0),
+    negative_score: numeric('negative_score', { mode: 'number' }).default(0),
+    confidence_score: numeric('confidence_score', { mode: 'number' }).default(
+      0.9,
+    ),
+    weight: numeric('weight', { mode: 'number' }).default(1),
+    reason: varchar('reason'),
+  },
+  (columns) => [
+    index('feature_survey_questions_options_feature_mappings_order_idx').on(
+      columns._order,
+    ),
+    index('feature_survey_questions_options_feature_mappings_parent_id_idx').on(
+      columns._parentID,
+    ),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [feature_survey_questions_options.id],
+      name: 'feature_survey_questions_options_feature_mappings_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const feature_survey_questions_options = pgTable(
+  'feature_survey_questions_options',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    key: varchar('key').notNull(),
+    title: jsonb('title')
+      .notNull()
+      .default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+    description: jsonb('description').default(
+      sql`'{"en":"","ja":"","ko":""}'::jsonb`,
+    ),
+    is_active: boolean('is_active').default(true),
+    order: numeric('order', { mode: 'number' }).default(0),
+  },
+  (columns) => [
+    index('feature_survey_questions_options_order_idx').on(columns._order),
+    index('feature_survey_questions_options_parent_id_idx').on(
+      columns._parentID,
+    ),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [feature_survey_questions.id],
+      name: 'feature_survey_questions_options_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const feature_survey_questions = pgTable(
+  'feature_survey_questions',
+  {
+    id: serial('id').primaryKey(),
+    survey: integer('survey_id')
+      .notNull()
+      .references(() => feature_survey_definitions.id, {
+        onDelete: 'set null',
+      }),
+    key: varchar('key').notNull(),
+    survey_question_key: varchar('survey_question_key').notNull(),
+    title: jsonb('title')
+      .notNull()
+      .default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+    description: jsonb('description').default(
+      sql`'{"en":"","ja":"","ko":""}'::jsonb`,
+    ),
+    question_type:
+      enum_feature_survey_questions_question_type('question_type').notNull(),
+    required: boolean('required').default(false),
+    is_random_candidate: boolean('is_random_candidate').default(false),
+    priority: numeric('priority', { mode: 'number' }).default(0),
+    order: numeric('order', { mode: 'number' }).default(0),
+    min_select_count: numeric('min_select_count', { mode: 'number' }).default(
+      1,
+    ),
+    max_select_count: numeric('max_select_count', { mode: 'number' }).default(
+      1,
+    ),
+    is_active: boolean('is_active').default(true),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('feature_survey_questions_survey_idx').on(columns.survey),
+    index('feature_survey_questions_key_idx').on(columns.key),
+    uniqueIndex('feature_survey_questions_survey_question_key_idx').on(
+      columns.survey_question_key,
+    ),
+    index('feature_survey_questions_is_active_idx').on(columns.is_active),
+    index('feature_survey_questions_updated_at_idx').on(columns.updatedAt),
+    index('feature_survey_questions_created_at_idx').on(columns.createdAt),
+    uniqueIndex('survey_key_idx').on(columns.survey, columns.key),
+    index('survey_is_active_priority_order_idx').on(
+      columns.survey,
+      columns.is_active,
+      columns.priority,
+      columns.order,
+    ),
+  ],
+)
+
+export const shown_qs = pgTable(
+  'shown_qs',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    question: integer('question_id')
+      .notNull()
+      .references(() => feature_survey_questions.id, {
+        onDelete: 'set null',
+      }),
+    question_key: varchar('question_key').notNull(),
+    question_title: jsonb('question_title')
+      .notNull()
+      .default(sql`'{"en":"","ja":"","ko":""}'::jsonb`),
+    question_type: varchar('question_type').notNull(),
+    required: boolean('required').default(false),
+    is_randomized: boolean('is_randomized').default(false),
+    priority: numeric('priority', { mode: 'number' }).default(0),
+    order: numeric('order', { mode: 'number' }).default(0),
+  },
+  (columns) => [
+    index('shown_qs_order_idx').on(columns._order),
+    index('shown_qs_parent_id_idx').on(columns._parentID),
+    index('shown_qs_question_idx').on(columns.question),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [feature_survey_responses.id],
+      name: 'shown_qs_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const opt_keys = pgTable(
+  'opt_keys',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: varchar('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    key: varchar('key').notNull(),
+  },
+  (columns) => [
+    index('opt_keys_order_idx').on(columns._order),
+    index('opt_keys_parent_id_idx').on(columns._parentID),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [ans.id],
+      name: 'opt_keys_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const maps = pgTable(
+  'maps',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: varchar('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    type: enum_maps_type('type').notNull(),
+    value: varchar('value').notNull(),
+    score: numeric('score', { mode: 'number' }).notNull().default(0),
+    negative_score: numeric('negative_score', { mode: 'number' }).default(0),
+    confidence_score: numeric('confidence_score', { mode: 'number' }).default(
+      0.9,
+    ),
+    weight: numeric('weight', { mode: 'number' }).default(1),
+    reason: varchar('reason'),
+  },
+  (columns) => [
+    index('maps_order_idx').on(columns._order),
+    index('maps_parent_id_idx').on(columns._parentID),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [ans.id],
+      name: 'maps_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const ans = pgTable(
+  'ans',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    question: integer('question_id')
+      .notNull()
+      .references(() => feature_survey_questions.id, {
+        onDelete: 'set null',
+      }),
+    question_key: varchar('question_key'),
+    question_title: jsonb('question_title').default(
+      sql`'{"en":"","ja":"","ko":""}'::jsonb`,
+    ),
+    question_type: varchar('question_type'),
+    selected_options_snapshot: jsonb('selected_options_snapshot').default(
+      sql`'[]'::jsonb`,
+    ),
+    answer_payload: jsonb('answer_payload').default(sql`'{}'::jsonb`),
+  },
+  (columns) => [
+    index('ans_order_idx').on(columns._order),
+    index('ans_parent_id_idx').on(columns._parentID),
+    index('ans_question_idx').on(columns.question),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [feature_survey_responses.id],
+      name: 'ans_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const maps_total = pgTable(
+  'maps_total',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    type: enum_maps_total_type('type').notNull(),
+    value: varchar('value').notNull(),
+    score: numeric('score', { mode: 'number' }).notNull().default(0),
+    negative_score: numeric('negative_score', { mode: 'number' }).default(0),
+    confidence_score: numeric('confidence_score', { mode: 'number' }).default(
+      0.9,
+    ),
+    weight: numeric('weight', { mode: 'number' }).default(1),
+    reason: varchar('reason'),
+  },
+  (columns) => [
+    index('maps_total_order_idx').on(columns._order),
+    index('maps_total_parent_id_idx').on(columns._parentID),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [feature_survey_responses.id],
+      name: 'maps_total_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const feature_survey_responses = pgTable(
+  'feature_survey_responses',
+  {
+    id: serial('id').primaryKey(),
+    profile: integer('profile_id')
+      .notNull()
+      .references(() => profiles.id, {
+        onDelete: 'set null',
+      }),
+    survey: integer('survey_id')
+      .notNull()
+      .references(() => feature_survey_definitions.id, {
+        onDelete: 'set null',
+      }),
+    survey_type: varchar('survey_type').notNull(),
+    survey_version: numeric('survey_version', { mode: 'number' }).notNull(),
+    survey_key: varchar('survey_key').notNull(),
+    status: enum_feature_survey_responses_status('status')
+      .notNull()
+      .default('in_progress'),
+    source: enum_feature_survey_responses_source('source')
+      .notNull()
+      .default('system'),
+    locale: enum_feature_survey_responses_locale('locale')
+      .notNull()
+      .default('ko'),
+    responded_question_count: numeric('responded_question_count', {
+      mode: 'number',
+    }).default(0),
+    presented_question_count: numeric('presented_question_count', {
+      mode: 'number',
+    }).default(0),
+    generated_feature_count: numeric('generated_feature_count', {
+      mode: 'number',
+    }).default(0),
+    generated_feature_type_count: numeric('generated_feature_type_count', {
+      mode: 'number',
+    }).default(0),
+    feature_user_sync_status:
+      enum_feature_survey_responses_feature_user_sync_status(
+        'feature_user_sync_status',
+      )
+        .notNull()
+        .default('idle'),
+    started_at: timestamp('started_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    last_answered_at: timestamp('last_answered_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    completed_at: timestamp('completed_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    skipped_at: timestamp('skipped_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('feature_survey_responses_profile_idx').on(columns.profile),
+    index('feature_survey_responses_survey_idx').on(columns.survey),
+    index('feature_survey_responses_survey_type_idx').on(columns.survey_type),
+    index('feature_survey_responses_survey_version_idx').on(
+      columns.survey_version,
+    ),
+    index('feature_survey_responses_survey_key_idx').on(columns.survey_key),
+    index('feature_survey_responses_status_idx').on(columns.status),
+    index('feature_survey_responses_feature_user_sync_status_idx').on(
+      columns.feature_user_sync_status,
+    ),
+    index('feature_survey_responses_updated_at_idx').on(columns.updatedAt),
+    index('feature_survey_responses_created_at_idx').on(columns.createdAt),
+    index('profile_survey_status_idx').on(
+      columns.profile,
+      columns.survey,
+      columns.status,
+    ),
+    index('profile_survey_type_survey_version_idx').on(
+      columns.profile,
+      columns.survey_type,
+      columns.survey_version,
+    ),
+    index('feature_user_sync_status_updatedAt_idx').on(
+      columns.feature_user_sync_status,
+      columns.updatedAt,
+    ),
   ],
 )
 
@@ -2818,6 +3398,9 @@ export const payload_locked_documents_rels = pgTable(
     'review-likesID': integer('review_likes_id'),
     'store-likesID': integer('store_likes_id'),
     feature_usersID: integer('feature_users_id'),
+    feature_survey_definitionsID: integer('feature_survey_definitions_id'),
+    feature_survey_questionsID: integer('feature_survey_questions_id'),
+    feature_survey_responsesID: integer('feature_survey_responses_id'),
     'auth-tokensID': integer('auth_tokens_id'),
     store_view_eventsID: integer('store_view_events_id'),
     store_view_daily_statsID: integer('store_view_daily_stats_id'),
@@ -2897,6 +3480,15 @@ export const payload_locked_documents_rels = pgTable(
     ),
     index('payload_locked_documents_rels_feature_users_id_idx').on(
       columns.feature_usersID,
+    ),
+    index('payload_locked_documents_rels_feature_survey_definitions_idx').on(
+      columns.feature_survey_definitionsID,
+    ),
+    index('payload_locked_documents_rels_feature_survey_questions_i_idx').on(
+      columns.feature_survey_questionsID,
+    ),
+    index('payload_locked_documents_rels_feature_survey_responses_i_idx').on(
+      columns.feature_survey_responsesID,
     ),
     index('payload_locked_documents_rels_auth_tokens_id_idx').on(
       columns['auth-tokensID'],
@@ -3065,6 +3657,21 @@ export const payload_locked_documents_rels = pgTable(
       columns: [columns['feature_usersID']],
       foreignColumns: [feature_users.id],
       name: 'payload_locked_documents_rels_feature_users_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['feature_survey_definitionsID']],
+      foreignColumns: [feature_survey_definitions.id],
+      name: 'payload_locked_documents_rels_feature_survey_definitions_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['feature_survey_questionsID']],
+      foreignColumns: [feature_survey_questions.id],
+      name: 'payload_locked_documents_rels_feature_survey_questions_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['feature_survey_responsesID']],
+      foreignColumns: [feature_survey_responses.id],
+      name: 'payload_locked_documents_rels_feature_survey_responses_fk',
     }).onDelete('cascade'),
     foreignKey({
       columns: [columns['auth-tokensID']],
@@ -3737,6 +4344,119 @@ export const relations_feature_users = relations(
     }),
   }),
 )
+export const relations_feature_survey_definitions = relations(
+  feature_survey_definitions,
+  () => ({}),
+)
+export const relations_feature_survey_questions_options_feature_mappings =
+  relations(feature_survey_questions_options_feature_mappings, ({ one }) => ({
+    _parentID: one(feature_survey_questions_options, {
+      fields: [feature_survey_questions_options_feature_mappings._parentID],
+      references: [feature_survey_questions_options.id],
+      relationName: 'feature_mappings',
+    }),
+  }))
+export const relations_feature_survey_questions_options = relations(
+  feature_survey_questions_options,
+  ({ one, many }) => ({
+    _parentID: one(feature_survey_questions, {
+      fields: [feature_survey_questions_options._parentID],
+      references: [feature_survey_questions.id],
+      relationName: 'options',
+    }),
+    feature_mappings: many(feature_survey_questions_options_feature_mappings, {
+      relationName: 'feature_mappings',
+    }),
+  }),
+)
+export const relations_feature_survey_questions = relations(
+  feature_survey_questions,
+  ({ one, many }) => ({
+    survey: one(feature_survey_definitions, {
+      fields: [feature_survey_questions.survey],
+      references: [feature_survey_definitions.id],
+      relationName: 'survey',
+    }),
+    options: many(feature_survey_questions_options, {
+      relationName: 'options',
+    }),
+  }),
+)
+export const relations_shown_qs = relations(shown_qs, ({ one }) => ({
+  _parentID: one(feature_survey_responses, {
+    fields: [shown_qs._parentID],
+    references: [feature_survey_responses.id],
+    relationName: 'presented_questions',
+  }),
+  question: one(feature_survey_questions, {
+    fields: [shown_qs.question],
+    references: [feature_survey_questions.id],
+    relationName: 'question',
+  }),
+}))
+export const relations_opt_keys = relations(opt_keys, ({ one }) => ({
+  _parentID: one(ans, {
+    fields: [opt_keys._parentID],
+    references: [ans.id],
+    relationName: 'selected_option_keys',
+  }),
+}))
+export const relations_maps = relations(maps, ({ one }) => ({
+  _parentID: one(ans, {
+    fields: [maps._parentID],
+    references: [ans.id],
+    relationName: 'resolved_feature_mappings',
+  }),
+}))
+export const relations_ans = relations(ans, ({ one, many }) => ({
+  _parentID: one(feature_survey_responses, {
+    fields: [ans._parentID],
+    references: [feature_survey_responses.id],
+    relationName: 'answers',
+  }),
+  question: one(feature_survey_questions, {
+    fields: [ans.question],
+    references: [feature_survey_questions.id],
+    relationName: 'question',
+  }),
+  selected_option_keys: many(opt_keys, {
+    relationName: 'selected_option_keys',
+  }),
+  resolved_feature_mappings: many(maps, {
+    relationName: 'resolved_feature_mappings',
+  }),
+}))
+export const relations_maps_total = relations(maps_total, ({ one }) => ({
+  _parentID: one(feature_survey_responses, {
+    fields: [maps_total._parentID],
+    references: [feature_survey_responses.id],
+    relationName: 'resolved_feature_mappings',
+  }),
+}))
+export const relations_feature_survey_responses = relations(
+  feature_survey_responses,
+  ({ one, many }) => ({
+    profile: one(profiles, {
+      fields: [feature_survey_responses.profile],
+      references: [profiles.id],
+      relationName: 'profile',
+    }),
+    survey: one(feature_survey_definitions, {
+      fields: [feature_survey_responses.survey],
+      references: [feature_survey_definitions.id],
+      relationName: 'survey',
+    }),
+    presented_questions: many(shown_qs, {
+      relationName: 'presented_questions',
+    }),
+    answers: many(ans, {
+      relationName: 'answers',
+    }),
+    resolved_feature_mappings: many(maps_total, {
+      relationName: 'resolved_feature_mappings',
+    }),
+  }),
+)
 export const relations_auth_tokens = relations(auth_tokens, ({ one }) => ({
   user: one(users, {
     fields: [auth_tokens.user],
@@ -3954,6 +4674,21 @@ export const relations_payload_locked_documents_rels = relations(
       references: [feature_users.id],
       relationName: 'feature_users',
     }),
+    feature_survey_definitionsID: one(feature_survey_definitions, {
+      fields: [payload_locked_documents_rels.feature_survey_definitionsID],
+      references: [feature_survey_definitions.id],
+      relationName: 'feature_survey_definitions',
+    }),
+    feature_survey_questionsID: one(feature_survey_questions, {
+      fields: [payload_locked_documents_rels.feature_survey_questionsID],
+      references: [feature_survey_questions.id],
+      relationName: 'feature_survey_questions',
+    }),
+    feature_survey_responsesID: one(feature_survey_responses, {
+      fields: [payload_locked_documents_rels.feature_survey_responsesID],
+      references: [feature_survey_responses.id],
+      relationName: 'feature_survey_responses',
+    }),
     'auth-tokensID': one(auth_tokens, {
       fields: [payload_locked_documents_rels['auth-tokensID']],
       references: [auth_tokens.id],
@@ -4052,6 +4787,7 @@ type DatabaseSchema = {
   enum_menus_type: typeof enum_menus_type
   enum_store_opening_hours_day_of_week: typeof enum_store_opening_hours_day_of_week
   enum_seats_type: typeof enum_seats_type
+  enum_location_categories_kind: typeof enum_location_categories_kind
   enum_ratings_type: typeof enum_ratings_type
   enum_feature_tags_type: typeof enum_feature_tags_type
   enum_feature_tags_source: typeof enum_feature_tags_source
@@ -4060,6 +4796,18 @@ type DatabaseSchema = {
   enum_feature_stores_source: typeof enum_feature_stores_source
   enum_feature_users_feature_scores_type: typeof enum_feature_users_feature_scores_type
   enum_feature_users_status: typeof enum_feature_users_status
+  enum_feature_survey_definitions_type: typeof enum_feature_survey_definitions_type
+  enum_feature_survey_definitions_status: typeof enum_feature_survey_definitions_status
+  enum_feature_survey_definitions_question_selection_mode: typeof enum_feature_survey_definitions_question_selection_mode
+  enum_feature_survey_definitions_reexposure_policy: typeof enum_feature_survey_definitions_reexposure_policy
+  enum_feature_survey_questions_options_feature_mappings_type: typeof enum_feature_survey_questions_options_feature_mappings_type
+  enum_feature_survey_questions_question_type: typeof enum_feature_survey_questions_question_type
+  enum_maps_type: typeof enum_maps_type
+  enum_maps_total_type: typeof enum_maps_total_type
+  enum_feature_survey_responses_status: typeof enum_feature_survey_responses_status
+  enum_feature_survey_responses_source: typeof enum_feature_survey_responses_source
+  enum_feature_survey_responses_locale: typeof enum_feature_survey_responses_locale
+  enum_feature_survey_responses_feature_user_sync_status: typeof enum_feature_survey_responses_feature_user_sync_status
   enum_auth_tokens_type: typeof enum_auth_tokens_type
   enum_store_view_events_last_visibility_state: typeof enum_store_view_events_last_visibility_state
   enum_store_view_daily_stats_unique_key_strategy: typeof enum_store_view_daily_stats_unique_key_strategy
@@ -4113,6 +4861,16 @@ type DatabaseSchema = {
   feature_users_strong_preferences: typeof feature_users_strong_preferences
   feature_users_weak_preferences: typeof feature_users_weak_preferences
   feature_users: typeof feature_users
+  feature_survey_definitions: typeof feature_survey_definitions
+  feature_survey_questions_options_feature_mappings: typeof feature_survey_questions_options_feature_mappings
+  feature_survey_questions_options: typeof feature_survey_questions_options
+  feature_survey_questions: typeof feature_survey_questions
+  shown_qs: typeof shown_qs
+  opt_keys: typeof opt_keys
+  maps: typeof maps
+  ans: typeof ans
+  maps_total: typeof maps_total
+  feature_survey_responses: typeof feature_survey_responses
   auth_tokens: typeof auth_tokens
   store_view_events: typeof store_view_events
   store_view_daily_stats: typeof store_view_daily_stats
@@ -4173,6 +4931,16 @@ type DatabaseSchema = {
   relations_feature_users_strong_preferences: typeof relations_feature_users_strong_preferences
   relations_feature_users_weak_preferences: typeof relations_feature_users_weak_preferences
   relations_feature_users: typeof relations_feature_users
+  relations_feature_survey_definitions: typeof relations_feature_survey_definitions
+  relations_feature_survey_questions_options_feature_mappings: typeof relations_feature_survey_questions_options_feature_mappings
+  relations_feature_survey_questions_options: typeof relations_feature_survey_questions_options
+  relations_feature_survey_questions: typeof relations_feature_survey_questions
+  relations_shown_qs: typeof relations_shown_qs
+  relations_opt_keys: typeof relations_opt_keys
+  relations_maps: typeof relations_maps
+  relations_ans: typeof relations_ans
+  relations_maps_total: typeof relations_maps_total
+  relations_feature_survey_responses: typeof relations_feature_survey_responses
   relations_auth_tokens: typeof relations_auth_tokens
   relations_store_view_events: typeof relations_store_view_events
   relations_store_view_daily_stats: typeof relations_store_view_daily_stats

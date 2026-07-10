@@ -15,6 +15,9 @@ import {
   StoreViewDailyStats,
   StoreViewTotals,
   FeatureUsers,
+  FeatureSurveyDefinitions,
+  FeatureSurveyQuestions,
+  FeatureSurveyResponses,
   SignupVerificationTokens,
 } from '@/collections/Collections'
 import {
@@ -109,6 +112,9 @@ const Collections = [
   ReviewLikes,
   StoreLikes,
   FeatureUsers,
+  FeatureSurveyDefinitions,
+  FeatureSurveyQuestions,
+  FeatureSurveyResponses,
   SignupVerificationTokens,
   StoreViewEvents,
   StoreViewDailyStats,
