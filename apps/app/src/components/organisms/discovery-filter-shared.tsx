@@ -270,7 +270,7 @@ export function DiscoveryLocationButtons({
 
   if (isLoading) {
     return (
-      <div className="space-y-2 min-h-[112px]">
+      <div className="space-y-2">
         <div className="flex flex-wrap gap-2">
           <Skeleton className="h-9 w-14 rounded-xl" />
           <Skeleton className="h-9 w-24 rounded-xl" />
@@ -293,7 +293,7 @@ export function DiscoveryLocationButtons({
   }
 
   return (
-    <div className="space-y-2 min-h-[112px]">
+    <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         {renderButton({
           active: current === '전체',

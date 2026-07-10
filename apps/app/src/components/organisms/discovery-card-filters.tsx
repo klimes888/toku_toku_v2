@@ -9,7 +9,10 @@ import {
   DiscoverySpecialButtons,
   DiscoverySummaryBadge,
 } from '@/components/organisms/discovery-filter-shared'
-import { DEFAULT_PRICE_RANGE, getPriceLabelFromRange } from '@/components/organisms/discovery-filter-data'
+import {
+  DEFAULT_PRICE_RANGE,
+  getPriceLabelFromRange,
+} from '@/components/organisms/discovery-filter-data'
 import { useMainContext } from '@/context/MainContext'
 
 export function DiscoveryCardFilters() {

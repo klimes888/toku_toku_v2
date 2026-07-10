@@ -51,7 +51,15 @@ type ExistingCategoryDoc = {
 }
 type ExistingLocationCategoryDoc = {
   id: number | string
+  full_path?: string | null
+  kind?: string | null
+  level?: number | null
   slug?: string | null
+  title?: {
+    en?: string | null
+    ja?: string | null
+    ko?: string | null
+  } | null
 }
 type ExistingGenreDoc = Pick<Genre, 'id' | 'slug'>
 type ExistingImageDoc = Pick<Image, 'id' | 'source' | 'url'>
@@ -87,7 +95,7 @@ export const seedStores = async ({
   const units = await loadMergedStoreSeedUnits()
   const existingStoreMaps = await loadExistingStoreMaps(payload, units)
   const categoryMap = await loadCategoryMap(payload, units)
-  const locationCategoryMap = await loadLocationCategoryMap(payload, units)
+  const locationCategoryIndex = await loadLocationCategoryIndex(payload)
   const genreMap = await loadGenreMap(payload, units)
 
   let created = 0
@@ -105,8 +113,17 @@ export const seedStores = async ({
     const categoryIds = unit.store.categories
       .map((slug) => categoryMap.get(slug))
       .filter((id): id is number => id != null)
-    const locationCategoryIds = unit.store.locationCategories
-      .map((slug) => locationCategoryMap.get(slug))
+    const inferredLocationCategorySlugs = resolveLocationCategorySlugsFromAddress(
+      unit.store.address,
+      locationCategoryIndex,
+    )
+    const locationCategorySlugs =
+      inferredLocationCategorySlugs.length > 0
+        ? inferredLocationCategorySlugs
+        : unit.store.locationCategories
+
+    const locationCategoryIds = locationCategorySlugs
+      .map((slug) => locationCategoryIndex.bySlug.get(slug)?.id ?? null)
       .filter((id): id is number => id != null)
     const tenantId = resolveStoreTenantId({
       existingTenantId: existing?.tenant_id,
@@ -417,45 +434,239 @@ async function loadCategoryMap(
   )
 }
 
-async function loadLocationCategoryMap(
-  payload: Payload,
-  units: MergedStoreSeedUnit[],
-): Promise<Map<string, number>> {
-  const slugs = Array.from(
-    new Set(
-      units.flatMap((unit) => unit.store.locationCategories),
-    ),
-  )
+type LocationCategoryLookup = {
+  byFullPath: Map<string, ExistingLocationCategoryDoc>
+  byId: Map<string, ExistingLocationCategoryDoc>
+  bySlug: Map<string, ExistingLocationCategoryDoc>
+  all: ExistingLocationCategoryDoc[]
+}
 
-  if (slugs.length === 0) {
-    return new Map()
+function normalizeLocationText(value?: string | null): string {
+  const normalized = normalizeText(value)
+  if (!normalized) return ''
+
+  return normalized
+    .replace(/\s+/g, '')
+    .replace(/[ 　]/g, '')
+}
+
+function stripJapaneseAdministrativeSuffix(value: string): string {
+  return value.replace(/[都道府県市区町村]$/u, '')
+}
+
+function getJapaneseTitle(doc: ExistingLocationCategoryDoc): string {
+  return normalizeLocationText(
+    doc.title?.ja ?? doc.title?.ko ?? doc.title?.en ?? doc.slug ?? '',
+  )
+}
+
+function getNormalizedCategoryCandidates(
+  lookup: LocationCategoryLookup,
+  args: {
+    kind?: 'prefecture' | 'city' | 'ward' | 'district'
+    text: string
+  },
+): ExistingLocationCategoryDoc[] {
+  const normalizedText = normalizeLocationText(args.text)
+  if (!normalizedText) return []
+
+  return lookup.all
+    .filter((doc) => {
+      if (args.kind && doc.kind !== args.kind) {
+        return false
+      }
+
+      const title = getJapaneseTitle(doc)
+      if (!title) return false
+
+      const normalizedSlug = normalizeLocationText(doc.slug ?? '')
+      if (normalizedText === title || normalizedText === normalizedSlug) {
+        return true
+      }
+
+      if (
+        normalizedText.includes(title) ||
+        normalizedText.includes(normalizedSlug) ||
+        title.includes(normalizedText) ||
+        normalizedSlug.includes(normalizedText)
+      ) {
+        return true
+      }
+
+      const strippedText = stripJapaneseAdministrativeSuffix(normalizedText)
+      const strippedTitle = stripJapaneseAdministrativeSuffix(title)
+      return (
+        strippedText === strippedTitle ||
+        strippedText.includes(strippedTitle) ||
+        strippedTitle.includes(strippedText)
+      )
+    })
+    .sort((left, right) => {
+      const leftTitle = getJapaneseTitle(left).length
+      const rightTitle = getJapaneseTitle(right).length
+      if (rightTitle !== leftTitle) return rightTitle - leftTitle
+      return (right.level ?? 0) - (left.level ?? 0)
+    })
+}
+
+function collectAncestorSlugs(
+  lookup: LocationCategoryLookup,
+  doc: ExistingLocationCategoryDoc,
+): string[] {
+  const fullPath = normalizeText(doc.full_path ?? '')
+  if (!fullPath) return []
+
+  const parts = fullPath
+    .split('/')
+    .map((part) => part.trim())
+    .filter(Boolean)
+
+  const slugs: string[] = []
+  for (let index = 3; index <= parts.length; index += 1) {
+    const prefix = parts.slice(0, index).join('/')
+    const ancestor = lookup.byFullPath.get(prefix)
+    if (!ancestor?.slug) continue
+    slugs.push(ancestor.slug)
   }
 
+  return slugs
+}
+
+function resolveLocationCategorySlugsFromAddress(
+  address: MergedStoreSeedUnit['store']['address'],
+  lookup: LocationCategoryLookup,
+): string[] {
+  const addressJa = address?.ja ?? {}
+  const addressKo = address?.ko ?? {}
+  const addressEn = address?.en ?? {}
+
+  const regionCandidates = [
+    addressJa.address_region,
+    addressKo.address_region,
+    addressEn.address_region,
+  ].filter((value): value is string => Boolean(normalizeText(value)))
+  const localityCandidates = [
+    addressJa.address_locality,
+    addressKo.address_locality,
+    addressEn.address_locality,
+  ].filter((value): value is string => Boolean(normalizeText(value)))
+  const streetCandidates = [
+    addressJa.street_address,
+    addressKo.street_address,
+    addressEn.street_address,
+  ].filter((value): value is string => Boolean(normalizeText(value)))
+
+  const selected = new Set<string>()
+
+  const addDoc = (doc?: ExistingLocationCategoryDoc | null) => {
+    if (!doc?.slug) return
+    for (const slug of collectAncestorSlugs(lookup, doc)) {
+      selected.add(slug)
+    }
+    selected.add(doc.slug)
+  }
+
+  for (const region of regionCandidates) {
+    const prefectureMatch = getNormalizedCategoryCandidates(lookup, {
+      kind: 'prefecture',
+      text: region,
+    })[0]
+    if (prefectureMatch) {
+      addDoc(prefectureMatch)
+      break
+    }
+  }
+
+  for (const locality of localityCandidates) {
+    const cityMatch = getNormalizedCategoryCandidates(lookup, {
+      kind: 'city',
+      text: locality,
+    })[0]
+    if (cityMatch) {
+      addDoc(cityMatch)
+      break
+    }
+  }
+
+  for (const locality of localityCandidates) {
+    const wardMatch = getNormalizedCategoryCandidates(lookup, {
+      kind: 'ward',
+      text: locality,
+    })[0]
+    if (wardMatch) {
+      addDoc(wardMatch)
+      break
+    }
+  }
+
+  const districtMatches = streetCandidates.flatMap((street) =>
+    getNormalizedCategoryCandidates(lookup, {
+      kind: 'district',
+      text: street,
+    }),
+  )
+
+  for (const match of districtMatches.slice(0, 3)) {
+    addDoc(match)
+  }
+
+  return Array.from(selected)
+}
+
+async function loadLocationCategoryIndex(
+  payload: Payload,
+): Promise<LocationCategoryLookup> {
   const result = await payload.find({
     collection: 'location-categories',
     depth: 0,
-    limit: slugs.length,
+    limit: 1000,
     overrideAccess: true,
     pagination: false,
-    where: {
-      slug: {
-        in: slugs,
-      },
-    },
   })
 
-  return new Map(
-    result.docs
-      .map((doc) => ({
-        id: toNumberId(doc.id),
+  const all = (Array.isArray(result.docs) ? result.docs : [])
+    .filter((doc): doc is NonNullable<typeof doc> => Boolean(doc))
+    .map((doc) => {
+      const rawId = (doc as ExistingLocationCategoryDoc).id
+      const id = toNumberId(rawId)
+      if (id == null) return null
+
+      const normalizedDoc: ExistingLocationCategoryDoc = {
+        id,
+        full_path: normalizeText((doc as ExistingLocationCategoryDoc).full_path),
+        kind: normalizeText((doc as ExistingLocationCategoryDoc).kind) || null,
+        level:
+          typeof (doc as ExistingLocationCategoryDoc).level === 'number'
+            ? (doc as ExistingLocationCategoryDoc).level
+            : Number((doc as ExistingLocationCategoryDoc).level ?? 0),
         slug: normalizeText((doc as ExistingLocationCategoryDoc).slug),
-      }))
-      .filter(
-        (doc): doc is { id: number; slug: string } =>
-          doc.id != null && Boolean(doc.slug),
-      )
-      .map((doc) => [doc.slug, doc.id]),
-  )
+        title: (doc as ExistingLocationCategoryDoc).title ?? null,
+      }
+
+      return normalizedDoc
+    })
+    .filter((doc): doc is ExistingLocationCategoryDoc => Boolean(doc))
+
+  const byFullPath = new Map<string, ExistingLocationCategoryDoc>()
+  const byId = new Map<string, ExistingLocationCategoryDoc>()
+  const bySlug = new Map<string, ExistingLocationCategoryDoc>()
+
+  for (const doc of all) {
+    if (doc.full_path) {
+      byFullPath.set(doc.full_path, doc)
+    }
+    byId.set(String(doc.id), doc)
+    if (doc.slug) {
+      bySlug.set(doc.slug, doc)
+    }
+  }
+
+  return {
+    all,
+    byFullPath,
+    byId,
+    bySlug,
+  }
 }
 
 async function loadGenreMap(
