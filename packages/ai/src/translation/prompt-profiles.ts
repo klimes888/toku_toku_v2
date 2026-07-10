@@ -31,6 +31,19 @@ function buildTranslationsJsonShape(locales: SupportedLocale[]): string {
   return locales.map((locale) => `"${locale}":"..."`).join(",");
 }
 
+const JAPANESE_FOOD_BASE_RULES = [
+  "Preserve proper nouns, culturally specific food names, and established Japanese culinary terms when needed.",
+  "Do not replace established dish or component names with generic ingredient explanations unless the source is already explanatory.",
+  'Examples often preserved as menu names include オニオロシ / 鬼おろし, ponzu, yuzu kosho, tataki, karaage, ankake, oyako, and negima.',
+];
+
+const JAPANESE_FOOD_LABEL_RULES = [
+  "Treat short Japanese labels as menu names or established product names, not descriptions.",
+  "Keep short menu labels short in the target locale as well.",
+  "When a label uses an established Japanese culinary term, preserve it by transliteration or standard menu borrowing rather than explaining it.",
+  'Avoid explanatory replacements such as turning "鬼おろし" into "coarsely grated daikon" or "굵게 간 무" when the source is using it as the menu term.',
+];
+
 function getPromptProfileConfig(input: BuildTranslationPromptInput): {
   extraRules: string[];
   system: string;
@@ -42,14 +55,23 @@ function getPromptProfileConfig(input: BuildTranslationPromptInput): {
           "You translate taxonomy labels for restaurant and food data. Return valid JSON only. Keep labels short, precise, domain-correct, and structurally consistent across locales.",
         extraRules: [
           "Translate as a category or taxonomy label, not as marketing copy.",
-          "Use the full_path and parent_path context as the primary semantic clue.",
-          "Interpret the final label using its category path, not as an isolated word.",
-          "For food and drink taxonomy, prefer standard culinary or beverage terminology used by native speakers.",
-          "Do not transliterate short labels mechanically when the taxonomy path implies a known category term.",
-          "If the source term is a romanized Japanese food or drink label, restore the standard Japanese expression naturally.",
-          "Avoid adding explanatory words that are not in the source label.",
-          "Do not expand short labels into ingredient explanations or descriptive phrases.",
+          "Use full_path and parent_path as the main semantic clue.",
+          "Prefer standard culinary or beverage terminology when the category path makes the meaning clear.",
+          "Do not add explanatory words that are not already implied by the source label.",
           "Return compact category names, not sentences.",
+        ],
+      };
+
+    case "phonetic-label":
+      return {
+        system:
+          "You translate short venue and menu labels for restaurant data. Return valid JSON only. Prefer local pronunciation and conventional transliteration over semantic translation when the input is a name or established label.",
+        extraRules: [
+          "Translate short labels as names first, not as explanations.",
+          "Prefer conventional local pronunciation or transliteration for store names, menu names, dish names, wards, districts, stations, and brand terms.",
+          "Do not semantically translate proper nouns or established Japanese menu terms unless the target locale has a clearly standard equivalent.",
+          "Keep the output short and label-like.",
+          ...buildJapaneseFoodNameRules(input),
         ],
       };
 
@@ -60,7 +82,7 @@ function getPromptProfileConfig(input: BuildTranslationPromptInput): {
         extraRules: [
           "Translate as a plain description.",
           "Do not add humor, hype, or extra detail.",
-          "Prefer natural but compact phrasing.",
+          "Prefer natural, compact phrasing.",
           ...buildJapaneseFoodNameRules(input),
         ],
       };
@@ -72,7 +94,7 @@ function getPromptProfileConfig(input: BuildTranslationPromptInput): {
         extraRules: [
           "Translate for a menu shown to customers.",
           "A light classic or humorous tone is allowed if it feels natural.",
-          "Do not distort ingredients, dish names, or cooking methods.",
+          "Do not distort dish identity, ingredients, or cooking methods.",
           ...buildJapaneseFoodNameRules(input),
         ],
       };
@@ -85,9 +107,7 @@ function getPromptProfileConfig(input: BuildTranslationPromptInput): {
           "Translate for structured restaurant menu data.",
           "Keep phrasing compact and natural for a menu.",
           "Do not add unsupported details or strong marketing copy.",
-          "Avoid stiff literal translation when a more natural menu expression exists in the target locale.",
-          "If texture or serving style is already implied by the source, you may express it naturally in the target locale.",
-          "For Korean menu labels, prefer natural menu wording, but do not replace established Japanese dish terms with descriptive paraphrases.",
+          "Avoid stiff literal translation when a more natural menu expression exists.",
           "For descriptions, stay clearer and more factual than for short labels.",
           ...buildJapaneseFoodNameRules(input),
         ],
@@ -127,7 +147,7 @@ function buildSharedUserPrompt(
     input.kind ? `Content kind: ${input.kind}.` : null,
     input.context?.length ? `Context:\n- ${input.context.join("\n- ")}` : null,
     ...extraRules,
-    `Return JSON in the form {"translations":{${buildTranslationsJsonShape(input.targetLocales)}}}.`,
+    `Return JSON as {"translations":{${buildTranslationsJsonShape(input.targetLocales)}}}.`,
     `Input:\n${input.text}`,
   ]
     .filter((value): value is string => Boolean(value))
@@ -146,8 +166,8 @@ function buildSharedBatchUserPrompt(
     input.kind ? `Content kind: ${input.kind}.` : null,
     input.context?.length ? `Shared context:\n- ${input.context.join("\n- ")}` : null,
     ...extraRules,
-    "Translate each input item independently.",
-    "Return JSON in the form {\"items\":[{\"id\":\"...\",\"translations\":{\"en\":\"...\"}}]}.",
+    "Translate each item independently.",
+    "Return JSON as {\"items\":[{\"id\":\"...\",\"translations\":{\"en\":\"...\"}}]}.",
     `Input items:\n${JSON.stringify(input.items)}`,
   ]
     .filter((value): value is string => Boolean(value))
@@ -155,24 +175,9 @@ function buildSharedBatchUserPrompt(
 }
 
 function buildJapaneseFoodNameRules(input: BuildTranslationPromptInput): string[] {
-  const labelOnlyRules =
-    input.kind === "label"
-      ? [
-          "Treat short Japanese labels as menu item names or established product names, not as descriptive phrases.",
-          "If the source is a short menu label, keep it short in the target locale as well.",
-          "When a label contains an established Japanese culinary term, cut, condiment, preparation, or serving style, preserve it as a menu name by transliteration or standard menu borrowing rather than explaining it.",
-          "Do not expand dish-name components into explanatory Korean or English if the source itself is naming the item rather than describing it.",
-          "For Korean menu labels, prefer natural menu-style transliteration for established Japanese terms rather than descriptive paraphrases.",
-          "For English menu labels, prefer concise menu-style borrowing or transliteration when that is how the dish would naturally appear on a menu.",
-          'Avoid explanatory replacements such as turning "鬼おろし" into "coarsely grated daikon" or "굵게 간 무" when the source is using 鬼おろし as the menu term.',
-        ]
-      : [];
-
   return [
-    "Preserve proper nouns, culturally specific food names, and established Japanese culinary terms when needed.",
-    "Do not replace established Japanese dish or component names with generic ingredient explanations unless the source is already explanatory.",
-    'Examples of terms often preserved as menu names include オニオロシ / 鬼おろし, ponzu, yuzu kosho, tataki, karaage, ankake, oyako, and negima.',
-    ...labelOnlyRules,
+    ...JAPANESE_FOOD_BASE_RULES,
+    ...(input.kind === "label" ? JAPANESE_FOOD_LABEL_RULES : []),
   ];
 }
 

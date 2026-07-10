@@ -278,110 +278,110 @@ type CompactMenuItemsResponse = {
   items?: CompactMenuRow[]
 }
 
+const MENU_REWRITE_CORE_RULES = [
+  '- Keep meaning faithful and menu-appropriate.',
+  '- Rewrite for readability and customer-facing menu copy; do not just normalize or lightly clean up the source.',
+  '- Do not invent ingredients, prices, discounts, rankings, or unsupported claims.',
+  '- Preserve dish identity, ingredients, counts, options, and cooking methods when present.',
+  '- If type(i) is provided, keep the text informational rather than turning it into a dish label.',
+  '- Use line breaks or tidy bullets when they make lists easier to scan.',
+  '- Decorative symbols are optional and should be used sparingly, never copied mechanically.',
+] as const
+
+const MENU_TITLE_REWRITE_RULES = [
+  '- Rewrite titles as native menu-board labels, not literal normalized labels.',
+  '- Keep titles compact, but allow light menu appeal when supported by the source.',
+  '- If title_is_price_only is 1, infer the real menu name from the description and do not keep the price string as the title.',
+  '- When a price-only title is backed by a list description, build a friendly group title from the listed items.',
+  '- If the source contains 飲み放題なし, prefer a clear parenthetical such as （飲み放題なし） over a stiff prefix.',
+] as const
+
+const MENU_DESCRIPTION_REWRITE_RULES = [
+  '- Rewrite descriptions into compact, useful menu copy rather than literal cleanup.',
+  '- Reorder, condense, split, or reframe the source when needed, but keep every supported fact.',
+  '- Keep listed items recognizable; do not collapse multiple items into a vague summary.',
+  '- If the source is too sparse to rewrite faithfully, return an empty rewritten_ja.',
+] as const
+
+const MENU_GROUP_REWRITE_CORE_RULES = [
+  '- Keep meaning faithful and menu-appropriate.',
+  '- Rewrite rather than lightly cleaning up the source wording.',
+  '- Do not invent unsupported details.',
+  '- Decorative symbols are optional and should be used sparingly, never copied mechanically.',
+  '- Line breaks are allowed when they improve readability.',
+] as const
+
+const MENU_GROUP_NAME_REWRITE_RULES = [
+  '- Keep group names short, category-like, and recognizable at a glance.',
+  '- A light menu-board charm is allowed if it stays compact.',
+] as const
+
+const MENU_GROUP_DESCRIPTION_REWRITE_RULES = [
+  '- Keep group descriptions factual and compact rather than playful.',
+  '- If the source is too sparse to rewrite faithfully, return an empty rewritten_ja.',
+] as const
+
+const MENU_TRANSLATION_CORE_RULES = [
+  '- Preserve meaning faithfully. Do not add unsupported claims, ingredients, prices, discounts, or rankings.',
+  '- Translate for Korean and English readers, not for Japanese grammar. Reorder wording freely when it improves naturalness.',
+  '- Preserve line breaks from rewritten Japanese when they improve readability, especially in descriptions and group copy.',
+  '- Do not end Korean or English output with a period unless needed for clarity.',
+] as const
+
+function buildPrompt(lines: Array<string | null | undefined>) {
+  return lines.filter((line): line is string => Boolean(line)).join('\n')
+}
+
 function buildMenuFieldRewritePrompt(args: {
   field: 'title' | 'description'
   input: MenuRewriteInput
   sourceText: string
 }) {
   const compact = buildCompactMenuRewritePayload(args.input)
-  const titleSpecificRules =
+  const fieldRules =
     args.field === 'title'
-      ? [
-          '- For titles, rewrite actively into a native menu-board label, not a literal normalized label.',
-          '- Prefer user-friendly Korean/English-ready meaning over rigid source order; the Japanese rewrite may substantially reorganize the source when meaning is preserved.',
-          '- Add helpful clarifiers such as コース仕立て, 全◯品, 飲み放題付き, 飲み放題なし, 手巻き盛り合わせ only when already supported by the source.',
-          '- If the source contains 飲み放題なし, rewrite it as a parenthetical or clear option label such as （飲み放題なし） rather than a stiff prefix.',
-          '- If title_is_price_only is 1, never keep the price string as the title; infer the actual menu name from the description and move the price to price_amount when possible.',
-          '- When the title is price-only and the description is a list of menu items, create a friendly group title based on the listed items instead of the price text.',
-          '- The rewritten title must not be the same as the source wording; it should read as a deliberate copy rewrite.',
-          '- Keep titles compact, but allow natural menu appeal when supported by the source.',
-          '- Decorative symbols may be used sparingly only when they improve readability; do not preserve source symbols mechanically.',
-          '- Line breaks may be used when they improve readability or visual rhythm.',
-        ]
-      : [
-          '- For descriptions, rewrite more actively than a cleanup: make the text easy to scan and useful for a customer choosing a menu.',
-          '- Preserve facts, but you may substantially reorder, condense, split, or reframe the sentence to sound natural.',
-          '- Avoid stiff literal phrases. Prefer customer-facing phrasing that explains what is included, what kind of option it is, and when it is useful.',
-          '- If the source is a bullet list or fragment list, preserve every distinct item and reflow it into clean Japanese with line breaks or tidy bullets when that improves readability.',
-          '- When the source contains multiple menu items, do not collapse them into a vague summary; keep the listed items recognizable.',
-          '- If the source description is too sparse to rewrite faithfully, return an empty rewritten_ja instead of inventing a description.',
-          '- Decorative symbols may be used sparingly when they improve readability, but do not keep the source punctuation unchanged by default.',
-          '- Line breaks may be used when they improve readability or menu-board rhythm.',
-        ]
+      ? MENU_TITLE_REWRITE_RULES
+      : MENU_DESCRIPTION_REWRITE_RULES
 
-  return [
+  return buildPrompt([
     `Rewrite the following Japanese menu ${args.field} into compact, natural Japanese for a restaurant menu.`,
     'Return JSON only with shape: {"rewritten_ja": string}.',
     'Rules:',
-    '- Keep the meaning faithful and menu-appropriate, but rewrite aggressively for readability and local customer appeal.',
-    '- Do not invent ingredients, prices, discounts, rankings, or unsupported claims, but tasteful menu-copy phrasing is allowed.',
-    '- Preserve dish identity, ingredients, counts, options, and cooking methods when present.',
-    '- If type(i) is provided, treat the text as informational menu content rather than a dish label.',
-    '- If the source is a title, keep it short like structured menu data.',
-    '- If the source is a description, normalize broken phrasing into compact natural Japanese.',
-    '- The rewritten text must be a rewrite, not a copy cleanup; do not keep the source wording as-is.',
-    '- If title_is_price_only is 1, the title must be inferred from the description rather than echoing the price string.',
-    '- If the source description is a list, use line breaks or tidy bullets to keep each item readable and distinct.',
-    '- Decorative symbols may be used sparingly when helpful, but do not preserve source punctuation mechanically.',
-    '- Line breaks are allowed when they improve readability or menu-board rhythm.',
+    ...MENU_REWRITE_CORE_RULES,
+    args.field === 'title'
+      ? '- Keep the result short like structured menu data.'
+      : '- Make the result easy to scan and useful for choosing the menu.',
     '- Compact payload schema: m=[title_ja, description_ja, price_text, title_is_price_only(0|1), type(f|d|p|i)]',
-    ...titleSpecificRules,
+    ...fieldRules,
     '',
     `Input JSON: ${JSON.stringify(compact)}`,
     `Field: ${args.field}`,
     `Source: ${args.sourceText}`,
-  ].join('\n')
+  ])
 }
 
 function buildBatchMenuFieldRewritePrompt(args: {
   field: 'title' | 'description'
   items: BatchRewriteInputItem[]
 }) {
-  const titleSpecificRules =
+  const fieldRules =
     args.field === 'title'
-      ? [
-          '- For titles, rewrite actively into a native menu-board label, not a literal normalized label.',
-          '- Prefer user-friendly Korean/English-ready meaning over rigid source order; the Japanese rewrite may substantially reorganize the source when meaning is preserved.',
-          '- Add helpful clarifiers such as コース仕立て, 全◯品, 飲み放題付き, 飲み放題なし, 手巻き盛り合わせ only when already supported by the source.',
-          '- If the source contains 飲み放題なし, rewrite it as a parenthetical or clear option label such as （飲み放題なし） rather than a stiff prefix.',
-          '- If title_is_price_only is 1, never keep the price string as the title; infer the actual menu name from the description and move the price to price_amount when possible.',
-          '- When the title is price-only and the description is a list of menu items, create a friendly group title based on the listed items instead of the price text.',
-          '- The rewritten title must not be the same as the source wording; it should read as a deliberate copy rewrite.',
-          '- Keep titles compact, but allow natural menu appeal when supported by the source.',
-          '- Decorative symbols may be used sparingly only when they improve readability; do not preserve source symbols mechanically.',
-          '- Line breaks may be used when they improve readability or visual rhythm.',
-        ]
-      : [
-          '- For descriptions, rewrite more actively than a cleanup: make the text easy to scan and useful for a customer choosing a menu.',
-          '- Preserve facts, but you may substantially reorder, condense, split, or reframe the sentence to sound natural.',
-          '- Avoid stiff literal phrases. Prefer customer-facing phrasing that explains what is included, what kind of option it is, and when it is useful.',
-          '- If the source is a bullet list or fragment list, preserve every distinct item and reflow it into clean Japanese with line breaks or tidy bullets when that improves readability.',
-          '- When the source contains multiple menu items, do not collapse them into a vague summary; keep the listed items recognizable.',
-          '- If the source description is too sparse to rewrite faithfully, return an empty rewritten_ja instead of inventing a description.',
-          '- Decorative symbols may be used sparingly when they improve readability, but do not keep the source punctuation unchanged by default.',
-          '- Line breaks may be used when they improve readability or menu-board rhythm.',
-        ]
+      ? MENU_TITLE_REWRITE_RULES
+      : MENU_DESCRIPTION_REWRITE_RULES
 
-  return [
+  return buildPrompt([
     `Rewrite the following Japanese menu ${args.field} values into compact, natural Japanese for a restaurant menu.`,
     'Return JSON only with shape: {"items":[{"id": string, "rewritten_ja": string}]}.',
     'Rules:',
-    '- Keep meaning faithful and menu-appropriate, but rewrite aggressively for readability and local customer appeal.',
-    '- Do not invent ingredients, prices, discounts, rankings, or unsupported claims, but tasteful menu-copy phrasing is allowed.',
-    '- Preserve dish identity, ingredients, counts, options, and methods when present.',
-    '- If type(i) is provided, treat the text as informational menu content rather than a dish label.',
-    '- If source is a title, keep it short like structured menu data.',
-    '- If source is a description, normalize broken phrasing into compact natural Japanese.',
-    '- The rewritten text must be a rewrite, not a copy cleanup; do not keep the source wording as-is.',
-    '- If title_is_price_only is 1, the title must be inferred from the description rather than echoing the price string.',
-    '- If the source description is a list, use line breaks or tidy bullets to keep each item readable and distinct.',
-    '- Decorative symbols may be used sparingly when helpful, but do not preserve source punctuation mechanically.',
-    '- Line breaks are allowed when they improve readability or menu-board rhythm.',
-    ...titleSpecificRules,
+    ...MENU_REWRITE_CORE_RULES,
+    args.field === 'title'
+      ? '- Keep each title short like structured menu data.'
+      : '- Make each description easy to scan and useful for choosing the menu.',
+    ...fieldRules,
     '',
     `Field: ${args.field}`,
     `Items JSON: ${JSON.stringify(args.items)}`,
-  ].join('\n')
+  ])
 }
 
 function buildMenuGroupFieldRewritePrompt(args: {
@@ -390,100 +390,76 @@ function buildMenuGroupFieldRewritePrompt(args: {
   sourceText: string
 }) {
   const compact = buildCompactMenuGroupRewritePayload(args.input)
-  const nameSpecificRules =
+  const fieldRules =
     args.field === 'name'
-      ? [
-          '- For group names, a light menu-board charm is allowed if it remains short and category-like.',
-          '- Clean awkward wording, but keep the category recognizable at a glance.',
-          '- The rewritten name must not be the same as the source wording; it should read as a deliberate rewrite.',
-          '- Decorative symbols may be used sparingly when they improve the look, but do not preserve the source symbols mechanically.',
-          '- Line breaks may be used if they improve visual balance, but keep the name compact.',
-        ]
-      : [
-          '- For descriptions, keep the tone factual and compact rather than playful.',
-          '- The rewritten description must not copy the source wording verbatim; rephrase it into cleaner Japanese.',
-          '- If the source description is too sparse to rewrite faithfully, return an empty rewritten_ja instead of inventing a description.',
-          '- Decorative symbols may be used sparingly when they improve readability, but do not keep the source punctuation unchanged by default.',
-          '- Line breaks may be used when they improve readability or menu-board rhythm.',
-        ]
+      ? MENU_GROUP_NAME_REWRITE_RULES
+      : MENU_GROUP_DESCRIPTION_REWRITE_RULES
 
-  return [
+  return buildPrompt([
     `Rewrite the following Japanese menu group ${args.field} into compact, natural Japanese for a restaurant menu.`,
     'Return JSON only with shape: {"rewritten_ja": string}.',
     'Rules:',
-    '- Keep the meaning faithful and menu-appropriate.',
-    '- Do not invent unsupported details, but natural customer-facing category copy is allowed.',
-    '- If the source is a group name, keep it short and structurally clean.',
-    '- The rewritten text must be a rewrite, not a copy cleanup; do not keep the source wording as-is.',
-    '- Decorative symbols may be used sparingly when helpful, but do not preserve source punctuation mechanically.',
-    '- Line breaks are allowed when they improve readability or menu-board rhythm.',
+    ...MENU_GROUP_REWRITE_CORE_RULES,
+    args.field === 'name'
+      ? '- Keep the result short and structurally clean.'
+      : '- Rephrase into cleaner, customer-facing Japanese.',
     '- Compact payload schema: g=[name_ja, description_ja]',
-    ...nameSpecificRules,
+    ...fieldRules,
     '',
     `Input JSON: ${JSON.stringify(compact)}`,
     `Field: ${args.field}`,
     `Source: ${args.sourceText}`,
-  ].join('\n')
+  ])
 }
 
 function buildBatchMenuGroupFieldRewritePrompt(args: {
   field: 'name' | 'description'
   items: BatchRewriteInputItem[]
 }) {
-  const nameSpecificRules =
+  const fieldRules =
     args.field === 'name'
-      ? [
-          '- For group names, a light menu-board charm is allowed if it remains short and category-like.',
-          '- Clean awkward wording, but keep the category recognizable at a glance.',
-        ]
-      : [
-          '- For descriptions, keep the tone factual and compact rather than playful.',
-          '- If the source description is too sparse to rewrite faithfully, return an empty rewritten_ja instead of inventing a description.',
-        ]
+      ? MENU_GROUP_NAME_REWRITE_RULES
+      : MENU_GROUP_DESCRIPTION_REWRITE_RULES
 
-  return [
+  return buildPrompt([
     `Rewrite the following Japanese menu group ${args.field} values into compact, natural Japanese for a restaurant menu.`,
     'Return JSON only with shape: {"items":[{"id": string, "rewritten_ja": string}]}.',
     'Rules:',
-    '- Keep meaning faithful and menu-appropriate.',
-    '- Do not invent unsupported details, but natural customer-facing category copy is allowed.',
-    '- If source is a group name, keep it short and structurally clean.',
-    '- If decorative symbols exist, remove them unless required for meaning.',
-    ...nameSpecificRules,
+    ...MENU_GROUP_REWRITE_CORE_RULES,
+    args.field === 'name'
+      ? '- Keep each group name short and structurally clean.'
+      : '- Keep each group description factual and compact.',
+    ...fieldRules,
     '',
     `Field: ${args.field}`,
     `Items JSON: ${JSON.stringify(args.items)}`,
-  ].join('\n')
+  ])
 }
 
 function buildMenuContentBatchPrompt(args: {
   groups: MenuContentBatchGroupInput[]
   menus: MenuContentBatchMenuInput[]
 }) {
-  return [
+  return buildPrompt([
     'You rewrite and translate Japanese menu groups and menu items for a restaurant menu system.',
     'Return strict JSON only with shape: {"items":[...]}.',
     'Do not add extra keys.',
-    'If a field is too sparse to rewrite faithfully, return an empty string for that localized field instead of inventing content.',
-    'Keep all output factual and menu-board appropriate, but rewrite actively for readability and local customer appeal.',
-    'For titles and group names, use native menu-board copy instead of literal normalization; the output must be a deliberate rewrite rather than a direct copy.',
-    'For descriptions, make the text useful for a customer choosing a menu: explain included items/options clearly, remove stiffness, and keep unsupported claims out.',
-    'Decorative symbols may be used sparingly when they improve readability or style, but do not preserve source punctuation mechanically.',
-    'Line breaks are allowed and encouraged when they improve readability or menu-board rhythm.',
+    'If a field is too sparse to rewrite faithfully, return an empty string instead of inventing content.',
+    'Keep output factual, menu-board appropriate, and actively rewritten for readability.',
+    'Titles and group names should read like native menu-board copy, not literal normalization.',
+    'Descriptions should help a customer choose the menu while staying grounded in the source.',
     'Use item objects with kind="menu_group" or kind="menu".',
     'For menu_group items, output: key, order, name{ja,en,ko}, description{ja,en,ko}.',
     'For menu items, output: key, order, group_key, type, is_signature, currency, price_text, price_note, price_amount, price_amount_from_text, price_in_title, price_in_description, title_has_price, description_has_price, title{ja,en,ko}, description{ja,en,ko}, thumbnail_url.',
-    'If a field is unknown, keep it null, empty, or omitted only when the same top-level keys remain; never add new keys.',
-    'If title or description contains a price expression, detect it and move the numeric amount into price_amount when possible.',
-    'Remove the price expression from title/description in the rewritten text.',
-    'If price is present but cannot be confidently normalized, preserve price_amount from the input if present.',
+    'If a field is unknown, keep it null or empty; never add new keys.',
+    'If title or description contains a price expression, move the numeric amount into price_amount when possible and remove the price from rewritten text.',
     'If source type is info, keep it informational and do not turn it into a dish label.',
     'Output localized fields with keys: {"ja": string, "en": string, "ko": string}.',
-    'For menu items, do not change the semantic type unless the source is clearly informational; keep the provided type otherwise.',
+    'Keep the provided menu type unless the source is clearly informational.',
     '',
     `menu_groups JSON: ${JSON.stringify(args.groups)}`,
     `menus JSON: ${JSON.stringify(args.menus)}`,
-  ].join('\n')
+  ])
 }
 
 function buildMenuGroupsBatchPrompt(args: {
@@ -491,21 +467,19 @@ function buildMenuGroupsBatchPrompt(args: {
 }) {
   const items = buildCompactMenuGroupPromptItems(args.groups)
 
-  return [
+  return buildPrompt([
     'You rewrite and translate Japanese menu groups for a restaurant menu system.',
     'Return strict JSON only with shape: {"items":[["g", key, name_ja, name_en, name_ko, description_ja, description_en, description_ko], ...]}.',
     'Do not add extra keys.',
-    'If a field is too sparse to rewrite faithfully, return an empty string for that localized field instead of inventing content.',
-    'Keep all output factual and menu-board appropriate, but rewrite actively for readability and local customer appeal.',
-    'For names, use native menu-board category copy instead of literal normalization; the output must still be a deliberate rewrite rather than a direct copy.',
-    'For descriptions, make the text useful for a customer choosing a menu while keeping unsupported claims out.',
-    'Decorative symbols may be used sparingly when they improve readability or style, but do not preserve source punctuation mechanically.',
-    'Line breaks are allowed and encouraged when they improve readability or menu-board rhythm.',
+    'If a field is too sparse to rewrite faithfully, return an empty string instead of inventing content.',
+    'Keep output factual, menu-board appropriate, and actively rewritten for readability.',
+    'Names should read like native menu-board category copy, not literal normalization.',
+    'Descriptions should stay useful and grounded in the source.',
     'Output one tuple per item, in the same order as input.',
     'For menu_group items, output: ["g", key, name_ja, name_en, name_ko, description_ja, description_en, description_ko].',
     '',
     `Groups JSON: ${JSON.stringify(items)}`,
-  ].join('\n')
+  ])
 }
 
 function buildMenuItemsBatchPrompt(args: {
@@ -525,31 +499,31 @@ function buildMenuItemsBatchPrompt(args: {
     .filter((value): value is string => Boolean(value))
     .join('\n')
 
-  return [
+  return buildPrompt([
     'You rewrite Japanese menu items, translate them to English and Korean, and classify menu items into categories in one pass.',
     'Return strict JSON only with shape: {"items":[["m", key, type, price_amount, currency, title_ja, title_en, title_ko, description_ja, description_en, description_ko, [category_indexes...]], ...]}.',
     'Do not add extra keys.',
     'For sparse source fields, return an empty string instead of inventing content.',
-    'Keep output factual and menu-board appropriate, but rewrite actively for readability and local customer appeal.',
-    'Titles and descriptions should sound like user-facing menu copy, not database normalization or literal translation.',
-    'For Korean, localize naturally for Korean users: use readable phrases such as 음료 미포함, 무제한 음료 포함, 모두 10종류의 코스요리, 손말이 모둠 when appropriate; avoid stiff literal phrases such as 전 10품 코스 unless it is the best natural choice.',
-    'For English, localize naturally for English-speaking users; avoid word-for-word Japanese order when a smoother menu phrase is possible.',
-    'Do not end Korean or English title/description fields with a period unless the punctuation is needed for clarity.',
+    'Keep output factual, menu-board appropriate, and actively rewritten for readability.',
+    'Titles and descriptions should read like user-facing menu copy, not database normalization or literal translation.',
+    'For Korean, prefer natural menu wording such as 음료 미포함, 무제한 음료 포함, 모두 10종류의 코스요리, 손말이 모둠 when supported; avoid stiff literal phrasing.',
+    'For English, avoid word-for-word Japanese order when a smoother menu phrase is possible.',
+    'Do not end Korean or English title or description fields with a period unless needed for clarity.',
     'If a menu title is price-only, never keep the price string as the title; infer the actual menu name from the description and move the numeric amount into price_amount when possible.',
-    'If a menu description is a bullet list or fragment list, preserve every distinct item and reflow it into readable Japanese with line breaks or tidy bullets when that improves clarity.',
+    'If a description is a bullet list or fragment list, preserve each distinct item and reflow it with line breaks or tidy bullets when clearer.',
     'Output one tuple per item, in the same order as input.',
     'For menu items, output: ["m", key, type, price_amount, currency, title_ja, title_en, title_ko, description_ja, description_en, description_ko, [category_indexes...]].',
     'Menu categories must use category indexes from the candidate lists, not slug strings.',
     'Choose up to 3 categories per menu item.',
     'Prefer the most specific matching leaf category first; add broader parent categories only when the item is too broad, ambiguous, or clearly spans multiple levels.',
     'If a menu item cannot be categorized confidently, return an empty categories array.',
-    'Use the source item data directly. Do not infer missing fields that are not supported.',
+    'Use the source item data directly. Do not infer unsupported missing fields.',
     'If type is info, keep the menu informational.',
     'Compact input schema: items=[[key, title_ja, description_ja, price_text, type(f|d|p|i), is_signature(0|1), title_is_price_only(0|1)], ...]',
     '',
     `Items JSON: ${JSON.stringify(items)}`,
     candidateSections,
-  ].join('\n')
+  ])
 }
 
 export class MenuContentService {
@@ -804,7 +778,7 @@ export class MenuContentService {
     try {
       const translations = await this.translator.translateText({
         kind: args.kind,
-        promptProfile: 'factual-menu',
+        promptProfile: args.kind === 'label' ? 'phonetic-label' : 'factual-menu',
         sourceLocale: 'ja',
         targetLocales: ['en', 'ko'],
         text: source,
@@ -858,21 +832,22 @@ export class MenuContentService {
 
     const style =
       args.kind === 'label'
-        ? '- Keep label-like outputs compact, natural, and menu-board friendly. Localize the phrase rather than following Japanese word order literally.'
-        : '- Keep description outputs factual, natural, and useful for a customer choosing a menu. Localize the phrase rather than following Japanese word order literally.'
+        ? '- Keep labels compact and menu-board friendly. Prefer local pronunciation, conventional transliteration, and established menu-name borrowing for proper nouns and named dishes.'
+        : '- Keep descriptions factual, natural, and useful for choosing the menu.'
 
-    const prompt = [
+    const prompt = buildPrompt([
       'Translate Japanese menu text items into English and Korean.',
       'Return JSON only with shape: {"items":[{"id": string, "en": string, "ko": string}]}.',
       'Rules:',
-      '- Preserve meaning faithfully. Do not add unsupported claims, ingredients, prices, discounts, or rankings.',
-      '- Translate for Korean and English readers, not for Japanese grammar. Reorder words freely when it improves naturalness.',
-      '- For Korean, prefer natural menu wording such as 음료 미포함, 무제한 음료 포함, 모두 10종류의 코스요리, 손말이 모둠, 구성 when appropriate.',
+      ...MENU_TRANSLATION_CORE_RULES,
+      '- For labels, prioritize local pronunciation and conventional transliteration over semantic explanation when the source is a proper noun, store-like label, or established dish name.',
+      '- For Korean labels, prefer natural established pronunciation or transliteration.',
+      '- For English labels, prefer common menu or map-style transliteration for names and established dish terms.',
+      '- For Korean descriptions, prefer natural menu wording such as 음료 미포함, 무제한 음료 포함, 모두 10종류의 코스요리, 손말이 모둠, 구성 when supported.',
       '- Avoid stiff literal Korean such as 전 10품 코스 when a friendlier phrase is possible.',
-      '- Do not end Korean or English outputs with a period unless needed for clarity.',
       style,
       `Items JSON: ${JSON.stringify(normalizedItems)}`,
-    ].join('\n')
+    ])
 
     const response = await this.createLoggedChatCompletion({
       operation: `translate batch ${args.kind}`,

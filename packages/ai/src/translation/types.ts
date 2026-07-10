@@ -6,6 +6,7 @@ export type LLMProvider = 'localai' | 'openai'
 export type TranslationPromptProfile =
   | 'default'
   | 'taxonomy-label'
+  | 'phonetic-label'
   | 'plain-description'
   | 'classic-humorous-menu'
   | 'factual-menu'

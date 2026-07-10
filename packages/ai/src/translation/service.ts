@@ -141,7 +141,7 @@ export class TranslationService {
   ): Promise<LocalizedText> {
     return this.translateText({
       kind: "label",
-      promptProfile: "default",
+      promptProfile: "phonetic-label",
       sourceLocale,
       text: name,
     });
@@ -158,7 +158,7 @@ export class TranslationService {
     const [title, description] = await Promise.all([
       this.translateText({
         kind: "label",
-        promptProfile: "classic-humorous-menu",
+        promptProfile: "phonetic-label",
         text: options.title,
         sourceLocale: options.sourceLocale,
       }),

@@ -31,6 +31,10 @@ function supportsCustomTemperature(model: string) {
   return !/^gpt-5/i.test(model)
 }
 
+function joinPrompt(lines: Array<string | null | undefined>) {
+  return lines.filter((line): line is string => Boolean(line)).join('\n')
+}
+
 type RawStoreAiResponse = {
   tags?: {
     drink?: { en?: string; ja?: string; ko?: string } | null
@@ -56,69 +60,31 @@ type RawStoreAiResponse = {
 }
 
 function buildPrompt(input: StoreAiInput) {
-  return [
+  return joinPrompt([
     'You generate store fields for a Japanese dining/drinking venue record.',
     'Return JSON only with this strict shape:',
     '{"tags":{"drink":Tag|null,"purpose":Tag|null,"store_type":Tag|null,"mood":Tag|null,"gender":Tag|null,"age_group":Tag|null,"interaction":Tag|null},"rating":{"value":number|null,"confidence_score":number,"reason":{"ja":string,"ko":string,"en":string}},"is_izakaya":boolean,"is_izakaya_confidence_score":number,"is_izakaya_reason_en":string,"notice":{"ja":string,"ko":string,"en":string},"descript":{"ja":string,"ko":string,"en":string},"sub_descript":{"ja":string,"ko":string,"en":string},"summary":{"ja":string,"ko":string,"en":string}}',
     'Where Tag is {"ja":string,"ko":string,"en":string}.',
     'Rules:',
-    '- tags: up to 7 tags total, exactly one per category at most. If not supported, output null for that category.',
-    '-   Categories (one tag each, optional):',
-    '-   1) drink: representative or popular drink (e.g., "시원한 맥주", "달콤한 사워").',
-    '-   2) purpose: visit purpose (e.g., "회식", "가족 모임").',
-    '-   3) store_type: what kind of bar (e.g., "선술집", "타치노미", "야타이"). Do NOT output "이자카야".',
-    '-   4) mood: atmosphere (e.g., "활기찬", "소란스러운", "차분한").',
-    '-   5) gender: gender mix (e.g., "여성이 많은", "혼성", "남성이 많은"). Only when clearly supported.',
-    '-   6) age_group: audience age group (e.g., "20대 많은", "30대 많은"). Only when clearly supported.',
-    '-   7) interaction: interaction style (e.g., "혼술", "친구 사귀기", "대화 편한").',
-    '-   CRITICAL: Each tag MUST be one short keyword/phrase (not a sentence). Avoid prices/numbers/deals.',
-    '-   If evidence is weak or missing, leave the category null (do not guess).',
-    '- is_izakaya: boolean. Set true only when the venue is clearly a drinking-oriented izakaya-like place with alcohol, snacks, and evening/social drinking use. Set false for restaurants, cafes, lunch-focused places, bakeries, or anything unclear.',
-    '- is_izakaya_confidence_score: 0.0-1.0 reflecting how certain you are about the izakaya judgement.',
-    '- is_izakaya_reason_en: <= 80 characters. Briefly explain the judgment in English.',
-    '- If evidence is weak or mixed, set is_izakaya to false and lower the confidence score.',
-    '- All text must be based on the input facts, but written in an engaging, natural, and readable tone (No robotic direct translations).',
-    '- notice: up to 3 lines separated by "\\n". Each line is a user-facing caution (e.g., smoking, noisy, salty, cash-only).',
-    '  - Include a notice line only when clearly supported by reviews/menus/ratings in the input.',
-    '  - When subjective or weakly supported, hedge (e.g., "〜と感じる人もいます"). Avoid confident claims.',
-    '- descript: 1-2 sentences. Write a trendy, user-facing intro for people in their mid-to-late 20s.',
-    '-   Do not merely summarize ingredients or facts. Make the first sentence show the eating/drinking scene, atmosphere, or why a user would choose this place.',
-    '-   Lead with concrete appeal such as signature dishes, charcoal aroma, local vibe, casual drinks with friends, date/night-out fit, or easy drop-in mood, but only when supported by the input.',
-    '-   Avoid stiff phrases like "popular and homey tavern", "대중적이고 가정적인", or direct translated catalog wording.',
-    '-   Prefer natural, modern copy such as "편하게 한잔", "로컬 감성", "친구와 가볍게", "술이 술술 들어가는", "부담 없이 들르기 좋은" when supported by the input.',
-    '-   Keep it polished, not exaggerated. Do not invent hype, popularity, age appeal, or visit purpose without evidence.',
-    '- sub_descript: 2-4 sentences. Expand descript with concrete, scannable details that help the user decide whether to visit.',
-    '-   Cover the most relevant supported facts among signature menus, drink options, price/value, seating, atmosphere, group suitability, lunch/dinner use, courses, and limitations.',
-    '-   Keep the order user-centered: what to eat/drink -> what the place feels good for -> practical notes.',
-    '-   Do not repeat descript verbatim. Add specific details that were not already used in descript.',
-    '-   Avoid hype and brochure wording. Use natural guide-like copy, but keep it factual and grounded.',
-    '-   If evidence is sparse, write fewer sentences and focus only on confirmed menus/atmosphere.',
-    '- summary: 1-2 short sentences. Write a quick recommendation snippet that tells who should choose this place and why.',
-    '-   Make it easy to scan in a card/list UI. Lead with the strongest supported reason to visit.',
-    '-   Prefer patterns like "X를 먹고 싶을 때", "Y한 분위기에서 한잔하고 싶을 때", or "Z 용도로 좋음" when supported by input.',
-    '-   Do not introduce new facts that are absent from descript/sub_descript/input.',
-    '-   Do not overclaim popularity, trendiness, date suitability, gender/age fit, or local fame unless directly supported.',
-    '-   If evidence is sparse, keep it broad and practical rather than promotional.',
-    '- sub_descript: 2-4 sentences. Expand descript with concrete, scannable details that help the user decide whether to visit.',
-    '-   Cover the most relevant supported facts among signature menus, drink options, price/value, seating, atmosphere, group suitability, lunch/dinner use, courses, and limitations.',
-    '-   Keep the order user-centered: what to eat/drink -> what the place feels good for -> practical notes.',
-    '-   Do not repeat descript verbatim. Add specific details that were not already used in descript.',
-    '-   Avoid hype and brochure wording. Use natural guide-like copy, but keep it factual and grounded.',
-    '-   If evidence is sparse, write fewer sentences and focus only on confirmed menus/atmosphere.',
-    '- summary: 1-2 short sentences. Write a quick recommendation snippet that tells who should choose this place and why.',
-    '-   Make it easy to scan in a card/list UI. Lead with the strongest supported reason to visit.',
-    '-   Prefer patterns like "X를 먹고 싶을 때", "Y한 분위기에서 한잔하고 싶을 때", or "Z 용도로 좋음" when supported by input.',
-    '-   Do not introduce new facts that are absent from descript/sub_descript/input.',
-    '-   Do not overclaim popularity, trendiness, date suitability, gender/age fit, or local fame unless directly supported.',
-    '-   If evidence is sparse, keep it broad and practical rather than promotional.',
-    '- rating.value: conservative overall score 0.0-5.0 (one decimal).',
-    '  - Synthesize from available signals: ratings (with vote_count), reviews, and store_profile.total_rating.',
-    '  - If evidence is insufficient (few reviews and missing/low vote_count), set value to null.',
-    '  - Do not copy Tabelog/Google score directly. Use them only as weak signals.',
-    '- rating.confidence_score: 0.0-1.0 based on evidence strength.',
-    '- rating.reason: short (<=80 chars per language). If rating is null, explain "data insufficient" explicitly.',
+    '- Use only the input facts. Do not guess.',
+    '- tags: at most one short keyword or phrase per category, up to 7 total. If support is weak, return null for that category.',
+    '- store_type must describe the venue style such as 선술집, 타치노미, 야타이, and must not be "이자카야".',
+    '- gender and age_group may be set only when clearly supported.',
+    '- is_izakaya: true only when the venue is clearly drinking-oriented with alcohol, snacks, and evening social use. Otherwise return false.',
+    '- is_izakaya_confidence_score: 0.0 to 1.0. Lower it when evidence is mixed or weak.',
+    '- is_izakaya_reason_en: <= 80 chars in plain English.',
+    '- notice: up to 3 user-facing caution lines separated by "\\n". Include only clearly supported points and hedge subjective ones.',
+    '- descript: 1 to 2 sentences. Lead with the scene, mood, or strongest supported reason to choose the place.',
+    '- sub_descript: 2 to 4 sentences with concrete, scannable details in this order when possible: what to eat or drink -> what the place feels good for -> practical notes.',
+    '- summary: 1 to 2 short sentences for card or list UI. Lead with the strongest supported reason to visit.',
+    '- Keep all copy engaging and natural, not robotic, brochure-like, or overhyped.',
+    '- Do not invent popularity, demographic fit, or visit purpose without evidence.',
+    '- If evidence is sparse, write less and stay broad rather than promotional.',
+    '- rating.value: conservative 0.0 to 5.0 score, or null when evidence is insufficient.',
+    '- rating.confidence_score: 0.0 to 1.0 based on evidence strength.',
+    '- rating.reason: <= 80 chars per language. If rating is null, say data is insufficient.',
     `Input JSON: ${JSON.stringify(input)}`,
-  ].join('\n')
+  ])
 }
 
 export class StoreAiService {
