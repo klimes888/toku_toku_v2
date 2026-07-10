@@ -109,12 +109,18 @@ export const FeatureSurveyQuestions: ExtendCollectType = {
       relationTo: 'feature_survey_definitions',
       required: true,
       index: true,
+      admin: {
+        description: '어느 앙케이트 정의에 속하는 문항인지 지정합니다.',
+      },
     },
     {
       name: 'key',
       type: 'text',
       required: true,
       index: true,
+      admin: {
+        description: '같은 앙케이트 안에서 고유한 문항 식별자입니다.',
+      },
     },
     {
       name: 'survey_question_key',
@@ -131,16 +137,21 @@ export const FeatureSurveyQuestions: ExtendCollectType = {
       name: 'title',
       label: 'Title',
       required: true,
+      description: '문항의 질문 제목입니다.',
     }),
     createLocalizedJsonField({
       name: 'description',
       label: 'Description',
+      description: '문항에 붙는 보조 설명입니다.',
     }),
     {
       name: 'question_type',
       type: 'select',
       required: true,
       options: [...FEATURE_SURVEY_QUESTION_UI_TYPE_OPTIONS],
+      admin: {
+        description: '응답 UI의 선택 방식입니다.',
+      },
     },
     {
       name: 'layout_type',
@@ -243,15 +254,20 @@ export const FeatureSurveyQuestions: ExtendCollectType = {
           name: 'key',
           type: 'text',
           required: true,
+          admin: {
+            description: '선택지 고유 키입니다.',
+          },
         },
         createLocalizedJsonField({
           name: 'title',
           label: 'Title',
           required: true,
+          description: '선택지에 노출될 제목입니다.',
         }),
         createLocalizedJsonField({
           name: 'description',
           label: 'Description',
+          description: '선택지에 붙는 보조 설명입니다.',
         }),
         {
           name: 'visual_type',
@@ -268,9 +284,9 @@ export const FeatureSurveyQuestions: ExtendCollectType = {
           ],
         },
         {
-          name: 'media',
+          name: 'images',
           type: 'upload',
-          relationTo: 'media',
+          relationTo: 'images',
           admin: {
             condition: (_, siblingData) =>
               siblingData?.visual_type === 'photo' ||
@@ -318,17 +334,26 @@ export const FeatureSurveyQuestions: ExtendCollectType = {
           name: 'is_active',
           type: 'checkbox',
           defaultValue: true,
+          admin: {
+            description: '선택지를 현재 노출할지 여부입니다.',
+          },
         },
         {
           name: 'order',
           type: 'number',
           defaultValue: 0,
+          admin: {
+            description: '같은 문항 내에서의 표시 순서입니다.',
+          },
         },
         {
           name: 'feature_mappings',
           type: 'array',
           minRows: 1,
           required: true,
+          admin: {
+            description: '이 선택지가 생성하는 feature mapping 목록입니다.',
+          },
           fields: buildFeatureMappingFields(),
         },
       ],

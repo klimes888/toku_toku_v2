@@ -35,7 +35,8 @@ export const STORE_EVAL_CONFIG = {
     popular_time_peak_hours_limit: 8,
     ratings_limit: 10,
     tabelog_reviews_limit: 10,
-    total_filter_tags_limit: 18,
+    total_filter_tags_limit: 20,
+    total_filter_tags_min: 5,
   },
 } as const
 

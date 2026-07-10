@@ -44,6 +44,9 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       relationTo: 'profiles',
       required: true,
       index: true,
+      admin: {
+        description: '응답한 유저 프로필입니다.',
+      },
     },
     {
       name: 'survey',
@@ -51,6 +54,9 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       relationTo: 'feature_survey_definitions',
       required: true,
       index: true,
+      admin: {
+        description: '응답 시점에 사용된 앙케이트 정의입니다.',
+      },
     },
     {
       name: 'survey_type',
@@ -59,6 +65,7 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       index: true,
       admin: {
         readOnly: true,
+        description: '응답 당시의 앙케이트 타입 스냅샷입니다.',
       },
     },
     {
@@ -68,6 +75,7 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       index: true,
       admin: {
         readOnly: true,
+        description: '응답 당시의 앙케이트 버전 스냅샷입니다.',
       },
     },
     {
@@ -77,6 +85,7 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       index: true,
       admin: {
         readOnly: true,
+        description: 'type + version으로 만든 응답 시점의 식별 키입니다.',
       },
     },
     {
@@ -86,6 +95,9 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       defaultValue: 'in_progress',
       options: [...FEATURE_SURVEY_RESPONSE_STATUS_OPTIONS],
       index: true,
+      admin: {
+        description: '응답 진행 상태입니다.',
+      },
     },
     {
       name: 'source',
@@ -93,6 +105,9 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       required: true,
       defaultValue: 'system',
       options: [...FEATURE_SURVEY_RESPONSE_SOURCE_OPTIONS],
+      admin: {
+        description: '응답이 시작된 경로입니다.',
+      },
     },
     {
       name: 'locale',
@@ -100,6 +115,9 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       required: true,
       defaultValue: 'ko',
       options: [...FEATURE_SURVEY_LOCALE_OPTIONS],
+      admin: {
+        description: '응답에 사용된 로케일입니다.',
+      },
     },
     {
       name: 'presented_questions',
@@ -107,6 +125,7 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       type: 'array',
       admin: {
         readOnly: true,
+        description: '실제로 사용자에게 노출된 문항 목록입니다.',
       },
       fields: [
         {
@@ -114,6 +133,9 @@ export const FeatureSurveyResponses: ExtendCollectType = {
           type: 'relationship',
           relationTo: 'feature_survey_questions',
           required: true,
+          admin: {
+            description: '노출된 실제 문항입니다.',
+          },
         },
         {
           name: 'question_key',
@@ -124,6 +146,7 @@ export const FeatureSurveyResponses: ExtendCollectType = {
           name: 'question_title',
           label: 'Question Title',
           required: true,
+          description: '응답 당시 노출된 문항 제목 스냅샷입니다.',
         }),
         {
           name: 'question_type',
@@ -168,17 +191,20 @@ export const FeatureSurveyResponses: ExtendCollectType = {
           type: 'text',
           admin: {
             readOnly: true,
+            description: '응답 시점의 문항 키 스냅샷입니다.',
           },
         },
         createLocalizedJsonField({
           name: 'question_title',
           label: 'Question Title',
+          description: '응답 당시 선택한 문항 제목 스냅샷입니다.',
         }),
         {
           name: 'question_type',
           type: 'text',
           admin: {
             readOnly: true,
+            description: '응답 시점의 문항 타입 스냅샷입니다.',
           },
         },
         {
@@ -186,6 +212,9 @@ export const FeatureSurveyResponses: ExtendCollectType = {
           dbName: 'opt_keys',
           type: 'array',
           minRows: 0,
+          admin: {
+            description: '사용자가 선택한 option key 목록입니다.',
+          },
           fields: [
             {
               name: 'key',
@@ -200,12 +229,16 @@ export const FeatureSurveyResponses: ExtendCollectType = {
           defaultValue: [],
           admin: {
             readOnly: true,
+            description: '선택 당시의 선택지 스냅샷입니다.',
           },
         },
         {
           name: 'answer_payload',
           type: 'json',
           defaultValue: {},
+          admin: {
+            description: '원본 응답 payload를 그대로 보관하는 보조 필드입니다.',
+          },
         },
         {
           name: 'resolved_feature_mappings',
@@ -213,6 +246,7 @@ export const FeatureSurveyResponses: ExtendCollectType = {
           type: 'array',
           admin: {
             readOnly: true,
+            description: '선택 결과에서 계산된 feature mapping 스냅샷입니다.',
           },
           fields: buildFeatureMappingFields(),
         },
@@ -234,6 +268,7 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       defaultValue: 0,
       admin: {
         readOnly: true,
+        description: '실제로 응답한 문항 수입니다.',
       },
     },
     {
@@ -242,6 +277,7 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       defaultValue: 0,
       admin: {
         readOnly: true,
+        description: '이번 응답에 노출된 문항 수입니다.',
       },
     },
     {
@@ -250,6 +286,7 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       defaultValue: 0,
       admin: {
         readOnly: true,
+        description: '이번 응답에서 생성된 feature 개수입니다.',
       },
     },
     {
@@ -258,6 +295,7 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       defaultValue: 0,
       admin: {
         readOnly: true,
+        description: '이번 응답에서 생성된 서로 다른 feature type 수입니다.',
       },
     },
     {
@@ -267,22 +305,37 @@ export const FeatureSurveyResponses: ExtendCollectType = {
       defaultValue: 'idle',
       options: [...FEATURE_SURVEY_SYNC_STATUS_OPTIONS],
       index: true,
+      admin: {
+        description: 'feature_users 반영 상태입니다.',
+      },
     },
     {
       name: 'started_at',
       type: 'date',
+      admin: {
+        description: '응답이 시작된 시각입니다.',
+      },
     },
     {
       name: 'last_answered_at',
       type: 'date',
+      admin: {
+        description: '마지막으로 응답한 시각입니다.',
+      },
     },
     {
       name: 'completed_at',
       type: 'date',
+      admin: {
+        description: '완료 처리된 시각입니다.',
+      },
     },
     {
       name: 'skipped_at',
       type: 'date',
+      admin: {
+        description: '건너뛰기 처리된 시각입니다.',
+      },
     },
   ],
   indexes: [

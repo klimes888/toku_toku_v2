@@ -8,14 +8,27 @@ export type LocationFilterOption = {
   id?: number | string
   isActive?: boolean
   key: string
-  kind?: 'root' | 'country' | 'prefecture' | 'city' | 'ward' | 'district' | 'chome' | 'area'
+  kind?:
+    | 'root'
+    | 'country'
+    | 'prefecture'
+    | 'city'
+    | 'ward'
+    | 'district'
+    | 'chome'
+    | 'area'
   label: string
   order?: number
   level?: number
 }
 
-function flattenLocationOptions(items: LocationFilterOption[]): LocationFilterOption[] {
-  return items.flatMap((item) => [item, ...flattenLocationOptions(item.children ?? [])])
+function flattenLocationOptions(
+  items: LocationFilterOption[],
+): LocationFilterOption[] {
+  return items.flatMap((item) => [
+    item,
+    ...flattenLocationOptions(item.children ?? []),
+  ])
 }
 
 export function getLocationFilterLabel(
@@ -37,7 +50,11 @@ function findLocationPathInternal(
   for (const item of items) {
     const nextPath = [...path, item]
     if (item.key === target) return nextPath
-    const childPath = findLocationPathInternal(item.children ?? [], target, nextPath)
+    const childPath = findLocationPathInternal(
+      item.children ?? [],
+      target,
+      nextPath,
+    )
     if (childPath) return childPath
   }
 

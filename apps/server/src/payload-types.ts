@@ -1691,8 +1691,17 @@ export interface FeatureSurveyDefinition {
    * type + version 조합으로 생성되는 식별 키입니다.
    */
   survey_key: string;
+  /**
+   * 앙케이트의 운영 목적과 사용 시나리오입니다.
+   */
   type: 'onboarding_preference' | 'supplemental_preference' | 'post_visit_evaluation' | 'recommendation_feedback';
+  /**
+   * 같은 type 내에서의 버전 번호입니다. 구조가 바뀌면 새 버전을 만듭니다.
+   */
   version: number;
+  /**
+   * 관리자와 사용자에게 보여줄 앙케이트 제목입니다.
+   */
   title:
     | {
         [k: string]: unknown;
@@ -1702,6 +1711,9 @@ export interface FeatureSurveyDefinition {
     | number
     | boolean
     | null;
+  /**
+   * 앙케이트 목적이나 안내 문구를 적는 설명입니다.
+   */
   description?:
     | {
         [k: string]: unknown;
@@ -1711,20 +1723,82 @@ export interface FeatureSurveyDefinition {
     | number
     | boolean
     | null;
+  /**
+   * 사용자에게 안내할 예상 응답 시간(분)입니다.
+   */
+  estimated_minutes?: number | null;
+  show_progress?: boolean | null;
+  /**
+   * 완료 후 노출할 짧은 제목입니다.
+   */
+  completion_title?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * 완료 후 노출할 안내 문구입니다.
+   */
+  completion_description?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * 초안, 공개, 종료, 보관 상태를 구분합니다.
+   */
   status: 'draft' | 'published' | 'ended' | 'archived';
+  /**
+   * 현재 사용자에게 실제 노출 중인 활성 버전인지 표시합니다.
+   */
   current_active?: boolean | null;
+  /**
+   * 완료 판정에 필요한 최소 응답 문항 수입니다.
+   */
   min_answer_count: number;
+  /**
+   * 완료 판정에 필요한 최소 생성 feature 수입니다.
+   */
   min_feature_count: number;
+  /**
+   * 완료 판정에 필요한 최소 feature type 수입니다.
+   */
   min_feature_type_count: number;
+  /**
+   * 문항을 고정 순서로 낼지, 조건에 따라 랜덤으로 섞을지 정합니다.
+   */
   question_selection_mode: 'fixed' | 'random';
   /**
    * 랜덤 노출 시 최대로 노출할 문항 수입니다.
    */
   max_display_questions?: number | null;
+  /**
+   * 사용자가 해당 앙케이트를 건너뛸 수 있는지 여부입니다.
+   */
   allow_skip?: boolean | null;
+  /**
+   * 중단한 앙케이트를 이어서 응답할 수 있는지 여부입니다.
+   */
   allow_resume?: boolean | null;
+  /**
+   * 같은 유저에게 앙케이트를 다시 보여줄 기준입니다.
+   */
   reexposure_policy: 'once' | 'until_completed' | 'after_days' | 'always' | 'manual';
+  /**
+   * after_days 정책일 때 다시 노출하기까지의 대기 일수입니다.
+   */
   reexpose_after_days?: number | null;
+  /**
+   * 운영 노트나 노출 정책 메모를 적는 보조 필드입니다.
+   */
   exposure_notes?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1735,12 +1809,21 @@ export interface FeatureSurveyDefinition {
  */
 export interface FeatureSurveyQuestion {
   id: number;
+  /**
+   * 어느 앙케이트 정의에 속하는 문항인지 지정합니다.
+   */
   survey: number | FeatureSurveyDefinition;
+  /**
+   * 같은 앙케이트 안에서 고유한 문항 식별자입니다.
+   */
   key: string;
   /**
    * survey + key 조합으로 생성되는 식별 키입니다.
    */
   survey_question_key: string;
+  /**
+   * 문항의 질문 제목입니다.
+   */
   title:
     | {
         [k: string]: unknown;
@@ -1750,6 +1833,9 @@ export interface FeatureSurveyQuestion {
     | number
     | boolean
     | null;
+  /**
+   * 문항에 붙는 보조 설명입니다.
+   */
   description?:
     | {
         [k: string]: unknown;
@@ -1759,7 +1845,26 @@ export interface FeatureSurveyQuestion {
     | number
     | boolean
     | null;
+  /**
+   * 응답 UI의 선택 방식입니다.
+   */
   question_type: 'single_choice' | 'multiple_choice' | 'binary_choice' | 'score_choice' | 'ranking_choice';
+  /**
+   * 선택지를 화면에 배치하는 기본 레이아웃입니다.
+   */
+  layout_type: 'grid' | 'list' | 'binary_split' | 'horizontal_scroll';
+  /**
+   * 모바일 화면의 선택지 열 수입니다.
+   */
+  mobile_columns?: number | null;
+  /**
+   * 데스크톱 화면의 선택지 열 수입니다.
+   */
+  desktop_columns?: number | null;
+  /**
+   * 단일 선택 완료 후 다음 문항으로 자동 이동할지 여부입니다.
+   */
+  auto_advance?: boolean | null;
   required?: boolean | null;
   is_random_candidate?: boolean | null;
   priority?: number | null;
@@ -1771,7 +1876,13 @@ export interface FeatureSurveyQuestion {
   max_select_count?: number | null;
   is_active?: boolean | null;
   options: {
+    /**
+     * 선택지 고유 키입니다.
+     */
     key: string;
+    /**
+     * 선택지에 노출될 제목입니다.
+     */
     title:
       | {
           [k: string]: unknown;
@@ -1781,6 +1892,9 @@ export interface FeatureSurveyQuestion {
       | number
       | boolean
       | null;
+    /**
+     * 선택지에 붙는 보조 설명입니다.
+     */
     description?:
       | {
           [k: string]: unknown;
@@ -1790,8 +1904,37 @@ export interface FeatureSurveyQuestion {
       | number
       | boolean
       | null;
+    visual_type: 'text' | 'photo' | 'illustration' | 'icon' | 'logo' | 'emoji';
+    images?: (number | null) | Image;
+    media_alt?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+    /**
+     * 프론트엔드 아이콘 맵에서 사용할 식별 키입니다.
+     */
+    icon_key?: string | null;
+    emoji?: string | null;
+    /**
+     * 직접 색상값 대신 프론트엔드에서 매핑할 테마 키입니다.
+     */
+    accent_theme?: ('default' | 'warm' | 'cool' | 'natural' | 'dark' | 'premium') | null;
+    /**
+     * 선택지를 현재 노출할지 여부입니다.
+     */
     is_active?: boolean | null;
+    /**
+     * 같은 문항 내에서의 표시 순서입니다.
+     */
     order?: number | null;
+    /**
+     * 이 선택지가 생성하는 feature mapping 목록입니다.
+     */
     feature_mappings: {
       type:
         | 'drink'
@@ -1826,12 +1969,33 @@ export interface FeatureSurveyQuestion {
  */
 export interface FeatureSurveyResponse {
   id: number;
+  /**
+   * 응답한 유저 프로필입니다.
+   */
   profile: number | Profile;
+  /**
+   * 응답 시점에 사용된 앙케이트 정의입니다.
+   */
   survey: number | FeatureSurveyDefinition;
+  /**
+   * 응답 당시의 앙케이트 타입 스냅샷입니다.
+   */
   survey_type: string;
+  /**
+   * 응답 당시의 앙케이트 버전 스냅샷입니다.
+   */
   survey_version: number;
+  /**
+   * type + version으로 만든 응답 시점의 식별 키입니다.
+   */
   survey_key: string;
+  /**
+   * 응답 진행 상태입니다.
+   */
   status: 'in_progress' | 'completed' | 'skipped';
+  /**
+   * 응답이 시작된 경로입니다.
+   */
   source:
     | 'signup'
     | 'onboarding_gate'
@@ -1841,11 +2005,23 @@ export interface FeatureSurveyResponse {
     | 'recommendation_feedback'
     | 'admin'
     | 'system';
+  /**
+   * 응답에 사용된 로케일입니다.
+   */
   locale: 'ko' | 'ja' | 'en';
+  /**
+   * 실제로 사용자에게 노출된 문항 목록입니다.
+   */
   presented_questions?:
     | {
+        /**
+         * 노출된 실제 문항입니다.
+         */
         question: number | FeatureSurveyQuestion;
         question_key: string;
+        /**
+         * 응답 당시 노출된 문항 제목 스냅샷입니다.
+         */
         question_title:
           | {
               [k: string]: unknown;
@@ -1866,7 +2042,13 @@ export interface FeatureSurveyResponse {
   answers?:
     | {
         question: number | FeatureSurveyQuestion;
+        /**
+         * 응답 시점의 문항 키 스냅샷입니다.
+         */
         question_key?: string | null;
+        /**
+         * 응답 당시 선택한 문항 제목 스냅샷입니다.
+         */
         question_title?:
           | {
               [k: string]: unknown;
@@ -1876,13 +2058,22 @@ export interface FeatureSurveyResponse {
           | number
           | boolean
           | null;
+        /**
+         * 응답 시점의 문항 타입 스냅샷입니다.
+         */
         question_type?: string | null;
+        /**
+         * 사용자가 선택한 option key 목록입니다.
+         */
         selected_option_keys?:
           | {
               key: string;
               id?: string | null;
             }[]
           | null;
+        /**
+         * 선택 당시의 선택지 스냅샷입니다.
+         */
         selected_options_snapshot?:
           | {
               [k: string]: unknown;
@@ -1892,6 +2083,9 @@ export interface FeatureSurveyResponse {
           | number
           | boolean
           | null;
+        /**
+         * 원본 응답 payload를 그대로 보관하는 보조 필드입니다.
+         */
         answer_payload?:
           | {
               [k: string]: unknown;
@@ -1901,6 +2095,9 @@ export interface FeatureSurveyResponse {
           | number
           | boolean
           | null;
+        /**
+         * 선택 결과에서 계산된 feature mapping 스냅샷입니다.
+         */
         resolved_feature_mappings?:
           | {
               type:
@@ -1957,14 +2154,41 @@ export interface FeatureSurveyResponse {
         id?: string | null;
       }[]
     | null;
+  /**
+   * 실제로 응답한 문항 수입니다.
+   */
   responded_question_count?: number | null;
+  /**
+   * 이번 응답에 노출된 문항 수입니다.
+   */
   presented_question_count?: number | null;
+  /**
+   * 이번 응답에서 생성된 feature 개수입니다.
+   */
   generated_feature_count?: number | null;
+  /**
+   * 이번 응답에서 생성된 서로 다른 feature type 수입니다.
+   */
   generated_feature_type_count?: number | null;
+  /**
+   * feature_users 반영 상태입니다.
+   */
   feature_user_sync_status: 'idle' | 'pending' | 'applied' | 'failed';
+  /**
+   * 응답이 시작된 시각입니다.
+   */
   started_at?: string | null;
+  /**
+   * 마지막으로 응답한 시각입니다.
+   */
   last_answered_at?: string | null;
+  /**
+   * 완료 처리된 시각입니다.
+   */
   completed_at?: string | null;
+  /**
+   * 건너뛰기 처리된 시각입니다.
+   */
   skipped_at?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -3253,6 +3477,10 @@ export interface FeatureSurveyDefinitionsSelect<T extends boolean = true> {
   version?: T;
   title?: T;
   description?: T;
+  estimated_minutes?: T;
+  show_progress?: T;
+  completion_title?: T;
+  completion_description?: T;
   status?: T;
   current_active?: T;
   min_answer_count?: T;
@@ -3279,6 +3507,10 @@ export interface FeatureSurveyQuestionsSelect<T extends boolean = true> {
   title?: T;
   description?: T;
   question_type?: T;
+  layout_type?: T;
+  mobile_columns?: T;
+  desktop_columns?: T;
+  auto_advance?: T;
   required?: T;
   is_random_candidate?: T;
   priority?: T;
@@ -3292,6 +3524,12 @@ export interface FeatureSurveyQuestionsSelect<T extends boolean = true> {
         key?: T;
         title?: T;
         description?: T;
+        visual_type?: T;
+        images?: T;
+        media_alt?: T;
+        icon_key?: T;
+        emoji?: T;
+        accent_theme?: T;
         is_active?: T;
         order?: T;
         feature_mappings?:

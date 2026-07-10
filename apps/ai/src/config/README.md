@@ -163,6 +163,8 @@ AI 입력으로 실제 전달할 데이터 양을 제어합니다.
   - popular times에서 peak hour 최대 개수
 - `total_filter_tags_limit`
   - 필터/보조 태그 최대 개수
+- `total_filter_tags_min`
+  - 필터/보조 태그 최소 개수
 
 의도:
 
