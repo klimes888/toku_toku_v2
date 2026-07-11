@@ -5,7 +5,7 @@ import {
   buildFeatureMappingFields,
   createLocalizedJsonField,
   FEATURE_SURVEY_QUESTION_UI_TYPE_OPTIONS,
-} from '../FeatureSurveys/shared'
+} from './utils/shared'
 
 function cleanText(value: unknown) {
   return typeof value === 'string' ? value.trim() : ''

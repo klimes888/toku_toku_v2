@@ -139,7 +139,11 @@ export default buildConfig({
     },
   },
   jobs: {
-    tasks: [recalculateFeatureUsersTask, aggregateStoreViewDailyStatsTask, calculatePopularityRankingsTask],
+    tasks: [
+      recalculateFeatureUsersTask,
+      aggregateStoreViewDailyStatsTask,
+      calculatePopularityRankingsTask,
+    ],
     deleteJobOnComplete: false,
     access: {
       run: ({ req }): boolean => {

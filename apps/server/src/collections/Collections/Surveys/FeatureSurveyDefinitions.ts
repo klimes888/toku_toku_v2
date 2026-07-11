@@ -8,7 +8,7 @@ import {
   FEATURE_SURVEY_STATUS_OPTIONS,
   FEATURE_SURVEY_TYPE_OPTIONS,
   toSurveyKey,
-} from '../FeatureSurveys/shared'
+} from './utils/shared'
 
 export const FeatureSurveyDefinitions: ExtendCollectType = {
   slug: 'feature_survey_definitions',
@@ -81,7 +81,8 @@ export const FeatureSurveyDefinitions: ExtendCollectType = {
       defaultValue: 1,
       index: true,
       admin: {
-        description: '같은 type 내에서의 버전 번호입니다. 구조가 바뀌면 새 버전을 만듭니다.',
+        description:
+          '같은 type 내에서의 버전 번호입니다. 구조가 바뀌면 새 버전을 만듭니다.',
       },
     },
     createLocalizedJsonField({
@@ -176,7 +177,8 @@ export const FeatureSurveyDefinitions: ExtendCollectType = {
       defaultValue: 'fixed',
       options: [...FEATURE_SURVEY_SELECTION_MODE_OPTIONS],
       admin: {
-        description: '문항을 고정 순서로 낼지, 조건에 따라 랜덤으로 섞을지 정합니다.',
+        description:
+          '문항을 고정 순서로 낼지, 조건에 따라 랜덤으로 섞을지 정합니다.',
       },
     },
     {
@@ -219,7 +221,8 @@ export const FeatureSurveyDefinitions: ExtendCollectType = {
       type: 'number',
       min: 1,
       admin: {
-        description: 'after_days 정책일 때 다시 노출하기까지의 대기 일수입니다.',
+        description:
+          'after_days 정책일 때 다시 노출하기까지의 대기 일수입니다.',
         condition: (_, siblingData) =>
           siblingData?.reexposure_policy === 'after_days',
       },

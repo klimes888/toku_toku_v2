@@ -8,8 +8,8 @@ import {
   FEATURE_SURVEY_RESPONSE_SOURCE_OPTIONS,
   FEATURE_SURVEY_RESPONSE_STATUS_OPTIONS,
   FEATURE_SURVEY_SYNC_STATUS_OPTIONS,
-} from '../FeatureSurveys/shared'
-import { prepareFeatureSurveyResponseData } from '../FeatureSurveys/response-service'
+} from './utils/shared'
+import { prepareFeatureSurveyResponseData } from './utils/response-service'
 
 export const FeatureSurveyResponses: ExtendCollectType = {
   slug: 'feature_survey_responses',
