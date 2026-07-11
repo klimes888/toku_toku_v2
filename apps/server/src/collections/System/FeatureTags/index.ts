@@ -2,35 +2,15 @@ import { ExtendCollectType } from '@/collections/shared'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import {
+  FEATURE_TAG_TYPE_OPTIONS,
   FEATURE_TAG_VALUES,
   type FeatureTagType,
 } from '@/components/Admin/FeatureTagValueField/options'
 
 /*
-  -- StoreTags는 태그 사전
-  매장 목적에 따라 AI에 활용
-  drink       = 무엇을 마시기 좋은가
-  purpose     = 어떤 목적으로 가기 좋은가
-  store_type  = 어떤 형태의 술집인가
-  mood        = 어떤 분위기인가
-  age_group   = 어떤 사용자층에게 잘 맞는가
-  budget      = 어떤 예산대인가
-  nationality = 어떤 국가에 선호적인가
-  gender_group= 어떤 성별이 참여하는가
-  companions  = 어떤 사람이 참여하는가
-  food        = 어떤 음식을 선호하는가
-
-  === type & value ===
-  drink: [beer, wine, rice_wine, fruit_fermented, whiskey,vodka,gin,rum,tequila,mezcal,brandy,asian_spirits,fruit_liqueur,herbal_liqueur,cream_liqueur,nut_liqueur,coffee_liqueur,highball,sour,classic,tropical,agave_based, non_alcoholic]
-  purpose: [drink_alone, opposite_sex_talk, just_talk, meet_people, travel_friendly, dining_together, dining_family, exploration]
-  store_type: ['tachinomi', 'snack_bar', 'yakitori', 'izakaya', 'bar', 'restaurant', 'ramen', 'yatai']
-  mood: ['quiet', 'lively', 'cozy', 'romantic', 'local', 'casual', 'premium', 'retro', 'hidden']
-  age_group: ['20s', '30s', '40s', '50s_plus']
-  
-
-  === score ===
-  주관적인 점수
-
+  FeatureTags는 매장/유저 feature 사전이다.
+  현재 정의된 type/value 조합은 apps/server/src/components/Admin/FeatureTagValueField/options.ts
+  를 기준으로 유지한다.
 */
 
 export const FeatureTags: ExtendCollectType = {
@@ -51,18 +31,7 @@ export const FeatureTags: ExtendCollectType = {
       name: 'type',
       type: 'select',
       required: true,
-      options: [
-        { label: 'drink', value: 'drink' },
-        { label: 'purpose', value: 'purpose' },
-        { label: 'store_type', value: 'store_type' },
-        { label: 'mood', value: 'mood' },
-        { label: 'age_group', value: 'age_group' },
-        { label: 'budget', value: 'budget' },
-        { label: 'nationality', value: 'nationality' },
-        { label: 'gender_group', value: 'gender_group' },
-        { label: 'companions', value: 'companions' },
-        { label: 'food', value: 'food' },
-      ],
+      options: FEATURE_TAG_TYPE_OPTIONS,
     },
     {
       name: 'value',

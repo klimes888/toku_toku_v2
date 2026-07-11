@@ -91,6 +91,13 @@ export const FEATURE_TAG_VALUES = {
   accessibility: ['solo_friendly', 'foreigner_friendly'],
 } as const
 
+export const FEATURE_TAG_TYPE_OPTIONS = (
+  Object.keys(FEATURE_TAG_VALUES) as FeatureTagType[]
+).map((value) => ({
+  label: value,
+  value,
+}))
+
 export type FeatureTagType = keyof typeof FEATURE_TAG_VALUES
 
 export function buildFeatureTagValueOptions(type?: string | null) {

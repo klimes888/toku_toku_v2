@@ -1,6 +1,7 @@
 import { ExtendCollectType } from '@/collections/shared'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { FEATURE_TAG_TYPE_OPTIONS } from '@/components/Admin/FeatureTagValueField/options'
 
 export const FeatureUsers: ExtendCollectType = {
   slug: 'feature_users',
@@ -59,18 +60,7 @@ export const FeatureUsers: ExtendCollectType = {
           name: 'type',
           type: 'select',
           required: true,
-          options: [
-            { label: 'drink', value: 'drink' },
-            { label: 'purpose', value: 'purpose' },
-            { label: 'store_type', value: 'store_type' },
-            { label: 'mood', value: 'mood' },
-            { label: 'age_group', value: 'age_group' },
-            { label: 'budget', value: 'budget' },
-            { label: 'nationality', value: 'nationality' },
-            { label: 'gender_group', value: 'gender_group' },
-            { label: 'companions', value: 'companions' },
-            { label: 'food', value: 'food' },
-          ],
+          options: FEATURE_TAG_TYPE_OPTIONS,
         },
         {
           name: 'value',

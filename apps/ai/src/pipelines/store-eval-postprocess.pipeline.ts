@@ -22,14 +22,10 @@ const POSTPROCESSED_OUTPUT_ROOT = path.join(
 
 const AGE_GROUP_VALUES = new Set([
   'early_20s',
-  'mid_20s',
   'late_20s',
   'early_30s',
-  'mid_30s',
   'late_30s',
-  'early_40s',
-  'mid_40s',
-  'late_40s',
+  '40s',
   '50s_plus',
 ])
 

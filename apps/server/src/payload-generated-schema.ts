@@ -235,6 +235,7 @@ export const enum_feature_tags_type = pgEnum('enum_feature_tags_type', [
   'gender_group',
   'companions',
   'food',
+  'accessibility',
 ])
 export const enum_feature_tags_source = pgEnum('enum_feature_tags_source', [
   'admin',
@@ -255,6 +256,7 @@ export const enum_feature_stores_feature_scores_type = pgEnum(
     'gender_group',
     'companions',
     'food',
+    'accessibility',
   ],
 )
 export const enum_feature_stores_status = pgEnum('enum_feature_stores_status', [
@@ -283,6 +285,7 @@ export const enum_feature_users_feature_scores_type = pgEnum(
     'gender_group',
     'companions',
     'food',
+    'accessibility',
   ],
 )
 export const enum_feature_users_status = pgEnum('enum_feature_users_status', [
@@ -323,7 +326,16 @@ export const enum_feature_survey_questions_options_feature_mappings_type =
     'gender_group',
     'companions',
     'food',
+    'accessibility',
   ])
+export const enum_feature_survey_questions_options_visual_type = pgEnum(
+  'enum_feature_survey_questions_options_visual_type',
+  ['text', 'photo', 'illustration', 'icon', 'logo', 'emoji'],
+)
+export const enum_feature_survey_questions_options_accent_theme = pgEnum(
+  'enum_feature_survey_questions_options_accent_theme',
+  ['default', 'warm', 'cool', 'natural', 'dark', 'premium'],
+)
 export const enum_feature_survey_questions_question_type = pgEnum(
   'enum_feature_survey_questions_question_type',
   [
@@ -333,6 +345,10 @@ export const enum_feature_survey_questions_question_type = pgEnum(
     'score_choice',
     'ranking_choice',
   ],
+)
+export const enum_feature_survey_questions_layout_type = pgEnum(
+  'enum_feature_survey_questions_layout_type',
+  ['grid', 'list', 'binary_split', 'horizontal_scroll'],
 )
 export const enum_maps_type = pgEnum('enum_maps_type', [
   'drink',
@@ -345,6 +361,7 @@ export const enum_maps_type = pgEnum('enum_maps_type', [
   'gender_group',
   'companions',
   'food',
+  'accessibility',
 ])
 export const enum_maps_total_type = pgEnum('enum_maps_total_type', [
   'drink',
@@ -357,6 +374,7 @@ export const enum_maps_total_type = pgEnum('enum_maps_total_type', [
   'gender_group',
   'companions',
   'food',
+  'accessibility',
 ])
 export const enum_feature_survey_responses_status = pgEnum(
   'enum_feature_survey_responses_status',
@@ -2363,6 +2381,16 @@ export const feature_survey_definitions = pgTable(
     description: jsonb('description').default(
       sql`'{"en":"","ja":"","ko":""}'::jsonb`,
     ),
+    estimated_minutes: numeric('estimated_minutes', { mode: 'number' }).default(
+      1,
+    ),
+    show_progress: boolean('show_progress').default(true),
+    completion_title: jsonb('completion_title').default(
+      sql`'{"en":"","ja":"","ko":""}'::jsonb`,
+    ),
+    completion_description: jsonb('completion_description').default(
+      sql`'{"en":"","ja":"","ko":""}'::jsonb`,
+    ),
     status: enum_feature_survey_definitions_status('status')
       .notNull()
       .default('draft'),
@@ -2478,6 +2506,23 @@ export const feature_survey_questions_options = pgTable(
     description: jsonb('description').default(
       sql`'{"en":"","ja":"","ko":""}'::jsonb`,
     ),
+    visual_type: enum_feature_survey_questions_options_visual_type(
+      'visual_type',
+    )
+      .notNull()
+      .default('text'),
+    images: integer('images_id').references(() => images.id, {
+      onDelete: 'set null',
+    }),
+    media_alt: jsonb('media_alt').default(
+      sql`'{"en":"","ja":"","ko":""}'::jsonb`,
+    ),
+    icon_key: varchar('icon_key'),
+    emoji: varchar('emoji'),
+    accent_theme:
+      enum_feature_survey_questions_options_accent_theme(
+        'accent_theme',
+      ).default('default'),
     is_active: boolean('is_active').default(true),
     order: numeric('order', { mode: 'number' }).default(0),
   },
@@ -2486,6 +2531,7 @@ export const feature_survey_questions_options = pgTable(
     index('feature_survey_questions_options_parent_id_idx').on(
       columns._parentID,
     ),
+    index('feature_survey_questions_options_images_idx').on(columns.images),
     foreignKey({
       columns: [columns['_parentID']],
       foreignColumns: [feature_survey_questions.id],
@@ -2513,6 +2559,12 @@ export const feature_survey_questions = pgTable(
     ),
     question_type:
       enum_feature_survey_questions_question_type('question_type').notNull(),
+    layout_type: enum_feature_survey_questions_layout_type('layout_type')
+      .notNull()
+      .default('grid'),
+    mobile_columns: numeric('mobile_columns', { mode: 'number' }).default(2),
+    desktop_columns: numeric('desktop_columns', { mode: 'number' }).default(3),
+    auto_advance: boolean('auto_advance').default(false),
     required: boolean('required').default(false),
     is_random_candidate: boolean('is_random_candidate').default(false),
     priority: numeric('priority', { mode: 'number' }).default(0),
@@ -4364,6 +4416,11 @@ export const relations_feature_survey_questions_options = relations(
       references: [feature_survey_questions.id],
       relationName: 'options',
     }),
+    images: one(images, {
+      fields: [feature_survey_questions_options.images],
+      references: [images.id],
+      relationName: 'images',
+    }),
     feature_mappings: many(feature_survey_questions_options_feature_mappings, {
       relationName: 'feature_mappings',
     }),
@@ -4801,7 +4858,10 @@ type DatabaseSchema = {
   enum_feature_survey_definitions_question_selection_mode: typeof enum_feature_survey_definitions_question_selection_mode
   enum_feature_survey_definitions_reexposure_policy: typeof enum_feature_survey_definitions_reexposure_policy
   enum_feature_survey_questions_options_feature_mappings_type: typeof enum_feature_survey_questions_options_feature_mappings_type
+  enum_feature_survey_questions_options_visual_type: typeof enum_feature_survey_questions_options_visual_type
+  enum_feature_survey_questions_options_accent_theme: typeof enum_feature_survey_questions_options_accent_theme
   enum_feature_survey_questions_question_type: typeof enum_feature_survey_questions_question_type
+  enum_feature_survey_questions_layout_type: typeof enum_feature_survey_questions_layout_type
   enum_maps_type: typeof enum_maps_type
   enum_maps_total_type: typeof enum_maps_total_type
   enum_feature_survey_responses_status: typeof enum_feature_survey_responses_status

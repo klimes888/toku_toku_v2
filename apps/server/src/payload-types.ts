@@ -1179,7 +1179,8 @@ export interface FeatureStore {
           | 'nationality'
           | 'gender_group'
           | 'companions'
-          | 'food';
+          | 'food'
+          | 'accessibility';
         value: string;
         /**
          * 해당 매장 안에서 이 feature가 얼마나 강한지 나타내는 0~10 점수.
@@ -1513,7 +1514,8 @@ export interface FeatureTag {
     | 'nationality'
     | 'gender_group'
     | 'companions'
-    | 'food';
+    | 'food'
+    | 'accessibility';
   /**
    * 선택한 type에 맞는 value만 표시됩니다.
    */
@@ -1604,7 +1606,8 @@ export interface FeatureUser {
           | 'nationality'
           | 'gender_group'
           | 'companions'
-          | 'food';
+          | 'food'
+          | 'accessibility';
         value: string;
         /**
          * 유저가 해당 feature를 얼마나 선호하는지 나타내는 0~10 점수.
@@ -1946,7 +1949,8 @@ export interface FeatureSurveyQuestion {
         | 'nationality'
         | 'gender_group'
         | 'companions'
-        | 'food';
+        | 'food'
+        | 'accessibility';
       /**
        * 선택한 type에 맞는 value만 표시됩니다.
        */
@@ -2110,7 +2114,8 @@ export interface FeatureSurveyResponse {
                 | 'nationality'
                 | 'gender_group'
                 | 'companions'
-                | 'food';
+                | 'food'
+                | 'accessibility';
               /**
                * 선택한 type에 맞는 value만 표시됩니다.
                */
@@ -2141,7 +2146,8 @@ export interface FeatureSurveyResponse {
           | 'nationality'
           | 'gender_group'
           | 'companions'
-          | 'food';
+          | 'food'
+          | 'accessibility';
         /**
          * 선택한 type에 맞는 value만 표시됩니다.
          */

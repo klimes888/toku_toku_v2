@@ -620,13 +620,33 @@ Return ONLY valid JSON (no markdown, no explanation):
         weights: { google_confidence: 0.9 + quantScores.google_reviews.confidence * 0.3, congestion: avgCongestion > 0 ? 1.1 : 0.95 },
         factors: { google_review_count: quantScores.google_reviews.count, google_confidence: quantScores.google_reviews.confidence },
       },
+      purpose__language_practice: {
+        weights: { service: 1.2, mood: 1.1, congestion: avgCongestion >= 35 ? 1.1 : 1.0 },
+        factors: { service_score: tabelog.service, mood_score: tabelog.mood },
+      },
       purpose__meet_people: {
         weights: { congestion: avgCongestion >= 40 ? 1.2 : 0.9, service: 1.1 },
         factors: { avg_congestion: avgCongestion, service_score: tabelog.service },
       },
+      purpose__just_talk: {
+        weights: { mood: 1.2, service: 1.05, congestion: avgCongestion >= 35 ? 1.05 : 1.0 },
+        factors: { mood_score: tabelog.mood, service_score: tabelog.service },
+      },
+      purpose__opposite_sex_talk: {
+        weights: { mood: 1.1, service: 1.15, congestion: avgCongestion >= 45 ? 1.05 : 1.0 },
+        factors: { mood_score: tabelog.mood, service_score: tabelog.service },
+      },
       purpose__drink_alone: {
         weights: { drink: 1.3, mood: tabelog.mood >= 3.5 ? 1.1 : 0.9, small_menu: isSmallMenu ? 1.1 : 1.0 },
         factors: { drink_score: tabelog.drink, is_small_menu: isSmallMenu },
+      },
+      purpose__exploration: {
+        weights: { mood: 1.1, service: 1.05, congestion: avgCongestion >= 30 ? 1.05 : 1.0 },
+        factors: { mood_score: tabelog.mood, service_score: tabelog.service },
+      },
+      purpose__food_exploration: {
+        weights: { food: 1.2, drink: 1.1, service: 1.05 },
+        factors: { food_score: tabelog.food, drink_score: tabelog.drink },
       },
       mood__premium: {
         weights: { service: 1.2, mood: 1.2, price_tier: avgPrice >= 2000 ? 1.2 : avgPrice >= 1000 ? 1.05 : 0.9 },
@@ -724,11 +744,19 @@ Return ONLY valid JSON (no markdown, no explanation):
         weights: { mood: 1.2, cost_performance: 1.2, congestion: avgCongestion >= 40 ? 1.1 : 1.0 },
         factors: { mood_score: tabelog.mood, cost_performance_score: tabelog.cost_performance },
       },
+      age_group__late_20s: {
+        weights: { mood: 1.15, cost_performance: 1.15, drink: 1.05 },
+        factors: { mood_score: tabelog.mood, cost_performance_score: tabelog.cost_performance },
+      },
       age_group__early_30s: {
         weights: { food: 1.2, mood: 1.1, service: 1.1 },
         factors: { food_score: tabelog.food, mood_score: tabelog.mood },
       },
-      age_group__early_40s: {
+      age_group__late_30s: {
+        weights: { food: 1.15, mood: 1.1, service: 1.1 },
+        factors: { food_score: tabelog.food, mood_score: tabelog.mood },
+      },
+      age_group__40s: {
         weights: { food: 1.2, cost_performance: 1.2, drink: 1.1 },
         factors: { food_score: tabelog.food, cost_performance_score: tabelog.cost_performance },
       },

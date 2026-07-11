@@ -1,24 +1,16 @@
 import type { PayloadRequest } from 'payload'
 
 import { buildMatchVectorFromFeatureScores } from './feature-vector'
+import { FEATURE_TAG_VALUES } from '@/components/Admin/FeatureTagValueField/options'
 import { Profile } from '@/payload-types'
 
 type Id = number | string
 
 type JsonRecord = Record<string, unknown>
 
-const FEATURE_SCORE_TYPES = [
-  'drink',
-  'purpose',
-  'store_type',
-  'mood',
-  'age_group',
-  'budget',
-  'nationality',
-  'gender_group',
-  'companions',
-  'food',
-] as const
+const FEATURE_SCORE_TYPES = Object.keys(FEATURE_TAG_VALUES) as Array<
+  keyof typeof FEATURE_TAG_VALUES
+>
 
 type FeatureScoreType = (typeof FEATURE_SCORE_TYPES)[number]
 
