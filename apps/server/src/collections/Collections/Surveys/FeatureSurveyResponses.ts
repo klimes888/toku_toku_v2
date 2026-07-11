@@ -31,9 +31,13 @@ export const FeatureSurveyResponses: ExtendCollectType = {
   },
   hooks: {
     beforeChange: [
-      async ({ data, req }) => {
+      async ({ data, originalDoc, req }) => {
         if (!data) return data
-        return prepareFeatureSurveyResponseData(req, data)
+        return prepareFeatureSurveyResponseData(
+          req,
+          data,
+          originalDoc as any,
+        )
       },
     ],
   },

@@ -336,6 +336,7 @@ function summarizeMappings(mappings: FeatureMapping[]) {
 export async function prepareFeatureSurveyResponseData(
   req: PayloadRequest,
   data: ResponseData,
+  originalDoc?: Partial<ResponseData>,
 ): Promise<ResponseData & {
   answers: ResolvedAnswer[]
   generated_feature_count: number
@@ -349,7 +350,11 @@ export async function prepareFeatureSurveyResponseData(
   survey_type: string
   survey_version: number
 }> {
-  const survey = await loadSurvey(req, data.survey)
+  const mergedData = {
+    ...(originalDoc ?? {}),
+    ...(data ?? {}),
+  } as ResponseData
+  const survey = await loadSurvey(req, mergedData.survey)
 
   if (!survey) {
     throw new Error('A valid feature survey is required.')
@@ -363,7 +368,7 @@ export async function prepareFeatureSurveyResponseData(
       : 1
   const surveyKey = toSurveyKey(surveyType, surveyVersion)
 
-  const answersInput = Array.isArray(data.answers) ? data.answers : []
+  const answersInput = Array.isArray(mergedData.answers) ? mergedData.answers : []
   const resolvedAnswers: ResolvedAnswer[] = []
   const presentedQuestionMap = new Map<string, PresentedQuestion>()
 
@@ -399,13 +404,24 @@ export async function prepareFeatureSurveyResponseData(
     (answer) => answer.resolved_feature_mappings,
   )
   const mappingSummary = summarizeMappings(resolvedMappings)
+  const originalStatus = cleanText(originalDoc?.status) as
+    | FeatureSurveyResponseStatus
+    | ''
+  const explicitSyncStatus = cleanText(mergedData.feature_user_sync_status)
+  const providedPresentedQuestions = Array.isArray(mergedData.presented_questions)
+    ? mergedData.presented_questions
+    : []
   const respondedQuestionCount = resolvedAnswers.filter((answer, index) =>
     hasAnswerContent(answersInput[index] ?? {}),
   ).length
-  const presentedQuestions = [...presentedQuestionMap.values()].sort(
-    (left, right) => left.order - right.order || right.priority - left.priority,
-  )
-  const status = (data.status ?? 'in_progress') as FeatureSurveyResponseStatus
+  const presentedQuestions =
+    providedPresentedQuestions.length > 0
+      ? providedPresentedQuestions
+      : [...presentedQuestionMap.values()].sort(
+          (left, right) =>
+            left.order - right.order || right.priority - left.priority,
+        )
+  const status = (mergedData.status ?? 'in_progress') as FeatureSurveyResponseStatus
   const minAnswerCount =
     typeof survey.min_answer_count === 'number' ? survey.min_answer_count : 3
   const minFeatureCount =
@@ -427,16 +443,21 @@ export async function prepareFeatureSurveyResponseData(
   }
 
   const now = new Date().toISOString()
-  const nextSyncStatus =
-    status === 'completed' && mappingSummary.generated_feature_count > 0
-      ? 'pending'
-      : cleanText(data.feature_user_sync_status) || 'idle'
+  const shouldQueueSync =
+    status === 'completed' &&
+    mappingSummary.generated_feature_count > 0 &&
+    originalStatus !== 'completed'
+  const nextSyncStatus = shouldQueueSync
+    ? 'pending'
+    : explicitSyncStatus || cleanText(originalDoc?.feature_user_sync_status) || 'idle'
 
   return {
     ...data,
     answers: resolvedAnswers,
     completed_at:
-      status === 'completed' ? cleanText(data.completed_at) || now : null,
+      status === 'completed'
+        ? cleanText(mergedData.completed_at) || now
+        : cleanText(mergedData.completed_at) || null,
     feature_user_sync_status: nextSyncStatus,
     generated_feature_count: mappingSummary.generated_feature_count,
     generated_feature_type_count: mappingSummary.generated_feature_type_count,
@@ -445,8 +466,11 @@ export async function prepareFeatureSurveyResponseData(
     presented_questions: presentedQuestions,
     responded_question_count: status === 'skipped' ? 0 : respondedQuestionCount,
     resolved_feature_mappings: resolvedMappings,
-    skipped_at: status === 'skipped' ? cleanText(data.skipped_at) || now : null,
-    started_at: cleanText(data.started_at) || now,
+    skipped_at:
+      status === 'skipped'
+        ? cleanText(mergedData.skipped_at) || now
+        : cleanText(mergedData.skipped_at) || null,
+    started_at: cleanText(mergedData.started_at) || now,
     survey_key: surveyKey,
     survey_type: surveyType,
     survey_version: surveyVersion,
