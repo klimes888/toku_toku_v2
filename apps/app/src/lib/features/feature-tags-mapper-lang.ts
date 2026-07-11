@@ -27,7 +27,7 @@ export function featureMatchDescription(
   key: string,
   locale: AppLocale,
   label: LocalizedText,
-): LocalizedText {
+): LocalizedText | undefined {
   const [type, value] = key.toLowerCase().split(':', 2)
   const labelText = formatLabel(key, locale, label)
   const koSubject = withKoreanParticle(labelText, '이', '가')
@@ -131,19 +131,11 @@ export function featureMatchDescription(
       }
     }
 
-    if (value === 'dining_together') {
+    if (value === 'language_practice') {
       return {
-        ko: `여럿이 메뉴를 나눠 먹기 좋은, ${labelText} 흐름이에요.`,
-        ja: `みんなで料理を分けながら楽しみやすい、${labelText}向きの流れです。`,
-        en: `A natural fit for ${labelText.toLowerCase()} and sharing plates.`,
-      }
-    }
-
-    if (value === 'dining_family') {
-      return {
-        ko: `편하게 식사하기 좋아서 ${labelText}에도 잘 맞아요.`,
-        ja: `落ち着いて食事しやすく、${labelText}にも合います。`,
-        en: `Comfortable enough for ${labelText.toLowerCase()} plans.`,
+        ko: `직원이나 현지 손님과 ${koObject} 해보기 좋은 분위기예요.`,
+        ja: `スタッフや地元のお客さんと${labelText}を楽しみやすい雰囲気です。`,
+        en: `A comfortable setting for ${labelText.toLowerCase()} with staff or local guests.`,
       }
     }
 
@@ -152,6 +144,14 @@ export function featureMatchDescription(
         ko: `새로운 곳을 찾아보는 ${labelText} 무드와 잘 맞아요.`,
         ja: `新しい店を開拓したい、${labelText}気分に合いそうです。`,
         en: `A good match for ${labelText.toLowerCase()} mode.`,
+      }
+    }
+
+    if (value === 'food_exploration') {
+      return {
+        ko: `대표 메뉴와 지역 음식을 찾아보는 ${labelText}에 잘 맞아요.`,
+        ja: `看板料理やご当地グルメを楽しみたい${labelText}に合います。`,
+        en: `A good match for ${labelText.toLowerCase()} through signature and local dishes.`,
       }
     }
 
@@ -211,15 +211,7 @@ export function featureMatchDescription(
       }
     }
 
-    if (
-      [
-        'sour',
-        'fruit_fermented',
-        'fruit_liqueur',
-        'classic',
-        'tropical',
-      ].includes(value || '')
-    ) {
+    if (['sour', 'fruit_liqueur'].includes(value || '')) {
       return {
         ko: `${labelText}처럼 가볍게 마시기 좋은 선택지가 보여요.`,
         ja: `${labelText}のように、軽く飲みやすい選択肢が見えます。`,
@@ -291,6 +283,22 @@ export function featureMatchDescription(
       }
     }
 
+    if (value === 'dining_focused') {
+      return {
+        ko: `술만이 아니라 식사까지 제대로 즐기고 싶은 ${labelText} 취향에 잘 맞아요.`,
+        ja: `お酒だけでなく、食事もしっかり楽しみたい${labelText}派に合います。`,
+        en: `A strong fit when ${labelText.toLowerCase()} matters as much as the drinks.`,
+      }
+    }
+
+    if (value === 'signature_dish') {
+      return {
+        ko: `${labelText}가 뚜렷해 이 가게만의 메뉴를 찾아가는 재미가 있어요.`,
+        ja: `${labelText}がはっきりしていて、その店ならではの一品を目当てに選べます。`,
+        en: `A clear ${labelText.toLowerCase()} gives you a reason to visit for something distinctive.`,
+      }
+    }
+
     return {
       ko: `${labelText} 메뉴 취향과 잘 맞는 포인트예요.`,
       ja: `${labelText}の料理が好きな人に合いそうです。`,
@@ -331,11 +339,11 @@ export function featureMatchDescription(
       }
     }
 
-    if (value === 'yakitori') {
+    if (value === 'counter_main') {
       return {
-        ko: `${labelText} 계열이라 꼬치와 술 조합을 기대하기 좋아요.`,
-        ja: `${labelText}系で、串とお酒の組み合わせを期待しやすいです。`,
-        en: `A ${labelText.toLowerCase()}-style place where skewers and drinks are the natural move.`,
+        ko: `${labelText}이라 혼자 앉기 편하고 직원과도 자연스럽게 대화하기 좋아요.`,
+        ja: `${labelText}で、一人でも座りやすくスタッフとも自然に話しやすいです。`,
+        en: `A ${labelText.toLowerCase()} layout that works well for solo visits and casual staff conversation.`,
       }
     }
 
@@ -429,14 +437,9 @@ export function featureMatchDescription(
   if (type === 'age_group') {
     const ageDescriptions: Record<string, LocalizedText> = {
       early_20s: {
-        ko: '가볍게 탐색하고 사진 남기기 좋은, 20대 초반 취향과 맞는 무드예요.',
-        ja: '気軽に開拓して楽しみたい20代前半の気分にも合いやすい雰囲気です。',
+        ko: '가볍게 탐색하고 분위기를 즐기기 좋은, 20대 초반 취향과 잘 맞는 무드예요.',
+        ja: '気軽に開拓して雰囲気を楽しみたい20代前半に合いやすいです。',
         en: 'A light, easygoing vibe that can fit an early-20s night out.',
-      },
-      mid_20s: {
-        ko: '너무 과하지 않게 분위기와 맛을 같이 챙기고 싶은 20대 중반에게 잘 맞아요.',
-        ja: '雰囲気も味もほどよく大事にしたい20代半ばに合いやすい空気感です。',
-        en: 'A balanced fit for mid-20s diners who care about both mood and food.',
       },
       late_20s: {
         ko: '가볍지만 너무 가볍지만은 않은, 20대 후반이 편하게 고르기 좋은 분위기예요.',
@@ -445,36 +448,21 @@ export function featureMatchDescription(
       },
       early_30s: {
         ko: '편안함과 안정감을 같이 보는 30대 초반 취향에도 잘 맞을 만해요.',
-        ja: '居心地と安定感のどちらも見たい30代前半にもなじみやすいです。',
+        ja: '居心地と安定感のどちらも大事にしたい30代前半にもなじみやすいです。',
         en: 'A comfortable, reliable-feeling pick for an early-30s crowd.',
-      },
-      mid_30s: {
-        ko: '시끄럽기만 한 곳보다 분위기와 구성이 안정적인 곳을 찾는 30대 중반에게 좋아요.',
-        ja: 'ただ賑やかな店より、雰囲気と内容の安定感を見たい30代半ばに合います。',
-        en: 'A steady, well-rounded fit for mid-30s diners who want more than just noise.',
       },
       late_30s: {
         ko: '천천히 먹고 마실 수 있는 무드를 선호하는 30대 후반에게도 잘 맞아요.',
         ja: 'ゆっくり食べて飲める空気感を好む30代後半にも合いやすいです。',
         en: 'A good fit for late-30s diners who prefer a slower, more settled pace.',
       },
-      early_40s: {
-        ko: '분위기가 너무 튀지 않아 40대 초반도 편하게 고르기 좋은 타입이에요.',
-        ja: '雰囲気が派手すぎず、40代前半にも選びやすいタイプです。',
-        en: 'Not overly flashy, making it approachable for an early-40s crowd.',
-      },
-      mid_40s: {
-        ko: '차분한 식사와 술자리를 함께 보기 좋은 40대 중반 취향에도 맞아요.',
-        ja: '落ち着いた食事と一杯を両方大事にしたい40代半ばにも合います。',
-        en: 'A good match for mid-40s diners who want both food and a calm drink setting.',
-      },
-      late_40s: {
-        ko: '무리 없이 오래 머물 수 있는 분위기를 선호하는 40대 후반에게 잘 맞을 수 있어요.',
-        ja: '無理なく長く過ごせる雰囲気を好む40代後半にも合いそうです。',
-        en: 'A comfortable fit for late-40s diners who value an easy, unrushed atmosphere.',
+      '40s': {
+        ko: '차분한 식사와 술자리를 함께 즐기고 싶은 40대 취향에도 잘 맞아요.',
+        ja: '落ち着いた食事と一杯を両方楽しみたい40代にも合います。',
+        en: 'A balanced fit for diners in their 40s who value both food and a calm drink setting.',
       },
       '50s_plus': {
-        ko: '너무 복잡하지 않고 편안하게 식사하기 좋은 50대 이상 취향에도 맞아요.',
+        ko: '복잡하지 않고 편안하게 식사하기 좋은 50대 이상 취향에도 맞아요.',
         ja: '複雑すぎず落ち着いて食事しやすい、50代以上にも選びやすい雰囲気です。',
         en: 'A calm, approachable fit for diners in their 50s and above.',
       },
@@ -546,7 +534,7 @@ export function featureMatchDescription(
       return {
         ko: `${labelText}도 관광객이 많이 찾는 가게입니다.`,
         ja: `${labelText}観光客に人気のある店です。`,
-        en: `t is a store that many ${labelText.toLowerCase()}, tourists visit.`,
+        en: `It is a store that many ${labelText.toLowerCase()} tourists visit.`,
       }
     }
 
@@ -562,6 +550,30 @@ export function featureMatchDescription(
       ko: `${labelText} 방문객도 고르기 쉬운 포인트가 있어요.`,
       ja: `${labelText}にも選びやすいポイントがあります。`,
       en: `Has points that can make it approachable for ${labelText.toLowerCase()} visitors.`,
+    }
+  }
+
+  if (type === 'accessibility') {
+    if (value === 'solo_friendly') {
+      return {
+        ko: '혼자 방문해도 어색함이 덜하고 편하게 머물기 좋은 곳이에요.',
+        ja: '一人でも入りやすく、気兼ねなく過ごしやすいお店です。',
+        en: 'Easy to visit alone and comfortable to settle into without feeling out of place.',
+      }
+    }
+
+    if (value === 'foreigner_friendly') {
+      return {
+        ko: '외국인 여행객도 주문과 이용에 부담이 덜한 편이에요.',
+        ja: '外国人旅行者でも注文や利用のハードルが比較的低いお店です。',
+        en: 'Relatively approachable for international visitors when ordering and using the venue.',
+      }
+    }
+
+    return {
+      ko: `${labelText} 조건을 중요하게 보는 사람에게 잘 맞아요.`,
+      ja: `${labelText}を重視する人に合いやすいお店です。`,
+      en: `A good fit when ${labelText.toLowerCase()} matters to you.`,
     }
   }
 }

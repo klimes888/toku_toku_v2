@@ -10,65 +10,23 @@ export const feature_tags = {
   'drink:beer': { ja: 'ビール', en: 'Beer', ko: '맥주' },
   'drink:wine': { ja: 'ワイン', en: 'Wine', ko: '와인' },
   'drink:rice_wine': { ja: '日本酒', en: 'Sake', ko: '사케' },
-  'drink:fruit_fermented': { ja: '果実酒', en: 'Fruit Wine', ko: '과실주' },
   'drink:whiskey': { ja: 'ウイスキー', en: 'Whiskey', ko: '위스키' },
-  'drink:vodka': { ja: 'ウォッカ', en: 'Vodka', ko: '보드카' },
-  'drink:gin': { ja: 'ジン', en: 'Gin', ko: '진' },
-  'drink:rum': { ja: 'ラム', en: 'Rum', ko: '럼' },
-  'drink:tequila': { ja: 'テキーラ', en: 'Tequila', ko: '데킬라' },
-  'drink:mezcal': { ja: 'メスカル', en: 'Mezcal', ko: '메스칼' },
-  'drink:brandy': { ja: 'ブランデー', en: 'Brandy', ko: '브랜디' },
   'drink:asian_spirits': {
     ja: '焼酎・蒸留酒',
     en: 'Asian Spirits',
     ko: '소주・증류주',
   },
-  'drink:fruit_liqueur': {
-    ja: '果実リキュール',
-    en: 'Fruit Liqueur',
-    ko: '과일 리큐어',
-  },
-  'drink:herbal_liqueur': {
-    ja: '薬草リキュール',
-    en: 'Herbal Liqueur',
-    ko: '허브 리큐어',
-  },
-  'drink:cream_liqueur': {
-    ja: 'クリームリキュール',
-    en: 'Cream Liqueur',
-    ko: '크림 리큐어',
-  },
-  'drink:nut_liqueur': {
-    ja: 'ナッツリキュール',
-    en: 'Nut Liqueur',
-    ko: '너트 리큐어',
-  },
-  'drink:coffee_liqueur': {
-    ja: 'コーヒーリキュール',
-    en: 'Coffee Liqueur',
-    ko: '커피 리큐어',
-  },
   'drink:highball': { ja: 'ハイボール', en: 'Highball', ko: '하이볼' },
   'drink:sour': { ja: 'サワー', en: 'Sour', ko: '사워' },
-  'drink:classic': {
-    ja: 'クラシックカクテル',
-    en: 'Classic Cocktail',
-    ko: '클래식 칵테일',
-  },
-  'drink:tropical': {
-    ja: 'トロピカルカクテル',
-    en: 'Tropical Cocktail',
-    ko: '트로피컬 칵테일',
-  },
-  'drink:agave_based': {
-    ja: 'アガベスピリッツ',
-    en: 'Agave Spirits',
-    ko: '아가베 스피릿',
-  },
   'drink:non_alcoholic': {
     ja: 'ノンアルコール',
     en: 'Non-Alcoholic',
     ko: '논알코올',
+  },
+  'drink:fruit_liqueur': {
+    ja: '果実リキュール',
+    en: 'Fruit Liqueur',
+    ko: '과일 리큐어',
   },
 
   'purpose:drink_alone': { ja: '一人で飲む', en: 'Solo Drinking', ko: '혼술' },
@@ -78,6 +36,11 @@ export const feature_tags = {
     ko: '미팅·소개팅',
   },
   'purpose:just_talk': { ja: 'おしゃべり', en: 'Chatting', ko: '수다·대화' },
+  'purpose:language_practice': {
+    ja: '日本語の練習',
+    en: 'Language Practice',
+    ko: '일본어 연습',
+  },
   'purpose:meet_people': {
     ja: '新しい出会い',
     en: 'Socializing',
@@ -88,20 +51,15 @@ export const feature_tags = {
     en: 'Traveler Friendly',
     ko: '여행 중 방문',
   },
-  'purpose:dining_together': {
-    ja: 'みんなで食事',
-    en: 'Group Dining',
-    ko: '함께 식사',
-  },
-  'purpose:dining_family': {
-    ja: '家族で食事',
-    en: 'Family Dining',
-    ko: '가족 식사',
-  },
   'purpose:exploration': {
     ja: 'お店開拓',
     en: 'Foodie Exploration',
     ko: '맛집 탐방',
+  },
+  'purpose:food_exploration': {
+    ja: 'グルメ開拓',
+    en: 'Food Exploration',
+    ko: '미식 탐방',
   },
 
   'store_type:tachinomi': {
@@ -114,16 +72,14 @@ export const feature_tags = {
     en: 'Japanese Snack Bar',
     ko: '스낵바',
   },
-  'store_type:yakitori': { ja: '焼き鳥', en: 'Yakitori', ko: '야키토리' },
   'store_type:izakaya': { ja: '居酒屋', en: 'Izakaya', ko: '이자카야' },
   'store_type:bar': { ja: 'バー', en: 'Bar', ko: '바' },
-  'store_type:restaurant': {
-    ja: 'レストラン',
-    en: 'Restaurant',
-    ko: '레스토랑',
-  },
-  'store_type:ramen': { ja: 'ラーメン', en: 'Ramen', ko: '라멘' },
   'store_type:yatai': { ja: '屋台', en: 'Yatai (Food Stall)', ko: '포장마차' },
+  'store_type:counter_main': {
+    ja: 'カウンター中心',
+    en: 'Counter-Focused',
+    ko: '카운터 중심',
+  },
 
   'mood:quiet': { ja: '落ち着いた', en: 'Quiet', ko: '조용한' },
   'mood:lively': { ja: '賑やかな', en: 'Lively', ko: '활기찬' },
@@ -136,14 +92,10 @@ export const feature_tags = {
   'mood:hidden': { ja: '隠れ家', en: 'Hidden Gem', ko: '숨은 맛집' },
 
   'age_group:early_20s': { ja: '20代前半', en: 'Early 20s', ko: '20대 초반' },
-  'age_group:mid_20s': { ja: '20代半ば', en: 'Mid 20s', ko: '20대 중반' },
   'age_group:late_20s': { ja: '20代後半', en: 'Late 20s', ko: '20대 후반' },
   'age_group:early_30s': { ja: '30代前半', en: 'Early 30s', ko: '30대 초반' },
-  'age_group:mid_30s': { ja: '30代半ば', en: 'Mid 30s', ko: '30대 중반' },
   'age_group:late_30s': { ja: '30代後半', en: 'Late 30s', ko: '30대 후반' },
-  'age_group:early_40s': { ja: '40代前半', en: 'Early 40s', ko: '40대 초반' },
-  'age_group:mid_40s': { ja: '40代半ば', en: 'Mid 40s', ko: '40대 중반' },
-  'age_group:late_40s': { ja: '40代後半', en: 'Late 40s', ko: '40대 후반' },
+  'age_group:40s': { ja: '40代', en: '40s', ko: '40대' },
   'age_group:50s_plus': { ja: '50代以上', en: '50s & Above', ko: '50대 이상' },
 
   'budget:low_price': { ja: '格安', en: 'Budget-Friendly', ko: '가성비 좋은' },
@@ -229,7 +181,27 @@ export const feature_tags = {
     en: 'Small Dishes',
     ko: '가벼운 안주',
   },
-  'food:meal': { ja: 'ご飯もの', en: 'Main Meals', ko: '식사 메뉴' },
+  'food:dining_focused': {
+    ja: '食事重視',
+    en: 'Dining-Focused',
+    ko: '식사 중심',
+  },
+  'food:signature_dish': {
+    ja: '看板メニュー',
+    en: 'Signature Dish',
+    ko: '대표 메뉴',
+  },
+
+  'accessibility:solo_friendly': {
+    ja: '一人でも入りやすい',
+    en: 'Solo-Friendly',
+    ko: '혼자 가기 편한',
+  },
+  'accessibility:foreigner_friendly': {
+    ja: '外国人でも入りやすい',
+    en: 'Foreigner-Friendly',
+    ko: '외국인도 가기 편한',
+  },
 } satisfies Record<string, FeatureTagEntry>
 
 export type FeatureTagKey = keyof typeof feature_tags

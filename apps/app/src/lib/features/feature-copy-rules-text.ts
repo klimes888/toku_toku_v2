@@ -53,6 +53,23 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
     },
   },
   {
+    id: 'store_type_counter_main',
+    type: 'store_type',
+    value: 'counter_main',
+    minScore10: 7,
+    tone: 'positive',
+    title: {
+      ko: '카운터 중심이라 혼자 가기 좋아요',
+      ja: 'カウンター中心で一人でも入りやすい',
+      en: 'Counter seating works well solo',
+    },
+    description: {
+      ko: '혼자 앉기 편하고, 직원과 자연스럽게 대화를 시작하기 좋은 구조예요.',
+      ja: '一人でも座りやすく、スタッフとも自然に会話を始めやすい造りです。',
+      en: 'A counter-focused layout that makes solo visits and casual staff conversation feel natural.',
+    },
+  },
+  {
     id: 'purpose_drink_alone',
     type: 'purpose',
     value: 'drink_alone',
@@ -67,6 +84,40 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
       ko: '혼자 가도 어색함이 덜하고, 가볍게 한잔하기 좋은 타입이에요.',
       ja: '一人でも気まずくなりにくく、軽く一杯やりたいときに使いやすいタイプです。',
       en: 'Comfortable enough to visit alone when you just want a casual drink.',
+    },
+  },
+  {
+    id: 'accessibility_solo_friendly',
+    type: 'accessibility',
+    value: 'solo_friendly',
+    minScore10: 7,
+    tone: 'positive',
+    title: {
+      ko: '혼자 가기 편한 곳이에요',
+      ja: '一人でも入りやすい',
+      en: 'Easy to visit solo',
+    },
+    description: {
+      ko: '혼자 들어가도 어색함이 덜하고, 편하게 자리를 잡기 좋은 타입이에요.',
+      ja: '一人でも気まずくなりにくく、自然に席につきやすいタイプです。',
+      en: 'Comfortable to enter alone and easy to settle into without feeling out of place.',
+    },
+  },
+  {
+    id: 'accessibility_foreigner_friendly',
+    type: 'accessibility',
+    value: 'foreigner_friendly',
+    minScore10: 7,
+    tone: 'positive',
+    title: {
+      ko: '여행자도 부담 적어요',
+      ja: '旅行者でも入りやすい',
+      en: 'Traveler-friendly',
+    },
+    description: {
+      ko: '외국인 여행객도 주문과 이용에 부담을 덜 느낄 만한 곳이에요.',
+      ja: '外国人旅行者でも、注文や利用のハードルを感じにくいお店です。',
+      en: 'Approachable for international visitors when it comes to ordering and using the venue.',
     },
   },
   {
@@ -87,6 +138,40 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
     },
   },
   {
+    id: 'purpose_language_practice',
+    type: 'purpose',
+    value: 'language_practice',
+    minScore10: 7,
+    tone: 'positive',
+    title: {
+      ko: '일본어로 말 걸어보기 좋아요',
+      ja: '日本語で話してみたい日に',
+      en: 'Good for practicing Japanese',
+    },
+    description: {
+      ko: '직원이나 주변 손님과 자연스럽게 말을 섞어보기 좋은 분위기예요.',
+      ja: 'スタッフや周りのお客さんと、自然に日本語で会話を始めやすい雰囲気です。',
+      en: 'A setting where it feels natural to start a little conversation in Japanese with staff or nearby guests.',
+    },
+  },
+  {
+    id: 'purpose_food_exploration',
+    type: 'purpose',
+    value: 'food_exploration',
+    minScore10: 7,
+    tone: 'positive',
+    title: {
+      ko: '미식 탐방용으로 좋아요',
+      ja: 'グルメ開拓したい日に',
+      en: 'Made for food exploration',
+    },
+    description: {
+      ko: '대표 메뉴와 지역 음식을 중심으로 새로운 맛을 찾아보기 좋은 곳이에요.',
+      ja: '看板料理やご当地グルメを中心に、新しい味を開拓しやすいお店です。',
+      en: 'A strong pick for discovering signature dishes and local flavors.',
+    },
+  },
+  {
     id: 'food_yakitori',
     type: 'food',
     value: 'yakitori',
@@ -101,6 +186,40 @@ export const FEATURE_SINGLE_COPY_RULES: SingleFeatureRule[] = [
       ko: '꼬치 한두 개에 술이 붙는, 야키토리 기대감이 있는 구성이에요.',
       ja: '串をつまみながら一杯、という流れが自然に浮かぶ焼き鳥寄りの内容です。',
       en: 'The menu points toward that classic “skewers first, drinks next” kind of night.',
+    },
+  },
+  {
+    id: 'food_dining_focused',
+    type: 'food',
+    value: 'dining_focused',
+    minScore10: 7,
+    tone: 'positive',
+    title: {
+      ko: '식사까지 제대로 즐기기 좋아요',
+      ja: '食事もしっかり楽しめる',
+      en: 'Good for a proper meal',
+    },
+    description: {
+      ko: '술만 가볍게 마시는 곳보다는, 식사까지 만족스럽게 챙기기 좋은 구성이에요.',
+      ja: '軽く飲むだけでなく、食事までしっかり楽しみたい日に向く構成です。',
+      en: 'A better fit when you want a satisfying meal, not just a quick drink.',
+    },
+  },
+  {
+    id: 'food_signature_dish',
+    type: 'food',
+    value: 'signature_dish',
+    minScore10: 7,
+    tone: 'positive',
+    title: {
+      ko: '대표 메뉴를 보고 갈 만해요',
+      ja: '看板メニュー目当てで行きたい',
+      en: 'Worth visiting for the signature dish',
+    },
+    description: {
+      ko: '이 가게만의 뚜렷한 대표 메뉴를 중심으로 고르기 좋은 곳이에요.',
+      ja: 'その店らしさが伝わる看板メニューを目当てに選びやすいお店です。',
+      en: 'A place with a clear signature dish that gives you a strong reason to visit.',
     },
   },
   {
@@ -195,6 +314,42 @@ export const FEATURE_COMBINATION_COPY_RULES: CombinationFeatureRule[] = [
     },
   },
   {
+    id: 'solo_counter',
+    requires: [
+      { type: 'accessibility', value: 'solo_friendly', minScore10: 7 },
+      { type: 'store_type', value: 'counter_main', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '혼자 들어가 카운터에 앉기 딱 좋아요',
+      ja: '一人で入ってカウンターに座りやすい',
+      en: 'An easy solo counter pick',
+    },
+    description: {
+      ko: '혼자 방문해도 부담이 적고, 카운터에서 편하게 한잔하기 좋은 조합이에요.',
+      ja: '一人でも入りやすく、カウンターで気軽に一杯やりやすい組み合わせです。',
+      en: 'Low-pressure for solo visitors and well suited to settling in at the counter for a drink.',
+    },
+  },
+  {
+    id: 'language_counter',
+    requires: [
+      { type: 'purpose', value: 'language_practice', minScore10: 7 },
+      { type: 'store_type', value: 'counter_main', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '카운터에서 일본어로 한마디',
+      ja: 'カウンターで日本語を試したい日に',
+      en: 'Practice Japanese at the counter',
+    },
+    description: {
+      ko: '직원과 거리가 가까워, 짧게라도 일본어로 대화를 시작해보기 좋은 분위기예요.',
+      ja: 'スタッフとの距離が近く、短い会話から日本語を試しやすい雰囲気です。',
+      en: 'The counter setup makes it easier to try a short Japanese conversation with staff.',
+    },
+  },
+  {
     id: 'beer_yakitori',
     requires: [
       { type: 'drink', value: 'beer', minScore10: 7 },
@@ -264,6 +419,24 @@ export const FEATURE_COMBINATION_COPY_RULES: CombinationFeatureRule[] = [
       ko: '관광지 느낌보다 현지 무드에 가까워서, 여행 중 한 끼 술자리로 기억에 남기 좋아요.',
       ja: '観光地っぽさよりも地元の空気感があり、旅先の一杯として記憶に残りやすいタイプです。',
       en: 'Less touristy, more local—an easy pick when you want the night to feel like part of the trip.',
+    },
+  },
+  {
+    id: 'language_local',
+    requires: [
+      { type: 'purpose', value: 'language_practice', minScore10: 7 },
+      { type: 'mood', value: 'local', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '로컬 분위기에서 일본어 실전',
+      ja: 'ローカルな空気で日本語を試す',
+      en: 'Practice Japanese in a local setting',
+    },
+    description: {
+      ko: '관광객용 분위기보다 현지 무드가 강해, 일본어로 자연스럽게 말 걸어보기 좋아요.',
+      ja: '観光客向けすぎない地元の空気感があり、日本語で自然に話しかけやすい組み合わせです。',
+      en: 'A more local-feeling setting where trying a natural conversation in Japanese feels more authentic.',
     },
   },
   {
@@ -372,6 +545,43 @@ export const FEATURE_COMBINATION_COPY_RULES: CombinationFeatureRule[] = [
       ko: '오랜만에 모여도 금방 대화가 풀릴 것 같은, 밝고 편한 술자리 무드예요.',
       ja: '久しぶりに集まってもすぐ会話がほどけそうな、明るく気軽な飲みの空気感です。',
       en: 'A relaxed, upbeat setting that makes it easy for a friends night to get going.',
+    },
+  },
+  {
+    id: 'meet_people_lively',
+    requires: [
+      { type: 'purpose', value: 'meet_people', minScore10: 7 },
+      { type: 'mood', value: 'lively', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '새로운 사람과 섞이기 좋은 분위기',
+      ja: '新しい人と自然に交われる雰囲気',
+      en: 'A social setting for meeting people',
+    },
+    description: {
+      ko: '활기찬 분위기 덕분에 옆자리 손님이나 새로운 사람과 대화를 시작하기 좋아요.',
+      ja: '賑やかな空気があり、隣のお客さんや新しい人とも会話を始めやすい雰囲気です。',
+      en: 'The lively atmosphere makes it easier to strike up a conversation with nearby or new people.',
+    },
+  },
+  {
+    id: 'opposite_sex_mixed_lively',
+    requires: [
+      { type: 'purpose', value: 'opposite_sex_talk', minScore10: 7 },
+      { type: 'gender_group', value: 'mixed', minScore10: 7 },
+      { type: 'mood', value: 'lively', minScore10: 7 },
+    ],
+    tone: 'positive',
+    title: {
+      ko: '자연스럽게 새로운 대화를 기대해볼 만해요',
+      ja: '自然な出会いや会話を期待したい日に',
+      en: 'A lively setting for new conversations',
+    },
+    description: {
+      ko: '성비가 비교적 균형 있고 분위기가 활기차, 새로운 대화가 생기기 좋은 조합이에요.',
+      ja: '男女のバランスが比較적よく、賑やかな空気の中で自然な会話が生まれやすい組み合わせです。',
+      en: 'A relatively balanced and lively crowd where new conversations may happen more naturally.',
     },
   },
   {

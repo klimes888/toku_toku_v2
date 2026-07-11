@@ -19,6 +19,7 @@ export type FeatureScoreInput = {
     | 'nationality'
     | 'gender_group'
     | 'companions'
+    | 'accessibility'
   value: string
   // Can be 0-10 or 0-100; normalized inside.
   score: number
