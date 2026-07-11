@@ -1,0 +1,377 @@
+
+
+{
+  "survey": {
+    "type": "initial_preference",
+    "version": 1,
+    "title": {
+      "ko": "내 이자카야 취향 알아보기",
+      "ja": "自分の居酒屋の好みを知ろう",
+      "en": "Discover Your Izakaya Preferences"
+    },
+    "description": {
+      "ko": "5가지 질문에 1점부터 10점까지 답하면 내 취향에 맞는 매장을 추천해드려요.",
+      "ja": "5つの質問に1〜10点で答えると、好みに合うお店をおすすめします。",
+      "en": "Rate five preferences from 1 to 10 to get better-matched recommendations."
+    },
+    "estimated_minutes": 1,
+    "show_progress": true,
+    "completion_title": {
+      "ko": "기본 취향 설정이 완료됐어요",
+      "ja": "基本の好み設定が完了しました",
+      "en": "Your basic preferences are ready"
+    },
+    "completion_description": {
+      "ko": "입력한 취향을 바탕으로 잘 맞는 이자카야를 추천해드릴게요.",
+      "ja": "回答した好みをもとに、あなたに合う居酒屋をおすすめします。",
+      "en": "We will recommend izakayas based on your answers."
+    },
+    "status": "published",
+    "current_active": true,
+    "min_answer_count": 5,
+    "min_feature_count": 5,
+    "min_feature_type_count": 3,
+    "question_selection_mode": "fixed",
+    "max_display_questions": 5,
+    "allow_skip": false,
+    "allow_resume": true,
+    "reexposure_policy": "once"
+  },
+  "questions": [
+    {
+      "key": "solo_drinking_preference",
+      "title": {
+        "ko": "혼자 편하게 술 마시는 것을 얼마나 좋아하나요?",
+        "ja": "一人で気軽に飲むのはどのくらい好きですか？",
+        "en": "How much do you enjoy drinking alone?"
+      },
+      "description": {
+        "ko": "1점은 전혀 선호하지 않음, 10점은 매우 선호함이에요.",
+        "ja": "1はまったく好まない、10はとても好きです。",
+        "en": "1 means not at all, and 10 means very much."
+      },
+      "question_type": "score_choice",
+      "layout_type": "horizontal_scroll",
+      "auto_advance": true,
+      "required": true,
+      "is_random_candidate": false,
+      "priority": 100,
+      "order": 1,
+      "min_select_count": 1,
+      "max_select_count": 1,
+      "is_active": true,
+      "options": [
+        { "key": "1", "title": { "ko": "1", "ja": "1", "en": "1" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 1, "feature_mappings": [
+          { "type": "companions", "value": "solo", "score": 1, "negative_score": 9, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "drink_alone", "score": 1, "negative_score": 9, "confidence_score": 0.9, "weight": 1 },
+          { "type": "accessibility", "value": "solo_friendly", "score": 1, "negative_score": 9, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "2", "title": { "ko": "2", "ja": "2", "en": "2" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 2, "feature_mappings": [
+          { "type": "companions", "value": "solo", "score": 2, "negative_score": 8, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "drink_alone", "score": 2, "negative_score": 8, "confidence_score": 0.9, "weight": 1 },
+          { "type": "accessibility", "value": "solo_friendly", "score": 2, "negative_score": 8, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "3", "title": { "ko": "3", "ja": "3", "en": "3" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 3, "feature_mappings": [
+          { "type": "companions", "value": "solo", "score": 3, "negative_score": 7, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "drink_alone", "score": 3, "negative_score": 7, "confidence_score": 0.9, "weight": 1 },
+          { "type": "accessibility", "value": "solo_friendly", "score": 3, "negative_score": 7, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "4", "title": { "ko": "4", "ja": "4", "en": "4" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 4, "feature_mappings": [
+          { "type": "companions", "value": "solo", "score": 4, "negative_score": 6, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "drink_alone", "score": 4, "negative_score": 6, "confidence_score": 0.9, "weight": 1 },
+          { "type": "accessibility", "value": "solo_friendly", "score": 4, "negative_score": 6, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "5", "title": { "ko": "5", "ja": "5", "en": "5" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 5, "feature_mappings": [
+          { "type": "companions", "value": "solo", "score": 5, "negative_score": 5, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "drink_alone", "score": 5, "negative_score": 5, "confidence_score": 0.9, "weight": 1 },
+          { "type": "accessibility", "value": "solo_friendly", "score": 5, "negative_score": 5, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "6", "title": { "ko": "6", "ja": "6", "en": "6" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 6, "feature_mappings": [
+          { "type": "companions", "value": "solo", "score": 6, "negative_score": 4, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "drink_alone", "score": 6, "negative_score": 4, "confidence_score": 0.9, "weight": 1 },
+          { "type": "accessibility", "value": "solo_friendly", "score": 6, "negative_score": 4, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "7", "title": { "ko": "7", "ja": "7", "en": "7" }, "visual_type": "text", "accent_theme": "cool", "is_active": true, "order": 7, "feature_mappings": [
+          { "type": "companions", "value": "solo", "score": 7, "negative_score": 3, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "drink_alone", "score": 7, "negative_score": 3, "confidence_score": 0.9, "weight": 1 },
+          { "type": "accessibility", "value": "solo_friendly", "score": 7, "negative_score": 3, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "8", "title": { "ko": "8", "ja": "8", "en": "8" }, "visual_type": "text", "accent_theme": "cool", "is_active": true, "order": 8, "feature_mappings": [
+          { "type": "companions", "value": "solo", "score": 8, "negative_score": 2, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "drink_alone", "score": 8, "negative_score": 2, "confidence_score": 0.9, "weight": 1 },
+          { "type": "accessibility", "value": "solo_friendly", "score": 8, "negative_score": 2, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "9", "title": { "ko": "9", "ja": "9", "en": "9" }, "visual_type": "text", "accent_theme": "cool", "is_active": true, "order": 9, "feature_mappings": [
+          { "type": "companions", "value": "solo", "score": 9, "negative_score": 1, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "drink_alone", "score": 9, "negative_score": 1, "confidence_score": 0.9, "weight": 1 },
+          { "type": "accessibility", "value": "solo_friendly", "score": 9, "negative_score": 1, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "10", "title": { "ko": "10", "ja": "10", "en": "10" }, "visual_type": "text", "accent_theme": "cool", "is_active": true, "order": 10, "feature_mappings": [
+          { "type": "companions", "value": "solo", "score": 10, "negative_score": 0, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "drink_alone", "score": 10, "negative_score": 0, "confidence_score": 0.9, "weight": 1 },
+          { "type": "accessibility", "value": "solo_friendly", "score": 10, "negative_score": 0, "confidence_score": 0.8, "weight": 0.8 }
+        ] }
+      ]
+    },
+    {
+      "key": "conversation_preference",
+      "title": {
+        "ko": "직원이나 주변 손님과 대화하는 것을 얼마나 좋아하나요?",
+        "ja": "スタッフや周りのお客さんと話すのはどのくらい好きですか？",
+        "en": "How much do you enjoy talking with staff or nearby guests?"
+      },
+      "description": {
+        "ko": "대화를 원하지 않으면 1점, 적극적으로 대화하고 싶으면 10점이에요.",
+        "ja": "会話を望まない場合は1、積極的に話したい場合は10です。",
+        "en": "Choose 1 if you prefer no interaction, and 10 if you actively want conversation."
+      },
+      "question_type": "score_choice",
+      "layout_type": "horizontal_scroll",
+      "auto_advance": true,
+      "required": true,
+      "is_random_candidate": false,
+      "priority": 90,
+      "order": 2,
+      "min_select_count": 1,
+      "max_select_count": 1,
+      "is_active": true,
+      "options": [
+        { "key": "1", "title": { "ko": "1", "ja": "1", "en": "1" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 1, "feature_mappings": [
+          { "type": "purpose", "value": "just_talk", "score": 1, "negative_score": 9, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "meet_people", "score": 1, "negative_score": 9, "confidence_score": 0.9, "weight": 0.9 },
+          { "type": "mood", "value": "quiet", "score": 10, "negative_score": 0, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "2", "title": { "ko": "2", "ja": "2", "en": "2" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 2, "feature_mappings": [
+          { "type": "purpose", "value": "just_talk", "score": 2, "negative_score": 8, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "meet_people", "score": 2, "negative_score": 8, "confidence_score": 0.9, "weight": 0.9 },
+          { "type": "mood", "value": "quiet", "score": 9, "negative_score": 1, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "3", "title": { "ko": "3", "ja": "3", "en": "3" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 3, "feature_mappings": [
+          { "type": "purpose", "value": "just_talk", "score": 3, "negative_score": 7, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "meet_people", "score": 3, "negative_score": 7, "confidence_score": 0.9, "weight": 0.9 },
+          { "type": "mood", "value": "quiet", "score": 8, "negative_score": 2, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "4", "title": { "ko": "4", "ja": "4", "en": "4" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 4, "feature_mappings": [
+          { "type": "purpose", "value": "just_talk", "score": 4, "negative_score": 6, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "meet_people", "score": 4, "negative_score": 6, "confidence_score": 0.9, "weight": 0.9 },
+          { "type": "mood", "value": "quiet", "score": 7, "negative_score": 3, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "5", "title": { "ko": "5", "ja": "5", "en": "5" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 5, "feature_mappings": [
+          { "type": "purpose", "value": "just_talk", "score": 5, "negative_score": 5, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "meet_people", "score": 5, "negative_score": 5, "confidence_score": 0.9, "weight": 0.9 },
+          { "type": "mood", "value": "casual", "score": 6, "negative_score": 4, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "6", "title": { "ko": "6", "ja": "6", "en": "6" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 6, "feature_mappings": [
+          { "type": "purpose", "value": "just_talk", "score": 6, "negative_score": 4, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "meet_people", "score": 6, "negative_score": 4, "confidence_score": 0.9, "weight": 0.9 },
+          { "type": "mood", "value": "casual", "score": 7, "negative_score": 3, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "7", "title": { "ko": "7", "ja": "7", "en": "7" }, "visual_type": "text", "accent_theme": "warm", "is_active": true, "order": 7, "feature_mappings": [
+          { "type": "purpose", "value": "just_talk", "score": 7, "negative_score": 3, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "meet_people", "score": 7, "negative_score": 3, "confidence_score": 0.9, "weight": 0.9 },
+          { "type": "mood", "value": "lively", "score": 7, "negative_score": 3, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "8", "title": { "ko": "8", "ja": "8", "en": "8" }, "visual_type": "text", "accent_theme": "warm", "is_active": true, "order": 8, "feature_mappings": [
+          { "type": "purpose", "value": "just_talk", "score": 8, "negative_score": 2, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "meet_people", "score": 8, "negative_score": 2, "confidence_score": 0.9, "weight": 0.9 },
+          { "type": "mood", "value": "lively", "score": 8, "negative_score": 2, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "9", "title": { "ko": "9", "ja": "9", "en": "9" }, "visual_type": "text", "accent_theme": "warm", "is_active": true, "order": 9, "feature_mappings": [
+          { "type": "purpose", "value": "just_talk", "score": 9, "negative_score": 1, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "meet_people", "score": 9, "negative_score": 1, "confidence_score": 0.9, "weight": 0.9 },
+          { "type": "mood", "value": "lively", "score": 9, "negative_score": 1, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "10", "title": { "ko": "10", "ja": "10", "en": "10" }, "visual_type": "text", "accent_theme": "warm", "is_active": true, "order": 10, "feature_mappings": [
+          { "type": "purpose", "value": "just_talk", "score": 10, "negative_score": 0, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "meet_people", "score": 10, "negative_score": 0, "confidence_score": 0.9, "weight": 0.9 },
+          { "type": "mood", "value": "lively", "score": 10, "negative_score": 0, "confidence_score": 0.8, "weight": 0.7 }
+        ] }
+      ]
+    },
+    {
+      "key": "language_practice_preference",
+      "title": {
+        "ko": "이자카야에서 일본어로 대화해보는 것을 얼마나 좋아하나요?",
+        "ja": "居酒屋で日本語を話してみるのはどのくらい好きですか？",
+        "en": "How much do you enjoy practicing Japanese at an izakaya?"
+      },
+      "description": {
+        "ko": "일본어 대화가 중요하지 않으면 1점, 적극적으로 연습하고 싶으면 10점이에요.",
+        "ja": "日本語での会話を重視しない場合は1、積極的に練習したい場合は10です。",
+        "en": "Choose 1 if it does not matter, and 10 if you actively want to practice."
+      },
+      "question_type": "score_choice",
+      "layout_type": "horizontal_scroll",
+      "auto_advance": true,
+      "required": true,
+      "is_random_candidate": false,
+      "priority": 80,
+      "order": 3,
+      "min_select_count": 1,
+      "max_select_count": 1,
+      "is_active": true,
+      "options": [
+        { "key": "1", "title": { "ko": "1", "ja": "1", "en": "1" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 1, "feature_mappings": [{ "type": "purpose", "value": "language_practice", "score": 1, "negative_score": 9, "confidence_score": 0.95, "weight": 1 }] },
+        { "key": "2", "title": { "ko": "2", "ja": "2", "en": "2" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 2, "feature_mappings": [{ "type": "purpose", "value": "language_practice", "score": 2, "negative_score": 8, "confidence_score": 0.95, "weight": 1 }] },
+        { "key": "3", "title": { "ko": "3", "ja": "3", "en": "3" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 3, "feature_mappings": [{ "type": "purpose", "value": "language_practice", "score": 3, "negative_score": 7, "confidence_score": 0.95, "weight": 1 }] },
+        { "key": "4", "title": { "ko": "4", "ja": "4", "en": "4" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 4, "feature_mappings": [{ "type": "purpose", "value": "language_practice", "score": 4, "negative_score": 6, "confidence_score": 0.95, "weight": 1 }] },
+        { "key": "5", "title": { "ko": "5", "ja": "5", "en": "5" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 5, "feature_mappings": [{ "type": "purpose", "value": "language_practice", "score": 5, "negative_score": 5, "confidence_score": 0.95, "weight": 1 }] },
+        { "key": "6", "title": { "ko": "6", "ja": "6", "en": "6" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 6, "feature_mappings": [{ "type": "purpose", "value": "language_practice", "score": 6, "negative_score": 4, "confidence_score": 0.95, "weight": 1 }] },
+        { "key": "7", "title": { "ko": "7", "ja": "7", "en": "7" }, "visual_type": "text", "accent_theme": "natural", "is_active": true, "order": 7, "feature_mappings": [{ "type": "purpose", "value": "language_practice", "score": 7, "negative_score": 3, "confidence_score": 0.95, "weight": 1 }] },
+        { "key": "8", "title": { "ko": "8", "ja": "8", "en": "8" }, "visual_type": "text", "accent_theme": "natural", "is_active": true, "order": 8, "feature_mappings": [{ "type": "purpose", "value": "language_practice", "score": 8, "negative_score": 2, "confidence_score": 0.95, "weight": 1 }] },
+        { "key": "9", "title": { "ko": "9", "ja": "9", "en": "9" }, "visual_type": "text", "accent_theme": "natural", "is_active": true, "order": 9, "feature_mappings": [{ "type": "purpose", "value": "language_practice", "score": 9, "negative_score": 1, "confidence_score": 0.95, "weight": 1 }] },
+        { "key": "10", "title": { "ko": "10", "ja": "10", "en": "10" }, "visual_type": "text", "accent_theme": "natural", "is_active": true, "order": 10, "feature_mappings": [{ "type": "purpose", "value": "language_practice", "score": 10, "negative_score": 0, "confidence_score": 0.95, "weight": 1 }] }
+      ]
+    },
+    {
+      "key": "local_experience_preference",
+      "title": {
+        "ko": "관광객용 매장보다 로컬 분위기의 가게를 얼마나 좋아하나요?",
+        "ja": "観光客向けのお店より、ローカルな雰囲気のお店をどのくらい好みますか？",
+        "en": "How much do you prefer local-feeling venues over tourist-oriented ones?"
+      },
+      "description": {
+        "ko": "익숙하고 편한 매장을 선호하면 1점, 현지인 중심의 로컬 매장을 선호하면 10점이에요.",
+        "ja": "わかりやすく入りやすい店を好む場合は1、地元客中心の店を好む場合は10です。",
+        "en": "Choose 1 for familiar and easy venues, and 10 for strongly local venues."
+      },
+      "question_type": "score_choice",
+      "layout_type": "horizontal_scroll",
+      "auto_advance": true,
+      "required": true,
+      "is_random_candidate": false,
+      "priority": 70,
+      "order": 4,
+      "min_select_count": 1,
+      "max_select_count": 1,
+      "is_active": true,
+      "options": [
+        { "key": "1", "title": { "ko": "1", "ja": "1", "en": "1" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 1, "feature_mappings": [
+          { "type": "mood", "value": "local", "score": 1, "negative_score": 9, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "travel_friendly", "score": 10, "negative_score": 0, "confidence_score": 0.8, "weight": 0.7 },
+          { "type": "accessibility", "value": "foreigner_friendly", "score": 10, "negative_score": 0, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "2", "title": { "ko": "2", "ja": "2", "en": "2" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 2, "feature_mappings": [
+          { "type": "mood", "value": "local", "score": 2, "negative_score": 8, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "travel_friendly", "score": 9, "negative_score": 1, "confidence_score": 0.8, "weight": 0.7 },
+          { "type": "accessibility", "value": "foreigner_friendly", "score": 9, "negative_score": 1, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "3", "title": { "ko": "3", "ja": "3", "en": "3" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 3, "feature_mappings": [
+          { "type": "mood", "value": "local", "score": 3, "negative_score": 7, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "travel_friendly", "score": 8, "negative_score": 2, "confidence_score": 0.8, "weight": 0.7 },
+          { "type": "accessibility", "value": "foreigner_friendly", "score": 8, "negative_score": 2, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "4", "title": { "ko": "4", "ja": "4", "en": "4" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 4, "feature_mappings": [
+          { "type": "mood", "value": "local", "score": 4, "negative_score": 6, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "travel_friendly", "score": 7, "negative_score": 3, "confidence_score": 0.8, "weight": 0.7 },
+          { "type": "accessibility", "value": "foreigner_friendly", "score": 7, "negative_score": 3, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "5", "title": { "ko": "5", "ja": "5", "en": "5" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 5, "feature_mappings": [
+          { "type": "mood", "value": "local", "score": 5, "negative_score": 5, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "travel_friendly", "score": 6, "negative_score": 4, "confidence_score": 0.8, "weight": 0.7 },
+          { "type": "accessibility", "value": "foreigner_friendly", "score": 6, "negative_score": 4, "confidence_score": 0.8, "weight": 0.7 }
+        ] },
+        { "key": "6", "title": { "ko": "6", "ja": "6", "en": "6" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 6, "feature_mappings": [
+          { "type": "mood", "value": "local", "score": 6, "negative_score": 4, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "exploration", "score": 6, "negative_score": 4, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "nationality", "value": "japanese", "score": 6, "negative_score": 4, "confidence_score": 0.7, "weight": 0.6 }
+        ] },
+        { "key": "7", "title": { "ko": "7", "ja": "7", "en": "7" }, "visual_type": "text", "accent_theme": "natural", "is_active": true, "order": 7, "feature_mappings": [
+          { "type": "mood", "value": "local", "score": 7, "negative_score": 3, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "exploration", "score": 7, "negative_score": 3, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "nationality", "value": "japanese", "score": 7, "negative_score": 3, "confidence_score": 0.7, "weight": 0.6 }
+        ] },
+        { "key": "8", "title": { "ko": "8", "ja": "8", "en": "8" }, "visual_type": "text", "accent_theme": "natural", "is_active": true, "order": 8, "feature_mappings": [
+          { "type": "mood", "value": "local", "score": 8, "negative_score": 2, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "exploration", "score": 8, "negative_score": 2, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "nationality", "value": "japanese", "score": 8, "negative_score": 2, "confidence_score": 0.7, "weight": 0.6 }
+        ] },
+        { "key": "9", "title": { "ko": "9", "ja": "9", "en": "9" }, "visual_type": "text", "accent_theme": "natural", "is_active": true, "order": 9, "feature_mappings": [
+          { "type": "mood", "value": "local", "score": 9, "negative_score": 1, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "exploration", "score": 9, "negative_score": 1, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "nationality", "value": "japanese", "score": 9, "negative_score": 1, "confidence_score": 0.7, "weight": 0.6 }
+        ] },
+        { "key": "10", "title": { "ko": "10", "ja": "10", "en": "10" }, "visual_type": "text", "accent_theme": "natural", "is_active": true, "order": 10, "feature_mappings": [
+          { "type": "mood", "value": "local", "score": 10, "negative_score": 0, "confidence_score": 0.9, "weight": 1 },
+          { "type": "purpose", "value": "exploration", "score": 10, "negative_score": 0, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "nationality", "value": "japanese", "score": 10, "negative_score": 0, "confidence_score": 0.7, "weight": 0.6 }
+        ] }
+      ]
+    },
+    {
+      "key": "food_exploration_preference",
+      "title": {
+        "ko": "이자카야에서 맛있는 음식과 대표 메뉴를 찾는 것을 얼마나 좋아하나요?",
+        "ja": "居酒屋で美味しい料理や看板メニューを探すのはどのくらい好きですか？",
+        "en": "How much do you enjoy discovering great food and signature dishes?"
+      },
+      "description": {
+        "ko": "술과 분위기가 더 중요하면 1점, 음식 탐방이 가장 중요하면 10점이에요.",
+        "ja": "お酒や雰囲気を重視する場合は1、料理開拓を最も重視する場合は10です。",
+        "en": "Choose 1 if drinks and atmosphere matter more, and 10 if food exploration is the priority."
+      },
+      "question_type": "score_choice",
+      "layout_type": "horizontal_scroll",
+      "auto_advance": true,
+      "required": true,
+      "is_random_candidate": false,
+      "priority": 60,
+      "order": 5,
+      "min_select_count": 1,
+      "max_select_count": 1,
+      "is_active": true,
+      "options": [
+        { "key": "1", "title": { "ko": "1", "ja": "1", "en": "1" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 1, "feature_mappings": [
+          { "type": "purpose", "value": "food_exploration", "score": 1, "negative_score": 9, "confidence_score": 0.95, "weight": 1 },
+          { "type": "food", "value": "dining_focused", "score": 1, "negative_score": 9, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "food", "value": "signature_dish", "score": 1, "negative_score": 9, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "2", "title": { "ko": "2", "ja": "2", "en": "2" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 2, "feature_mappings": [
+          { "type": "purpose", "value": "food_exploration", "score": 2, "negative_score": 8, "confidence_score": 0.95, "weight": 1 },
+          { "type": "food", "value": "dining_focused", "score": 2, "negative_score": 8, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "food", "value": "signature_dish", "score": 2, "negative_score": 8, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "3", "title": { "ko": "3", "ja": "3", "en": "3" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 3, "feature_mappings": [
+          { "type": "purpose", "value": "food_exploration", "score": 3, "negative_score": 7, "confidence_score": 0.95, "weight": 1 },
+          { "type": "food", "value": "dining_focused", "score": 3, "negative_score": 7, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "food", "value": "signature_dish", "score": 3, "negative_score": 7, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "4", "title": { "ko": "4", "ja": "4", "en": "4" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 4, "feature_mappings": [
+          { "type": "purpose", "value": "food_exploration", "score": 4, "negative_score": 6, "confidence_score": 0.95, "weight": 1 },
+          { "type": "food", "value": "dining_focused", "score": 4, "negative_score": 6, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "food", "value": "signature_dish", "score": 4, "negative_score": 6, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "5", "title": { "ko": "5", "ja": "5", "en": "5" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 5, "feature_mappings": [
+          { "type": "purpose", "value": "food_exploration", "score": 5, "negative_score": 5, "confidence_score": 0.95, "weight": 1 },
+          { "type": "food", "value": "dining_focused", "score": 5, "negative_score": 5, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "food", "value": "signature_dish", "score": 5, "negative_score": 5, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "6", "title": { "ko": "6", "ja": "6", "en": "6" }, "visual_type": "text", "accent_theme": "default", "is_active": true, "order": 6, "feature_mappings": [
+          { "type": "purpose", "value": "food_exploration", "score": 6, "negative_score": 4, "confidence_score": 0.95, "weight": 1 },
+          { "type": "food", "value": "dining_focused", "score": 6, "negative_score": 4, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "food", "value": "signature_dish", "score": 6, "negative_score": 4, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "7", "title": { "ko": "7", "ja": "7", "en": "7" }, "visual_type": "text", "accent_theme": "warm", "is_active": true, "order": 7, "feature_mappings": [
+          { "type": "purpose", "value": "food_exploration", "score": 7, "negative_score": 3, "confidence_score": 0.95, "weight": 1 },
+          { "type": "food", "value": "dining_focused", "score": 7, "negative_score": 3, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "food", "value": "signature_dish", "score": 7, "negative_score": 3, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "8", "title": { "ko": "8", "ja": "8", "en": "8" }, "visual_type": "text", "accent_theme": "warm", "is_active": true, "order": 8, "feature_mappings": [
+          { "type": "purpose", "value": "food_exploration", "score": 8, "negative_score": 2, "confidence_score": 0.95, "weight": 1 },
+          { "type": "food", "value": "dining_focused", "score": 8, "negative_score": 2, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "food", "value": "signature_dish", "score": 8, "negative_score": 2, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "9", "title": { "ko": "9", "ja": "9", "en": "9" }, "visual_type": "text", "accent_theme": "warm", "is_active": true, "order": 9, "feature_mappings": [
+          { "type": "purpose", "value": "food_exploration", "score": 9, "negative_score": 1, "confidence_score": 0.95, "weight": 1 },
+          { "type": "food", "value": "dining_focused", "score": 9, "negative_score": 1, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "food", "value": "signature_dish", "score": 9, "negative_score": 1, "confidence_score": 0.8, "weight": 0.8 }
+        ] },
+        { "key": "10", "title": { "ko": "10", "ja": "10", "en": "10" }, "visual_type": "text", "accent_theme": "warm", "is_active": true, "order": 10, "feature_mappings": [
+          { "type": "purpose", "value": "food_exploration", "score": 10, "negative_score": 0, "confidence_score": 0.95, "weight": 1 },
+          { "type": "food", "value": "dining_focused", "score": 10, "negative_score": 0, "confidence_score": 0.8, "weight": 0.8 },
+          { "type": "food", "value": "signature_dish", "score": 10, "negative_score": 0, "confidence_score": 0.8, "weight": 0.8 }
+        ] }
+      ]
+    }
+  ]
+}
