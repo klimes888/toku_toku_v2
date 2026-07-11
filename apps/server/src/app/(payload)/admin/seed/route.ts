@@ -16,15 +16,11 @@ export async function POST(): Promise<Response> {
   try {
     const payloadReq = await createLocalReq({ user }, payload)
 
-    seedData({ payload, req: payloadReq })
-      .then(() => {
-        payload.logger.info('Seed data completed successfully')
-      })
-      .catch((e) => {
-        payload.logger.error({ err: e, message: 'Error seeding data' })
-      })
+    const result = await seedData({ payload, req: payloadReq })
 
-    return Response.json({ success: true })
+    payload.logger.info('Seed data completed successfully')
+
+    return Response.json({ success: true, result })
   } catch (e) {
     payload.logger.error({ err: e, message: 'Error seeding data' })
     return new Response('Error seeding data.', { status: 500 })

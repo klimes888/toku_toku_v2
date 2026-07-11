@@ -244,6 +244,7 @@ async function main() {
   }
 
   console.log(`Survey seed completed: ${seed.questions.length} questions processed.`)
+  process.exit(0)
 }
 
 main().catch((error) => {

@@ -2,7 +2,7 @@
 
 {
   "survey": {
-    "type": "initial_preference",
+    "type": "onboarding_preference",
     "version": 1,
     "title": {
       "ko": "내 이자카야 취향 알아보기",

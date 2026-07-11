@@ -12,7 +12,10 @@ import { useState } from 'react'
 const modalSlug = 'seed-data-confirmation'
 
 export default function SeedAdminAction() {
-  const { openModal } = useModal()
+  const { closeModal, openModal } = useModal() as {
+    closeModal?: (slug?: string) => void
+    openModal: (slug?: string) => void
+  }
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleConfirm = async () => {
@@ -32,6 +35,7 @@ export default function SeedAdminAction() {
       }
 
       toast.success('Seed 작업을 시작했습니다.')
+      closeModal?.(modalSlug)
     } catch (error) {
       const message =
         error instanceof Error
