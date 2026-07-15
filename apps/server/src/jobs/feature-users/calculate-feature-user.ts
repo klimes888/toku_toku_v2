@@ -31,6 +31,25 @@ type FeatureStoreDoc = JsonRecord & {
   store?: Id | JsonRecord | null
 }
 
+type FeatureSurveyResponseDoc = JsonRecord & {
+  id?: Id
+  profile?: Id | JsonRecord | null
+  resolved_feature_mappings?: Array<
+    JsonRecord & {
+      confidence_score?: number | null
+      negative_score?: number | null
+      reason?: string | null
+      score?: number | null
+      type?: string | null
+      value?: string | null
+      weight?: number | null
+    }
+  > | null
+  status?: 'in_progress' | 'completed' | 'skipped' | null
+  survey_key?: string | null
+  updatedAt?: string | null
+}
+
 type ReviewDoc = JsonRecord & {
   id?: Id
   ratings?: {
@@ -110,6 +129,7 @@ export type FeatureUserCalculationResult = {
 
 const SOURCE_WEIGHTS = {
   feature_tags: 1,
+  feature_survey_responses: 1.5,
   review_likes: 0.2,
   reviews: 0.3,
   store_likes: 0.45,
@@ -118,6 +138,7 @@ const SOURCE_WEIGHTS = {
 
 const SOURCE_CONFIDENCE = {
   feature_tags: 0.95,
+  feature_survey_responses: 1,
   review_likes: 0.35,
   reviews: 0.55,
   store_likes: 0.8,
@@ -151,6 +172,7 @@ const SCORE_LIMITS = {
 
 const CALCULATION_LIMITS = {
   feature_tags: 500,
+  feature_survey_responses: 20,
   review_likes: 40,
   reviews: 30,
   store_likes: 40,
@@ -381,6 +403,7 @@ function buildLabel(type: FeatureScoreType, value: string) {
 function buildSummary(args: {
   active: boolean
   featureTagCount: number
+  surveyResponseCount: number
   reviewCount: number
   storeLikeCount: number
   usedStoreViewEventCount: number
@@ -388,6 +411,7 @@ function buildSummary(args: {
   const {
     active,
     featureTagCount,
+    surveyResponseCount,
     reviewCount,
     storeLikeCount,
     usedStoreViewEventCount,
@@ -402,9 +426,9 @@ function buildSummary(args: {
   }
 
   return {
-    en: `Preferences refreshed from ${featureTagCount} explicit tags, ${usedStoreViewEventCount} store view events, ${reviewCount} reviews, and ${storeLikeCount} likes.`,
-    ja: `${featureTagCount}件の明示的タグ、${usedStoreViewEventCount}件の閲覧イベント、${reviewCount}件のレビュー、${storeLikeCount}件のいいねをもとに好み情報を更新しました。`,
-    ko: `${featureTagCount}개 명시 태그, ${usedStoreViewEventCount}개 탐색 이벤트, ${reviewCount}개 리뷰, ${storeLikeCount}개 좋아요를 바탕으로 취향 정보를 갱신했습니다.`,
+    en: `Preferences refreshed from ${featureTagCount} explicit tags, ${surveyResponseCount} survey responses, ${usedStoreViewEventCount} store view events, ${reviewCount} reviews, and ${storeLikeCount} likes.`,
+    ja: `${featureTagCount}件の明示的タグ、${surveyResponseCount}件のアンケート回答、${usedStoreViewEventCount}件の閲覧イベント、${reviewCount}件のレビュー、${storeLikeCount}件のいいねをもとに好み情報を更新しました。`,
+    ko: `${featureTagCount}개 명시 태그, ${surveyResponseCount}개 설문 응답, ${usedStoreViewEventCount}개 탐색 이벤트, ${reviewCount}개 리뷰, ${storeLikeCount}개 좋아요를 바탕으로 취향 정보를 갱신했습니다.`,
   }
 }
 
@@ -520,6 +544,7 @@ export async function calculateFeatureUser(args: {
       summary: buildSummary({
         active: false,
         featureTagCount: 0,
+        surveyResponseCount: 0,
         reviewCount: 0,
         storeLikeCount: 0,
         usedStoreViewEventCount: 0,
@@ -559,6 +584,7 @@ export async function calculateFeatureUser(args: {
       summary: buildSummary({
         active: false,
         featureTagCount: 0,
+        surveyResponseCount: 0,
         reviewCount: 0,
         storeLikeCount: 0,
         usedStoreViewEventCount: 0,
@@ -644,6 +670,21 @@ export async function calculateFeatureUser(args: {
     limit: CALCULATION_LIMITS.feature_tags,
   })
 
+  const surveyResponses = await fetchDocs<FeatureSurveyResponseDoc>(req, {
+    collection: 'feature_survey_responses',
+    limit: CALCULATION_LIMITS.feature_survey_responses,
+    where: {
+      and: [
+        {
+          profile: { equals: profileId },
+        },
+        {
+          status: { not_equals: 'skipped' },
+        },
+      ],
+    },
+  })
+
   const storeVectorByStoreId = new Map<Id, Record<string, number>>()
   for (const featureStore of storeFeatures) {
     const storeId = asId(featureStore.store)
@@ -655,6 +696,7 @@ export async function calculateFeatureUser(args: {
   }
 
   const profileFeatureTags: FeatureTagDoc[] = []
+  const surveyResponseByKey = new Map<string, FeatureSurveyResponseDoc>()
   const groupedFallbackTags = new Map<Id, Record<string, number>>()
 
   for (const tag of featureTags) {
@@ -725,6 +767,67 @@ export async function calculateFeatureUser(args: {
         weight: asNumber(tag.weight, 1) * SOURCE_WEIGHTS.feature_tags,
       }),
     )
+  }
+
+  for (const response of [...surveyResponses].sort((left, right) =>
+    String(right.updatedAt ?? '').localeCompare(String(left.updatedAt ?? '')),
+  )) {
+    const surveyKey = asString(response.survey_key, '').trim()
+    const responseKey = surveyKey || `response:${asId(response.id) ?? ''}`
+    if (!responseKey || surveyResponseByKey.has(responseKey)) continue
+    surveyResponseByKey.set(responseKey, response)
+  }
+
+  for (const response of surveyResponseByKey.values()) {
+    // Survey answers are explicit user signals, so keep them at full strength
+    // whether the response is still in progress or already completed.
+    const responseWeight = response.status === 'completed' ? 1.05 : 1
+    const resolvedMappings = Array.isArray(response.resolved_feature_mappings)
+      ? response.resolved_feature_mappings
+      : []
+
+    for (const mapping of resolvedMappings) {
+      const type = asFeatureScoreType(mapping.type)
+      const value = asString(mapping.value).toLowerCase()
+      if (!type || !value) continue
+
+      const itemWeight =
+        asNumber(mapping.weight, 1) *
+        SOURCE_WEIGHTS.feature_survey_responses *
+        responseWeight
+
+      mergeContribution(
+        contributions,
+        createContribution({
+          confidence: clamp(
+            Math.max(
+              asNumber(mapping.confidence_score, 0),
+              SOURCE_CONFIDENCE.feature_survey_responses,
+            ),
+            0,
+            1,
+          ),
+          negativeScore: clamp(
+            asNumber(mapping.negative_score, 0) * itemWeight,
+            0,
+            SCORE_LIMITS.max,
+          ),
+          reason: getReason(
+            mapping.reason,
+            `survey response ${response.survey_key ?? ''}`.trim(),
+          ),
+          score: clamp(
+            asNumber(mapping.score, 0) * itemWeight,
+            0,
+            SCORE_LIMITS.max,
+          ),
+          source: 'feature_survey_responses',
+          type,
+          value,
+          weight: itemWeight,
+        }),
+      )
+    }
   }
 
   for (const event of pendingStoreViewEvents) {
@@ -827,6 +930,7 @@ export async function calculateFeatureUser(args: {
   const feature_scores = finalizeContributions(contributions)
   const match_vector = buildMatchVectorFromFeatureScores(feature_scores)
   const featureTagCount = profileFeatureTags.length
+  const surveyResponseCount = surveyResponseByKey.size
   const usedStoreViewEventCount = pendingStoreViewEvents.length
   const reviewCount = reviews.length
   const storeLikeCount = storeLikes.length
@@ -845,6 +949,7 @@ export async function calculateFeatureUser(args: {
       summary: buildSummary({
         active: false,
         featureTagCount,
+        surveyResponseCount,
         reviewCount,
         storeLikeCount,
         usedStoreViewEventCount,
@@ -866,11 +971,12 @@ export async function calculateFeatureUser(args: {
 
   const preference_completeness = clamp(
     [
-      (Math.min(featureTagCount, 8) / 8) * 0.45,
-      (Math.min(usedStoreViewEventCount, 10) / 10) * 0.2,
+      (Math.min(featureTagCount, 8) / 8) * 0.35,
+      (Math.min(surveyResponseCount, 5) / 5) * 0.25,
+      (Math.min(usedStoreViewEventCount, 10) / 10) * 0.15,
       (Math.min(reviewCount, 10) / 10) * 0.15,
-      (Math.min(storeLikeCount, 10) / 10) * 0.1,
-      (Math.min(reviewLikeCount, 10) / 10) * 0.1,
+      (Math.min(storeLikeCount, 10) / 10) * 0.05,
+      (Math.min(reviewLikeCount, 10) / 10) * 0.05,
     ].reduce((sum, value) => sum + value, 0),
     0,
     1,
@@ -910,6 +1016,7 @@ export async function calculateFeatureUser(args: {
     summary: buildSummary({
       active: true,
       featureTagCount,
+      surveyResponseCount,
       reviewCount,
       storeLikeCount,
       usedStoreViewEventCount,

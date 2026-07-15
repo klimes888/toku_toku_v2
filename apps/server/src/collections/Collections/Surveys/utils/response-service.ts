@@ -408,6 +408,8 @@ export async function prepareFeatureSurveyResponseData(
     | FeatureSurveyResponseStatus
     | ''
   const explicitSyncStatus = cleanText(mergedData.feature_user_sync_status)
+  const isFinalSyncStatus =
+    explicitSyncStatus === 'applied' || explicitSyncStatus === 'failed'
   const providedPresentedQuestions = Array.isArray(mergedData.presented_questions)
     ? mergedData.presented_questions
     : []
@@ -444,7 +446,8 @@ export async function prepareFeatureSurveyResponseData(
 
   const now = new Date().toISOString()
   const shouldQueueSync =
-    status === 'completed' &&
+    !isFinalSyncStatus &&
+    status !== 'skipped' &&
     mappingSummary.generated_feature_count > 0 &&
     originalStatus !== 'completed'
   const nextSyncStatus = shouldQueueSync

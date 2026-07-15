@@ -10,6 +10,8 @@ import {
   FEATURE_SURVEY_SYNC_STATUS_OPTIONS,
 } from './utils/shared'
 import { prepareFeatureSurveyResponseData } from './utils/response-service'
+import { syncFeatureUserForProfile } from '@/jobs/feature-users/sync-feature-user'
+import type { Profile } from '@/payload-types'
 
 export const FeatureSurveyResponses: ExtendCollectType = {
   slug: 'feature_survey_responses',
@@ -38,6 +40,107 @@ export const FeatureSurveyResponses: ExtendCollectType = {
           data,
           originalDoc as any,
         )
+      },
+    ],
+    afterChange: [
+      async ({ doc, req }) => {
+        const syncGuard = req as typeof req & {
+          __featureSurveyUserSyncing?: boolean
+        }
+
+        if (syncGuard.__featureSurveyUserSyncing) {
+          return doc
+        }
+
+        const response = doc as
+          | {
+              feature_user_sync_status?: string | null
+              generated_feature_count?: number | null
+              id?: number | string
+              profile?: number | string | { id?: number | string | null } | null
+              status?: string | null
+            }
+          | null
+
+        if (!response || response.status === 'skipped') {
+          return doc
+        }
+
+        if ((response.generated_feature_count ?? 0) <= 0) {
+          return doc
+        }
+
+        const profileId =
+          typeof response.profile === 'number' || typeof response.profile === 'string'
+            ? response.profile
+            : typeof response.profile === 'object' &&
+                response.profile !== null &&
+                (typeof response.profile.id === 'number' ||
+                  typeof response.profile.id === 'string')
+              ? response.profile.id
+              : null
+
+        if (profileId == null) {
+          return doc
+        }
+
+        syncGuard.__featureSurveyUserSyncing = true
+
+        try {
+          const profile = (await req.payload.findByID({
+            collection: 'profiles',
+            depth: 0,
+            id: profileId,
+            overrideAccess: true,
+            req,
+          })) as Profile
+
+          await syncFeatureUserForProfile({
+            profile,
+            req,
+          })
+
+          if (response.feature_user_sync_status !== 'applied' && response.id != null) {
+            await req.payload.update({
+              collection: 'feature_survey_responses',
+              depth: 0,
+              id: response.id,
+              data: {
+                feature_user_sync_status: 'applied',
+              },
+              overrideAccess: true,
+              req,
+            })
+          }
+        } catch (error) {
+          req.payload.logger.error({
+            err: error instanceof Error ? error : new Error(String(error)),
+            msg: '[feature_survey_responses] failed to sync feature_user',
+            responseId: response.id,
+            profileId,
+          })
+
+          if (response.id != null) {
+            try {
+              await req.payload.update({
+                collection: 'feature_survey_responses',
+                depth: 0,
+                id: response.id,
+                data: {
+                  feature_user_sync_status: 'failed',
+                },
+                overrideAccess: true,
+                req,
+              })
+            } catch {
+              // ignore secondary failure
+            }
+          }
+        } finally {
+          syncGuard.__featureSurveyUserSyncing = false
+        }
+
+        return doc
       },
     ],
   },

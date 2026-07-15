@@ -19,6 +19,7 @@ export const FEATURE_TAG_VALUES = {
     'meet_people',
     'travel_friendly',
     'exploration',
+
     'food_exploration',
   ],
   store_type: [
