@@ -7,6 +7,7 @@ import { DiscoveryHeader } from '@/components/organisms/discovery-header'
 import { DiscoveryMapView } from '@/components/organisms/discovery-map-view'
 import { DiscoveryNav } from '@/components/organisms/discovery-nav'
 import { DiscoveryCardView } from '@/components/organisms/discovery-card-view'
+import { SurveyOnboardingModal } from '@/components/organisms/survey-onboarding-modal'
 import { useI18n } from '@/i18n/i18nProvider'
 import type { GetStoresResult } from '@/actions/main.actions'
 import { MainContextProvider, useMainContext } from '@/context/MainContext'
@@ -140,6 +141,7 @@ function DiscoveryPageInner() {
   return (
     <main className="h-screen overflow-hidden bg-background text-foreground">
       <div className="relative h-full w-full">
+        <SurveyOnboardingModal />
         <DiscoveryHeader
           viewMode={viewMode}
           onChangeViewMode={setViewMode}

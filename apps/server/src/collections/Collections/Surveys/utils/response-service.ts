@@ -416,7 +416,7 @@ export async function prepareFeatureSurveyResponseData(
   ).length
   const presentedQuestions =
     providedPresentedQuestions.length > 0
-      ? providedPresentedQuestions
+      ? (providedPresentedQuestions as PresentedQuestion[])
       : [...presentedQuestionMap.values()].sort(
           (left, right) =>
             left.order - right.order || right.priority - left.priority,

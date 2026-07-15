@@ -111,6 +111,7 @@ async function findSurveyByLookup(
       collection: 'feature_survey_definitions',
       depth: 0,
       id: surveyId,
+      overrideAccess: true,
       req,
     })) as FeatureSurveyDefinition | null
   }
@@ -174,7 +175,7 @@ async function findSurveyQuestions(
 ) {
   const result = await payload.find({
     collection: 'feature_survey_questions',
-    depth: 0,
+    depth: 1,
     limit: 200,
     overrideAccess: true,
     pagination: false,
