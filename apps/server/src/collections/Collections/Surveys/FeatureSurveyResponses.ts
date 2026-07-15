@@ -10,6 +10,7 @@ import {
   FEATURE_SURVEY_SYNC_STATUS_OPTIONS,
 } from './utils/shared'
 import { prepareFeatureSurveyResponseData } from './utils/response-service'
+import { syncFeatureUserSurveyForProfile } from '@/jobs/feature-users/sync-feature-user-survey'
 import { syncFeatureUserForProfile } from '@/jobs/feature-users/sync-feature-user'
 import type { Profile } from '@/payload-types'
 
@@ -95,10 +96,42 @@ export const FeatureSurveyResponses: ExtendCollectType = {
             req,
           })) as Profile
 
-          await syncFeatureUserForProfile({
-            profile,
-            req,
-          })
+          const results = await Promise.allSettled([
+            syncFeatureUserSurveyForProfile({
+              profile,
+              response: doc as any,
+              req,
+            }),
+            syncFeatureUserForProfile({
+              profile,
+              req,
+            }),
+          ])
+
+          const rejected = results.filter(
+            (item): item is PromiseRejectedResult => item.status === 'rejected',
+          )
+
+          if (rejected.length > 0) {
+            for (const item of rejected) {
+              req.payload.logger.error({
+                err:
+                  item.reason instanceof Error
+                    ? item.reason
+                    : new Error(String(item.reason)),
+                msg: '[feature_survey_responses] failed to sync derived feature profiles',
+                profileId,
+                responseId: response.id,
+              })
+            }
+
+            const firstReason = rejected[0]?.reason
+            throw firstReason instanceof Error
+              ? firstReason
+              : new Error(
+                  String(firstReason ?? 'failed to sync derived profiles'),
+                )
+          }
 
           if (response.feature_user_sync_status !== 'applied' && response.id != null) {
             await req.payload.update({
