@@ -37,6 +37,10 @@ type PublicLocationCategoryNode = {
   order: number
 }
 
+const VISIBLE_LOCATION_KINDS = new Set<
+  NonNullable<LocationCategoryDoc['kind']>
+>(['prefecture', 'city', 'ward'])
+
 function readLocalizedText(value: unknown): string | null {
   if (typeof value === 'string') {
     const text = value.trim()
@@ -103,6 +107,12 @@ function formatLocationLabel(args: {
   return `${text}${suffix}`
 }
 
+function isVisibleLocationKind(
+  kind: NonNullable<LocationCategoryDoc['kind']>,
+): boolean {
+  return VISIBLE_LOCATION_KINDS.has(kind)
+}
+
 function pruneInactiveNodes(
   nodes: PublicLocationCategoryNode[],
 ): PublicLocationCategoryNode[] {
@@ -112,6 +122,19 @@ function pruneInactiveNodes(
       ...node,
       children: pruneInactiveNodes(node.children),
     }))
+}
+
+function pruneHiddenNodes(
+  nodes: PublicLocationCategoryNode[],
+): PublicLocationCategoryNode[] {
+  return nodes.flatMap((node) => {
+    const children = pruneHiddenNodes(node.children)
+    if (isVisibleLocationKind(node.kind)) {
+      return [{ ...node, children }]
+    }
+
+    return children
+  })
 }
 
 function collapseCountryLevel(
@@ -201,7 +224,8 @@ export const publicLocationCategoryTreeEndpoint: Omit<Endpoint, 'root'> = {
 
     const activeRoots = pruneInactiveNodes(roots)
     const normalizedRoots = collapseCountryLevel(activeRoots)
+    const visibleRoots = pruneHiddenNodes(normalizedRoots)
 
-    return Response.json({ docs: normalizedRoots }, { status: 200 })
+    return Response.json({ docs: visibleRoots }, { status: 200 })
   },
 }
