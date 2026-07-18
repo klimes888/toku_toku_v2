@@ -34,7 +34,7 @@ type SurveyQuestionWithDoc = FeatureSurveyQuestion & {
 
 type SurveyContext = {
   answered: boolean
-  profile_id: Id
+  profile_id: Id | null
   response: FeatureSurveyResponse | null
   survey:
     | (FeatureSurveyDefinition & {
@@ -76,6 +76,19 @@ async function getAuthenticatedContext(request: Request) {
 
   const req = await createLocalReq({ user }, payload)
   return { ok: true as const, payload, req, user }
+}
+
+async function getSurveyReadContext(request: Request) {
+  const payload = await getPayload({ config })
+  const auth = await payload.auth({ headers: request.headers })
+
+  if (auth.user) {
+    const req = await createLocalReq({ user: auth.user }, payload)
+    return { payload, req, user: auth.user }
+  }
+
+  const req = await createLocalReq({} as never, payload)
+  return { payload, req, user: null }
 }
 
 async function findProfileForUser(
@@ -272,21 +285,36 @@ function normalizeResponseAnswered(response: FeatureSurveyResponse | null) {
 async function buildSurveyContext(
   payload: Awaited<ReturnType<typeof getPayload>>,
   req: Awaited<ReturnType<typeof createLocalReq>>,
-  userId: Id,
+  userId: Id | null,
   lookup: SurveyLookup,
 ): Promise<SurveyContext> {
-  const profile = await findProfileForUser(payload, req, userId)
-  if (!profile) {
-    throw new Error('프로필을 찾을 수 없습니다.')
-  }
-
   const survey = await findSurveyByLookup(payload, req, lookup)
   if (!survey) {
+    throw new Error('설문을 찾을 수 없습니다.')
+  }
+
+  if (userId == null) {
     return {
       answered: false,
-      profile_id: profile.id,
+      profile_id: null,
       response: null,
-      survey: null,
+      survey: {
+        ...(survey as FeatureSurveyDefinition),
+        questions: await findSurveyQuestions(payload, req, survey.id),
+      },
+    }
+  }
+
+  const profile = await findProfileForUser(payload, req, userId)
+  if (!profile) {
+    return {
+      answered: false,
+      profile_id: null,
+      response: null,
+      survey: {
+        ...(survey as FeatureSurveyDefinition),
+        questions: await findSurveyQuestions(payload, req, survey.id),
+      },
     }
   }
 
@@ -327,10 +355,7 @@ function toResponseData(body: SurveyWriteBody, survey: FeatureSurveyDefinition) 
 
 export async function GET(request: Request): Promise<Response> {
   try {
-    const context = await getAuthenticatedContext(request)
-    if (!context.ok) {
-      return Response.json({ ok: false, error: context.error }, { status: 401 })
-    }
+    const context = await getSurveyReadContext(request)
 
     const url = new URL(request.url)
     const lookup: SurveyLookup = {
@@ -343,7 +368,7 @@ export async function GET(request: Request): Promise<Response> {
     const contextResult = await buildSurveyContext(
       context.payload,
       context.req,
-      context.user.id as Id,
+      context.user ? (context.user.id as Id) : null,
       lookup,
     )
 

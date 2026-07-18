@@ -26,7 +26,7 @@ export type SurveyStateResult =
   | {
       ok: true
       answered: boolean
-      profile_id: Id
+      profile_id: Id | null
       response: FeatureSurveyResponse | null
       survey: SurveyDefinitionWithQuestions | null
     }

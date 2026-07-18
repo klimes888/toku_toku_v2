@@ -24,6 +24,7 @@ type DiscoveryCardViewProps = {
 type SectionBlockProps = {
   description: string
   locale: AppLocale
+  loading?: boolean
   sort: string
   stores: ReturnType<typeof mapStoresToCards>
   title: string
@@ -59,11 +60,12 @@ const EMPTY_SECTIONS: GetDiscoverySectionsResult = {
 function SectionBlock({
   description,
   locale,
+  loading = false,
   sort,
   stores,
   title,
 }: SectionBlockProps) {
-  if (stores.length === 0) return null
+  if (!loading && stores.length === 0) return null
 
   return (
     <section className="grid gap-4">
@@ -78,7 +80,7 @@ function SectionBlock({
         hideEmptyState
         hideFooter
         locale={locale}
-        loading={false}
+        loading={loading}
         sort={sort}
         stores={stores}
         page={1}
@@ -115,7 +117,10 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
 
   const [sections, setSections] =
     React.useState<GetDiscoverySectionsResult>(EMPTY_SECTIONS)
+  const [matchedSection, setMatchedSection] =
+    React.useState<GetStoresResult>(EMPTY_SECTIONS.latest)
   const [sectionsLoading, setSectionsLoading] = React.useState(false)
+  const [matchedLoading, setMatchedLoading] = React.useState(false)
   const [latestLoadingMore, setLatestLoadingMore] = React.useState(false)
 
   const hasAppliedFilters =
@@ -136,19 +141,26 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
 
     const loadSections = async () => {
       setSectionsLoading(true)
+      setMatchedLoading(true)
       try {
-        const result = await getDiscoverySections()
-        if (!cancelled) {
-          setSections(result)
-        }
+        const [result, matchedResult] = await Promise.all([
+          getDiscoverySections(),
+          getStores(1, 6, 'match'),
+        ])
+        if (cancelled) return
+
+        setSections(result)
+        setMatchedSection(matchedResult)
       } catch (error) {
         console.error('[discovery] sections fetch failed', error)
         if (!cancelled) {
           setSections(EMPTY_SECTIONS)
+          setMatchedSection(EMPTY_SECTIONS.latest)
         }
       } finally {
         if (!cancelled) {
           setSectionsLoading(false)
+          setMatchedLoading(false)
         }
       }
     }
@@ -195,9 +207,16 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
     () => mapStoresToCards(sections.trending.docs, { locale }),
     [locale, sections.trending.docs],
   )
+  const matchedCards = React.useMemo(
+    () => mapStoresToCards(matchedSection.docs, { locale }),
+    [locale, matchedSection.docs],
+  )
   const latestCards = React.useMemo(
     () => mapStoresToCards(sections.latest.docs, { locale }),
     [locale, sections.latest.docs],
+  )
+  const hasMatchedCards = matchedCards.some(
+    (store) => typeof store.matchScore === 'number' && store.matchScore > 0,
   )
 
   return (
@@ -249,6 +268,14 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
           />
         ) : (
           <div className="grid gap-10">
+            <SectionBlock
+              locale={locale}
+              sort="match"
+              title="나와 매칭 된 매장"
+              description="내 취향 신호를 바탕으로 우선 추천되는 매장입니다."
+              stores={hasMatchedCards ? matchedCards : []}
+              loading={matchedLoading}
+            />
             <SectionBlock
               locale={locale}
               sort="popular"

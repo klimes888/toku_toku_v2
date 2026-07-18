@@ -10,6 +10,13 @@ import {
   type SurveyDefinitionWithQuestions,
 } from '@/actions/survey.actions'
 import {
+  clearAnonymousSurveyDraft,
+  getAnonymousSurveyStorageKey,
+  readAnonymousSurveyDraft,
+  writeAnonymousSurveyDraft,
+  type SurveyAnswerSnapshot,
+} from '@/lib/survey-session'
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -33,13 +40,6 @@ type LocalizedText = {
   en?: string | null
   ja?: string | null
   ko?: string | null
-}
-
-type SurveyAnswerSnapshot = {
-  answer_payload?: Record<string, unknown>
-  question: string | number
-  question_key: string
-  selected_option_keys: Array<{ key: string }>
 }
 
 type SurveyOption = {
@@ -156,6 +156,9 @@ export function SurveyOnboardingModal() {
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [survey, setSurvey] = React.useState<SurveyDefinitionWithQuestions | null>(null)
+  const [surveyProfileId, setSurveyProfileId] = React.useState<string | number | null>(
+    null,
+  )
   const [currentIndex, setCurrentIndex] = React.useState(0)
   const [answers, setAnswers] = React.useState<SurveyAnswerSnapshot[]>([])
   const allowCloseRef = React.useRef(false)
@@ -167,6 +170,19 @@ export function SurveyOnboardingModal() {
   )
 
   const currentQuestion = questions[currentIndex] ?? null
+  const surveyStorageLookup = React.useMemo(
+    () =>
+      survey
+        ? {
+            surveyId: survey.id,
+            surveyKey: survey.survey_key,
+            surveyType: survey.type,
+            type: survey.type,
+          }
+        : null,
+    [survey],
+  )
+
   React.useEffect(() => {
     let cancelled = false
 
@@ -188,21 +204,43 @@ export function SurveyOnboardingModal() {
       }
 
       const nextSurvey = result.survey
-      if (!nextSurvey || result.answered) {
+      setSurveyProfileId(result.profile_id ?? null)
+
+      if (!nextSurvey) {
         setSurvey(nextSurvey)
         setOpen(false)
         setLoading(false)
         return
       }
 
-      const restoredAnswers = Array.isArray(result.response?.answers)
-        ? (result.response?.answers as SurveyAnswerSnapshot[])
-        : []
       const nextQuestions = normalizeSurveyQuestions(nextSurvey)
+      const restoredDraft =
+        result.profile_id == null
+          ? readAnonymousSurveyDraft({
+              surveyId: nextSurvey.id,
+              surveyKey: nextSurvey.survey_key,
+              surveyType: nextSurvey.type,
+              type: nextSurvey.type,
+            })
+          : null
+
+      const restoredAnswers = restoredDraft?.answers ??
+        (Array.isArray(result.response?.answers)
+          ? (result.response?.answers as SurveyAnswerSnapshot[])
+          : [])
+
+      const isAnswered =
+        result.profile_id != null
+          ? result.answered
+          : restoredDraft?.status === 'completed' ||
+            restoredDraft?.status === 'skipped'
 
       setSurvey(nextSurvey)
       setAnswers(restoredAnswers)
-      if (
+      if (isAnswered) {
+        allowCloseRef.current = true
+        setOpen(false)
+      } else if (
         nextQuestions.length === 0 ||
         restoredAnswers.length >= nextQuestions.length
       ) {
@@ -260,6 +298,32 @@ export function SurveyOnboardingModal() {
       const nextStatus =
         currentIndex + 1 >= questions.length ? 'completed' : 'in_progress'
 
+      if (surveyProfileId == null) {
+        if (!surveyStorageLookup) return
+
+        writeAnonymousSurveyDraft(surveyStorageLookup, {
+          answers: nextAnswers,
+          locale,
+          presented_questions: buildPresentedQuestionsSnapshot(questions),
+          status: nextStatus,
+          survey_id: survey.id,
+          survey_key: survey.survey_key || String(survey.id),
+          survey_type: survey.type,
+          updated_at: new Date().toISOString(),
+        })
+
+        setAnswers(nextAnswers)
+
+        if (nextStatus === 'completed') {
+          allowCloseRef.current = true
+          setOpen(false)
+          return
+        }
+
+        setCurrentIndex((prev) => Math.min(prev + 1, questions.length))
+        return
+      }
+
       setSaving(true)
       setError(null)
 
@@ -282,6 +346,10 @@ export function SurveyOnboardingModal() {
         return
       }
 
+      if (surveyStorageLookup) {
+        clearAnonymousSurveyDraft(surveyStorageLookup)
+      }
+
       setAnswers(nextAnswers)
 
       if (nextStatus === 'completed') {
@@ -292,11 +360,31 @@ export function SurveyOnboardingModal() {
 
       setCurrentIndex((prev) => Math.min(prev + 1, questions.length))
     },
-    [answers, currentIndex, locale, questions, survey],
+    [answers, currentIndex, locale, questions, survey, surveyProfileId, surveyStorageLookup],
   )
 
   const handleSkip = React.useCallback(async () => {
     if (!survey) return
+
+    if (surveyProfileId == null) {
+      if (surveyStorageLookup) {
+        writeAnonymousSurveyDraft(surveyStorageLookup, {
+          answers,
+          locale,
+          presented_questions: buildPresentedQuestionsSnapshot(questions),
+          status: 'skipped',
+          survey_id: survey.id,
+          survey_key: survey.survey_key || String(survey.id),
+          survey_type: survey.type,
+          updated_at: new Date().toISOString(),
+        })
+      }
+
+      allowCloseRef.current = true
+      setSkipConfirmOpen(false)
+      setOpen(false)
+      return
+    }
 
     setSaving(true)
     const result = await updateSurveyResponseStatusAction({
@@ -315,10 +403,14 @@ export function SurveyOnboardingModal() {
       return
     }
 
+    if (surveyStorageLookup) {
+      clearAnonymousSurveyDraft(surveyStorageLookup)
+    }
+
     allowCloseRef.current = true
     setSkipConfirmOpen(false)
     setOpen(false)
-  }, [locale, survey])
+  }, [answers, locale, questions, survey, surveyProfileId, surveyStorageLookup])
 
   const title = getLocalizedText(survey?.title, locale, '취향 앙케이트')
   const questionTitle = currentQuestion
