@@ -11,9 +11,8 @@ import {
 } from '@/actions/survey.actions'
 import {
   clearAnonymousSurveyDraft,
-  getAnonymousSurveyStorageKey,
+  buildAnonymousSurveyDraft,
   readAnonymousSurveyDraft,
-  writeAnonymousSurveyDraft,
   type SurveyAnswerSnapshot,
 } from '@/lib/survey-session'
 import {
@@ -301,15 +300,12 @@ export function SurveyOnboardingModal() {
       if (surveyProfileId == null) {
         if (!surveyStorageLookup) return
 
-        writeAnonymousSurveyDraft(surveyStorageLookup, {
+        buildAnonymousSurveyDraft(surveyStorageLookup, {
           answers: nextAnswers,
           locale,
           presented_questions: buildPresentedQuestionsSnapshot(questions),
           status: nextStatus,
-          survey_id: survey.id,
-          survey_key: survey.survey_key || String(survey.id),
-          survey_type: survey.type,
-          updated_at: new Date().toISOString(),
+          survey,
         })
 
         setAnswers(nextAnswers)
@@ -368,15 +364,12 @@ export function SurveyOnboardingModal() {
 
     if (surveyProfileId == null) {
       if (surveyStorageLookup) {
-        writeAnonymousSurveyDraft(surveyStorageLookup, {
+        buildAnonymousSurveyDraft(surveyStorageLookup, {
           answers,
           locale,
           presented_questions: buildPresentedQuestionsSnapshot(questions),
           status: 'skipped',
-          survey_id: survey.id,
-          survey_key: survey.survey_key || String(survey.id),
-          survey_type: survey.type,
-          updated_at: new Date().toISOString(),
+          survey,
         })
       }
 

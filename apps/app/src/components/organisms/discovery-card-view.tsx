@@ -5,8 +5,10 @@ import * as React from 'react'
 import {
   getDiscoverySections,
   getStores,
+  type GetStoresResult,
   type GetDiscoverySectionsResult,
 } from '@/actions/main.actions'
+import { getCurrentFeatureUserAction } from '@/actions/matching.actions'
 import { DiscoveryCardFilters } from '@/components/organisms/discovery-card-filters'
 import { DiscoveryCardList } from '@/components/organisms/discovery-card-list'
 import { Card, CardContent } from '@/components/ui/card'
@@ -16,6 +18,10 @@ import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import type { AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
 import { mapStoresToCards } from '@/lib/store-mapper'
+import {
+  ANONYMOUS_SURVEY_UPDATED_EVENT,
+  readAnonymousSurveyDraft,
+} from '@/lib/survey-session'
 
 type DiscoveryCardViewProps = {
   locale: AppLocale
@@ -92,6 +98,26 @@ function SectionBlock({
   )
 }
 
+function normalizeMatchVector(value: unknown): Record<string, number> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+
+  const out: Record<string, number> = {}
+  for (const [key, rawValue] of Object.entries(value)) {
+    const normalizedKey = key.trim().toLowerCase()
+    const score =
+      typeof rawValue === 'number'
+        ? rawValue
+        : typeof rawValue === 'string'
+          ? Number(rawValue)
+          : NaN
+
+    if (!normalizedKey || !Number.isFinite(score) || score <= 0) continue
+    out[normalizedKey] = Math.max(0, Math.min(1, score))
+  }
+
+  return Object.keys(out).length > 0 ? out : null
+}
+
 export function DiscoveryCardView(props: DiscoveryCardViewProps) {
   const { locale } = props
   const { t: msg } = useI18n()
@@ -117,8 +143,9 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
 
   const [sections, setSections] =
     React.useState<GetDiscoverySectionsResult>(EMPTY_SECTIONS)
-  const [matchedSection, setMatchedSection] =
-    React.useState<GetStoresResult>(EMPTY_SECTIONS.latest)
+  const [matchedSection, setMatchedSection] = React.useState<GetStoresResult>(
+    EMPTY_SECTIONS.latest,
+  )
   const [sectionsLoading, setSectionsLoading] = React.useState(false)
   const [matchedLoading, setMatchedLoading] = React.useState(false)
   const [latestLoadingMore, setLatestLoadingMore] = React.useState(false)
@@ -169,6 +196,67 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
 
     return () => {
       cancelled = true
+    }
+  }, [hasAppliedFilters])
+
+  React.useEffect(() => {
+    if (hasAppliedFilters) return
+
+    let cancelled = false
+
+    const loadMatchedSection = async () => {
+      setMatchedLoading(true)
+      try {
+        const [featureUser] = await Promise.all([getCurrentFeatureUserAction()])
+        const anonymousDraft = readAnonymousSurveyDraft({
+          surveyType: 'onboarding_preference',
+        })
+        const matchVector = normalizeMatchVector(
+          featureUser?.match_vector ?? anonymousDraft?.match_vector,
+        )
+
+        if (!matchVector) {
+          if (!cancelled) {
+            setMatchedSection(EMPTY_SECTIONS.latest)
+          }
+          return
+        }
+
+        const result = await getStores(1, 6, 'match', {
+          matchVector,
+        })
+        if (!cancelled) {
+          setMatchedSection(result)
+        }
+      } catch (error) {
+        console.error('[discovery] matched section fetch failed', error)
+        if (!cancelled) {
+          setMatchedSection(EMPTY_SECTIONS.latest)
+        }
+      } finally {
+        if (!cancelled) {
+          setMatchedLoading(false)
+        }
+      }
+    }
+
+    loadMatchedSection()
+
+    const handleAnonymousSurveyUpdate = () => {
+      void loadMatchedSection()
+    }
+
+    window.addEventListener(
+      ANONYMOUS_SURVEY_UPDATED_EVENT,
+      handleAnonymousSurveyUpdate,
+    )
+
+    return () => {
+      cancelled = true
+      window.removeEventListener(
+        ANONYMOUS_SURVEY_UPDATED_EVENT,
+        handleAnonymousSurveyUpdate,
+      )
     }
   }, [hasAppliedFilters])
 
@@ -267,14 +355,14 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
             onResetFilters={() => {}}
           />
         ) : (
-          <div className="grid gap-10">
+          <div className="grid gap-10 mt-10">
             <SectionBlock
               locale={locale}
               sort="match"
               title="나와 매칭 된 매장"
               description="내 취향 신호를 바탕으로 우선 추천되는 매장입니다."
               stores={hasMatchedCards ? matchedCards : []}
-              loading={matchedLoading}
+              loading={matchedLoading && !hasMatchedCards}
             />
             <SectionBlock
               locale={locale}

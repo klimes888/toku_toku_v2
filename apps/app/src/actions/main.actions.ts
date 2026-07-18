@@ -31,6 +31,7 @@ export type StoreDiscoveryFilters = {
   query?: string | null
   specials?: string[]
   storeCategory?: string | null
+  matchVector?: Record<string, number> | null
 }
 
 type StoreDiscoveryFetchErrorLike = Error & {
@@ -86,6 +87,10 @@ function buildStoreDiscoveryParams(
 
   if (filters?.specials?.length) {
     params.set('special', filters.specials.join(','))
+  }
+
+  if (sort === 'match' && filters?.matchVector) {
+    params.set('matchVector', JSON.stringify(filters.matchVector))
   }
 
   return params

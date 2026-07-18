@@ -312,8 +312,11 @@ async function getCurrentFeatureUser(req: Parameters<Endpoint['handler']>[0]) {
 async function getSortedStoreIdsByMatch(args: {
   req: Parameters<Endpoint['handler']>[0]
   ids: Array<number | string>
+  matchVector?: Record<string, number> | null
 }) {
-  const featureUser = await getCurrentFeatureUser(args.req)
+  const featureUser = args.matchVector
+    ? { match_vector: args.matchVector }
+    : await getCurrentFeatureUser(args.req)
   const userVector = getFeatureUserMatchVector(
     featureUser as Pick<FeatureUser, 'match_vector'> | null,
   )
@@ -849,6 +852,21 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
     const query =
       readString(url.searchParams.get('search')) ??
       readString(url.searchParams.get('q'))
+    const rawMatchVector =
+      readString(url.searchParams.get('matchVector')) ??
+      readString(url.searchParams.get('match_vector'))
+    const matchVector = (() => {
+      if (!rawMatchVector) return null
+      try {
+        const parsed = JSON.parse(rawMatchVector)
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return null
+        }
+        return parsed as Record<string, number>
+      } catch {
+        return null
+      }
+    })()
     const locationCategory = readFilterValue(url.searchParams.get('location'))
     const storeCategory = readFilterValue(url.searchParams.get('storeCategory'))
     const drinkCategory = readFilterValue(url.searchParams.get('drink'))
@@ -1048,9 +1066,10 @@ export const publicStoresListEndpoint: Omit<Endpoint, 'root'> = {
       ? await getSortedStoreIdsByMatch({
           req,
           ids: filteredIds,
+          matchVector,
         })
       : {
-          ids: filteredIds,
+        ids: filteredIds,
           matchScoreById: new Map<string, number>(),
         }
 
