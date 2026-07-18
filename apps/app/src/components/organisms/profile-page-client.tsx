@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Search,
   UserRound,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -22,6 +23,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
 import { AppHeader as SiteHeader } from '@/components/ui/app-header'
 
@@ -89,6 +91,82 @@ const SAMPLE_PREFERENCES: PreferenceCard[] = [
     score: 4,
     confidence: 0.55,
     active: false,
+  },
+]
+
+const AVAILABLE_PREFERENCES: PreferenceCard[] = [
+  ...SAMPLE_PREFERENCES,
+  {
+    id: 'drink-sake',
+    type: '술',
+    label: '일본 술 경험',
+    value: 'drink:sake',
+    score: 7,
+    confidence: 0.7,
+    active: true,
+  },
+  {
+    id: 'drink-beer',
+    type: '술',
+    label: '맥주와 가벼운 안주',
+    value: 'drink:beer',
+    score: 6,
+    confidence: 0.68,
+    active: true,
+  },
+  {
+    id: 'mood-lively',
+    type: '분위기',
+    label: '활기찬 분위기',
+    value: 'mood:lively',
+    score: 6,
+    confidence: 0.65,
+    active: true,
+  },
+  {
+    id: 'mood-local',
+    type: '분위기',
+    label: '현지감 있는 공간',
+    value: 'mood:local',
+    score: 8,
+    confidence: 0.74,
+    active: true,
+  },
+  {
+    id: 'store-yatai',
+    type: '매장',
+    label: '야타이',
+    value: 'store_type:yatai',
+    score: 8,
+    confidence: 0.76,
+    active: true,
+  },
+  {
+    id: 'store-standing',
+    type: '매장',
+    label: '스탠딩 바',
+    value: 'store_type:tachinomi',
+    score: 7,
+    confidence: 0.72,
+    active: true,
+  },
+  {
+    id: 'companions-friends',
+    type: '동행',
+    label: '친구와 방문',
+    value: 'companions:friends',
+    score: 6,
+    confidence: 0.67,
+    active: true,
+  },
+  {
+    id: 'purpose-language-practice',
+    type: '목적',
+    label: '일본어 실전 대화',
+    value: 'purpose:language_practice',
+    score: 7,
+    confidence: 0.72,
+    active: true,
   },
 ]
 
@@ -232,10 +310,20 @@ export function ProfilePageClient() {
   const { user, status } = useAuthContext()
   const [preferences, setPreferences] =
     React.useState<PreferenceCard[]>(SAMPLE_PREFERENCES)
+  const [addQuery, setAddQuery] = React.useState('')
 
   const displayName = user?.username || user?.email || '게스트 사용자'
   const avatarUrl = readAvatarUrl(user?.avatar)
   const activePreferences = preferences.filter((item) => item.active)
+  const existingPreferenceIds = new Set(preferences.map((item) => item.id))
+  const addablePreferences = AVAILABLE_PREFERENCES.filter((item) => {
+    if (existingPreferenceIds.has(item.id)) return false
+    const query = addQuery.trim().toLowerCase()
+    if (!query) return true
+    return [item.type, item.label, item.value].some((value) =>
+      value.toLowerCase().includes(query),
+    )
+  })
   const averageScore =
     activePreferences.length > 0
       ? activePreferences.reduce((sum, item) => sum + item.score, 0) /
@@ -255,6 +343,17 @@ export function ProfilePageClient() {
     setPreferences((items) =>
       items.map((item) => (item.id === next.id ? next : item)),
     )
+  }
+
+  const addPreference = (preference: PreferenceCard) => {
+    setPreferences((items) => [
+      ...items,
+      {
+        ...preference,
+        active: true,
+      },
+    ])
+    setAddQuery('')
   }
 
   return (
@@ -417,6 +516,64 @@ export function ProfilePageClient() {
                     onChange={updatePreference}
                   />
                 ))}
+              </div>
+            </section>
+
+            <section className="rounded-lg border border-border bg-card p-4 shadow-sm">
+              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Plus className="size-5 text-primary" />
+                    <h2 className="text-lg font-semibold">취향 카드 추가</h2>
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    설문에서 아직 선택하지 않은 취향도 직접 추가할 수 있습니다.
+                  </p>
+                </div>
+                <div className="relative md:w-72">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={addQuery}
+                    onChange={(event) => setAddQuery(event.currentTarget.value)}
+                    placeholder="취향 검색"
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-2 md:grid-cols-2">
+                {addablePreferences.length > 0 ? (
+                  addablePreferences.map((preference) => (
+                    <button
+                      key={preference.id}
+                      type="button"
+                      onClick={() => addPreference(preference)}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background/70 p-3 text-left transition hover:border-primary/60 hover:bg-muted/35"
+                    >
+                      <span className="min-w-0">
+                        <Badge
+                          variant="secondary"
+                          className="mb-2 rounded-md px-2 py-0.5"
+                        >
+                          {preference.type}
+                        </Badge>
+                        <span className="block truncate text-sm font-semibold text-foreground">
+                          {preference.label}
+                        </span>
+                        <span className="mt-1 block truncate text-xs text-muted-foreground">
+                          {preference.value}
+                        </span>
+                      </span>
+                      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-card text-foreground">
+                        <Plus className="size-4" />
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <div className="rounded-lg border border-dashed border-border bg-background/70 p-5 text-sm text-muted-foreground md:col-span-2">
+                    추가할 수 있는 취향 카드가 없습니다.
+                  </div>
+                )}
               </div>
             </section>
 

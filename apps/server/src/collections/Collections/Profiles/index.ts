@@ -113,6 +113,107 @@ export const Profiles: ExtendCollectType = {
       ],
     },
     {
+      name: 'mbti_type',
+      label: {
+        en: 'MBTI Type',
+        ko: 'MBTI 유형',
+      },
+      type: 'select',
+      options: [
+        { label: 'Unknown', value: 'unknown' },
+        { label: 'INTJ', value: 'INTJ' },
+        { label: 'INTP', value: 'INTP' },
+        { label: 'ENTJ', value: 'ENTJ' },
+        { label: 'ENTP', value: 'ENTP' },
+        { label: 'INFJ', value: 'INFJ' },
+        { label: 'INFP', value: 'INFP' },
+        { label: 'ENFJ', value: 'ENFJ' },
+        { label: 'ENFP', value: 'ENFP' },
+        { label: 'ISTJ', value: 'ISTJ' },
+        { label: 'ISFJ', value: 'ISFJ' },
+        { label: 'ESTJ', value: 'ESTJ' },
+        { label: 'ESFJ', value: 'ESFJ' },
+        { label: 'ISTP', value: 'ISTP' },
+        { label: 'ISFP', value: 'ISFP' },
+        { label: 'ESTP', value: 'ESTP' },
+        { label: 'ESFP', value: 'ESFP' },
+      ],
+      defaultValue: 'unknown',
+      admin: {
+        description: '유저가 직접 선택한 MBTI 유형. 선택하지 않을 수 있음.',
+      },
+    },
+    {
+      name: 'mbti_variant',
+      label: {
+        en: 'MBTI Variant',
+        ko: 'MBTI 보조 축',
+      },
+      type: 'select',
+      options: [
+        { label: 'Unknown', value: 'unknown' },
+        { label: 'Assertive', value: 'A' },
+        { label: 'Turbulent', value: 'T' },
+      ],
+      defaultValue: 'unknown',
+      admin: {
+        description: '16Personalities식 A/T 확장 축.',
+      },
+    },
+    {
+      name: 'mbti_axes',
+      label: {
+        en: 'MBTI Axes',
+        ko: 'MBTI 축별 점수',
+      },
+      type: 'group',
+      admin: {
+        description:
+          '유저 성향의 축별 강도. 각 값은 0~100이며 반대 축과 합산해 해석한다.',
+      },
+      fields: [
+        { name: 'introversion', type: 'number', min: 0, max: 100 },
+        { name: 'extraversion', type: 'number', min: 0, max: 100 },
+        { name: 'intuition', type: 'number', min: 0, max: 100 },
+        { name: 'sensing', type: 'number', min: 0, max: 100 },
+        { name: 'thinking', type: 'number', min: 0, max: 100 },
+        { name: 'feeling', type: 'number', min: 0, max: 100 },
+        { name: 'perceiving', type: 'number', min: 0, max: 100 },
+        { name: 'judging', type: 'number', min: 0, max: 100 },
+        { name: 'assertive', type: 'number', min: 0, max: 100 },
+        { name: 'turbulent', type: 'number', min: 0, max: 100 },
+      ],
+    },
+    {
+      name: 'mbti_source',
+      label: {
+        en: 'MBTI Source',
+        ko: 'MBTI 출처',
+      },
+      type: 'select',
+      options: [
+        { label: 'User', value: 'user' },
+        { label: 'Survey', value: 'survey' },
+        { label: 'Inferred', value: 'inferred' },
+      ],
+      admin: {
+        description: 'MBTI 정보가 입력되거나 추론된 경로.',
+      },
+    },
+    {
+      name: 'mbti_updated_at',
+      label: {
+        en: 'MBTI Updated At',
+        ko: 'MBTI 갱신 시각',
+      },
+      type: 'date',
+      admin: {
+        date: {
+          pickerAppearance: 'dayAndTime',
+        },
+      },
+    },
+    {
       type: 'row',
       fields: [
         {

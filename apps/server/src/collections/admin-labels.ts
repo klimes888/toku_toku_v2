@@ -176,6 +176,10 @@ export const COLLECTION_LABELS = {
     { ko: '가게 좋아요', ja: 'お店いいね', en: 'Store Like' },
     { ko: '가게 좋아요', ja: 'お店いいね', en: 'Store Likes' },
   ),
+  store_mbti_profiles: createLabels(
+    { ko: '매장 MBTI 분석', ja: '店舗MBTI分析', en: 'Store MBTI Profile' },
+    { ko: '매장 MBTI 분석', ja: '店舗MBTI分析', en: 'Store MBTI Profiles' },
+  ),
   store_opening_hours: createLabels(
     { ko: '영업 시간', ja: '営業時間', en: 'Opening Hour' },
     { ko: '영업 시간', ja: '営業時間', en: 'Opening Hours' },

@@ -364,5 +364,11 @@ export const Stores: ExtendCollectType = {
       collection: 'feature_stores',
       on: 'store',
     },
+    {
+      name: 'store_mbti_profiles',
+      type: 'join',
+      collection: 'store_mbti_profiles' as any,
+      on: 'store',
+    },
   ],
 }

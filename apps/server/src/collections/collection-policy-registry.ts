@@ -27,6 +27,7 @@ export const registeredCollectionSlugs = [
   'ratings',
   'feature_tags',
   'feature_stores',
+  'store_mbti_profiles',
   'feature_users',
   'feature_survey_definitions',
   'feature_survey_questions',
@@ -376,6 +377,18 @@ export const collectionPolicyRegistry: Record<
     fieldRestriction: 'required',
     notes: [
       'Contains AI summaries, feature evidence, input_snapshot, and raw_ai_response. Tenant scope is derived from the related store.',
+    ],
+    exclusionReason: 'relation-derived-scope',
+  },
+  store_mbti_profiles: {
+    scope: 'tenant',
+    tenantWrapper: 'exclude',
+    publicReadIntent: 'none',
+    sensitivity: 'sensitive',
+    permissionPolicy: 'required',
+    fieldRestriction: 'required',
+    notes: [
+      'Contains AI-generated store MBTI axis scores and evidence. Tenant scope is derived from the related store.',
     ],
     exclusionReason: 'relation-derived-scope',
   },
