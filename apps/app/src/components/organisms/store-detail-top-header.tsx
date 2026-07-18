@@ -1,7 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { ChevronLeft, Globe, UtensilsCrossed } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ChevronLeft, Globe, Moon, Sun, UtensilsCrossed } from 'lucide-react'
+import { useTheme } from 'next-themes'
 
 import { locales, type AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
@@ -16,6 +18,19 @@ const localeLabel: Record<AppLocale, string> = {
 
 export function StoreDetailTopHeader() {
   const { locale, setLocale, t } = useI18n()
+  const { resolvedTheme, theme, setTheme } = useTheme()
+  const [isMounted, setIsMounted] = useState(false)
+
+  useEffect(() => {
+    setIsMounted(true)
+  }, [])
+
+  const activeTheme = resolvedTheme ?? theme ?? 'system'
+  const isDark = activeTheme === 'dark'
+
+  const handleToggleTheme = () => {
+    setTheme(isDark ? 'light' : 'dark')
+  }
 
   return (
     <AppHeader
@@ -24,7 +39,7 @@ export function StoreDetailTopHeader() {
         <div className="flex items-center gap-2">
           <Link
             href="/"
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-border bg-card/35 px-2 text-xs font-semibold text-foreground transition hover:bg-card/55 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+            className="inline-flex h-9 items-center gap-1 rounded-xl border border-border bg-background/65 px-2 text-xs font-semibold text-foreground transition hover:bg-card/55 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring dark:bg-card/35 dark:hover:bg-card/55"
             aria-label={t('store.detail.topHeader.backToMap')}
           >
             <ChevronLeft className="h-4 w-4 text-secondary" />
@@ -44,7 +59,21 @@ export function StoreDetailTopHeader() {
       }
       right={
         <>
-          <div className="flex items-center gap-1 rounded-2xl border border-border bg-card/35 p-1">
+          <button
+            type="button"
+            onClick={handleToggleTheme}
+            aria-label="테마 전환"
+            disabled={!isMounted}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background/65 text-foreground transition hover:bg-card/55 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring dark:bg-card/35 dark:hover:bg-card/55"
+          >
+            {isMounted && isDark ? (
+              <Moon className="h-4 w-4" />
+            ) : (
+              <Sun className="h-4 w-4" />
+            )}
+          </button>
+
+          <div className="flex items-center gap-1 rounded-2xl border border-border bg-background/65 p-1 dark:bg-card/35">
             <span className="hidden items-center gap-1 px-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:inline-flex">
               <Globe className="h-3.5 w-3.5" />
               {t('store.detail.topHeader.language')}
@@ -59,7 +88,7 @@ export function StoreDetailTopHeader() {
                   'h-8 rounded-xl px-2.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring',
                   locale === nextLocale
                     ? 'bg-primary text-primary-foreground shadow-[0_0_0_1px_var(--color-primary)]'
-                    : 'text-foreground hover:bg-card/55',
+                    : 'text-foreground hover:bg-card/55 dark:hover:bg-card/55',
                 ].join(' ')}
               >
                 {localeLabel[nextLocale]}

@@ -158,7 +158,10 @@ export function DiscoveryCardList({
       <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
         {loading
           ? Array.from({ length: 6 }).map((_, i) => (
-              <Card key={i} className="bg-card/45">
+              <Card
+                key={i}
+                className="border border-border/60 bg-white/90 shadow-sm dark:bg-card/45 dark:shadow-[0_12px_40px_rgba(0,0,0,0.3)]"
+              >
                 <CardContent className="p-4">
                   <div className="h-40 w-full rounded-2xl bg-background/20" />
                   <div className="mt-4 h-5 w-2/3 rounded bg-background/20" />
@@ -175,7 +178,7 @@ export function DiscoveryCardList({
                 <Card
                   key={store.id}
                   className={cn(
-                    'group relative h-[477px] gap-0 overflow-visible py-0 bg-card/55 shadow-[0_12px_40px_rgba(0,0,0,0.25)]',
+                    'group relative h-[477px] gap-0 overflow-visible border border-border/60 bg-white/92 py-0 shadow-[0_12px_30px_rgba(15,23,42,0.08)] dark:bg-card/55 dark:shadow-[0_12px_40px_rgba(0,0,0,0.25)]',
                     isExpanded && 'z-30',
                   )}
                 >
@@ -186,30 +189,30 @@ export function DiscoveryCardList({
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                       loading="lazy"
                     />
-                    <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(10,10,11,0.88),rgba(10,10,11,0.12))]" />
+                    <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(15,23,42,0.88),rgba(15,23,42,0.08))] dark:bg-[linear-gradient(to_top,rgba(10,10,11,0.88),rgba(10,10,11,0.12))]" />
                     <div className="absolute left-4 top-4 flex flex-wrap gap-2">
                       {store.openLabel ? (
-                        <Badge className="bg-primary text-primary-foreground">
+                        <Badge className="bg-primary text-primary-foreground shadow-sm dark:bg-primary dark:text-primary-foreground">
                           {store.openLabel}
                         </Badge>
                       ) : null}
                       {typeof store.matchScore === 'number' ? (
-                        <Badge className="bg-secondary text-secondary-foreground">
+                        <Badge className="bg-slate-200 text-slate-900 shadow-sm dark:bg-secondary dark:text-secondary-foreground">
                           <Sparkles className="mr-1 h-3.5 w-3.5" />
                           {Math.round(store.matchScore)}%
                         </Badge>
                       ) : null}
                       <Badge
                         variant="outline"
-                        className="bg-background/50  text-white font-bold text-sm"
+                        className="border-border/70 bg-white/90 text-slate-900 shadow-sm text-sm font-bold dark:bg-background/50 dark:text-white"
                       >
-                        <Star className="mr-1 text-secondary" size={16} />
+                        <Star className="mr-1 text-slate-500 dark:text-secondary" size={16} />
                         {store.rating.toFixed(1)}
                       </Badge>
                     </div>
                     {crowd ? (
                       <div className="absolute right-4 top-4 flex flex-wrap gap-2">
-                        <Badge className="bg-accent text-primary-foreground">
+                        <Badge className="bg-slate-900 text-white shadow-sm dark:bg-accent dark:text-primary-foreground">
                           {crowd}
                         </Badge>
                       </div>
@@ -220,9 +223,9 @@ export function DiscoveryCardList({
                           <Badge
                             key={item.key}
                             variant="outline"
-                            className="flex items-center font-bold rounded-full bg-background/35 px-3 py-1 text-xs gap-1"
+                            className="flex items-center gap-1 rounded-full border-border/70 bg-white/88 px-3 py-1 text-xs font-bold text-slate-800 shadow-sm dark:bg-background/35 dark:text-white"
                           >
-                            <ThumbsUp className="text-secondary" size={14} />
+                            <ThumbsUp className="text-slate-500 dark:text-secondary" size={14} />
                             <span>{item.label}</span>
                           </Badge>
                         ))}
@@ -233,9 +236,9 @@ export function DiscoveryCardList({
                   <CardContent className="relative p-0">
                     <div
                       className={cn(
-                        'absolute inset-x-0 top-0 z-20 rounded-b-xl bg-card/55 p-4 transition-all duration-300',
+                        'absolute inset-x-0 top-0 z-20 rounded-b-xl border-t border-border/60 bg-white/92 p-4 transition-all duration-300 dark:bg-card/55 dark:shadow-[20px_28px_40px_-28px_rgba(0,0,0,0.55)]',
                         isExpanded
-                          ? 'min-h-[430px] bg-card shadow-[20px_28px_40px_-28px_rgba(0,0,0,0.55)]'
+                          ? 'min-h-[430px] bg-white shadow-[20px_28px_40px_-28px_rgba(15,23,42,0.18)] dark:bg-card dark:shadow-[20px_28px_40px_-28px_rgba(0,0,0,0.55)]'
                           : 'min-h-[257px]',
                       )}
                     >
@@ -251,12 +254,12 @@ export function DiscoveryCardList({
                           </p>
                           <div className="flex flex-row gap-3">
                             <p className="mt-1 flex items-center text-nowrap gap-1 text-xs text-muted-foreground">
-                              <MapPin className="h-3.5 w-3.5 text-secondary" />
+                              <MapPin className="h-3.5 w-3.5 text-slate-400 dark:text-secondary" />
                               {/* {store.region} ·  */}
                               {store.area}
                             </p>
                             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                              <CircleDollarSign className="h-3.5 w-3.5 text-secondary" />
+                              <CircleDollarSign className="h-3.5 w-3.5 text-slate-400 dark:text-secondary" />
                               {store.priceAvg}
                             </p>
                           </div>
@@ -264,10 +267,10 @@ export function DiscoveryCardList({
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background/20 text-foreground transition hover:bg-card/55 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background/20 text-foreground transition hover:bg-card/55 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring dark:bg-card/35 dark:text-white dark:hover:bg-card/55"
                             aria-label="북마크"
                           >
-                            <Bookmark className="h-4 w-4 text-secondary" />
+                            <Bookmark className="h-4 w-4 text-secondary dark:text-secondary" />
                           </button>
                         </div>
                       </div>

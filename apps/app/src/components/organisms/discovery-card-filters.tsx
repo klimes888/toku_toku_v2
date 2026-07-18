@@ -35,8 +35,8 @@ export function DiscoveryCardFilters() {
   } = useMainContext()
 
   return (
-    <div className="rounded-2xl bg-card/55 py-0 shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
-      <div className="p-4 md:p-5">
+    <div className="rounded-3xl border border-border/60 bg-white/92 py-0 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur-sm dark:bg-card/55 dark:shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
+      <div className="p-4 md:p-6">
         <div className="grid gap-3">
           <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_320px] md:items-center">
             <DiscoverySearchField
@@ -68,7 +68,7 @@ export function DiscoveryCardFilters() {
 
           <div className="grid gap-3">
             <div className="grid gap-2">
-              <p className="text-sm font-semibold text-muted-foreground">
+              <p className="text-sm font-semibold tracking-tight text-slate-600 dark:text-muted-foreground">
                 지역 선택
               </p>
               <DiscoveryLocationButtons
@@ -80,7 +80,7 @@ export function DiscoveryCardFilters() {
               />
             </div>
 
-            <p className="text-sm font-semibold text-muted-foreground">
+            <p className="text-sm font-semibold tracking-tight text-slate-600 dark:text-muted-foreground">
               목적에 맞게 필터링하기
             </p>
             <DiscoverySpecialButtons

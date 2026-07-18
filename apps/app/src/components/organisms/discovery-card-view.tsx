@@ -317,7 +317,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
             </h1>
             {!hasAppliedFilters ? (
               <div className="mt-3">
-                <Badge className="bg-amber-500 text-stone-950">
+                <Badge className="bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-stone-950">
                   큐레이션 모드
                 </Badge>
               </div>
@@ -401,7 +401,7 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
             {popularCards.length === 0 &&
             trendingCards.length === 0 &&
             latestCards.length === 0 ? (
-              <Card className="bg-card/55">
+              <Card className="border border-border/60 bg-white/92 shadow-sm dark:bg-card/55 dark:shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
                 <CardContent className="p-6 text-sm text-muted-foreground">
                   노출할 섹션 데이터가 없습니다.
                 </CardContent>

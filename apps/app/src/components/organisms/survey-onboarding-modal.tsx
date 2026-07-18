@@ -415,7 +415,7 @@ export function SurveyOnboardingModal() {
       <Dialog open={open} onOpenChange={handleCloseAttempt}>
         <DialogContent
           className={cn(
-            'h-[calc(100vh-1rem)] max-h-[calc(100vh-1rem)] overflow-hidden border-0 bg-[#111111] p-0 text-white shadow-[0_30px_120px_rgba(0,0,0,0.55)] sm:max-w-[min(900px,calc(100vw-1rem))]',
+            'h-[calc(100vh-1rem)] max-h-[calc(100vh-1rem)] overflow-hidden border border-border/60 bg-background p-0 text-foreground shadow-[0_30px_120px_rgba(15,23,42,0.18)] dark:border-0 dark:bg-[#111111] dark:text-white dark:shadow-[0_30px_120px_rgba(0,0,0,0.55)] sm:max-w-[min(900px,calc(100vw-1rem))]',
           )}
           showCloseButton={false}
         >
@@ -427,7 +427,7 @@ export function SurveyOnboardingModal() {
                 </div>
               </div>
             ) : !survey || !currentQuestion ? (
-              <div className="flex h-full items-center justify-center p-6 text-center text-white/70">
+              <div className="flex h-full items-center justify-center p-6 text-center text-muted-foreground dark:text-white/70">
                 노출할 앙케이트가 없습니다.
               </div>
             ) : (
@@ -444,13 +444,13 @@ export function SurveyOnboardingModal() {
                 <div className="flex flex-1 flex-col px-4 pb-4 pt-2 sm:px-6 sm:pb-6">
                   <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] gap-5">
                     <div className="flex min-h-0 flex-col gap-4">
-                      <div className="relative min-h-[36vh] flex-1 overflow-hidden rounded-[2rem] bg-black/20">
-                        <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.08),transparent_60%)]">
+                      <div className="relative min-h-[36vh] flex-1 overflow-hidden rounded-[2rem] border border-border/60 bg-muted/35 dark:border-0 dark:bg-black/20">
+                        <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.65),transparent_60%)] dark:bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.08),transparent_60%)]">
                           <div className="text-center">
-                            <div className="text-xs font-medium uppercase tracking-[0.3em] text-white/35">
+                            <div className="text-xs font-medium uppercase tracking-[0.3em] text-muted-foreground dark:text-white/35">
                               Q{currentIndex + 1}
                             </div>
-                            <h3 className="mt-3 text-[clamp(1.6rem,3vw,2.4rem)] font-semibold tracking-tight text-white">
+                            <h3 className="mt-3 text-[clamp(1.6rem,3vw,2.4rem)] font-semibold tracking-tight text-foreground dark:text-white">
                               {questionTitle}
                             </h3>
                           </div>
@@ -487,7 +487,7 @@ export function SurveyOnboardingModal() {
                             disabled={saving}
                             onClick={() => void persistAnswer(currentQuestion, option.key)}
                             className={cn(
-                              'group relative overflow-hidden rounded-[1.5rem] border border-white/10 bg-white/5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60',
+                              'group relative overflow-hidden rounded-[1.5rem] border border-border/60 bg-card text-left transition duration-200 hover:-translate-y-0.5 hover:border-border/90 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:hover:border-white/25 dark:hover:bg-white/10',
                               imageUrl ? 'h-28 sm:h-32' : 'h-20 sm:h-24',
                             )}
                           >
@@ -498,11 +498,18 @@ export function SurveyOnboardingModal() {
                                   alt={optionLabel}
                                   className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                                 />
-                                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.08),rgba(0,0,0,0.65))]" />
+                                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(15,23,42,0.08),rgba(15,23,42,0.65))]" />
                               </div>
                             ) : null}
                             <div className="relative flex h-full items-end p-3">
-                              <div className="text-sm font-medium text-white">
+                              <div
+                                className={cn(
+                                  'text-sm font-medium',
+                                  imageUrl
+                                    ? 'text-white'
+                                    : 'text-foreground dark:text-white',
+                                )}
+                              >
                                 {optionLabel}
                               </div>
                             </div>
@@ -519,19 +526,19 @@ export function SurveyOnboardingModal() {
       </Dialog>
 
       <AlertDialog open={skipConfirmOpen} onOpenChange={setSkipConfirmOpen}>
-        <AlertDialogContent className="border-white/10 bg-[#111318] text-white sm:max-w-md">
+        <AlertDialogContent className="border-border/60 bg-background text-foreground sm:max-w-md dark:border-white/10 dark:bg-[#111318] dark:text-white">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-white">
-              <AlertTriangle className="h-4 w-4 text-amber-400" />
+            <AlertDialogTitle className="flex items-center gap-2 text-foreground dark:text-white">
+              <AlertTriangle className="h-4 w-4 text-slate-500 dark:text-amber-400" />
               정말 취향 추천을 skip하시겠어요?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-white/60">
+            <AlertDialogDescription className="text-muted-foreground dark:text-white/60">
               현재 앙케이트를 닫고 맞춤 추천을 중단합니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <AlertDialogCancel
-              className="border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+              className="border-border/60 bg-background text-foreground hover:bg-slate-50 hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:hover:text-white"
               onClick={() => setSkipConfirmOpen(false)}
             >
               계속하기

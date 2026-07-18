@@ -121,7 +121,7 @@ export function StoreDetailPageClient({
   )
 
   return (
-    <main className="dark min-h-screen bg-background text-[16px] leading-relaxed text-foreground [&_.text-muted-foreground]:text-foreground/78 [&_.text-xs]:text-[13px] [&_.text-sm]:text-[15px] [&_.text-base]:text-[17px] [&_.text-lg]:text-[18px]">
+    <main className="min-h-screen bg-background text-[16px] leading-relaxed text-foreground [&_.text-muted-foreground]:text-foreground/78 [&_.text-xs]:text-[13px] [&_.text-sm]:text-[15px] [&_.text-base]:text-[17px] [&_.text-lg]:text-[18px]">
       <div className="relative">
         <StoreDetailTopHeader />
         <StoreDetailHeader locale={effectiveLocale} store={data.store} />
@@ -132,7 +132,7 @@ export function StoreDetailPageClient({
             onValueChange={(value) => setActiveTab(value as TabKey)}
             className="w-full"
           >
-            <div className="sticky top-14 z-20 -mx-4 border-b border-border bg-[rgba(14,14,16,0.78)] px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
+            <div className="sticky top-14 z-20 -mx-4 border-b border-border/60 bg-background/92 px-4 py-3 backdrop-blur-sm dark:bg-[rgba(14,14,16,0.78)] md:-mx-6 md:px-6">
               <TabsList className="h-12 w-full justify-start overflow-x-auto">
                 <TabsTrigger
                   value="details"

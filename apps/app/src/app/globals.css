@@ -67,43 +67,43 @@
 } */
 
 :root {
-  /* Lantern Warmth - Light mode */
-  --background: #fff8f3;
-  --foreground: #2b2623;
-  --card: #fff1e7;
-  --card-foreground: #2b2623;
-  --popover: #fff8f3;
-  --popover-foreground: #2b2623;
-  --primary: #d54a3a;
+  /* Clean White - Light mode */
+  --background: #ffffff;
+  --foreground: #1f2937;
+  --card: #ffffff;
+  --card-foreground: #1f2937;
+  --popover: #ffffff;
+  --popover-foreground: #1f2937;
+  --primary: #c94f3d;
   --primary-foreground: #ffffff;
-  --secondary: #f2b446;
-  --secondary-foreground: #2b2623;
-  --tertiary: #2f6f5e;
-  --tertiary-foreground: #fff8f3;
-  --quaternary: #c86f3d;
-  --quaternary-foreground: #ffffff;
-  --muted: #eed9c8;
-  --muted-foreground: #6b625e;
-  --accent: #7a4e2a;
-  --accent-foreground: #fff8f3;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --tertiary: #dbeafe;
+  --tertiary-foreground: #1e3a8a;
+  --quaternary: #f1f5f9;
+  --quaternary-foreground: #0f172a;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --accent: #e2e8f0;
+  --accent-foreground: #0f172a;
   --destructive: #8f2a1f;
   --destructive-foreground: #ffffff;
-  --border: rgba(43, 38, 35, 0.14);
-  --input: rgba(43, 38, 35, 0.18);
-  --ring: rgba(242, 180, 70, 0.28);
-  --chart-1: #d54a3a;
-  --chart-2: #f2b446;
-  --chart-3: #7a4e2a;
-  --chart-4: #6b625e;
-  --chart-5: #2b2623;
-  --sidebar: #fff1e7;
-  --sidebar-foreground: #2b2623;
-  --sidebar-primary: #d54a3a;
+  --border: rgba(15, 23, 42, 0.08);
+  --input: rgba(15, 23, 42, 0.12);
+  --ring: rgba(201, 79, 61, 0.22);
+  --chart-1: #c94f3d;
+  --chart-2: #64748b;
+  --chart-3: #334155;
+  --chart-4: #94a3b8;
+  --chart-5: #0f172a;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1f2937;
+  --sidebar-primary: #c94f3d;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f2b446;
-  --sidebar-accent-foreground: #2b2623;
-  --sidebar-border: rgba(43, 38, 35, 0.14);
-  --sidebar-ring: rgba(242, 180, 70, 0.28);
+  --sidebar-accent: #e2e8f0;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: rgba(15, 23, 42, 0.08);
+  --sidebar-ring: rgba(201, 79, 61, 0.22);
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
     Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif,

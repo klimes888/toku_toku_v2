@@ -275,7 +275,7 @@ export function StoreDetailMenuTab({
         }}
       />
 
-      <Card className="bg-card/55">
+      <Card className="bg-white/92 shadow-sm dark:bg-card/55 dark:shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
@@ -307,7 +307,7 @@ export function StoreDetailMenuTab({
         </CardContent>
       </Card>
 
-      <Card className="bg-card/55">
+      <Card className="bg-white/92 shadow-sm dark:bg-card/55 dark:shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
             <Tags className="h-4 w-4 text-primary" />
@@ -339,7 +339,7 @@ export function StoreDetailMenuTab({
         </CardContent>
       </Card>
 
-      <Card className="bg-card/55">
+      <Card className="bg-white/92 shadow-sm dark:bg-card/55 dark:shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
         <CardContent className="p-5">
           <div className="flex items-center gap-2">
             <Tags className="h-4 w-4 text-primary" />
@@ -409,7 +409,7 @@ export function StoreDetailMenuTab({
       </Card>
 
       {filteredAnyMenus ? (
-        <div className="sticky top-[56px] z-10 -mx-4 border-y border-border bg-[rgba(14,14,16,0.78)] px-4 py-2 backdrop-blur-sm md:-mx-6 md:px-6">
+        <div className="sticky top-[56px] z-10 -mx-4 border-y border-border/60 bg-background/92 px-4 py-2 backdrop-blur-sm dark:border-border dark:bg-[rgba(14,14,16,0.78)] md:-mx-6 md:px-6">
           <div className="flex items-center gap-2 overflow-x-auto">
             {groupsSorted
               .filter((group) =>
@@ -421,7 +421,7 @@ export function StoreDetailMenuTab({
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className="h-8 shrink-0 rounded-full bg-card/35 px-3 text-xs hover:bg-card/55"
+                  className="h-8 shrink-0 rounded-full bg-white px-3 text-xs text-foreground shadow-sm hover:bg-slate-50 dark:bg-card/35 dark:text-white dark:hover:bg-card/55"
                   onClick={() => scrollToGroup(g.id)}
                 >
                   {t(locale, g.title) || msg('store.detail.menu.section')}
@@ -432,7 +432,7 @@ export function StoreDetailMenuTab({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-8 shrink-0 rounded-full bg-card/35 px-3 text-xs hover:bg-card/55"
+                className="h-8 shrink-0 rounded-full bg-white px-3 text-xs text-foreground shadow-sm hover:bg-slate-50 dark:bg-card/35 dark:text-white dark:hover:bg-card/55"
                 onClick={() => scrollToGroup('standalone')}
               >
                 {msg('store.detail.menu.standaloneTitle')}
