@@ -28,7 +28,6 @@ export const registeredCollectionSlugs = [
   'feature_tags',
   'feature_stores',
   'feature_users',
-  'feature_user_surveys',
   'feature_survey_definitions',
   'feature_survey_questions',
   'feature_survey_responses',
@@ -388,18 +387,6 @@ export const collectionPolicyRegistry: Record<
     permissionPolicy: 'required',
     fieldRestriction: 'required',
     notes: ['User preference vector data linked to profiles; not tenant-owned.'],
-    exclusionReason: 'global-user-data',
-  },
-  feature_user_surveys: {
-    scope: 'shared',
-    tenantWrapper: 'exclude',
-    publicReadIntent: 'none',
-    sensitivity: 'pii',
-    permissionPolicy: 'required',
-    fieldRestriction: 'required',
-    notes: [
-      'Survey-derived preference vector data linked to profiles; preserves explicit user answers separately from behavior-based scoring.',
-    ],
     exclusionReason: 'global-user-data',
   },
   feature_survey_definitions: {

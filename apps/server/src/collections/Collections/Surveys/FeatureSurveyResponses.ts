@@ -10,7 +10,6 @@ import {
   FEATURE_SURVEY_SYNC_STATUS_OPTIONS,
 } from './utils/shared'
 import { prepareFeatureSurveyResponseData } from './utils/response-service'
-import { syncFeatureUserSurveyForProfile } from '@/jobs/feature-users/sync-feature-user-survey'
 import { syncFeatureUserForProfile } from '@/jobs/feature-users/sync-feature-user'
 import type { Profile } from '@/payload-types'
 
@@ -97,11 +96,6 @@ export const FeatureSurveyResponses: ExtendCollectType = {
           })) as Profile
 
           const results = await Promise.allSettled([
-            syncFeatureUserSurveyForProfile({
-              profile,
-              response: doc as any,
-              req,
-            }),
             syncFeatureUserForProfile({
               profile,
               req,

@@ -32,16 +32,16 @@ export const COLLECTION_LABELS = {
     { ko: '유저 피처', ja: 'ユーザー特徴', en: 'User Feature' },
     { ko: '유저 피처', ja: 'ユーザー特徴', en: 'User Features' },
   ),
-  feature_user_surveys: createLabels(
-    { ko: '설문 피처', ja: 'アンケート特徴', en: 'Survey Feature' },
-    { ko: '설문 피처', ja: 'アンケート特徴', en: 'Survey Features' },
-  ),
   feature_survey_definitions: createLabels(
     { ko: '취향 앙케이트', ja: '嗜好アンケート', en: 'Feature Survey' },
     { ko: '취향 앙케이트', ja: '嗜好アンケート', en: 'Feature Surveys' },
   ),
   feature_survey_questions: createLabels(
-    { ko: '앙케이트 문항', ja: 'アンケート設問', en: 'Feature Survey Question' },
+    {
+      ko: '앙케이트 문항',
+      ja: 'アンケート設問',
+      en: 'Feature Survey Question',
+    },
     {
       ko: '앙케이트 문항',
       ja: 'アンケート設問',
@@ -49,7 +49,11 @@ export const COLLECTION_LABELS = {
     },
   ),
   feature_survey_responses: createLabels(
-    { ko: '앙케이트 응답', ja: 'アンケート回答', en: 'Feature Survey Response' },
+    {
+      ko: '앙케이트 응답',
+      ja: 'アンケート回答',
+      en: 'Feature Survey Response',
+    },
     {
       ko: '앙케이트 응답',
       ja: 'アンケート回答',

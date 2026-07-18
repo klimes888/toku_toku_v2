@@ -555,6 +555,156 @@ export async function calculateFeatureUser(args: {
     }
   }
 
+  const surveyResponses = await fetchDocs<FeatureSurveyResponseDoc>(req, {
+    collection: 'feature_survey_responses',
+    limit: CALCULATION_LIMITS.feature_survey_responses,
+    where: {
+      and: [
+        {
+          profile: { equals: profileId },
+        },
+        {
+          status: { not_equals: 'skipped' },
+        },
+      ],
+    },
+  })
+
+  const surveyResponseByKey = new Map<string, FeatureSurveyResponseDoc>()
+  for (const response of [...surveyResponses].sort((left, right) =>
+    String(right.updatedAt ?? '').localeCompare(String(left.updatedAt ?? '')),
+  )) {
+    const surveyKey = asString(response.survey_key, '').trim()
+    const responseKey = surveyKey || `response:${asId(response.id) ?? ''}`
+    if (!responseKey || surveyResponseByKey.has(responseKey)) continue
+    surveyResponseByKey.set(responseKey, response)
+  }
+
+  if (surveyResponseByKey.size > 0) {
+    const contributions = new Map<string, FeatureContribution>()
+
+    for (const response of surveyResponseByKey.values()) {
+      const resolvedMappings = Array.isArray(response.resolved_feature_mappings)
+        ? response.resolved_feature_mappings
+        : []
+
+      for (const mapping of resolvedMappings) {
+        const type = asFeatureScoreType(mapping.type)
+        const value = asString(mapping.value).toLowerCase()
+        if (!type || !value) continue
+
+        mergeContribution(
+          contributions,
+          createContribution({
+            confidence: clamp(
+              asNumber(
+                mapping.confidence_score,
+                SOURCE_CONFIDENCE.feature_survey_responses,
+              ),
+              0,
+              1,
+            ),
+            negativeScore: clamp(asNumber(mapping.negative_score, 0), 0, SCORE_LIMITS.max),
+            reason: getReason(
+              mapping.reason,
+              `survey response ${response.survey_key ?? ''}`.trim(),
+            ),
+            score: clamp(asNumber(mapping.score, 0), 0, SCORE_LIMITS.max),
+            source: 'feature_survey_responses',
+            type,
+            value,
+            weight: 1,
+          }),
+        )
+      }
+    }
+
+    const feature_scores = finalizeContributions(contributions)
+    const match_vector = buildMatchVectorFromFeatureScores(feature_scores)
+    const surveyResponseCount = surveyResponseByKey.size
+
+    if (feature_scores.length === 0) {
+      return {
+        confidence_score: 0,
+        feature_scores,
+        last_calculated_at: new Date().toISOString(),
+        match_vector,
+        preference_completeness: 0,
+        should_update: false,
+        skip_reason: 'No usable survey contributions were produced.',
+        strong_preferences: [],
+        summary: buildSummary({
+          active: false,
+          featureTagCount: 0,
+          surveyResponseCount,
+          reviewCount: 0,
+          storeLikeCount: 0,
+          usedStoreViewEventCount: 0,
+        }),
+        used_store_view_event_ids: [],
+        weak_preferences: [],
+        status: 'draft',
+      }
+    }
+
+    const confidence_score = clamp(
+      feature_scores.reduce((sum, item) => sum + item.confidence_score, 0) /
+        feature_scores.length,
+      0,
+      1,
+    )
+
+    const preference_completeness = clamp(
+      (Math.min(surveyResponseCount, 5) / 5) * 0.25,
+      0,
+      1,
+    )
+
+    const strong_preferences = feature_scores.slice(0, 8).map((item) => ({
+      label: buildLabel(item.type, item.value),
+      score: item.score,
+      type: item.type,
+      value: item.value,
+    }))
+
+    const weak_preferences = [...feature_scores]
+      .filter((item) => item.score <= 4 || item.confidence_score <= 0.5)
+      .sort(
+        (left, right) =>
+          left.score - right.score ||
+          left.confidence_score - right.confidence_score,
+      )
+      .slice(0, 8)
+      .map((item) => ({
+        label: buildLabel(item.type, item.value),
+        reason: item.reason,
+        score: item.score,
+        type: item.type,
+        value: item.value,
+      }))
+
+    return {
+      confidence_score,
+      feature_scores,
+      last_calculated_at: new Date().toISOString(),
+      match_vector,
+      preference_completeness,
+      should_update: true,
+      strong_preferences,
+      summary: buildSummary({
+        active: true,
+        featureTagCount: 0,
+        surveyResponseCount,
+        reviewCount: 0,
+        storeLikeCount: 0,
+        usedStoreViewEventCount: 0,
+      }),
+      used_store_view_event_ids: [],
+      weak_preferences,
+      status: 'active',
+    }
+  }
+
   const pendingStoreViewEvents = await fetchDocs<StoreViewEventDoc>(req, {
     collection: 'store_view_events',
     limit: CALCULATION_LIMITS.store_view_events,
@@ -670,21 +820,6 @@ export async function calculateFeatureUser(args: {
     limit: CALCULATION_LIMITS.feature_tags,
   })
 
-  const surveyResponses = await fetchDocs<FeatureSurveyResponseDoc>(req, {
-    collection: 'feature_survey_responses',
-    limit: CALCULATION_LIMITS.feature_survey_responses,
-    where: {
-      and: [
-        {
-          profile: { equals: profileId },
-        },
-        {
-          status: { not_equals: 'skipped' },
-        },
-      ],
-    },
-  })
-
   const storeVectorByStoreId = new Map<Id, Record<string, number>>()
   for (const featureStore of storeFeatures) {
     const storeId = asId(featureStore.store)
@@ -696,7 +831,6 @@ export async function calculateFeatureUser(args: {
   }
 
   const profileFeatureTags: FeatureTagDoc[] = []
-  const surveyResponseByKey = new Map<string, FeatureSurveyResponseDoc>()
   const groupedFallbackTags = new Map<Id, Record<string, number>>()
 
   for (const tag of featureTags) {
@@ -767,15 +901,6 @@ export async function calculateFeatureUser(args: {
         weight: asNumber(tag.weight, 1) * SOURCE_WEIGHTS.feature_tags,
       }),
     )
-  }
-
-  for (const response of [...surveyResponses].sort((left, right) =>
-    String(right.updatedAt ?? '').localeCompare(String(left.updatedAt ?? '')),
-  )) {
-    const surveyKey = asString(response.survey_key, '').trim()
-    const responseKey = surveyKey || `response:${asId(response.id) ?? ''}`
-    if (!responseKey || surveyResponseByKey.has(responseKey)) continue
-    surveyResponseByKey.set(responseKey, response)
   }
 
   for (const response of surveyResponseByKey.values()) {
