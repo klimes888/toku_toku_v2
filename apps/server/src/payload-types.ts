@@ -94,6 +94,7 @@ export interface Config {
     ratings: Rating;
     feature_tags: FeatureTag;
     feature_stores: FeatureStore;
+    store_mbti_profiles: StoreMbtiProfile;
     'review-likes': ReviewLike;
     'store-likes': StoreLike;
     feature_users: FeatureUser;
@@ -122,6 +123,7 @@ export interface Config {
       seats: 'seats';
       'popular-times': 'popular-times';
       feature_stores: 'feature_stores';
+      store_mbti_profiles: 'store_mbti_profiles';
     };
     users: {
       access_grants: 'access_grants';
@@ -161,6 +163,7 @@ export interface Config {
     ratings: RatingsSelect<false> | RatingsSelect<true>;
     feature_tags: FeatureTagsSelect<false> | FeatureTagsSelect<true>;
     feature_stores: FeatureStoresSelect<false> | FeatureStoresSelect<true>;
+    store_mbti_profiles: StoreMbtiProfilesSelect<false> | StoreMbtiProfilesSelect<true>;
     'review-likes': ReviewLikesSelect<false> | ReviewLikesSelect<true>;
     'store-likes': StoreLikesSelect<false> | StoreLikesSelect<true>;
     feature_users: FeatureUsersSelect<false> | FeatureUsersSelect<true>;
@@ -660,6 +663,11 @@ export interface Store {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  store_mbti_profiles?: {
+    docs?: (number | StoreMbtiProfile)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -862,6 +870,66 @@ export interface Profile {
   age?: number | null;
   country?: ('kr' | 'jp' | 'ch' | 'etc') | null;
   languagePreference?: ('ko' | 'ja' | 'en') | null;
+  /**
+   * 유저가 직접 선택한 MBTI 유형. 선택하지 않을 수 있음.
+   */
+  mbti_type?:
+    | (
+        | 'unknown'
+        | 'INTJ'
+        | 'INTP'
+        | 'ENTJ'
+        | 'ENTP'
+        | 'INFJ'
+        | 'INFP'
+        | 'ENFJ'
+        | 'ENFP'
+        | 'ISTJ'
+        | 'ISFJ'
+        | 'ESTJ'
+        | 'ESFJ'
+        | 'ISTP'
+        | 'ISFP'
+        | 'ESTP'
+        | 'ESFP'
+      )
+    | null;
+  /**
+   * 16Personalities식 A/T 확장 축.
+   */
+  mbti_variant?: ('unknown' | 'A' | 'T') | null;
+  /**
+   * 유저 성향의 축별 강도. 각 값은 0~100이며 반대 축과 합산해 해석한다.
+   */
+  mbti_axes?: {
+    introversion?: number | null;
+    extraversion?: number | null;
+    intuition?: number | null;
+    sensing?: number | null;
+    thinking?: number | null;
+    feeling?: number | null;
+    perceiving?: number | null;
+    judging?: number | null;
+    assertive?: number | null;
+    turbulent?: number | null;
+  };
+  /**
+   * MBTI 정보가 입력되거나 추론된 경로.
+   */
+  mbti_source?: ('user' | 'survey' | 'inferred') | null;
+  mbti_updated_at?: string | null;
+  /**
+   * 프로필 UI에서 유저가 직접 조작한 취향 카드 상태. feature_users 매핑 전 원본 UI 상태.
+   */
+  preference_cards?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   relationshipStatus?: ('single' | 'in_relationship' | 'married' | 'unknown') | null;
   visibility?: ('public' | 'private') | null;
   lastActiveAt?: string | null;
@@ -1296,6 +1364,156 @@ export interface FeatureStore {
     | number
     | boolean
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_mbti_profiles".
+ */
+export interface StoreMbtiProfile {
+  id: number;
+  store: number | Store;
+  status: 'draft' | 'analyzing' | 'analyzed' | 'failed';
+  source: 'ai' | 'admin' | 'system';
+  /**
+   * MBTI 축 분석에 사용한 모델명
+   */
+  model_name?: string | null;
+  /**
+   * 이 매장과 잘 맞는 유저 성향의 축별 강도. 각 값은 0~100.
+   */
+  preferred_axes?: {
+    introversion?: number | null;
+    extraversion?: number | null;
+    intuition?: number | null;
+    sensing?: number | null;
+    thinking?: number | null;
+    feeling?: number | null;
+    perceiving?: number | null;
+    judging?: number | null;
+    assertive?: number | null;
+    turbulent?: number | null;
+  };
+  /**
+   * 16개 MBTI 유형별 매장 적합도. UI의 MBTI 궁합 퍼센트 표시용.
+   */
+  mbti_type_scores?:
+    | {
+        type:
+          | 'INTJ'
+          | 'INTP'
+          | 'ENTJ'
+          | 'ENTP'
+          | 'INFJ'
+          | 'INFP'
+          | 'ENFJ'
+          | 'ENFP'
+          | 'ISTJ'
+          | 'ISFJ'
+          | 'ESTJ'
+          | 'ESFJ'
+          | 'ISTP'
+          | 'ISFP'
+          | 'ESTP'
+          | 'ESFP';
+        score: number;
+        confidence_score?: number | null;
+        reason?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 축별 점수 판단 근거. 매장 상세 설명에 사용.
+   */
+  axis_reasons?:
+    | {
+        axis:
+          | 'introversion'
+          | 'extraversion'
+          | 'intuition'
+          | 'sensing'
+          | 'thinking'
+          | 'feeling'
+          | 'perceiving'
+          | 'judging'
+          | 'assertive'
+          | 'turbulent';
+        score?: number | null;
+        reason?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 이 매장과 잘 맞는 MBTI 성향 요약.
+   */
+  summary?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * 매장 MBTI 분석 전체 신뢰도.
+   */
+  confidence_score?: number | null;
+  /**
+   * 리뷰, 메뉴, 좌석, 분위기 등 분석 근거.
+   */
+  evidence?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * AI 분석 입력으로 사용한 매장 요약 데이터.
+   */
+  input_snapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * AI 원본 응답. 디버깅 및 재분석용.
+   */
+  raw_ai_response?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  error_message?: string | null;
+  last_calculated_at?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2718,6 +2936,10 @@ export interface PayloadLockedDocument {
         value: number | FeatureStore;
       } | null)
     | ({
+        relationTo: 'store_mbti_profiles';
+        value: number | StoreMbtiProfile;
+      } | null)
+    | ({
         relationTo: 'review-likes';
         value: number | ReviewLike;
       } | null)
@@ -2916,6 +3138,7 @@ export interface StoresSelect<T extends boolean = true> {
   seats?: T;
   'popular-times'?: T;
   feature_stores?: T;
+  store_mbti_profiles?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3136,6 +3359,25 @@ export interface ProfilesSelect<T extends boolean = true> {
   age?: T;
   country?: T;
   languagePreference?: T;
+  mbti_type?: T;
+  mbti_variant?: T;
+  mbti_axes?:
+    | T
+    | {
+        introversion?: T;
+        extraversion?: T;
+        intuition?: T;
+        sensing?: T;
+        thinking?: T;
+        feeling?: T;
+        perceiving?: T;
+        judging?: T;
+        assertive?: T;
+        turbulent?: T;
+      };
+  mbti_source?: T;
+  mbti_updated_at?: T;
+  preference_cards?: T;
   relationshipStatus?: T;
   visibility?: T;
   lastActiveAt?: T;
@@ -3405,6 +3647,56 @@ export interface FeatureStoresSelect<T extends boolean = true> {
   analyzed_at?: T;
   approved_at?: T;
   review_stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store_mbti_profiles_select".
+ */
+export interface StoreMbtiProfilesSelect<T extends boolean = true> {
+  store?: T;
+  status?: T;
+  source?: T;
+  model_name?: T;
+  preferred_axes?:
+    | T
+    | {
+        introversion?: T;
+        extraversion?: T;
+        intuition?: T;
+        sensing?: T;
+        thinking?: T;
+        feeling?: T;
+        perceiving?: T;
+        judging?: T;
+        assertive?: T;
+        turbulent?: T;
+      };
+  mbti_type_scores?:
+    | T
+    | {
+        type?: T;
+        score?: T;
+        confidence_score?: T;
+        reason?: T;
+        id?: T;
+      };
+  axis_reasons?:
+    | T
+    | {
+        axis?: T;
+        score?: T;
+        reason?: T;
+        id?: T;
+      };
+  summary?: T;
+  confidence_score?: T;
+  evidence?: T;
+  input_snapshot?: T;
+  raw_ai_response?: T;
+  error_message?: T;
+  last_calculated_at?: T;
   updatedAt?: T;
   createdAt?: T;
 }

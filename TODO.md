@@ -40,6 +40,8 @@ ranking_segments
 3. 좌석 중요
 4. 거리 중요
 
+매장과 유저의 mbti도 조사 필요
+
 apps/server/src/collections/Stores/Stores/index.ts
 rating: rating과 Rating Summaries의 tabelog, google의 평균값
 

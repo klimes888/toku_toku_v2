@@ -1,6 +1,10 @@
 import { ExtendCollectType } from '@/collections/shared'
 import { COLLECTION_LABELS } from '@/collections/admin-labels'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  currentProfileEndpoint,
+  updateCurrentProfileEndpoint,
+} from './apis/me'
 
 export const Profiles: ExtendCollectType = {
   slug: 'profiles',
@@ -16,7 +20,7 @@ export const Profiles: ExtendCollectType = {
     group: ADMIN_GROUPS.ACCESS,
     defaultColumns: ['id', 'nickname', 'user'],
   },
-  endpoints: [],
+  endpoints: [currentProfileEndpoint, updateCurrentProfileEndpoint],
   fields: [
     {
       name: 'user',
@@ -211,6 +215,19 @@ export const Profiles: ExtendCollectType = {
         date: {
           pickerAppearance: 'dayAndTime',
         },
+      },
+    },
+    {
+      name: 'preference_cards',
+      label: {
+        en: 'Preference Cards',
+        ko: '취향 카드',
+      },
+      type: 'json',
+      defaultValue: [],
+      admin: {
+        description:
+          '프로필 UI에서 유저가 직접 조작한 취향 카드 상태. feature_users 매핑 전 원본 UI 상태.',
       },
     },
     {

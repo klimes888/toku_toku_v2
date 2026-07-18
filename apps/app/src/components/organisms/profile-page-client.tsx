@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import {
+  Brain,
   ChevronLeft,
   Eye,
   Globe2,
@@ -16,7 +17,13 @@ import {
   UserRound,
 } from 'lucide-react'
 import Link from 'next/link'
+import { toast } from 'sonner'
 
+import {
+  getMyProfileAction,
+  updateMyProfileAction,
+  type MyProfile,
+} from '@/actions/profile.actions'
 import { useAuthContext } from '@/context/AuthContext'
 import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -24,6 +31,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
 import { AppHeader as SiteHeader } from '@/components/ui/app-header'
 
@@ -35,6 +49,55 @@ type PreferenceCard = {
   score: number
   confidence: number
   active: boolean
+}
+
+type MbtiType =
+  | 'unknown'
+  | 'INTJ'
+  | 'INTP'
+  | 'ENTJ'
+  | 'ENTP'
+  | 'INFJ'
+  | 'INFP'
+  | 'ENFJ'
+  | 'ENFP'
+  | 'ISTJ'
+  | 'ISFJ'
+  | 'ESTJ'
+  | 'ESFJ'
+  | 'ISTP'
+  | 'ISFP'
+  | 'ESTP'
+  | 'ESFP'
+
+type MbtiVariant = 'unknown' | 'A' | 'T'
+
+type MbtiAxes = {
+  introversion: number
+  extraversion: number
+  intuition: number
+  sensing: number
+  thinking: number
+  feeling: number
+  perceiving: number
+  judging: number
+  assertive: number
+  turbulent: number
+}
+
+type MbtiState = {
+  type: MbtiType
+  variant: MbtiVariant
+  axes: MbtiAxes
+}
+
+type MbtiAxisPair = {
+  left: keyof MbtiAxes
+  leftCode: string
+  leftLabel: string
+  right: keyof MbtiAxes
+  rightCode: string
+  rightLabel: string
 }
 
 const SAMPLE_PREFERENCES: PreferenceCard[] = [
@@ -170,8 +233,92 @@ const AVAILABLE_PREFERENCES: PreferenceCard[] = [
   },
 ]
 
+const MBTI_TYPES: MbtiType[] = [
+  'unknown',
+  'INTJ',
+  'INTP',
+  'ENTJ',
+  'ENTP',
+  'INFJ',
+  'INFP',
+  'ENFJ',
+  'ENFP',
+  'ISTJ',
+  'ISFJ',
+  'ESTJ',
+  'ESFJ',
+  'ISTP',
+  'ISFP',
+  'ESTP',
+  'ESFP',
+]
+
+const MBTI_AXIS_PAIRS: MbtiAxisPair[] = [
+  {
+    left: 'introversion',
+    leftCode: 'I',
+    leftLabel: '내향',
+    right: 'extraversion',
+    rightCode: 'E',
+    rightLabel: '외향',
+  },
+  {
+    left: 'intuition',
+    leftCode: 'N',
+    leftLabel: '직관',
+    right: 'sensing',
+    rightCode: 'S',
+    rightLabel: '감각',
+  },
+  {
+    left: 'thinking',
+    leftCode: 'T',
+    leftLabel: '사고',
+    right: 'feeling',
+    rightCode: 'F',
+    rightLabel: '감정',
+  },
+  {
+    left: 'perceiving',
+    leftCode: 'P',
+    leftLabel: '인식',
+    right: 'judging',
+    rightCode: 'J',
+    rightLabel: '판단',
+  },
+  {
+    left: 'assertive',
+    leftCode: 'A',
+    leftLabel: '자기확신',
+    right: 'turbulent',
+    rightCode: 'T',
+    rightLabel: '민감',
+  },
+]
+
+const DEFAULT_MBTI: MbtiState = {
+  type: 'unknown',
+  variant: 'unknown',
+  axes: {
+    introversion: 50,
+    extraversion: 50,
+    intuition: 50,
+    sensing: 50,
+    thinking: 50,
+    feeling: 50,
+    perceiving: 50,
+    judging: 50,
+    assertive: 50,
+    turbulent: 50,
+  },
+}
+
 function clampScore(value: number) {
   return Math.max(0, Math.min(10, value))
+}
+
+function clampPercent(value: number) {
+  return Math.max(0, Math.min(100, value))
 }
 
 function getInitials(source: string) {
@@ -184,6 +331,43 @@ function getInitials(source: string) {
     .padEnd(2, '·')
 }
 
+function MbtiAxisSlider({
+  pair,
+  value,
+  onChange,
+}: {
+  pair: MbtiAxisPair
+  value: number
+  onChange: (value: number) => void
+}) {
+  const leftValue = clampPercent(value)
+  const rightValue = 100 - leftValue
+
+  return (
+    <div className="grid gap-3 rounded-lg border border-border bg-background/65 p-3">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="font-semibold text-foreground">
+          {pair.leftCode} {leftValue}%
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {pair.leftLabel} / {pair.rightLabel}
+        </span>
+        <span className="font-semibold text-foreground">
+          {pair.rightCode} {rightValue}%
+        </span>
+      </div>
+      <Slider
+        value={[leftValue]}
+        min={0}
+        max={100}
+        step={1}
+        onValueChange={([next]) => onChange(clampPercent(next ?? 50))}
+        aria-label={`${pair.leftLabel} ${pair.rightLabel} MBTI 축`}
+      />
+    </div>
+  )
+}
+
 function readAvatarUrl(avatar: unknown): string | undefined {
   if (!avatar) return undefined
   if (typeof avatar === 'string') return avatar
@@ -192,6 +376,80 @@ function readAvatarUrl(avatar: unknown): string | undefined {
     return typeof url === 'string' ? url : undefined
   }
   return undefined
+}
+
+function isMbtiType(value: unknown): value is MbtiType {
+  return typeof value === 'string' && MBTI_TYPES.includes(value as MbtiType)
+}
+
+function isMbtiVariant(value: unknown): value is MbtiVariant {
+  return value === 'unknown' || value === 'A' || value === 'T'
+}
+
+function normalizeProfilePreferences(value: unknown): PreferenceCard[] | null {
+  if (!Array.isArray(value)) return null
+
+  const cards = value
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null
+      const record = item as Partial<PreferenceCard>
+      if (
+        typeof record.id !== 'string' ||
+        typeof record.type !== 'string' ||
+        typeof record.label !== 'string' ||
+        typeof record.value !== 'string'
+      ) {
+        return null
+      }
+
+      return {
+        id: record.id,
+        type: record.type,
+        label: record.label,
+        value: record.value,
+        score: clampScore(
+          typeof record.score === 'number' ? record.score : 0,
+        ),
+        confidence: Math.max(
+          0,
+          Math.min(
+            1,
+            typeof record.confidence === 'number' ? record.confidence : 0,
+          ),
+        ),
+        active: record.active !== false,
+      }
+    })
+    .filter((item): item is PreferenceCard => item !== null)
+
+  return cards.length > 0 ? cards : null
+}
+
+function normalizeProfileMbti(profile: MyProfile): MbtiState {
+  const axes = { ...DEFAULT_MBTI.axes }
+  const sourceAxes = profile.mbti_axes
+
+  if (sourceAxes && typeof sourceAxes === 'object') {
+    for (const pair of MBTI_AXIS_PAIRS) {
+      const left = sourceAxes[pair.left]
+      const right = sourceAxes[pair.right]
+      if (typeof left === 'number') {
+        axes[pair.left] = clampPercent(left)
+        axes[pair.right] = 100 - axes[pair.left]
+      } else if (typeof right === 'number') {
+        axes[pair.right] = clampPercent(right)
+        axes[pair.left] = 100 - axes[pair.right]
+      }
+    }
+  }
+
+  return {
+    type: isMbtiType(profile.mbti_type) ? profile.mbti_type : 'unknown',
+    variant: isMbtiVariant(profile.mbti_variant)
+      ? profile.mbti_variant
+      : 'unknown',
+    axes,
+  }
 }
 
 function PreferenceEditorCard({
@@ -311,9 +569,18 @@ export function ProfilePageClient() {
   const [preferences, setPreferences] =
     React.useState<PreferenceCard[]>(SAMPLE_PREFERENCES)
   const [addQuery, setAddQuery] = React.useState('')
+  const [mbti, setMbti] = React.useState<MbtiState>(DEFAULT_MBTI)
+  const [profile, setProfile] = React.useState<MyProfile | null>(null)
+  const [profileLoading, setProfileLoading] = React.useState(true)
+  const [isSaving, startSaving] = React.useTransition()
 
-  const displayName = user?.username || user?.email || '게스트 사용자'
+  const displayName =
+    profile?.nickname || user?.username || user?.email || '게스트 사용자'
   const avatarUrl = readAvatarUrl(user?.avatar)
+  const mbtiLabel =
+    mbti.type === 'unknown'
+      ? '미설정'
+      : `${mbti.type}${mbti.variant !== 'unknown' ? `-${mbti.variant}` : ''}`
   const activePreferences = preferences.filter((item) => item.active)
   const existingPreferenceIds = new Set(preferences.map((item) => item.id))
   const addablePreferences = AVAILABLE_PREFERENCES.filter((item) => {
@@ -354,6 +621,78 @@ export function ProfilePageClient() {
       },
     ])
     setAddQuery('')
+  }
+
+  React.useEffect(() => {
+    let cancelled = false
+
+    const loadProfile = async () => {
+      if (status === 'loading') return
+      if (status !== 'authenticated') {
+        setProfileLoading(false)
+        return
+      }
+
+      setProfileLoading(true)
+      const result = await getMyProfileAction()
+      if (cancelled) return
+
+      if (!result.ok) {
+        setProfileLoading(false)
+        toast.error(result.error)
+        return
+      }
+
+      const nextProfile = result.profile
+      const nextPreferences = normalizeProfilePreferences(
+        nextProfile.preference_cards,
+      )
+
+      setProfile(nextProfile)
+      setMbti(normalizeProfileMbti(nextProfile))
+      if (nextPreferences) {
+        setPreferences(nextPreferences)
+      }
+      setProfileLoading(false)
+    }
+
+    loadProfile()
+
+    return () => {
+      cancelled = true
+    }
+  }, [status])
+
+  const updateMbtiAxis = (pair: MbtiAxisPair, value: number) => {
+    const leftValue = clampPercent(value)
+    setMbti((current) => ({
+      ...current,
+      axes: {
+        ...current.axes,
+        [pair.left]: leftValue,
+        [pair.right]: 100 - leftValue,
+      },
+    }))
+  }
+
+  const handleSaveProfile = () => {
+    startSaving(async () => {
+      const result = await updateMyProfileAction({
+        mbti_type: mbti.type,
+        mbti_variant: mbti.variant,
+        mbti_axes: mbti.axes,
+        mbti_source: 'user',
+        preference_cards: preferences,
+      })
+
+      if (!result.ok) {
+        toast.error(result.error)
+        return
+      }
+
+      setProfile(result.profile)
+      toast.success('프로필 취향을 저장했습니다.')
+    })
   }
 
   return (
@@ -416,6 +755,13 @@ export function ProfilePageClient() {
                     </span>
                     <span className="font-medium">비공개</span>
                   </div>
+                  <div className="flex items-center justify-between gap-3 rounded-md bg-muted/45 px-3 py-2">
+                    <span className="inline-flex items-center gap-2 text-muted-foreground">
+                      <Brain className="size-4" />
+                      MBTI
+                    </span>
+                    <span className="font-medium">{mbtiLabel}</span>
+                  </div>
                 </div>
 
                 <Button className="mt-5 w-full gap-2 rounded-md">
@@ -430,7 +776,9 @@ export function ProfilePageClient() {
                 <div>
                   <p className="text-sm font-semibold">취향 상태</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    현재 화면에서는 카드 조작만 처리합니다.
+                    {profileLoading
+                      ? '프로필 데이터를 불러오는 중입니다.'
+                      : '변경한 취향은 저장 버튼을 눌러 반영합니다.'}
                   </p>
                 </div>
 
@@ -457,6 +805,15 @@ export function ProfilePageClient() {
                     />
                   </div>
                 </div>
+
+                <Button
+                  type="button"
+                  className="w-full rounded-md"
+                  disabled={isSaving || status !== 'authenticated'}
+                  onClick={handleSaveProfile}
+                >
+                  {isSaving ? '저장 중...' : '취향 저장'}
+                </Button>
               </CardContent>
             </Card>
           </aside>
@@ -473,7 +830,8 @@ export function ProfilePageClient() {
                   </h1>
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
                     매장 추천에 사용할 취향을 직접 켜고 점수를 조정하는
-                    화면입니다. 저장과 데이터 매핑은 다음 단계에서 연결합니다.
+                    화면입니다. 저장된 값은 프로필 데이터와 MBTI 매칭에
+                    사용됩니다.
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:flex">
@@ -514,6 +872,71 @@ export function ProfilePageClient() {
                     key={preference.id}
                     preference={preference}
                     onChange={updatePreference}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section className="rounded-lg border border-border bg-card p-4 shadow-sm">
+              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Brain className="size-5 text-primary" />
+                    <h2 className="text-lg font-semibold">MBTI 설정</h2>
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    매장 MBTI 축과 비교할 내 성향 강도를 직접 조정합니다.
+                  </p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2 md:w-[360px]">
+                  <Select
+                    value={mbti.type}
+                    onValueChange={(value) =>
+                      setMbti((current) => ({
+                        ...current,
+                        type: value as MbtiType,
+                      }))
+                    }
+                  >
+                    <SelectTrigger className="rounded-md">
+                      <SelectValue placeholder="MBTI 유형" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MBTI_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {type === 'unknown' ? '모름' : type}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={mbti.variant}
+                    onValueChange={(value) =>
+                      setMbti((current) => ({
+                        ...current,
+                        variant: value as MbtiVariant,
+                      }))
+                    }
+                  >
+                    <SelectTrigger className="rounded-md">
+                      <SelectValue placeholder="A/T" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unknown">모름</SelectItem>
+                      <SelectItem value="A">A</SelectItem>
+                      <SelectItem value="T">T</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-3">
+                {MBTI_AXIS_PAIRS.map((pair) => (
+                  <MbtiAxisSlider
+                    key={pair.left}
+                    pair={pair}
+                    value={mbti.axes[pair.left]}
+                    onChange={(value) => updateMbtiAxis(pair, value)}
                   />
                 ))}
               </div>
