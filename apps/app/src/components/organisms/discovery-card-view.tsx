@@ -1,6 +1,8 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
 
 import {
   getDiscoverySections,
@@ -11,6 +13,7 @@ import {
 import { getCurrentFeatureUserAction } from '@/actions/matching.actions'
 import { DiscoveryCardFilters } from '@/components/organisms/discovery-card-filters'
 import { DiscoveryCardList } from '@/components/organisms/discovery-card-list'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useMainContext } from '@/context/MainContext'
@@ -18,6 +21,12 @@ import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import type { AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
 import { mapStoresToCards } from '@/lib/store-mapper'
+import {
+  getDiscoverySectionHref,
+  getDiscoverySectionThemeConfig,
+  type DiscoverySectionTheme,
+} from '@/lib/discovery-section'
+import { normalizeMatchVector } from '@/lib/discovery-match-vector'
 import {
   ANONYMOUS_SURVEY_UPDATED_EVENT,
   readAnonymousSurveyDraft,
@@ -28,12 +37,10 @@ type DiscoveryCardViewProps = {
 }
 
 type SectionBlockProps = {
-  description: string
+  theme: DiscoverySectionTheme
   locale: AppLocale
   loading?: boolean
-  sort: string
   stores: ReturnType<typeof mapStoresToCards>
-  title: string
 }
 
 const EMPTY_SECTIONS: GetDiscoverySectionsResult = {
@@ -64,22 +71,34 @@ const EMPTY_SECTIONS: GetDiscoverySectionsResult = {
 }
 
 function SectionBlock({
-  description,
+  theme,
   locale,
   loading = false,
-  sort,
   stores,
-  title,
 }: SectionBlockProps) {
+  const section = getDiscoverySectionThemeConfig(theme, locale)
+  const href = getDiscoverySectionHref(theme)
+
   if (!loading && stores.length === 0) return null
 
   return (
     <section className="grid gap-4">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight md:text-2xl">
-          {title}
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl font-semibold tracking-tight md:text-2xl">
+            {section.title}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {section.description}
+          </p>
+        </div>
+
+        <Button asChild variant="ghost" size="sm" className="shrink-0">
+          <Link href={href} className="gap-1 text-xl font-bold">
+            더보기
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </Button>
       </div>
 
       <DiscoveryCardList
@@ -87,7 +106,7 @@ function SectionBlock({
         hideFooter
         locale={locale}
         loading={loading}
-        sort={sort}
+        sort={section.sort}
         stores={stores}
         page={1}
         totalPages={1}
@@ -96,26 +115,6 @@ function SectionBlock({
       />
     </section>
   )
-}
-
-function normalizeMatchVector(value: unknown): Record<string, number> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-
-  const out: Record<string, number> = {}
-  for (const [key, rawValue] of Object.entries(value)) {
-    const normalizedKey = key.trim().toLowerCase()
-    const score =
-      typeof rawValue === 'number'
-        ? rawValue
-        : typeof rawValue === 'string'
-          ? Number(rawValue)
-          : NaN
-
-    if (!normalizedKey || !Number.isFinite(score) || score <= 0) continue
-    out[normalizedKey] = Math.max(0, Math.min(1, score))
-  }
-
-  return Object.keys(out).length > 0 ? out : null
 }
 
 export function DiscoveryCardView(props: DiscoveryCardViewProps) {
@@ -357,34 +356,22 @@ export function DiscoveryCardView(props: DiscoveryCardViewProps) {
         ) : (
           <div className="grid gap-10 mt-10">
             <SectionBlock
+              theme="match"
               locale={locale}
-              sort="match"
-              title="나와 매칭 된 매장"
-              description="내 취향 신호를 바탕으로 우선 추천되는 매장입니다."
               stores={hasMatchedCards ? matchedCards : []}
               loading={matchedLoading && !hasMatchedCards}
             />
             <SectionBlock
+              theme="popular"
               locale={locale}
-              sort="popular"
-              title="인기 매장"
-              description="지금 가장 주목받는 매장을 먼저 확인하세요."
               stores={popularCards}
             />
             <SectionBlock
+              theme="trending"
               locale={locale}
-              sort="trending"
-              title="현재 인기 상승 중"
-              description="최근 조회 추세가 빠르게 오르는 매장입니다."
               stores={trendingCards}
             />
-            <SectionBlock
-              locale={locale}
-              sort="latest"
-              title="최근 업데이트"
-              description="최근 정보가 갱신된 매장을 모았습니다."
-              stores={latestCards}
-            />
+            <SectionBlock theme="latest" locale={locale} stores={latestCards} />
             {latestCards.length > 0 ? (
               <div
                 ref={latestLoadMoreRef}
