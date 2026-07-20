@@ -10,7 +10,6 @@ import {
   Minus,
   Pencil,
   Plus,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Search,
@@ -30,7 +29,16 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -98,6 +106,13 @@ type MbtiAxisPair = {
   right: keyof MbtiAxes
   rightCode: string
   rightLabel: string
+}
+
+type ProfileBasics = {
+  country: 'kr' | 'jp' | 'ch' | 'etc'
+  languagePreference: 'ko' | 'ja' | 'en'
+  nickname: string
+  visibility: 'public' | 'private'
 }
 
 const SAMPLE_PREFERENCES: PreferenceCard[] = [
@@ -313,6 +328,31 @@ const DEFAULT_MBTI: MbtiState = {
   },
 }
 
+const COUNTRY_LABELS: Record<ProfileBasics['country'], string> = {
+  kr: '한국',
+  jp: '일본',
+  ch: '중국',
+  etc: '그 외',
+}
+
+const LANGUAGE_LABELS: Record<ProfileBasics['languagePreference'], string> = {
+  ko: '한국어',
+  ja: '일본어',
+  en: '영어',
+}
+
+const VISIBILITY_LABELS: Record<ProfileBasics['visibility'], string> = {
+  public: '공개',
+  private: '비공개',
+}
+
+const DEFAULT_PROFILE_BASICS: ProfileBasics = {
+  country: 'kr',
+  languagePreference: 'ko',
+  nickname: '',
+  visibility: 'private',
+}
+
 function clampScore(value: number) {
   return Math.max(0, Math.min(10, value))
 }
@@ -452,6 +492,38 @@ function normalizeProfileMbti(profile: MyProfile): MbtiState {
   }
 }
 
+function isProfileCountry(value: unknown): value is ProfileBasics['country'] {
+  return value === 'kr' || value === 'jp' || value === 'ch' || value === 'etc'
+}
+
+function isProfileLanguage(
+  value: unknown,
+): value is ProfileBasics['languagePreference'] {
+  return value === 'ko' || value === 'ja' || value === 'en'
+}
+
+function isProfileVisibility(
+  value: unknown,
+): value is ProfileBasics['visibility'] {
+  return value === 'public' || value === 'private'
+}
+
+function normalizeProfileBasics(
+  profile: MyProfile | null,
+  fallbackName: string,
+): ProfileBasics {
+  return {
+    country: isProfileCountry(profile?.country) ? profile.country : 'kr',
+    languagePreference: isProfileLanguage(profile?.languagePreference)
+      ? profile.languagePreference
+      : 'ko',
+    nickname: profile?.nickname?.trim() || fallbackName,
+    visibility: isProfileVisibility(profile?.visibility)
+      ? profile.visibility
+      : 'private',
+  }
+}
+
 function PreferenceEditorCard({
   preference,
   onChange,
@@ -459,8 +531,6 @@ function PreferenceEditorCard({
   preference: PreferenceCard
   onChange: (next: PreferenceCard) => void
 }) {
-  const scorePct = preference.score * 10
-
   return (
     <Card
       className={cn(
@@ -547,17 +617,6 @@ function PreferenceEditorCard({
               <Plus className="size-4" />
             </Button>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${scorePct}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-          <span>신뢰도</span>
-          <span>{Math.round(preference.confidence * 100)}%</span>
         </div>
       </CardContent>
     </Card>
@@ -571,11 +630,21 @@ export function ProfilePageClient() {
   const [addQuery, setAddQuery] = React.useState('')
   const [mbti, setMbti] = React.useState<MbtiState>(DEFAULT_MBTI)
   const [profile, setProfile] = React.useState<MyProfile | null>(null)
+  const [basics, setBasics] =
+    React.useState<ProfileBasics>(DEFAULT_PROFILE_BASICS)
+  const [basicsDraft, setBasicsDraft] =
+    React.useState<ProfileBasics>(DEFAULT_PROFILE_BASICS)
+  const [mbtiDraft, setMbtiDraft] = React.useState<MbtiState>(DEFAULT_MBTI)
+  const [basicsOpen, setBasicsOpen] = React.useState(false)
   const [profileLoading, setProfileLoading] = React.useState(true)
   const [isSaving, startSaving] = React.useTransition()
 
   const displayName =
-    profile?.nickname || user?.username || user?.email || '게스트 사용자'
+    basics.nickname ||
+    profile?.nickname ||
+    user?.username ||
+    user?.email ||
+    '게스트 사용자'
   const avatarUrl = readAvatarUrl(user?.avatar)
   const mbtiLabel =
     mbti.type === 'unknown'
@@ -597,15 +666,6 @@ export function ProfilePageClient() {
         activePreferences.length
       : 0
   const completeness = Math.min(100, Math.round(activePreferences.length * 14))
-  const confidence =
-    activePreferences.length > 0
-      ? Math.round(
-          (activePreferences.reduce((sum, item) => sum + item.confidence, 0) /
-            activePreferences.length) *
-            100,
-        )
-      : 0
-
   const updatePreference = (next: PreferenceCard) => {
     setPreferences((items) =>
       items.map((item) => (item.id === next.id ? next : item)),
@@ -649,6 +709,12 @@ export function ProfilePageClient() {
       )
 
       setProfile(nextProfile)
+      setBasics(
+        normalizeProfileBasics(
+          nextProfile,
+          user?.username || user?.email || '게스트 사용자',
+        ),
+      )
       setMbti(normalizeProfileMbti(nextProfile))
       if (nextPreferences) {
         setPreferences(nextPreferences)
@@ -695,6 +761,33 @@ export function ProfilePageClient() {
     })
   }
 
+  const openBasicsEditor = () => {
+    setBasicsDraft(basics)
+    setMbtiDraft(mbti)
+    setBasicsOpen(true)
+  }
+
+  const applyBasicsDraft = () => {
+    setBasics({
+      ...basicsDraft,
+      nickname: basicsDraft.nickname.trim() || displayName,
+    })
+    setMbti(mbtiDraft)
+    setBasicsOpen(false)
+  }
+
+  const updateMbtiDraftAxis = (pair: MbtiAxisPair, value: number) => {
+    const leftValue = clampPercent(value)
+    setMbtiDraft((current) => ({
+      ...current,
+      axes: {
+        ...current.axes,
+        [pair.left]: leftValue,
+        [pair.right]: 100 - leftValue,
+      },
+    }))
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
@@ -739,21 +832,27 @@ export function ProfilePageClient() {
                       <Globe2 className="size-4" />
                       국가
                     </span>
-                    <span className="font-medium">한국</span>
+                    <span className="font-medium">
+                      {COUNTRY_LABELS[basics.country]}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-3 rounded-md bg-muted/45 px-3 py-2">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <Languages className="size-4" />
                       언어
                     </span>
-                    <span className="font-medium">한국어</span>
+                    <span className="font-medium">
+                      {LANGUAGE_LABELS[basics.languagePreference]}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-3 rounded-md bg-muted/45 px-3 py-2">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <Eye className="size-4" />
                       공개 범위
                     </span>
-                    <span className="font-medium">비공개</span>
+                    <span className="font-medium">
+                      {VISIBILITY_LABELS[basics.visibility]}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-3 rounded-md bg-muted/45 px-3 py-2">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
@@ -764,7 +863,11 @@ export function ProfilePageClient() {
                   </div>
                 </div>
 
-                <Button className="mt-5 w-full gap-2 rounded-md">
+                <Button
+                  type="button"
+                  className="mt-5 w-full gap-2 rounded-md"
+                  onClick={openBasicsEditor}
+                >
                   <Pencil className="size-4" />
                   기본 정보 수정
                 </Button>
@@ -782,14 +885,10 @@ export function ProfilePageClient() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-3">
                   <div className="rounded-md bg-muted/45 p-3">
                     <p className="text-xs text-muted-foreground">완성도</p>
                     <p className="mt-1 text-xl font-semibold">{completeness}%</p>
-                  </div>
-                  <div className="rounded-md bg-muted/45 p-3">
-                    <p className="text-xs text-muted-foreground">신뢰도</p>
-                    <p className="mt-1 text-xl font-semibold">{confidence}%</p>
                   </div>
                 </div>
 
@@ -1000,18 +1099,13 @@ export function ProfilePageClient() {
               </div>
             </section>
 
-            <section className="grid gap-3 md:grid-cols-3">
+            <section className="grid gap-3 md:grid-cols-2">
               <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
                 <Sparkles className="size-5 text-primary" />
                 <p className="mt-3 text-sm font-semibold">주요 취향</p>
                 <p className="mt-1 text-2xl font-semibold">
                   {activePreferences.length}
                 </p>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
-                <ShieldCheck className="size-5 text-primary" />
-                <p className="mt-3 text-sm font-semibold">추천 신뢰도</p>
-                <p className="mt-1 text-2xl font-semibold">{confidence}%</p>
               </div>
               <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
                 <UserRound className="size-5 text-primary" />
@@ -1024,6 +1118,190 @@ export function ProfilePageClient() {
           </div>
         </section>
       </main>
+
+      <Dialog open={basicsOpen} onOpenChange={setBasicsOpen}>
+        <DialogContent className="max-h-[88vh] max-w-2xl overflow-y-auto rounded-lg">
+          <DialogHeader>
+            <DialogTitle>기본 정보 수정</DialogTitle>
+            <DialogDescription>
+              프로필 화면에 표시될 기본 정보를 수정합니다.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="profile-nickname">닉네임</Label>
+              <Input
+                id="profile-nickname"
+                value={basicsDraft.nickname}
+                onChange={(event) =>
+                  setBasicsDraft((current) => ({
+                    ...current,
+                    nickname: event.currentTarget.value,
+                  }))
+                }
+                placeholder="닉네임"
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label>국가</Label>
+              <Select
+                value={basicsDraft.country}
+                onValueChange={(value) =>
+                  setBasicsDraft((current) => ({
+                    ...current,
+                    country: value as ProfileBasics['country'],
+                  }))
+                }
+              >
+                <SelectTrigger className="rounded-md">
+                  <SelectValue placeholder="국가" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="kr">한국</SelectItem>
+                  <SelectItem value="jp">일본</SelectItem>
+                  <SelectItem value="ch">중국</SelectItem>
+                  <SelectItem value="etc">그 외</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid gap-2">
+              <Label>선호 언어</Label>
+              <Select
+                value={basicsDraft.languagePreference}
+                onValueChange={(value) =>
+                  setBasicsDraft((current) => ({
+                    ...current,
+                    languagePreference:
+                      value as ProfileBasics['languagePreference'],
+                  }))
+                }
+              >
+                <SelectTrigger className="rounded-md">
+                  <SelectValue placeholder="선호 언어" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ko">한국어</SelectItem>
+                  <SelectItem value="ja">일본어</SelectItem>
+                  <SelectItem value="en">영어</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid gap-2">
+              <Label>공개 범위</Label>
+              <Select
+                value={basicsDraft.visibility}
+                onValueChange={(value) =>
+                  setBasicsDraft((current) => ({
+                    ...current,
+                    visibility: value as ProfileBasics['visibility'],
+                  }))
+                }
+              >
+                <SelectTrigger className="rounded-md">
+                  <SelectValue placeholder="공개 범위" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="private">비공개</SelectItem>
+                  <SelectItem value="public">공개</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="rounded-lg border border-border bg-muted/20 p-4">
+              <div className="mb-4">
+                <div className="flex items-center gap-2">
+                  <Brain className="size-4 text-primary" />
+                  <p className="text-sm font-semibold">MBTI</p>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  매장 MBTI 궁합 계산에 사용할 성향 값을 수정합니다.
+                </p>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-2">
+                  <Label>MBTI 유형</Label>
+                  <Select
+                    value={mbtiDraft.type}
+                    onValueChange={(value) =>
+                      setMbtiDraft((current) => ({
+                        ...current,
+                        type: value as MbtiType,
+                      }))
+                    }
+                  >
+                    <SelectTrigger className="rounded-md">
+                      <SelectValue placeholder="MBTI 유형" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MBTI_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {type === 'unknown' ? '모름' : type}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="grid gap-2">
+                  <Label>A/T 보조축</Label>
+                  <Select
+                    value={mbtiDraft.variant}
+                    onValueChange={(value) =>
+                      setMbtiDraft((current) => ({
+                        ...current,
+                        variant: value as MbtiVariant,
+                      }))
+                    }
+                  >
+                    <SelectTrigger className="rounded-md">
+                      <SelectValue placeholder="A/T" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unknown">모름</SelectItem>
+                      <SelectItem value="A">A</SelectItem>
+                      <SelectItem value="T">T</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-3">
+                {MBTI_AXIS_PAIRS.map((pair) => (
+                  <MbtiAxisSlider
+                    key={pair.left}
+                    pair={pair}
+                    value={mbtiDraft.axes[pair.left]}
+                    onChange={(value) => updateMbtiDraftAxis(pair, value)}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-md"
+              onClick={() => setBasicsOpen(false)}
+            >
+              취소
+            </Button>
+            <Button
+              type="button"
+              className="rounded-md"
+              onClick={applyBasicsDraft}
+            >
+              적용
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

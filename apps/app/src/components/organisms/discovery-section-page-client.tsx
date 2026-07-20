@@ -15,6 +15,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import type { AppLocale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/i18nProvider'
 import { mapStoresToCards } from '@/lib/store-mapper'
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import {
   getDiscoverySectionThemeConfig,
   type DiscoverySectionTheme,
@@ -52,9 +53,9 @@ export function DiscoverySectionPageClient({
   const { locale, setLocale } = useI18n()
   const { resolvedTheme, theme: themeName, setTheme } = useTheme()
   const [isMounted, setIsMounted] = React.useState(false)
-  const [page, setPage] = React.useState(1)
   const [result, setResult] = React.useState<GetStoresResult>(EMPTY_RESULT)
   const [loading, setLoading] = React.useState(true)
+  const [loadingMore, setLoadingMore] = React.useState(false)
   const [matchVector, setMatchVector] = React.useState<Record<string, number> | null>(
     null,
   )
@@ -69,10 +70,6 @@ export function DiscoverySectionPageClient({
   React.useEffect(() => {
     setIsMounted(true)
   }, [])
-
-  React.useEffect(() => {
-    setPage(1)
-  }, [theme])
 
   React.useEffect(() => {
     if (theme !== 'match') {
@@ -135,13 +132,15 @@ export function DiscoverySectionPageClient({
       if (theme === 'match' && !matchVector) {
         setResult(EMPTY_RESULT)
         setLoading(false)
+        setLoadingMore(false)
         return
       }
 
       setLoading(true)
+      setLoadingMore(false)
 
       try {
-        const nextResult = await getStores(page, PAGE_SIZE, section.sort, {
+        const nextResult = await getStores(1, PAGE_SIZE, section.sort, {
           matchVector: theme === 'match' ? matchVector : undefined,
         })
         if (cancelled) return
@@ -163,14 +162,52 @@ export function DiscoverySectionPageClient({
     return () => {
       cancelled = true
     }
-  }, [matchVector, matchVectorReady, page, section.sort, theme])
+  }, [matchVector, matchVectorReady, section.sort, theme])
+
+  const handleLoadMore = React.useCallback(async () => {
+    if (loading || loadingMore || !result.hasNextPage) return
+    if (theme === 'match' && !matchVector) return
+
+    const nextPage = result.currentPage + 1
+    setLoadingMore(true)
+
+    try {
+      const nextResult = await getStores(nextPage, PAGE_SIZE, section.sort, {
+        matchVector: theme === 'match' ? matchVector : undefined,
+      })
+
+      setResult((prev) => ({
+        ...nextResult,
+        docs: [...prev.docs, ...nextResult.docs],
+      }))
+    } catch (error) {
+      console.error('[discovery-section] infinite scroll failed', error)
+    } finally {
+      setLoadingMore(false)
+    }
+  }, [
+    loading,
+    loadingMore,
+    matchVector,
+    result.currentPage,
+    result.hasNextPage,
+    section.sort,
+    theme,
+  ])
+
+  const showMatchHint = theme === 'match' && matchVectorReady && !matchVector
+
+  const loadMoreRef = useInfiniteScroll({
+    enabled: !showMatchHint,
+    hasMore: result.hasNextPage,
+    loading: loading || loadingMore,
+    onLoadMore: handleLoadMore,
+  })
 
   const cards = React.useMemo(
     () => mapStoresToCards(result.docs, { locale }),
     [locale, result.docs],
   )
-
-  const showMatchHint = theme === 'match' && matchVectorReady && !matchVector
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -273,13 +310,32 @@ export function DiscoverySectionPageClient({
             loading={loading}
             sort={section.sort}
             stores={cards}
-            page={page}
+            page={result.currentPage || 1}
             totalPages={result.totalPages || 1}
-            onChangePage={setPage}
-            onResetFilters={() => setPage(1)}
+            onChangePage={() => {}}
+            onResetFilters={() => {}}
+            hideFooter
           />
         )}
 
+        {!showMatchHint ? (
+          <div
+            ref={loadMoreRef}
+            className="mt-8 flex min-h-12 items-center justify-center"
+          >
+            {loadingMore ? (
+              <div className="rounded-xl border border-border bg-card/55 px-4 py-2 text-xs font-semibold text-muted-foreground">
+                더 불러오는 중...
+              </div>
+            ) : result.hasNextPage ? (
+              <div className="h-8 w-full" aria-hidden="true" />
+            ) : cards.length > 0 ? (
+              <div className="rounded-xl border border-border bg-card/45 px-4 py-2 text-xs text-muted-foreground">
+                마지막 매장입니다.
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </section>
     </main>
   )
