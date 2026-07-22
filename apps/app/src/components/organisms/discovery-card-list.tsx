@@ -119,6 +119,7 @@ function SummaryLine({
 }
 
 type Props = {
+  disablePageScrollOnChange?: boolean
   hideEmptyState?: boolean
   hideFooter?: boolean
   locale: AppLocale
@@ -132,6 +133,7 @@ type Props = {
 }
 
 export function DiscoveryCardList({
+  disablePageScrollOnChange = false,
   hideEmptyState = false,
   hideFooter = false,
   locale,
@@ -148,10 +150,14 @@ export function DiscoveryCardList({
   const previousPageRef = React.useRef(page)
 
   React.useEffect(() => {
+    if (disablePageScrollOnChange) {
+      previousPageRef.current = page
+      return
+    }
     if (previousPageRef.current === page) return
     previousPageRef.current = page
     contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [page])
+  }, [disablePageScrollOnChange, page])
 
   return (
     <div ref={contentRef}>

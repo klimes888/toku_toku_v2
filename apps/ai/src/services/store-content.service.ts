@@ -127,7 +127,15 @@ function buildFieldTranslationPrompt(args: {
 }) {
   const fieldGuidance =
     args.field === 'name'
-      ? 'Treat the source as a venue name. Preserve proper nouns, prefer conventional transliteration or local pronunciation, and keep the output short and name-like.'
+      ? [
+          'Treat the source as a venue name.',
+          'Preserve proper nouns and keep the output short and name-like.',
+          'For Korean, transliterate Japanese store names, place names, branch names, and neighborhood names from Japanese pronunciation. Do not translate kanji by meaning.',
+          'Examples for Korean: 銀天町 -> 긴텐쵸, 博多 -> 하카타, 天神 -> 텐진, 中洲 -> 나카스, 小倉 -> 고쿠라.',
+          'For branch suffixes, use the local-pronunciation place name plus 점, e.g. 銀天町店 -> 긴텐쵸점.',
+          'For English, prefer conventional romanization or established local names.',
+          'If a place name is ambiguous, prefer transliteration over semantic translation.',
+        ].join(' ')
       : 'Translate faithfully, but rewrite Korean as warm editorial copy rather than literal translation. Preserve useful line breaks, avoid stiff translation endings, and do not add unsupported hype or demographic claims.'
 
   return buildPrompt([

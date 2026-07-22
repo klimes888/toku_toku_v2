@@ -306,6 +306,7 @@ export function DiscoverySectionPageClient({
           </Card>
         ) : (
           <DiscoveryCardList
+            disablePageScrollOnChange
             locale={locale}
             loading={loading}
             sort={section.sort}
