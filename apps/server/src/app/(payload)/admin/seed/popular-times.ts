@@ -7,6 +7,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import {
   loadMergedStoreSeedUnits,
 } from '@/lib/importers/stores'
+import { resolveCrawlingSeedSource, type CrawlingSeedSource, shouldUseBundledInputs } from './source'
 import type {
   GoogleExtractOutput,
 } from '@/lib/importers/stores/types'
@@ -49,12 +50,17 @@ type PopularTimeSeedStore = {
 export const seedPopularTimes = async ({
   payload,
   req,
+  source,
 }: {
   payload: Payload
   req: PayloadRequest
+  source?: CrawlingSeedSource
 }) => {
-  const { rootDir, stores } = await loadGoogleExtractPopularTimes()
-  const allUnits = await loadMergedStoreSeedUnits()
+  const resolvedSource = resolveCrawlingSeedSource({ req, value: source })
+  const { rootDir, stores } = await loadGoogleExtractPopularTimes(resolvedSource)
+  const allUnits = await loadMergedStoreSeedUnits({
+    useBundledInputs: shouldUseBundledInputs(resolvedSource),
+  })
   const storeKeys = new Set(allUnits.map((unit) => unit.store.slug))
   const eligibleStores = stores.filter((store) =>
     store.slug ? storeKeys.has(store.slug) : false,
@@ -214,11 +220,13 @@ export const seedPopularTimes = async ({
   }
 }
 
-async function loadGoogleExtractPopularTimes(): Promise<{
+async function loadGoogleExtractPopularTimes(
+  source: CrawlingSeedSource,
+): Promise<{
   rootDir: string | null
   stores: PopularTimeSeedStore[]
 }> {
-  const rootDir = await resolveGoogleExtractSeedRoot()
+  const rootDir = await resolveGoogleExtractSeedRoot(source)
   if (!rootDir) {
     return {
       rootDir: null,
@@ -263,14 +271,18 @@ async function loadGoogleExtractPopularTimes(): Promise<{
   }
 }
 
-async function resolveGoogleExtractSeedRoot(): Promise<string | null> {
-  const latestBundleDir = await resolveLatestDatedDirectory(INPUTS_ROOT)
-  if (latestBundleDir) {
-    const bundledGoogleExtract = path.join(latestBundleDir, 'google-extract')
-    if (await pathExists(bundledGoogleExtract)) {
-      const latestBundledRun =
-        await resolveLatestDatedDirectory(bundledGoogleExtract)
-      return latestBundledRun ?? bundledGoogleExtract
+async function resolveGoogleExtractSeedRoot(
+  source: CrawlingSeedSource,
+): Promise<string | null> {
+  if (source === 'bundled') {
+    const latestBundleDir = await resolveLatestDatedDirectory(INPUTS_ROOT)
+    if (latestBundleDir) {
+      const bundledGoogleExtract = path.join(latestBundleDir, 'google-extract')
+      if (await pathExists(bundledGoogleExtract)) {
+        const latestBundledRun =
+          await resolveLatestDatedDirectory(bundledGoogleExtract)
+        return latestBundledRun ?? bundledGoogleExtract
+      }
     }
   }
 

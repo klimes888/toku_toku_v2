@@ -6,6 +6,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import {
   loadMergedStoreSeedUnits,
 } from '@/lib/importers/stores'
+import { resolveCrawlingSeedSource, type CrawlingSeedSource, shouldUseBundledInputs } from './source'
 import type {
   DataizationMenuImagesPayload,
   LocalizedTextSeed,
@@ -47,11 +48,16 @@ type MenuUpsertResult = {
 export const seedStoreMenus = async ({
   payload,
   req,
+  source,
 }: {
   payload: Payload
   req: PayloadRequest
+  source?: CrawlingSeedSource
 }) => {
-  const units = await loadMergedStoreSeedUnits()
+  const resolvedSource = resolveCrawlingSeedSource({ req, value: source })
+  const units = await loadMergedStoreSeedUnits({
+    useBundledInputs: shouldUseBundledInputs(resolvedSource),
+  })
   const storeMap = await loadExistingStores(payload, units)
   const categoryMap = await loadCategoryMap(payload, units)
 

@@ -3,6 +3,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import {
   loadMergedStoreSeedUnits,
 } from '@/lib/importers/stores'
+import { resolveCrawlingSeedSource, type CrawlingSeedSource, shouldUseBundledInputs } from './source'
 
 const STORES_COLLECTION = 'stores'
 const SEATS_COLLECTION = 'seats'
@@ -53,11 +54,16 @@ type ExistingCategoryDoc = {
 export const seedSeatCategories = async ({
   payload,
   req,
+  source,
 }: {
   payload: Payload
   req: PayloadRequest
+  source?: CrawlingSeedSource
 }) => {
-  const units = await loadMergedStoreSeedUnits()
+  const resolvedSource = resolveCrawlingSeedSource({ req, value: source })
+  const units = await loadMergedStoreSeedUnits({
+    useBundledInputs: shouldUseBundledInputs(resolvedSource),
+  })
   const eligibleStoreKeys = new Set(units.map((unit) => unit.store.slug))
   const seatCategoryMap = await loadSeatCategoryMap(payload)
   const stores = (await loadStoresWithSeats(payload)).filter((store) =>

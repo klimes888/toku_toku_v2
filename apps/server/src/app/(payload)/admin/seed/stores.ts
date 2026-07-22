@@ -3,7 +3,13 @@ import { copyFile, mkdir, unlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Payload, PayloadRequest } from 'payload'
-import { pickDummyTenantId, SYSTEM_TENANT_ID } from './tenant-pool'
+import {
+  buildStoreTenantId,
+  buildTenantPresentTitle,
+  buildTenantSlug,
+  SYSTEM_TENANT_ID,
+} from './tenant-keys'
+import { resolveCrawlingSeedSource, type CrawlingSeedSource, shouldUseBundledInputs } from './source'
 
 import {
   loadMergedStoreSeedUnits,
@@ -31,6 +37,7 @@ const RATINGS_COLLECTION = 'ratings'
 const STORE_OPENING_HOURS_COLLECTION = 'store_opening_hours'
 const STORE_SPECIAL_HOURS_COLLECTION = 'store_special_hours'
 const STORE_PRICE_RANGE_COLLECTION = 'store_price_range'
+const TENANTS_COLLECTION = 'tenants'
 type ExistingStoreDoc = {
   genres?: Store['genres'] | null
   id: number | string
@@ -44,6 +51,10 @@ type ExistingStoreDoc = {
   tabelog_store_id?: string | null
   tenant_id?: string | null
   thumbnail?: Store['thumbnail'] | null
+}
+type ExistingTenantDoc = {
+  id: number | string
+  tenant_id?: string | null
 }
 type ExistingCategoryDoc = {
   id: number | string
@@ -88,11 +99,17 @@ type SeedableCollection =
 export const seedStores = async ({
   payload,
   req,
+  source,
 }: {
   payload: Payload
   req: PayloadRequest
+  source?: CrawlingSeedSource
 }) => {
-  const units = await loadMergedStoreSeedUnits()
+  const resolvedSource = resolveCrawlingSeedSource({ req, value: source })
+  const units = await loadMergedStoreSeedUnits({
+    useBundledInputs: shouldUseBundledInputs(resolvedSource),
+  })
+  await upsertStoreTenants({ payload, req, units })
   const existingStoreMaps = await loadExistingStoreMaps(payload, units)
   const categoryMap = await loadCategoryMap(payload, units)
   const locationCategoryIndex = await loadLocationCategoryIndex(payload)
@@ -306,16 +323,6 @@ export const seedStores = async ({
   }
 }
 
-function pickStoreTenantId(unit: MergedStoreSeedUnit): string {
-  return pickDummyTenantId(
-    normalizeText(unit.store.tabelogStoreId) ??
-      unit.store.slug ??
-      unit.store.name.ja ??
-      unit.store.name.en ??
-      'store-seed',
-  )
-}
-
 function resolveStoreTenantId(args: {
   existingTenantId?: string | null
   unit: MergedStoreSeedUnit
@@ -326,7 +333,93 @@ function resolveStoreTenantId(args: {
     return existingTenantId
   }
 
-  return pickStoreTenantId(args.unit)
+  return buildStoreTenantId(args.unit)
+}
+
+async function upsertStoreTenants(args: {
+  payload: Payload
+  req: PayloadRequest
+  units: MergedStoreSeedUnit[]
+}) {
+  const { payload, req, units } = args
+  const tenantIds = Array.from(
+    new Set(units.map((unit) => buildStoreTenantId(unit))),
+  )
+
+  if (tenantIds.length === 0) {
+    return new Map<string, ExistingTenantDoc>()
+  }
+
+  const existing = await payload.find({
+    collection: TENANTS_COLLECTION,
+    depth: 0,
+    limit: tenantIds.length + 10,
+    overrideAccess: true,
+    pagination: false,
+    where: {
+      tenant_id: {
+        in: tenantIds,
+      },
+    },
+  })
+
+  const existingByTenantId = new Map<string, ExistingTenantDoc>()
+  for (const doc of existing.docs) {
+    const tenantId = normalizeText((doc as ExistingTenantDoc).tenant_id)
+    if (!tenantId) {
+      continue
+    }
+
+    existingByTenantId.set(tenantId, {
+      id: doc.id,
+      tenant_id: tenantId,
+    })
+  }
+
+  for (const unit of units) {
+    const tenantId = buildStoreTenantId(unit)
+    const current = existingByTenantId.get(tenantId)
+    const presentTitle = buildTenantPresentTitle(unit)
+    const data = {
+      tenant_id: tenantId,
+      slug: buildTenantSlug(tenantId),
+      present_title: presentTitle,
+      name: {
+        en: unit.store.name.en,
+        ja: unit.store.name.ja,
+        ko: unit.store.name.ko,
+      },
+      descript: `Store tenant for ${presentTitle}`,
+    }
+
+    if (current) {
+      await payload.update({
+        collection: TENANTS_COLLECTION,
+        id: current.id,
+        data,
+        depth: 0,
+        overrideAccess: true,
+        req,
+      })
+      continue
+    }
+
+    const created = await payload.create({
+      collection: TENANTS_COLLECTION,
+      data,
+      draft: false,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+
+    existingByTenantId.set(tenantId, {
+      id: created.id,
+      tenant_id: tenantId,
+    })
+  }
+
+  return existingByTenantId
 }
 
 async function loadExistingStoreMaps(

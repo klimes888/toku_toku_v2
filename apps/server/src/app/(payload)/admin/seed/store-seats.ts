@@ -7,6 +7,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import {
   loadMergedStoreSeedUnits,
 } from '@/lib/importers/stores'
+import { resolveCrawlingSeedSource, type CrawlingSeedSource, shouldUseBundledInputs } from './source'
 import type {
   ImportAssetRef,
   MergedStoreSeedSeat,
@@ -28,11 +29,16 @@ type ExistingImageDoc = Pick<Image, 'id' | 'source' | 'url'>
 export const seedStoreSeats = async ({
   payload,
   req,
+  source,
 }: {
   payload: Payload
   req: PayloadRequest
+  source?: CrawlingSeedSource
 }) => {
-  const units = await loadMergedStoreSeedUnits()
+  const resolvedSource = resolveCrawlingSeedSource({ req, value: source })
+  const units = await loadMergedStoreSeedUnits({
+    useBundledInputs: shouldUseBundledInputs(resolvedSource),
+  })
   const storeMap = await loadExistingStores(payload, units)
 
   let created = 0
