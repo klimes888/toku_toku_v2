@@ -350,7 +350,91 @@ def build_store_payload(
         "sns": {
             "instagram": _as_text(store.get("instagram")) or "",
         },
+        "operational_info": _build_operational_info_payload(store),
+        "budget_distribution": _normalize_budget_distribution(
+            store.get("budget_distribution")
+        ),
+        "assessment_distribution": _normalize_assessment_distribution(
+            store.get("assessment_distribution")
+        ),
     }
+
+
+def _build_operational_info_payload(store: Dict[str, Any]) -> Dict[str, Any]:
+    operational = store.get("store_operational")
+    if not isinstance(operational, dict):
+        return {}
+
+    return {
+        "reservation": _normalize_status_detail_payload(operational.get("reservation")),
+        "charge": _as_text(operational.get("charge")),
+        "seat_count": _parse_int(operational.get("seat_count")),
+        "seat_count_text": _as_text(operational.get("seat_count_text")),
+        "max_reservation_party_size": _parse_int(
+            operational.get("max_reservation_party_size")
+        ),
+        "max_reservation_party_size_text": _as_text(
+            operational.get("max_reservation_party_size_text")
+        ),
+        "private_room": _normalize_status_detail_payload(operational.get("private_room")),
+        "charter": _normalize_status_detail_payload(operational.get("charter")),
+        "smoking": _normalize_status_detail_payload(operational.get("smoking")),
+        "parking": _as_text(operational.get("parking")),
+        "space_facilities": _normalize_string_list(operational.get("space_facilities")),
+        "service_features": _normalize_string_list(operational.get("service_features")),
+    }
+
+
+def _normalize_status_detail_payload(value: Any) -> Optional[Dict[str, Optional[str]]]:
+    if not isinstance(value, dict):
+        return None
+
+    status = _as_text(value.get("status"))
+    detail = _as_text(value.get("detail"))
+    raw = _as_text(value.get("raw"))
+    if not status and not detail and not raw:
+        return None
+
+    return {
+        "status": status,
+        "detail": detail,
+        "raw": raw,
+    }
+
+
+def _normalize_budget_distribution(value: Any) -> List[Dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+
+    items: List[Dict[str, Any]] = []
+    for entry in value:
+        if not isinstance(entry, dict):
+            continue
+        normalized = {
+            "label": _as_text(entry.get("label")),
+            "ratio": _parse_float(entry.get("ratio")),
+            "count_text": _as_text(entry.get("count_text")),
+        }
+        if any(item is not None for item in normalized.values()):
+            items.append(normalized)
+    return items
+
+
+def _normalize_assessment_distribution(value: Any) -> List[Dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+
+    items: List[Dict[str, Any]] = []
+    for entry in value:
+        if not isinstance(entry, dict):
+            continue
+        normalized = {
+            "label": _as_text(entry.get("label")),
+            "score": _parse_float(entry.get("score")),
+        }
+        if any(item is not None for item in normalized.values()):
+            items.append(normalized)
+    return items
 
 
 def _normalize_tabelog_store_url(detail_url: Any) -> Optional[str]:

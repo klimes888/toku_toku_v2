@@ -85,6 +85,7 @@ def extract_tabelog_store_from_html(html: str) -> Dict[str, Any]:
     tags = _extract_tags(soup)
     opening_hours_raw = _extract_opening_hours_raw(soup)
     opened_date = _extract_opened_date(soup)
+    store_operational = _extract_store_operational(soup)
     header_title = _extract_header_title(soup)
     store_name = _extract_store_name(soup)
     restaurant_jsonld = _extract_restaurant_jsonld(jsonld)
@@ -117,6 +118,7 @@ def extract_tabelog_store_from_html(html: str) -> Dict[str, Any]:
             "tags": tags,
             "opening_hours_raw": opening_hours_raw,
             "opened_date": opened_date,
+            "store_operational": store_operational,
             "header_title": header_title,
             "store_name": store_name,
             "address": restaurant_jsonld.get("address"),
@@ -356,6 +358,144 @@ def _extract_opened_date(soup: BeautifulSoup) -> Optional[str]:
     if not node:
         return None
     return _normalize_text(node.get_text(" ", strip=True))
+
+
+def _extract_store_operational(soup: BeautifulSoup) -> Dict[str, Any]:
+    rows = _extract_rstinfo_table_rows(soup)
+    if not rows:
+        return {}
+
+    reservation = _build_status_detail_payload(_find_operational_value(rows, "予約可否"))
+    private_room = _build_status_detail_payload(_find_operational_value(rows, "個室"))
+    charter = _build_status_detail_payload(_find_operational_value(rows, "貸切"))
+    smoking = _build_status_detail_payload(_find_operational_value(rows, "禁煙・喫煙"))
+
+    return {
+        "reservation": reservation,
+        "charge": _find_operational_value(rows, "サービス料・チャージ"),
+        "seat_count": _extract_first_integer(_find_operational_value(rows, "席数")),
+        "seat_count_text": _find_operational_value(rows, "席数"),
+        "max_reservation_party_size": _extract_first_integer(
+            _find_operational_value(rows, "最大予約可能人数")
+        ),
+        "max_reservation_party_size_text": _find_operational_value(
+            rows, "最大予約可能人数"
+        ),
+        "private_room": private_room,
+        "charter": charter,
+        "smoking": smoking,
+        "parking": _find_operational_value(rows, "駐車場"),
+        "space_facilities": _split_operational_list(
+            _find_operational_value(rows, "空間・設備")
+        ),
+        "service_features": _split_operational_list(
+            _find_operational_value(rows, "サービス")
+        ),
+    }
+
+
+def _extract_rstinfo_table_rows(soup: BeautifulSoup) -> Dict[str, str]:
+    rows: Dict[str, str] = {}
+    target_headers = {
+        _normalize_operational_header(header)
+        for header in (
+            "予約可否",
+            "サービス料・チャージ",
+            "席数",
+            "最大予約可能人数",
+            "個室",
+            "貸切",
+            "禁煙・喫煙",
+            "駐車場",
+            "空間・設備",
+            "サービス",
+        )
+    }
+
+    for table in soup.find_all("table"):
+        table_rows: Dict[str, str] = {}
+        matched = False
+        for row in table.find_all("tr"):
+            header = row.find("th")
+            cell = row.find("td")
+            if not header or not cell:
+                continue
+            key = _normalize_operational_header(header.get_text(" ", strip=True))
+            value = _normalize_text(cell.get_text(" ", strip=True))
+            if key and value:
+                table_rows[key] = value
+                if key in target_headers:
+                    matched = True
+        if matched:
+            rows.update(table_rows)
+
+    return rows
+
+
+def _normalize_operational_header(value: Optional[str]) -> Optional[str]:
+    text = _normalize_text(value)
+    if not text:
+        return None
+    return re.sub(r"\s+", "", text)
+
+
+def _find_operational_value(rows: Dict[str, str], header: str) -> Optional[str]:
+    normalized_header = _normalize_operational_header(header)
+    if not normalized_header:
+        return None
+    if normalized_header in rows:
+        return rows[normalized_header]
+    for key, value in rows.items():
+        if normalized_header in key or key in normalized_header:
+            return value
+
+    return None
+
+
+def _build_status_detail_payload(value: Optional[str]) -> Optional[Dict[str, Optional[str]]]:
+    text = _normalize_text(value)
+    if not text:
+        return None
+
+    status = text
+    detail = None
+    match = re.match(r"^([^（\(]+?)(?:[（\(](.*?)[）\)])?$", text)
+    if match:
+        status = _normalize_text(match.group(1)) or text
+        detail = _normalize_text(match.group(2))
+
+    return {
+        "status": status,
+        "detail": detail,
+        "raw": text,
+    }
+
+
+def _extract_first_integer(value: Optional[str]) -> Optional[int]:
+    text = _normalize_text(value)
+    if not text:
+        return None
+    match = re.search(r"(\d+)", text)
+    if not match:
+        return None
+    try:
+        return int(match.group(1))
+    except ValueError:
+        return None
+
+
+def _split_operational_list(value: Optional[str]) -> List[str]:
+    text = _normalize_text(value)
+    if not text:
+        return []
+
+    parts = re.split(r"[、,，／/]", text)
+    items: List[str] = []
+    for part in parts:
+        cleaned = _normalize_text(part)
+        if cleaned:
+            items.append(cleaned)
+    return items
 
 
 def _extract_page_info(soup: BeautifulSoup, html: str) -> Dict[str, Any]:

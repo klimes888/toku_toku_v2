@@ -17,6 +17,7 @@ const storeStandard = {
     payment_methods: "tabelog.store.json/store_page.payment",
     tags: "tabelog.store.json/store_page.tags",
     opening_hours: "tabelog.store.json/store_page.opening_hours_raw",
+    store_operational: "tabelog.store.json/store_page.store_operational",
     ratings: "tabelog.ratings.json/ratings_page.rating",
     budget_distribution: "tabelog.ratings.json/ratings_page.budget_distribution",
     assessment_distribution: "tabelog.ratings.json/ratings_page.assessment_distribution",
