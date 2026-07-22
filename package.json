@@ -18,6 +18,8 @@
     "crawler:cleanup": "crawler/scripts/run_cleanup.sh",
     "crawler:extract": "crawler/scripts/run_extract.sh",
     "crawler:dataization": "bash crawler/scripts/run_dataization.sh",
+    "crawler:bundle-outputs": "node cli/bundle-crawler-outputs.mjs",
+    "crawler:upload-outputs": "node cli/upload-crawler-outputs.mjs",
     "seed:crawling-data": "pnpm --filter @repo/server run seed:crawling-data",
     "crawler:setup": "python3 -m venv venv && ./venv/bin/python -m pip install -r crawler/requirements.txt && ./venv/bin/python -m playwright install chromium",
     "db:up": "docker compose -f compose.db.yaml up -d postgres",
