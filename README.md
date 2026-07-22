@@ -6,11 +6,11 @@
 
 2. 무엇을 타겟으로 해야하는지 궁금하다면 crawler/src/list-up-store/README.md 를 참고할 것
 
-3. /package.json의 crawler:list-up-store으로 리스트업하기
+3. /package.json의 crawler:list-up-store으로 리스트업하기 ⚠️ 실제 크롤링
 
 4. root에서 pnpm crawler:google-maps 으로 구글맵 크롤링하면 3번의 list-up을 기준으로 (오래걸리기 때문)
 
-5. pnpm crawler:tabelog-detail로 리스트업 된 목록을 타겟으로 상세페이지 크롤링
+5. pnpm crawler:tabelog-detail로 리스트업 된 목록을 타겟으로 상세페이지 크롤링 ⚠️ 실제 크롤링
 
 - 만약 특정 페이지 (메뉴, 리뷰) 등이 크롤링 되지 않는다면 crawler/src/crawler/config.json 옵션이 꺼져있는지 확인할 것
 

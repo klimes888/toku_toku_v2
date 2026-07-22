@@ -55,8 +55,16 @@ def download_tabelog_images(
     logger: Optional[logging.Logger] = None,
 ) -> Dict[str, Any]:
     image_logger = logger or build_image_logger()
-    session = build_session()
     config = _load_detail_image_options()
+    include_all_images = bool(config.get("is_include_images", True))
+    if not include_all_images:
+        return {
+            "store": _build_disabled_download_result("store"),
+            "menu": _build_disabled_download_result("menu"),
+            "seat": _build_disabled_download_result("seat"),
+        }
+
+    session = build_session()
     include_store_images = bool(config.get("include_store_images", True))
     include_menu_images = bool(config.get("include_menu_images", True))
     include_seat_images = bool(config.get("include_seat_images", True))
@@ -211,6 +219,18 @@ def download_tabelog_images(
         "store": store_download,
         "menu": menu_download,
         "seat": seat_download,
+    }
+
+
+def _build_disabled_download_result(label: str) -> Dict[str, Any]:
+    return {
+        "root": None,
+        "items": [],
+        "files": [],
+        "count": 0,
+        "status": "disabled",
+        "reason": "is_include_images=false",
+        "label": label,
     }
 
 

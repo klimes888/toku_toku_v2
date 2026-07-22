@@ -228,8 +228,13 @@ def crawl_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
 
     logger.info("Crawling started (max_places=%s)", max_places)
 
-    include_store_images = bool(image_options.get("include_store_images", True))
-    include_menu_images = bool(image_options.get("include_menu_images", True))
+    include_all_images = bool(image_options.get("is_include_images", True))
+    include_store_images = include_all_images and bool(
+        image_options.get("include_store_images", True)
+    )
+    include_menu_images = include_all_images and bool(
+        image_options.get("include_menu_images", True)
+    )
     image_delay_sec = float(image_options.get("image_delay_sec", 0.0) or 0.0)
     max_store_images = int(image_options.get("max_store_images", 0) or 0)
     max_menu_images = int(image_options.get("max_menu_images", 0) or 0)

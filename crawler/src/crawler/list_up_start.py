@@ -377,8 +377,13 @@ def crawl_from_listup(args: argparse.Namespace) -> Dict[str, Any]:
     )
     include_ratings = bool(ratings_options.get("include_ratings", True))
     ratings_delay_sec = float(ratings_options.get("ratings_delay_sec", 0.0) or 0.0)
-    include_store_images = bool(image_options.get("include_store_images", True))
-    include_menu_images = bool(image_options.get("include_menu_images", True))
+    include_all_images = bool(image_options.get("is_include_images", True))
+    include_store_images = include_all_images and bool(
+        image_options.get("include_store_images", True)
+    )
+    include_menu_images = include_all_images and bool(
+        image_options.get("include_menu_images", True)
+    )
     image_delay_sec = float(image_options.get("image_delay_sec", 0.0) or 0.0)
 
     if fast_mode:

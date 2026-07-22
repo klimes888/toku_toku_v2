@@ -515,6 +515,16 @@ def _first_non_null(items: List[Any]) -> Any:
     return None
 
 
+def _as_text(value: Any) -> Optional[str]:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        return text or None
+    text = str(value).strip()
+    return text or None
+
+
 def _get_list_value(data: Any, segments: Tuple[str, ...]) -> Any:
     current = data
     for seg in segments:
