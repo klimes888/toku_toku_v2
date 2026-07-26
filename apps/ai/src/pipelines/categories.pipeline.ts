@@ -233,7 +233,7 @@ export async function runCategoriesPipeline(
     start: options.start,
   })
   const outputRoot = path.join(CATEGORY_OUTPUT_ROOT, formatTimestamp(new Date()))
-  const selectedItems = CATEGORY_SOURCE_ITEMS.slice(start, end)
+  const selectedItems = CATEGORY_SOURCE_ITEMS.slice(start - 1, end)
   const batches = chunkArray(selectedItems, batchSize)
 
   console.log('[categories] worker started', {

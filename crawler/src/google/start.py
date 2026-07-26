@@ -3,6 +3,7 @@ Google Maps crawler entry point.
 Reads store names from tabelog JSON and crawls Google Maps with bounded async concurrency.
 """
 import asyncio
+import argparse
 import json
 import sys
 import time
@@ -23,6 +24,31 @@ def load_config(config_path: str = "config.json") -> dict[str, Any]:
     config_file = Path(__file__).parent / config_path
     with open(config_file, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Google Maps crawler entry point.",
+    )
+    parser.add_argument(
+        "config_path",
+        nargs="?",
+        default="config.json",
+        help="Relative path to the crawler config file.",
+    )
+    parser.add_argument(
+        "--start",
+        type=int,
+        default=None,
+        help="Zero-based store start index override.",
+    )
+    parser.add_argument(
+        "--end",
+        type=int,
+        default=None,
+        help="Exclusive store end index override.",
+    )
+    return parser.parse_args()
 
 
 def resolve_latest_listup_file(input_path: Path) -> Path:
@@ -225,14 +251,16 @@ async def crawl_stores(config: dict[str, Any]) -> None:
     stores_data = load_stores_data(config["input_file"])
     logger.info(f"Loaded {len(stores_data)} stores")
 
-    start = int(config.get("start", 0) or 0)
+    start = int(config.get("start", 1) or 1)
+    if start < 1:
+        start = 1
     end = config.get("end")
     if end is None:
         end = len(stores_data)
     end = min(int(end), len(stores_data))
 
-    stores_to_crawl = stores_data[start:end]
-    logger.info(f"Crawling stores {start} to {end-1} ({len(stores_to_crawl)} stores)")
+    stores_to_crawl = stores_data[start - 1:end]
+    logger.info(f"Crawling stores {start} to {end} ({len(stores_to_crawl)} stores)")
 
     headless = config.get("headless", False)
     concurrency = max(1, int(config.get("concurrency", 1) or 1))
@@ -303,14 +331,22 @@ async def crawl_stores(config: dict[str, Any]) -> None:
 
 
 def main() -> None:
-    config_path = sys.argv[1] if len(sys.argv) > 1 else "config.json"
+    args = parse_args()
 
     print("=" * 80)
     print("Google Maps Crawler")
     print("=" * 80)
 
-    config = load_config(config_path)
-    print(f"Config loaded from: {config_path}")
+    config = load_config(args.config_path)
+    if args.start is not None:
+        config["start"] = args.start
+    if args.end is not None:
+        config["end"] = args.end
+
+    print(f"Config loaded from: {args.config_path}")
+    if args.start is not None or args.end is not None:
+        print(f"Range override: start={args.start}, end={args.end}")
+
     asyncio.run(crawl_stores(config))
 
 

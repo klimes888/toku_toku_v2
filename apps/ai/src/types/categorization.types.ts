@@ -85,6 +85,7 @@ export type SeatsSeedPayload = {
 
 export type CategorizationRunOptions = {
   batchSize?: number
+  bundleKey?: string
   concurrency?: number
   dryRun?: boolean
   end?: number

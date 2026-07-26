@@ -10,11 +10,38 @@ const CRAWLER_OUTPUTS_ROOT = path.join(REPO_ROOT, 'crawler', 'outputs')
 const BUNDLED_ROOT = path.join(CRAWLER_OUTPUTS_ROOT, 'bundled')
 
 const DATASETS = [
-  'dataization',
-  'extract',
-  'google_extract',
-  'google_images',
-  'cleanup-images',
+  {
+    name: 'dataization',
+    root: path.join(CRAWLER_OUTPUTS_ROOT, 'dataization'),
+  },
+  {
+    name: 'extract',
+    root: path.join(CRAWLER_OUTPUTS_ROOT, 'extract'),
+  },
+  {
+    name: 'google_extract',
+    root: path.join(CRAWLER_OUTPUTS_ROOT, 'google_extract'),
+  },
+  {
+    name: 'google_images',
+    root: path.join(CRAWLER_OUTPUTS_ROOT, 'google_images'),
+  },
+  {
+    name: 'cleanup-images',
+    root: path.join(CRAWLER_OUTPUTS_ROOT, 'cleanup-images'),
+  },
+  {
+    name: 'list-up-store',
+    root: path.join(CRAWLER_OUTPUTS_ROOT, 'list-up-store'),
+  },
+  {
+    name: 'google_crawler',
+    root: path.join(CRAWLER_OUTPUTS_ROOT, 'google_crawler'),
+  },
+  {
+    name: 'tabelog-detail',
+    root: path.join(CRAWLER_OUTPUTS_ROOT, 'tabelog-detail'),
+  },
 ]
 
 const args = parseArgs(process.argv.slice(2))
@@ -87,21 +114,21 @@ async function main() {
 }
 
 async function bundleDataset({ bundleRoot, dataset, dryRun, timestamp }) {
-  const datasetRoot = path.join(CRAWLER_OUTPUTS_ROOT, dataset)
-  const targetRunRoot = path.join(bundleRoot, dataset, timestamp)
+  const datasetRoot = dataset.root
+  const targetRunRoot = path.join(bundleRoot, dataset.name, timestamp)
   const sourceRuns = await listDatedDirectories(datasetRoot)
   const result = {
     copied: 0,
-    dataset,
+    dataset: dataset.name,
     skipped: 0,
-    source_runs: sourceRuns.map((dirPath) => path.basename(dirPath)),
+    source_runs: sourceRuns.map((dirPath) => path.relative(datasetRoot, dirPath) || path.basename(dirPath)),
     target_run: timestamp,
   }
   const seenTargetFiles = new Set()
 
   if (sourceRuns.length === 0) {
     console.log('[crawler-bundle] dataset skipped: no dated runs', {
-      dataset,
+      dataset: dataset.name,
     })
     return result
   }
@@ -133,7 +160,7 @@ async function bundleDataset({ bundleRoot, dataset, dryRun, timestamp }) {
 
     console.log('[crawler-bundle] source run processed', {
       copied: result.copied,
-      dataset,
+      dataset: dataset.name,
       skipped: result.skipped,
       sourceRun,
     })
@@ -145,11 +172,28 @@ async function bundleDataset({ bundleRoot, dataset, dryRun, timestamp }) {
 async function listDatedDirectories(rootDir) {
   if (!existsSync(rootDir)) return []
 
-  const entries = await readdir(rootDir, { withFileTypes: true })
-  return entries
-    .filter((entry) => entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name))
-    .map((entry) => path.join(rootDir, entry.name))
-    .sort((left, right) => path.basename(right).localeCompare(path.basename(left)))
+  const results = []
+  await walkDatedDirectories(rootDir, results)
+  return results.sort((left, right) => path.basename(right).localeCompare(path.basename(left)))
+}
+
+async function walkDatedDirectories(currentDir, results) {
+  const entries = await readdir(currentDir, { withFileTypes: true })
+
+  for (const entry of entries) {
+    const entryPath = path.join(currentDir, entry.name)
+
+    if (!entry.isDirectory()) {
+      continue
+    }
+
+    if (/^\d{8}_\d{6}$/.test(entry.name)) {
+      results.push(entryPath)
+      continue
+    }
+
+    await walkDatedDirectories(entryPath, results)
+  }
 }
 
 async function listFiles(rootDir) {

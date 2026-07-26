@@ -1,4 +1,6 @@
 import { runCategoriesWorker } from "./workers/categories.worker";
+import { runBundleInputDataWorker } from "./workers/bundle-input-data.worker";
+import { runBundleOutputsWorker } from "./workers/bundle-outputs.worker";
 import { runCategorizationWorker } from "./workers/categorization.worker";
 import { runEmbeddingWorker } from "./workers/embedding.worker";
 import { runEvalStoresWorker } from "./workers/eval-stores.worker";
@@ -18,6 +20,8 @@ import { startRunLogger } from "./utils/run-logger";
 
 type WorkerName =
   | "categories"
+  | "bundle-input-data"
+  | "bundle-outputs"
   | "categorize"
   | "embed"
   | "eval-stores"
@@ -34,6 +38,8 @@ const workerNames: WorkerName[] = [
   "embed",
   "eval-stores",
   "post-process-eval-stores",
+  "bundle-input-data",
+  "bundle-outputs",
   "input-data",
   "snapshot-data",
   "categories",
@@ -165,6 +171,12 @@ function parseRunOptions(
       continue;
     }
 
+    if (arg === "--bundle-key") {
+      (options as typeof options & { bundleKey?: string }).bundleKey = next;
+      index += 1;
+      continue;
+    }
+
     throw new Error(`Unknown option: ${arg}`);
   }
 
@@ -205,6 +217,12 @@ async function runWorker(
 
     case "input-data":
       return runInputDataWorker(options);
+
+    case "bundle-input-data":
+      return runBundleInputDataWorker(options);
+
+    case "bundle-outputs":
+      return runBundleOutputsWorker(options as { bundleKey?: string });
 
     case "snapshot-data":
       return runSnapshotDataWorker(options);

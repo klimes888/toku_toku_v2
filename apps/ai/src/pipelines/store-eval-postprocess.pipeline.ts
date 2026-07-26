@@ -10,6 +10,7 @@ import type {
   StoreEvalSummary,
 } from '../types/store-eval.types'
 import { buildMatchVectorFromStoreEvalOutput } from './store-eval-match-vector'
+import { resolveBundledOutputDatasetRoot } from '../utils/bundle-paths'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -321,14 +322,24 @@ function postProcessStoreEvalOutput(
 export async function runStoreEvalPostprocessPipeline(
   options: StoreEvalRunOptions = {},
 ): Promise<StoreEvalSummary & { sourceRoot: string }> {
-  const sourceRoot = await resolveLatestRunRoot(OUTPUT_ROOT)
+  const sourceDatasetRoot = resolveBundledOutputDatasetRoot(
+    AI_ROOT,
+    'store_eval',
+    options.bundleKey,
+  )
+  const sourceRoot = await resolveLatestRunRoot(sourceDatasetRoot)
 
   if (!sourceRoot) {
-    throw new Error(`Missing store_eval run under ${OUTPUT_ROOT}`)
+    throw new Error(`Missing store_eval run under ${sourceDatasetRoot}`)
   }
 
+  const outputDatasetRoot = resolveBundledOutputDatasetRoot(
+    AI_ROOT,
+    'store_eval_postprocessed',
+    options.bundleKey,
+  )
   const outputRoot = path.join(
-    POSTPROCESSED_OUTPUT_ROOT,
+    outputDatasetRoot,
     formatTimestamp(new Date()),
   )
   const entries = await readdir(sourceRoot, { withFileTypes: true })

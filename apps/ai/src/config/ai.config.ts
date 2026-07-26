@@ -1,8 +1,8 @@
 import ENV from "./env";
 
 function normalizeStart(value: number | undefined) {
-  if (!Number.isInteger(value) || value == null || value < 0) {
-    return 0;
+  if (!Number.isInteger(value) || value == null || value < 1) {
+    return 1;
   }
 
   return value;
@@ -44,11 +44,11 @@ export const AI_CONFIG = {
 } as const;
 
 export function resolveRange(args: { end?: number; start?: number }) {
-  const start = args.start ?? AI_CONFIG.categorization.range.start; // 0 이면 처음부터
+  const start = normalizeStart(args.start ?? AI_CONFIG.categorization.range.start); // 1 이면 처음부터
   const rawEnd = args.end ?? AI_CONFIG.categorization.range.end; // 0이면 끝까지
 
   return {
-    end: rawEnd === 0 ? undefined : rawEnd,
+    end: rawEnd == null || rawEnd < 1 ? undefined : rawEnd,
     start,
   };
 }
@@ -57,11 +57,11 @@ export function resolveStoreContentRange(args: {
   end?: number;
   start?: number;
 }) {
-  const start = args.start ?? AI_CONFIG.storeContent.range.start;
+  const start = normalizeStart(args.start ?? AI_CONFIG.storeContent.range.start);
   const rawEnd = args.end ?? AI_CONFIG.storeContent.range.end;
 
   return {
-    end: rawEnd === 0 ? undefined : rawEnd,
+    end: rawEnd == null || rawEnd < 1 ? undefined : rawEnd,
     start,
   };
 }
@@ -70,11 +70,11 @@ export function resolveMenuContentRange(args: {
   end?: number;
   start?: number;
 }) {
-  const start = args.start ?? AI_CONFIG.menuContent.range.start;
+  const start = normalizeStart(args.start ?? AI_CONFIG.menuContent.range.start);
   const rawEnd = args.end ?? AI_CONFIG.menuContent.range.end;
 
   return {
-    end: rawEnd === 0 ? undefined : rawEnd,
+    end: rawEnd == null || rawEnd < 1 ? undefined : rawEnd,
     start,
   };
 }
@@ -83,11 +83,11 @@ export function resolvePopularityRange(args: {
   end?: number;
   start?: number;
 }) {
-  const start = args.start ?? AI_CONFIG.popularity.range.start;
+  const start = normalizeStart(args.start ?? AI_CONFIG.popularity.range.start);
   const rawEnd = args.end ?? AI_CONFIG.popularity.range.end;
 
   return {
-    end: rawEnd === 0 ? undefined : rawEnd,
+    end: rawEnd == null || rawEnd < 1 ? undefined : rawEnd,
     start,
   };
 }

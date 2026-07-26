@@ -16,6 +16,10 @@ import {
   filterNonIzakayaStoreSkipReport,
   loadLatestNonIzakayaStoreSkipReport,
 } from '../utils/store-eligibility'
+import {
+  resolveBundleSnapshotRoot,
+  resolveBundledOutputDatasetRoot,
+} from '../utils/bundle-paths'
 import { buildMatchVectorFromStoreEvalOutput } from './store-eval-match-vector'
 
 const filename = fileURLToPath(import.meta.url)
@@ -637,14 +641,24 @@ export async function runStoreEvalPipeline(
 ): Promise<StoreEvalSummary> {
   const provider = options.provider ?? ENV.AI_PROVIDER
   const model = provider === 'openai' ? ENV.STORE_EVAL_MODEL : ENV.TRANSLATE_MODEL
-  const snapshotRoot = await resolveLatestRunRoot(SNAPSHOT_ROOT)
+  const bundledSnapshotRoot = await resolveBundleSnapshotRoot(
+    REPO_ROOT,
+    options.bundleKey,
+  )
+  const snapshotRoot =
+    bundledSnapshotRoot ?? (await resolveLatestRunRoot(SNAPSHOT_ROOT))
   if (!snapshotRoot) {
     throw new Error(`Missing snapshot run under ${SNAPSHOT_ROOT}`)
   }
 
   const limits = STORE_EVAL_CONFIG.limits
   const runId = formatTimestamp(new Date())
-  const outputRoot = path.join(OUTPUT_ROOT, runId)
+  const outputDatasetRoot = resolveBundledOutputDatasetRoot(
+    AI_ROOT,
+    'store_eval',
+    options.bundleKey,
+  )
+  const outputRoot = path.join(outputDatasetRoot, runId)
   const entries = await readdir(snapshotRoot, { withFileTypes: true })
   const allStoreDirNames = entries
     .filter((entry) => entry.isDirectory())
@@ -654,8 +668,15 @@ export async function runStoreEvalPipeline(
   const end = options.end == null ? allStoreDirNames.length : Math.min(options.end, allStoreDirNames.length)
   const selectedStoreDirNames = (options.storeDirNames?.length
     ? allStoreDirNames.filter((name) => options.storeDirNames?.includes(name))
-    : allStoreDirNames).slice(start, end)
-  const nonIzakayaReport = await loadLatestNonIzakayaStoreSkipReport()
+    : allStoreDirNames).slice(start - 1, end)
+  const storeContentsDatasetRoot = resolveBundledOutputDatasetRoot(
+    AI_ROOT,
+    'store_contents',
+    options.bundleKey,
+  )
+  const nonIzakayaReport = await loadLatestNonIzakayaStoreSkipReport({
+    rootDir: storeContentsDatasetRoot,
+  })
   const filteredNonIzakayaReport = filterNonIzakayaStoreSkipReport(
     nonIzakayaReport,
     selectedStoreDirNames,

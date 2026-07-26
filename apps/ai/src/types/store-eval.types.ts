@@ -1,5 +1,6 @@
 export type StoreEvalRunOptions = {
   batchSize?: number
+  bundleKey?: string
   dryRun?: boolean
   end?: number
   provider?: 'localai' | 'openai'

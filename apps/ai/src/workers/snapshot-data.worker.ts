@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolveLatestDatedDirectory } from '../utils/input-data-root'
 
 type SnapshotRunOptions = {
   end?: number
@@ -266,6 +267,19 @@ export async function runSnapshotDataWorker(options: SnapshotRunOptions = {}) {
 
   await mkdir(SNAPSHOT_ROOT, { recursive: true })
   const outputRunDir = await createRunDir(SNAPSHOT_ROOT)
+  return buildSnapshotData({
+    inputRunDir,
+    options,
+    outputRunDir,
+  })
+}
+
+export async function buildSnapshotData(args: {
+  inputRunDir: string
+  options?: SnapshotRunOptions
+  outputRunDir: string
+}) {
+  const { inputRunDir, outputRunDir, options = {} } = args
   const stores = await selectStores(inputRunDir, options)
   const startedAt = new Date().toISOString()
   const config = await loadStoreEvalConfig()
@@ -517,9 +531,10 @@ async function selectStores(inputRunDir: string, options: SnapshotRunOptions): P
   const filtered = options.storeDirNames?.length
     ? dirNames.filter((name) => options.storeDirNames?.includes(name))
     : dirNames
-  const start = options.start ?? 0
-  const end = options.end == null ? filtered.length : Math.min(options.end, filtered.length)
-  const selected = filtered.slice(start, end)
+  const start = options.start == null || options.start < 1 ? 1 : options.start
+  const end =
+    options.end == null || options.end < 1 ? filtered.length : Math.min(options.end, filtered.length)
+  const selected = filtered.slice(start - 1, end)
 
   const stores = await Promise.all(
     selected.map(async (storeDirName) => {
@@ -619,24 +634,6 @@ function buildPopularTimesSnapshot(
     days: days.filter((day) => day.entries.length > 0),
     peak_hours: peakHours,
     review_count: typeof googleExtractPayload.review_count === 'number' ? googleExtractPayload.review_count : null,
-  }
-}
-
-async function resolveLatestDatedDirectory(rootDir: string): Promise<string | null> {
-  try {
-    const entries = await readdir(rootDir, { withFileTypes: true })
-    const datedDirs = entries
-      .filter((entry) => entry.isDirectory() && /^\d{8}_\d{6}$/.test(entry.name))
-      .map((entry) => entry.name)
-      .sort()
-
-    if (datedDirs.length === 0) {
-      return null
-    }
-
-    return path.join(rootDir, datedDirs[datedDirs.length - 1] as string)
-  } catch {
-    return null
   }
 }
 

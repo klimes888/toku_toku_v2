@@ -27,6 +27,10 @@ import type {
 } from '../types/store-content.types'
 import { chunkArray } from '../utils/batch'
 import type { StoreAiInput } from '../types/store-ai.types'
+import {
+  resolveBundleInputDataRoot,
+  resolveBundledOutputDatasetRoot,
+} from '../utils/bundle-paths'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -384,12 +388,30 @@ export async function runStoreContentPipeline(
     ENV.STORE_CONTENT_GENERATE_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
   const translationModel =
     ENV.STORE_TRANS_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
-  const inputDataRoot = await resolveLatestRunRoot(DEFAULT_INPUT_DATA_ROOT)
+  const bundledInputDataRoot = await resolveBundleInputDataRoot(
+    REPO_ROOT,
+    options.bundleKey,
+  )
+  const inputDataRoot =
+    bundledInputDataRoot ??
+    (await resolveLatestRunRoot(DEFAULT_INPUT_DATA_ROOT))
   if (!inputDataRoot) {
     throw new Error(`Missing input_data run under ${DEFAULT_INPUT_DATA_ROOT}`)
   }
-  const categorizationRoot = await resolveLatestRunRoot(DEFAULT_CATEGORIZATION_ROOT)
-  const outputRoot = path.join(DEFAULT_OUTPUT_ROOT, formatTimestamp(new Date()))
+  const categorizationDatasetRoot = resolveBundledOutputDatasetRoot(
+    AI_ROOT,
+    'categorization',
+    options.bundleKey,
+  )
+  const categorizationRoot = await resolveLatestRunRoot(
+    categorizationDatasetRoot,
+  )
+  const outputDatasetRoot = resolveBundledOutputDatasetRoot(
+    AI_ROOT,
+    'store_contents',
+    options.bundleKey,
+  )
+  const outputRoot = path.join(outputDatasetRoot, formatTimestamp(new Date()))
   const extractRoot = await resolveLatestRunRoot(DEFAULT_EXTRACT_ROOT)
   const entries = await readdir(inputDataRoot, { withFileTypes: true })
   const allStoreDirNames = entries
@@ -403,7 +425,7 @@ export async function runStoreContentPipeline(
   })
 
   const selectedStoreDirNames = (options.storeDirNames?.length ? options.storeDirNames : allStoreDirNames).slice(
-    start,
+    start - 1,
     end,
   )
 

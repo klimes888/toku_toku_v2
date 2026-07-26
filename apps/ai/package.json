@@ -3,6 +3,8 @@
   "scripts": {
     "start:input-data": "tsx src/index.ts input-data",
     "start:snapshot-data": "tsx src/index.ts snapshot-data",
+    "start:bundle-input-data": "tsx src/index.ts bundle-input-data",
+    "start:bundle-outputs": "tsx src/index.ts bundle-outputs",
     "start:trans:categories": "tsx src/index.ts categories",
     "start:categorize": "tsx src/index.ts categorize",
     "start:eval-stores": "tsx src/index.ts eval-stores",

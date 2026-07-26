@@ -258,9 +258,19 @@ def extract_file(source_path: Path, image_config: Dict[str, Any]) -> Dict[str, A
     }
 
 
-def process_all(input_dir: Path, output_dir: Path, image_config: Dict[str, Any]) -> int:
+def process_all(
+    input_dir: Path,
+    output_dir: Path,
+    image_config: Dict[str, Any],
+    start: int = 0,
+    end: Optional[int] = None,
+) -> int:
     count = 0
-    for source_path in sorted(input_dir.glob("*_*.json")):
+    source_paths = sorted(input_dir.glob("*_*.json"))
+    start_index = 0 if start <= 0 else start - 1
+    selected_paths = source_paths[slice(start_index, end)]
+
+    for source_path in selected_paths:
         extracted = extract_file(source_path, image_config)
         target_path = output_dir / source_path.name
         save_json(target_path, extracted)
@@ -293,6 +303,18 @@ def main() -> None:
         default="crawler/outputs/google_extract",
         help="Directory to write extracted JSON files.",
     )
+    parser.add_argument(
+        "--start",
+        type=int,
+        default=1,
+        help="One-based source file start index.",
+    )
+    parser.add_argument(
+        "--end",
+        type=int,
+        default=None,
+        help="Inclusive source file end index.",
+    )
     args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parents[3]
@@ -305,7 +327,7 @@ def main() -> None:
         input_dir = resolve_latest_google_crawler_dir(input_dir)
 
     output_dir = output_root / datetime.now().strftime("%Y%m%d_%H%M%S")
-    count = process_all(input_dir, output_dir, image_config)
+    count = process_all(input_dir, output_dir, image_config, start=args.start, end=args.end)
     print(f"extracted {count} files from {input_dir} to {output_dir}")
 
 

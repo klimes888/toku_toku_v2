@@ -55,6 +55,7 @@ export type MenuGroupRewriteInput = {
 
 export type MenuContentRunOptions = {
   batchSize?: number;
+  bundleKey?: string;
   concurrency?: number;
   dryRun?: boolean;
   end?: number;

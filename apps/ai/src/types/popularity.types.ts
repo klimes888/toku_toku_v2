@@ -20,6 +20,7 @@ export type RankingSegmentRecord = {
 
 export type PopularityRunOptions = {
   batchSize?: number
+  bundleKey?: string
   dryRun?: boolean
   end?: number
   provider?: 'localai' | 'openai'

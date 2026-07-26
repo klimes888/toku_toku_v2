@@ -53,3 +53,11 @@ reviewCount: reviewCount & ratings 값을 이용하되 기본 0.2, 그러나 rat
 StoreViewDailyStats 를 매일 생성 하려고 한다. 배치를 돌릴 것이다. 물론 apps/server/
 src/collections/Collections/StoreViewTotals/index.ts 도 함께 업데이트 해서 누적시킬 것
 이다.
+
+
+
+
+=====
+1. 특정 크롤링 데이터만 반영하는 스크립트 플래그와 로직 만들기
+1.1. 서버 insert(seed)할 때, 스크립트로 입력하면 bundleKey를 찾아 
+2. ai 번들 데이터를 insert하는 스크립트

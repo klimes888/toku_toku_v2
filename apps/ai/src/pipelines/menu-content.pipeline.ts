@@ -30,6 +30,10 @@ import {
   filterNonIzakayaStoreSkipReport,
   loadLatestNonIzakayaStoreSkipReport,
 } from '../utils/store-eligibility'
+import {
+  resolveBundleInputDataRoot,
+  resolveBundledOutputDatasetRoot,
+} from '../utils/bundle-paths'
 import { drink_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/drink_categories'
 import { food_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/food_categories'
 
@@ -694,9 +698,20 @@ export async function runMenuContentPipeline(
     (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
 
   const runTimestamp = formatTimestamp(new Date())
-  const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
-  const outputRoot = path.join(DEFAULT_OUTPUT_ROOT, runTimestamp)
-  const failureRoot = path.join(DEFAULT_FAILURE_ROOT, runTimestamp)
+  const bundledInputDataRoot = await resolveBundleInputDataRoot(
+    REPO_ROOT,
+    options.bundleKey,
+  )
+  const dataizationRoot =
+    bundledInputDataRoot ??
+    (await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT))
+  const outputDatasetRoot = resolveBundledOutputDatasetRoot(
+    AI_ROOT,
+    'categorization',
+    options.bundleKey,
+  )
+  const outputRoot = path.join(outputDatasetRoot, runTimestamp)
+  const failureRoot = path.join(outputDatasetRoot, runTimestamp)
   const entries = await readdir(dataizationRoot, { withFileTypes: true })
   const allStoreDirNames = entries
     .filter((entry) => entry.isDirectory())
@@ -710,8 +725,15 @@ export async function runMenuContentPipeline(
 
   const selectedStoreDirNames = (
     options.storeDirNames?.length ? options.storeDirNames : allStoreDirNames
-  ).slice(start, end)
-  const nonIzakayaReport = await loadLatestNonIzakayaStoreSkipReport()
+  ).slice(start - 1, end)
+  const storeContentsDatasetRoot = resolveBundledOutputDatasetRoot(
+    AI_ROOT,
+    'store_contents',
+    options.bundleKey,
+  )
+  const nonIzakayaReport = await loadLatestNonIzakayaStoreSkipReport({
+    rootDir: storeContentsDatasetRoot,
+  })
   const filteredNonIzakayaReport = filterNonIzakayaStoreSkipReport(
     nonIzakayaReport,
     selectedStoreDirNames,

@@ -49,7 +49,7 @@
 9. pnpm start:popularity로 매장 인기도 평가하기
 
 **
-app/ai　에서 start:store-content와 start:eval-stores, start:popularity로 데이터 생성했다면 
+app/ai 에서 start:store-content와 start:eval-stores, start:popularity로 데이터 생성했다면 
 10. merge:ai-data로 start:store-content를 seed로 밀어 넣기
 11. merge:ai-feature로 start:eval-stores 데이터 밀어 넣기
 12. merge:ai-popularity로 start:popularity 데이터 밀어 넣기
@@ -73,3 +73,19 @@ local storage는 minio를 이용함 (타베로그와 구글 이미지가 잘 저
 
 
 open AI batch 이용하기
+
+
+
+
+================================== 실제 환경에서 진행하기 ========================
+실행전에 --bundle-key {key} 붙이기 AI
+
+크롤링
+1. 기존 스크립트로 크롤링한 데이터를 중복 스킵하며 번들하기
+2. 스크립트로 실 환경에 insert하기 
+
+AI용 스냅샷
+1. 크롤링 번들 데이터를 실 환경용 스냅샷으로 만들기 (스냅샷 번들)
+
+AI 데이터
+1. 스냅샷 번들을 타겟으로 AI 데이터로 만드는 스크립트 플래그 (AI 번들)

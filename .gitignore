@@ -22,6 +22,7 @@ docker/localai/models/*.onnx
 docker/localai/models/*.tar.gz
 
 apps/ai/outputs
+apps/ai/inputs/bundle/**
 
 apps/server/src/inputs/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]/
 apps/ai/**/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]/

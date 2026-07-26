@@ -41,6 +41,10 @@ import { seat_category } from '../../../server/src/app/(payload)/admin/seed/data
 import { store_category } from '../../../server/src/app/(payload)/admin/seed/data/categories/store_categories'
 import { chunkArray } from '../utils/batch'
 import { isPriceOnlyText } from '../services/preprocess.service'
+import {
+  resolveBundleInputDataRoot,
+  resolveBundledOutputDatasetRoot,
+} from '../utils/bundle-paths'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -721,8 +725,19 @@ export async function runCategorizationPipeline(
 ): Promise<CategorizationSummary> {
   const provider = options.provider ?? ENV.AI_PROVIDER
   const model = ENV.CATEGORIZE_MODEL || (provider === 'openai' ? ENV.OPENAI_MODEL : ENV.TRANSLATE_MODEL)
-  const dataizationRoot = await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT)
-  const outputRoot = path.join(DEFAULT_OUTPUT_ROOT, formatTimestamp(new Date()))
+  const bundledInputDataRoot = await resolveBundleInputDataRoot(
+    REPO_ROOT,
+    options.bundleKey,
+  )
+  const dataizationRoot =
+    bundledInputDataRoot ??
+    (await resolveLatestRunRoot(DEFAULT_DATAIZATION_ROOT))
+  const outputDatasetRoot = resolveBundledOutputDatasetRoot(
+    AI_ROOT,
+    'categorization',
+    options.bundleKey,
+  )
+  const outputRoot = path.join(outputDatasetRoot, formatTimestamp(new Date()))
 
   const entries = await readdir(dataizationRoot, { withFileTypes: true })
   const allStoreDirNames = entries
@@ -735,7 +750,7 @@ export async function runCategorizationPipeline(
   })
 
   const selectedStoreDirNames = (options.storeDirNames?.length ? options.storeDirNames : allStoreDirNames).slice(
-    start,
+    start - 1,
     end,
   )
 

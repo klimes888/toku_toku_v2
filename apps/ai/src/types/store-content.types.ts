@@ -197,6 +197,7 @@ export type StoreContentOutput = {
 
 export type StoreContentRunOptions = {
   batchSize?: number
+  bundleKey?: string
   dryRun?: boolean
   end?: number
   force?: boolean

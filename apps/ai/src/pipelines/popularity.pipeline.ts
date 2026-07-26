@@ -8,6 +8,10 @@ import ENV from '../config/env'
 import { PopularityService } from '../services/popularity.service'
 import type { PopularityInput, PopularityOutput, PopularityRunOptions, PopularitySummary, RankingSegmentRecord } from '../types/popularity.types'
 import { chunkArray } from '../utils/batch'
+import {
+  resolveBundleInputDataRoot,
+  resolveBundledOutputDatasetRoot,
+} from '../utils/bundle-paths'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -90,9 +94,9 @@ async function selectStores(
     }
 
     // 범위 옵션으로 슬라이싱
-    const start = options.start ?? 0
-    const end = options.end ?? stores.length
-    stores = stores.slice(start, end)
+    const start = options.start == null || options.start < 1 ? 1 : options.start
+    const end = options.end == null || options.end < 1 ? stores.length : options.end
+    stores = stores.slice(start - 1, end)
 
     // 각 store에서 tabelog_store_id 추출
     const storeUnits: StoreUnit[] = []
@@ -206,7 +210,13 @@ export async function runPopularityPipeline(options: PopularityRunOptions = {}):
   const aiEnabled = options.aiEnabled ?? true
   const dryRun = options.dryRun === true
 
-  const inputDataRoot = await resolveLatestDatedDirectory(INPUT_DATA_ROOT)
+  const bundledInputDataRoot = await resolveBundleInputDataRoot(
+    REPO_ROOT,
+    options.bundleKey,
+  )
+  const inputDataRoot =
+    bundledInputDataRoot ??
+    (await resolveLatestDatedDirectory(INPUT_DATA_ROOT))
   if (!inputDataRoot) {
     throw new Error(`Missing input-data run under ${INPUT_DATA_ROOT}`)
   }
@@ -214,7 +224,12 @@ export async function runPopularityPipeline(options: PopularityRunOptions = {}):
   const dataizationRoot = await resolveLatestDatedDirectory(DATAIZATION_ROOT)
   const googleExtractRoot = await resolveLatestDatedDirectory(GOOGLE_EXTRACT_ROOT)
 
-  const outputRoot = dryRun ? null : await createRunDir(OUTPUT_ROOT)
+  const outputDatasetRoot = resolveBundledOutputDatasetRoot(
+    AI_ROOT,
+    'popularity',
+    options.bundleKey,
+  )
+  const outputRoot = dryRun ? null : await createRunDir(outputDatasetRoot)
 
   const stores = await selectStores(inputDataRoot, options)
   const llmClient = createLLMClient(provider)
