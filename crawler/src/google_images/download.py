@@ -168,6 +168,18 @@ def main() -> None:
         default="crawler/outputs/google_images",
         help="Directory to write downloaded Google images.",
     )
+    parser.add_argument(
+        "--start",
+        type=int,
+        default=1,
+        help="1-based inclusive start index for source JSON files.",
+    )
+    parser.add_argument(
+        "--end",
+        type=int,
+        default=None,
+        help="1-based inclusive end index for source JSON files.",
+    )
     args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parents[3]
@@ -182,11 +194,53 @@ def main() -> None:
 
     run_output_dir = output_root / timestamp_dir_name()
     run_output_dir.mkdir(parents=True, exist_ok=True)
-    manifest = process_all(input_dir, run_output_dir)
+    source_files = sorted(input_dir.glob("*.json"))
+    start_ordinal = max(args.start, 1)
+    end_ordinal = len(source_files) if args.end is None else min(max(args.end, 1), len(source_files))
+    selected_files = source_files[start_ordinal - 1 : end_ordinal]
+
+    manifest = process_all_with_files(input_dir, run_output_dir, selected_files, start_ordinal, end_ordinal)
     print(
         f"downloaded google images for {manifest['store_count']} stores "
         f"from {input_dir} to {run_output_dir}"
     )
+
+
+def process_all_with_files(
+    input_dir: Path,
+    output_root: Path,
+    source_files: List[Path],
+    start_ordinal: int,
+    end_ordinal: int,
+) -> Dict[str, Any]:
+    session = requests.Session() if requests is not None else None
+    metas: List[Dict[str, Any]] = []
+
+    for source_path in source_files:
+        metas.append(process_file(source_path, output_root, session))
+
+    manifest = {
+        "generated_at": datetime.now().isoformat(),
+        "input_dir": str(input_dir),
+        "output_dir": str(output_root),
+        "range": {
+            "start": start_ordinal,
+            "end": end_ordinal,
+            "selected_count": len(source_files),
+        },
+        "stores": [
+            {
+                "tabelog_store_id": meta.get("tabelog_store_id"),
+                "query": meta.get("query"),
+                "image_count": meta.get("image_count", 0),
+                "image_panel_url": meta.get("image_panel_url"),
+            }
+            for meta in metas
+        ],
+        "store_count": len(metas),
+    }
+    save_json(output_root / "manifest.json", manifest)
+    return manifest
 
 
 if __name__ == "__main__":

@@ -55,7 +55,7 @@
     "max_store_images": 2,
     "max_menu_images": 1,
     "menu_per_images": 1,
-    "image_delay_sec": 0.0,
+    "image_delay_sec": 1,
     "use_playwright": false,
     "playwright_timeout_ms": 10000
   },

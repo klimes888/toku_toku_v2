@@ -24,6 +24,16 @@
 
 10. pnpm download:google-images 로 구글 이미지 다운로드
 
+
+*** ‼️ 실패한 크롤링 재처리 방법
+1. crawler:google-maps:retry-failed -- --execute
+ - 모든 디렉토리에 대해 실패한 크롤링을 로그로 부터 찾아 list-up 한 데이터와 매핑해서 크롤링
+2. pnpm crawler:google-maps:retry-failed -- [path] --execute
+ - 특정 디렉토리 타겟으로 재 크롤링
+3. pnpm crawler:google-maps:retry-failed -- \
+  --logs-root [path] \
+  --urls-file crawler/inputs/manual-google-urls.json \
+  --execute
 ======= ai 순서 =======
 
 - 카테고리 및 매장 title, desc 등 재작성, 번역, 주소 매핑해야하므로 크롤링 끝난 뒤 실행할 것

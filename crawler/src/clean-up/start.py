@@ -74,6 +74,18 @@ def parse_args() -> argparse.Namespace:
         default="INFO",
         help="Log level",
     )
+    parser.add_argument(
+        "--start",
+        type=int,
+        default=1,
+        help="1-based inclusive start index for store directories.",
+    )
+    parser.add_argument(
+        "--end",
+        type=int,
+        default=None,
+        help="1-based inclusive end index for store directories.",
+    )
     return parser.parse_args()
 
 
@@ -468,12 +480,27 @@ def process_tabelog_source(
     grouped_files: Dict[str, List[Path]],
     output_dir: Path,
     logger,
+    start: int = 1,
+    end: Optional[int] = None,
 ) -> Dict[str, int]:
     written = 0
     failed = 0
     image_failed = 0
 
-    for store_key, files in grouped_files.items():
+    items = list(grouped_files.items())
+    start_ordinal = max(start, 1)
+    end_ordinal = len(items) if end is None else min(max(end, 1), len(items))
+    sliced_items = items[start_ordinal - 1 : end_ordinal]
+
+    logger.info(
+        "[cleanup] store_range start=%s end=%s selected=%s total=%s",
+        start_ordinal,
+        end_ordinal,
+        len(sliced_items),
+        len(items),
+    )
+
+    for store_key, files in sliced_items:
         try:
             output_payload = build_tabelog_output(store_key, files)
             image_downloads = None
@@ -539,6 +566,8 @@ def main() -> None:
         grouped_files=tabelog_grouped,
         output_dir=paths.cleanup_data_dir,
         logger=logger,
+        start=args.start,
+        end=args.end,
     )
 
     logger.info(
